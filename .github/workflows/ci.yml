@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: postgres://saas_app:saas_app_local@localhost:5432/saas_miniapp_dev
+      DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/postgres
+      TEST_DATABASE_URL: postgres://saas_app:saas_app_local@localhost:5432/saas_miniapp_test
+      TEST_DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/saas_miniapp_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Cài dependency
+        run: pnpm install --frozen-lockfile
+
+      - name: Tạo role + DB dev/test, chạy migration
+        run: pnpm db:setup
+
+      - name: Typecheck (tất cả package)
+        run: pnpm typecheck
+
+      - name: Test (tất cả package)
+        run: pnpm test
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build ảnh api (chỉ kiểm dựng được, không push)
+        run: docker build -f saas-infra/docker/api.Dockerfile -t saas-api:ci .
+
+      - name: Build ảnh portal (chỉ kiểm dựng được, không push)
+        run: docker build -f saas-infra/docker/portal.Dockerfile -t saas-portal:ci .
+
+      - name: Build ảnh runtime (chỉ kiểm dựng được, không push)
+        run: docker build -f saas-infra/docker/runtime.Dockerfile --build-arg VITE_API_URL=https://api.example.vn -t saas-runtime:ci .
