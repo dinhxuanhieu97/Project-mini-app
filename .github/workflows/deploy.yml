@@ -1,0 +1,174 @@
+# Triển khai lên VPS dùng chung (157.10.200.117, pilot S92). CHỈ chạy bằng tay
+# (workflow_dispatch) — không tự chạy khi push/merge. Job `deploy` gắn với GitHub
+# Environment `production`: cần cấu hình "Required reviewers" ở Settings > Environments
+# để GitHub chặn job này lại chờ người thật bấm Approve trước khi SSH vào VPS.
+#
+# Secrets cần có (Settings > Secrets and variables > Actions), chủ dự án tự thêm,
+# Claude không nhập/nhìn thấy khóa riêng ở bước nào:
+#   DEPLOY_SSH_HOST  - địa chỉ VPS (157.10.200.117)
+#   DEPLOY_SSH_USER  - user SSH dùng cho CI (nên là user riêng, không phải root)
+#   DEPLOY_SSH_KEY   - private key riêng cho CI (không dùng key cá nhân)
+#   DEPLOY_SSH_PORT  - tuỳ chọn, mặc định 22
+#   DEPLOY_SSH_KNOWN_HOSTS - tuỳ chọn, nội dung `ssh-keyscan` của VPS (ghim fingerprint,
+#                            an toàn hơn accept-new); để trống thì dùng accept-new.
+# Variable (không phải secret):
+#   API_DOMAIN - tên miền API thật đang chạy, dùng để health check sau khi triển khai.
+#
+# Chỉ sửa trong ~/saas-miniapp trên VPS (đổi tag ảnh + docker compose up -d --no-build).
+# KHÔNG đụng ~/edge (Caddy dùng chung với PNTicket và site khác) — việc đó vẫn làm tay.
+name: Deploy (production)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Nhánh/tag/sha muốn triển khai (để trống = main)"
+        required: false
+        default: main
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.vars.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - id: vars
+        run: echo "tag=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build 3 ảnh (linux/amd64, cho VPS)
+        env:
+          API_DOMAIN: ${{ vars.API_DOMAIN }}
+        run: |
+          set -e
+          docker buildx build --platform linux/amd64 --load \
+            -f saas-infra/docker/api.Dockerfile -t saas-api:${{ steps.vars.outputs.tag }} .
+          docker buildx build --platform linux/amd64 --load \
+            -f saas-infra/docker/portal.Dockerfile -t saas-portal:${{ steps.vars.outputs.tag }} .
+          docker buildx build --platform linux/amd64 --load \
+            --build-arg VITE_API_URL="https://${API_DOMAIN}" \
+            -f saas-infra/docker/runtime.Dockerfile -t saas-runtime:${{ steps.vars.outputs.tag }} .
+
+      - name: Đóng gói 3 ảnh thành 1 file (chuyển qua SSH ở job deploy)
+        run: |
+          docker save \
+            saas-api:${{ steps.vars.outputs.tag }} \
+            saas-portal:${{ steps.vars.outputs.tag }} \
+            saas-runtime:${{ steps.vars.outputs.tag }} \
+            | gzip -1 > images.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deploy-images
+          path: images.tar.gz
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: deploy-images
+
+      - name: Chuẩn bị SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+        run: |
+          set -e
+          install -m 600 /dev/null key.pem
+          printf '%s\n' "$SSH_KEY" > key.pem
+          mkdir -p ~/.ssh
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          fi
+
+      - name: Gắn tag `prev` cho ảnh cũ trên VPS (để rollback nếu cần)
+        env:
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          STRICT=$( [ -f ~/.ssh/known_hosts ] && echo "yes" || echo "accept-new" )
+          ssh -o StrictHostKeyChecking="$STRICT" -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" '
+            set -e
+            cd ~/saas-miniapp
+            docker image tag saas-api:latest saas-api:prev 2>/dev/null || true
+            docker image tag saas-portal:latest saas-portal:prev 2>/dev/null || true
+            docker image tag saas-runtime:latest saas-runtime:prev 2>/dev/null || true
+          '
+
+      - name: Chép ảnh mới lên VPS (docker load)
+        env:
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          STRICT=$( [ -f ~/.ssh/known_hosts ] && echo "yes" || echo "accept-new" )
+          gunzip -c images.tar.gz | ssh -o StrictHostKeyChecking="$STRICT" -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" 'docker load'
+
+      - name: Gắn tag `latest` cho ảnh mới và chạy lại compose
+        env:
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          STRICT=$( [ -f ~/.ssh/known_hosts ] && echo "yes" || echo "accept-new" )
+          ssh -o StrictHostKeyChecking="$STRICT" -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" "
+            set -e
+            cd ~/saas-miniapp
+            docker image tag saas-api:$TAG saas-api:latest
+            docker image tag saas-portal:$TAG saas-portal:latest
+            docker image tag saas-runtime:$TAG saas-runtime:latest
+            docker compose -f compose.yml -f compose.shared.yml up -d --no-build
+          "
+
+      - name: Kiểm tra sau triển khai (health check)
+        env:
+          API_DOMAIN: ${{ vars.API_DOMAIN }}
+        run: |
+          for i in 1 2 3 4 5; do
+            sleep 5
+            if curl -fsS "https://${API_DOMAIN}/health/ready"; then
+              echo "Health check OK"
+              exit 0
+            fi
+          done
+          echo "::error::Health check thất bại sau khi triển khai — xem bước hoàn tác bên dưới"
+          exit 1
+
+      - name: Hoàn tác (rollback về ảnh `prev`) nếu health check thất bại
+        if: failure()
+        env:
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          STRICT=$( [ -f ~/.ssh/known_hosts ] && echo "yes" || echo "accept-new" )
+          ssh -o StrictHostKeyChecking="$STRICT" -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" '
+            set -e
+            cd ~/saas-miniapp
+            docker image tag saas-api:prev saas-api:latest 2>/dev/null || true
+            docker image tag saas-portal:prev saas-portal:latest 2>/dev/null || true
+            docker image tag saas-runtime:prev saas-runtime:latest 2>/dev/null || true
+            docker compose -f compose.yml -f compose.shared.yml up -d --no-build
+          '
+          echo "::error::Đã tự hoàn tác về ảnh trước đó (tag prev). Nếu migration đã chạy xa hơn bản cũ, hoàn tác bằng đổi tag KHÔNG đủ — xem mục 'Khôi phục thật' trong saas-infra/deploy/README.md."

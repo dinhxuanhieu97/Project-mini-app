@@ -392,3 +392,30 @@ Chủ dự án duyệt (08/12): "Duyệt, làm đi" (đổi cấu trúc thư m�
 **Kiểm tra.** Xem run trên tab Actions của GitHub: job `test` xanh (migrate + typecheck + toàn bộ test 5 package), job `docker-build` xanh (3 ảnh build không lỗi).
 
 **Rủi ro / cần xác nhận trước khi `git push`.** Đây là lần đưa mã nguồn lên GitHub đầu tiên của repo — có tác động ra ngoài (remote công khai). Sẽ hỏi chủ dự án xác nhận trước khi chạy `git push` (commit đầu + nhánh CI), theo đúng quy định "chỉ commit, push hay merge khi chủ dự án yêu cầu".
+
+## [0.3b] Workflow deploy tự động lên VPS dùng chung (157.10.200.117) - 2026-12-09
+
+**Bối cảnh.** Nối tiếp [0.3]. Hiện triển khai hoàn toàn bằng tay theo `saas-infra/deploy/README.md` mục "VPS dùng chung (pilot, S92)": build 3 ảnh **ở máy local** (VPS RAM nhỏ, không build trên đó), `docker save | ssh | docker load` lên `~/saas-miniapp`, gắn tag `prev`/`latest`, `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`. Caddy dùng chung `~/edge` (không thuộc dự án nào, có cả PNTicket) — tuyệt đối không động vào, chỉ sửa đúng file `~/edge/conf/sites/saas-miniapp.caddy` khi cần, và việc đó **vẫn để tay**, không đưa vào workflow này.
+
+**Nguyên tắc (theo đúng ràng buộc "không tự triển khai production khi chưa được duyệt" + CLAUDE.md "chỉ push/merge khi được yêu cầu"):**
+- Workflow **chỉ chạy bằng tay** (`workflow_dispatch`), **không** tự chạy khi push/merge vào `main`.
+- Dùng GitHub Environment `production` có **required reviewer** (chủ dự án) — GitHub tự chặn job `deploy` lại chờ bấm Approve, đây là cổng xác nhận thật ở tầng hạ tầng, không chỉ là lời hứa trong mô tả.
+- Job `deploy` chỉ sửa trong `~/saas-miniapp` (đổi tag ảnh + `docker compose up -d --no-build`), không đụng `~/edge`, không đụng site khác.
+- Tự rollback (gắn lại tag `prev`, `up -d --no-build`) nếu health check sau triển khai thất bại (3 lần `curl /health/ready` cách 5s); không tự rollback khi migration đã chạy xa hơn bản cũ (giống README đã ghi: migrate đã chạy thì không lùi được bằng cách đổi tag ảnh — phải khôi phục từ backup, xem mục "Khôi phục thật").
+
+**Việc làm.**
+1. `.github/workflows/deploy.yml`:
+   - Job `build`: `docker buildx build --platform linux/amd64` 3 ảnh (api/portal/runtime, tag theo short SHA), `docker save | gzip` thành 1 file, `upload-artifact` (giữ 1 ngày, không log ảnh ra ngoài).
+   - Job `deploy` (`needs: build`, `environment: production` → chờ Approve): `download-artifact`, SSH vào VPS bằng key riêng cho CI (secrets `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER`, `DEPLOY_SSH_PORT`, `DEPLOY_SSH_KEY`), gắn tag `prev` cho ảnh `latest` cũ, `docker load` ảnh mới, gắn `latest`, `docker compose -f compose.yml -f compose.shared.yml up -d --no-build` trong `~/saas-miniapp`.
+   - Job `deploy` tiếp: health check `curl https://$API_DOMAIN/health/ready` (biến repo `vars.API_DOMAIN`, không phải secret); thất bại thì tự đổi `prev` → `latest` và `up -d --no-build` lại, rồi báo lỗi để chủ dự án biết (không tự thử lại nhiều lần).
+2. Cập nhật `saas-infra/deploy/README.md`: thêm mục "Triển khai qua GitHub Actions" (cách bấm Run workflow, cách Approve, rollback tay nếu auto-rollback cũng fail), giữ nguyên mục triển khai tay làm phương án dự phòng.
+3. **Phần chủ dự án tự làm (không thể làm hộ vì cần quyền SSH/VPS thật):**
+   - Tạo (hoặc xác nhận đã có) user SSH riêng cho CI trên VPS, giới hạn ở nhóm `docker` và thư mục `~/saas-miniapp` (không dùng `root` nếu tránh được).
+   - Tạo cặp khóa SSH riêng cho GitHub Actions (`ssh-keygen -t ed25519 -f deploy_ci -N ""`), thêm public key vào `~/.ssh/authorized_keys` của user đó trên VPS.
+   - Trong GitHub repo → Settings → Environments → tạo `production`, bật "Required reviewers" = chính chủ dự án.
+   - Settings → Secrets and variables → Actions: thêm secret `DEPLOY_SSH_HOST` (`157.10.200.117`), `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY` (private key vừa tạo), tuỳ chọn `DEPLOY_SSH_PORT`; thêm **variable** (không phải secret) `API_DOMAIN` (tên miền API thật đang chạy, dùng để health check).
+4. Mình không nhập, không nhìn thấy khóa riêng/mật khẩu VPS ở bước nào — chủ dự án tự dán vào GitHub Secrets.
+
+**Kiểm tra.** Chạy thử `workflow_dispatch` một lần thật (sau khi đã cấu hình secrets), xác nhận: Approve xong mới chạy; `docker compose ps` trên VPS thấy ảnh mới; health check OK; thử giả lập fail (tag sai) để xem auto-rollback hoạt động.
+
+**Rủi ro.** VPS dùng chung với PNTicket và site khác — mem_limit đã đặt trong `compose.shared.yml`, workflow không đổi giới hạn này. Nếu SSH key hoặc secret bị lộ thì có thể triển khai mã lạ lên VPS — nên dùng key riêng cho CI (không dùng key cá nhân), xoay được độc lập, và giữ Required reviewer.
