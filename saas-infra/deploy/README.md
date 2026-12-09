@@ -36,6 +36,25 @@ Pilot chạy trên VPS `157.10.200.117` cùng PNTicket và các site khác. Cổ
 - Hoàn tác: gắn lại `latest` cho ảnh `prev` rồi `up -d --no-build` (migration đã chạy thì không lùi được, xem mục Khôi phục).
 - Chuyển sang VPS riêng: chỉ dùng `compose.yml` (có Caddy riêng mở 80/443), trỏ DNS sang máy mới, gỡ file site SaaS khỏi `~/edge`.
 
+## Triển khai qua GitHub Actions (tuỳ chọn, thay cho build/chép ảnh tay)
+
+Workflow `.github/workflows/deploy.yml`: build 3 ảnh trên GitHub Actions (không build trên VPS vì RAM nhỏ), chép lên VPS bằng `docker save | ssh | docker load` (đúng cách tay ở trên), gắn tag `prev`/`latest`, `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`, rồi health check; health check fail thì tự gắn lại `prev` → `latest` và chạy lại. **Không đụng `~/edge`** — sửa Caddy site vẫn làm tay như trên.
+
+**Chỉ chạy bằng tay** (`workflow_dispatch` trên tab Actions, không tự chạy khi push/merge), và job `deploy` gắn với GitHub Environment `production` có "Required reviewers" — phải bấm Approve mới chạy tới bước SSH.
+
+**Cấu hình một lần (chủ dự án tự làm, không làm hộ được vì cần quyền SSH/VPS thật):**
+1. Trên VPS: tạo (hoặc dùng) user SSH riêng cho CI, thuộc nhóm `docker`, có quyền vào `~/saas-miniapp`. Hạn chế dùng `root`.
+2. Máy local: `ssh-keygen -t ed25519 -f deploy_ci -N ""`, thêm `deploy_ci.pub` vào `~/.ssh/authorized_keys` của user đó trên VPS.
+3. (Khuyên dùng) Lấy fingerprint host để ghim: `ssh-keyscan -p <port> 157.10.200.117`.
+4. GitHub repo → **Settings → Environments** → tạo `production`, bật "Required reviewers" = chính chủ dự án.
+5. **Settings → Secrets and variables → Actions**:
+   - Secrets: `DEPLOY_SSH_HOST` (`157.10.200.117`), `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY` (nội dung private key `deploy_ci`), tuỳ chọn `DEPLOY_SSH_PORT`, `DEPLOY_SSH_KNOWN_HOSTS` (kết quả bước 3).
+   - Variables: `API_DOMAIN` (tên miền API thật, dùng cho health check và build runtime).
+
+**Chạy:** tab Actions → Deploy (production) → Run workflow → chọn nhánh → Approve khi được hỏi.
+
+**Hoàn tác thủ công nếu auto-rollback cũng fail:** xem mục "VPS dùng chung" ở trên (gắn lại `prev` → `latest`, `up -d --no-build`); nếu migration đã chạy xa hơn bản cũ thì đổi tag không đủ, phải khôi phục từ bản sao lưu — xem mục "Khôi phục thật".
+
 ## SMTP nền tảng (Brevo)
 
 1. Brevo → Senders, domains → thêm tên miền gửi, chọn **Manual**, thêm các bản ghi DNS Brevo đưa (mã `brevo-code`, 2 CNAME DKIM). Tên miền đã có DMARC thì giữ bản ghi cũ, không thêm bản thứ hai.
