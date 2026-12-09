@@ -1,0 +1,126 @@
+# Triển khai thử nghiệm trên một máy chủ (T3). Chạy trong saas-infra/deploy:
+#   cp env.example .env   # rồi điền giá trị thật, KHÔNG commit .env
+#   docker compose up -d --build
+# Thứ tự: db → migrate (chạy xong mới tiếp) → saas-api → saas-portal; Caddy là cổng duy nhất mở ra ngoài (80/443).
+name: saas-miniapp
+
+# Tên dịch vụ có tiền tố saas- để không trùng tên với dịch vụ khác khi dùng chung mạng proxy (compose.shared.yml).
+x-api-env: &api-env
+  NODE_ENV: production
+  DATABASE_URL: postgres://saas_app:${APP_DB_PASSWORD}@db:5432/saas
+  DATABASE_ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/saas
+  JWT_SECRET: ${JWT_SECRET}
+  SECRET_KEY: ${SECRET_KEY}
+  PUBLIC_BASE_URL: https://${API_DOMAIN}
+  PORTAL_URL: https://${PORTAL_DOMAIN}
+  CORS_ORIGINS: ${CORS_ORIGINS}
+  RUNTIME_VERSION: ${RUNTIME_VERSION:-1}
+  ALERT_INTERVAL_MS: ${ALERT_INTERVAL_MS:-10000}
+  TRUST_PROXY: loopback, uniquelocal
+  PLATFORM_SMTP_HOST: ${PLATFORM_SMTP_HOST:-}
+  PLATFORM_SMTP_PORT: ${PLATFORM_SMTP_PORT:-465}
+  PLATFORM_SMTP_USER: ${PLATFORM_SMTP_USER:-}
+  PLATFORM_SMTP_PASSWORD: ${PLATFORM_SMTP_PASSWORD:-}
+  PLATFORM_SMTP_FROM_NAME: ${PLATFORM_SMTP_FROM_NAME:-Mini App Portal}
+  PLATFORM_SMTP_FROM: ${PLATFORM_SMTP_FROM:-}
+  PLATFORM_BANK_CODE: ${PLATFORM_BANK_CODE:-}
+  PLATFORM_BANK_ACCOUNT: ${PLATFORM_BANK_ACCOUNT:-}
+  PLATFORM_BANK_NAME: ${PLATFORM_BANK_NAME:-}
+  PLATFORM_SEPAY_KEY: ${PLATFORM_SEPAY_KEY:-}
+  PLATFORM_VAT_RATE: ${PLATFORM_VAT_RATE:-}
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: saas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Thiếu APP_DB_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d saas"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    image: saas-api:${IMAGE_TAG:-latest}
+    build: { context: ../.., dockerfile: saas-infra/docker/api.Dockerfile }
+    command: ["node", "dist/src/db/migrate-cli.js"]
+    environment: *api-env
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  saas-api:
+    image: saas-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment: *api-env
+    volumes:
+      - media:/data/media
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  saas-portal:
+    image: saas-portal:${IMAGE_TAG:-latest}
+    build: { context: ../.., dockerfile: saas-infra/docker/portal.Dockerfile }
+    restart: unless-stopped
+    environment:
+      API_URL: http://saas-api:4100
+      PUBLIC_API_URL: https://${API_DOMAIN}
+      RUNTIME_URL: https://${RUNTIME_DOMAIN}
+    depends_on: [saas-api]
+
+  saas-runtime:
+    image: saas-runtime:${IMAGE_TAG:-latest}
+    build:
+      context: ../..
+      dockerfile: saas-infra/docker/runtime.Dockerfile
+      args: { VITE_API_URL: "https://${API_DOMAIN}" }
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    environment:
+      PORTAL_DOMAIN: ${PORTAL_DOMAIN:?Thiếu PORTAL_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN:?Thiếu API_DOMAIN}
+      RUNTIME_DOMAIN: ${RUNTIME_DOMAIN:?Thiếu RUNTIME_DOMAIN}
+      CADDY_GLOBAL_OPTIONS: ${CADDY_GLOBAL_OPTIONS:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [saas-portal, saas-api, saas-runtime]
+
+  # Sao lưu hằng ngày + diễn tập khôi phục (saas-infra/deploy/backup). Bản sao nằm ở ./backups trên máy chủ:
+  # phải chép thêm ra nơi khác (S90).
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    entrypoint: ["/backup/loop.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: saas
+      BACKUP_DIR: /backups
+      MEDIA_DIR: /media
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_ON_START: ${BACKUP_ON_START:-0}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ./backup:/backup:ro
+      - ./backups:/backups
+      - media:/media:ro
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:

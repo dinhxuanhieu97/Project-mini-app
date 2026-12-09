@@ -1,0 +1,131 @@
+import type { AppConfig, BlockProps, BlockType, BuiltinIcon, RawBlock, SystemPage } from '@saas/schema';
+import type { CSSProperties, ReactElement } from 'react';
+import {
+  BannerBlock,
+  BenefitsBlock,
+  BlockContext,
+  CategoryGridBlock,
+  CtaOaBlock,
+  HeaderBlock,
+  MembershipBlock,
+  NewsBlock,
+  ProductGridBlock,
+  PromotionBlock,
+  QuickActionsBlock,
+  ServiceGridBlock,
+} from './blocks';
+import { BlockBoundary } from './boundary';
+import { Icon } from './icons';
+
+type Renderer = (variant: string, props: Record<string, unknown>, ctx: BlockContext) => ReactElement;
+const as = <K extends BlockType>(p: Record<string, unknown>) => p as unknown as BlockProps<K>;
+
+/** Sổ component: mỗi loại khối trong BLOCK_DEFINITIONS có đúng một renderer. */
+export const BLOCK_RENDERERS: Record<BlockType, Renderer> = {
+  header: (v, p, c) => <HeaderBlock variant={v} props={as<'header'>(p)} logo={c.data?.profile?.logoUrl} />,
+  banner: (v, p, c) => <BannerBlock variant={v} props={as<'banner'>(p)} ctx={c} />,
+  quick_actions: (v, p, c) => <QuickActionsBlock variant={v} props={as<'quick_actions'>(p)} ctx={c} />,
+  category_grid: (v, p, c) => <CategoryGridBlock variant={v} props={as<'category_grid'>(p)} ctx={c} />,
+  product_grid: (v, p, c) => <ProductGridBlock variant={v} props={as<'product_grid'>(p)} ctx={c} />,
+  service_grid: (v, p, c) => <ServiceGridBlock variant={v} props={as<'service_grid'>(p)} ctx={c} />,
+  promotion: (v, p, c) => <PromotionBlock variant={v} props={as<'promotion'>(p)} ctx={c} />,
+  cta_oa: (v, p, c) => <CtaOaBlock variant={v} props={as<'cta_oa'>(p)} ctx={c} />,
+  news: (v, p, c) => <NewsBlock variant={v} props={as<'news'>(p)} ctx={c} />,
+  benefits: (v, p) => <BenefitsBlock variant={v} props={as<'benefits'>(p)} />,
+  membership: (v, p, c) => <MembershipBlock variant={v} props={as<'membership'>(p)} ctx={c} />,
+};
+
+/**
+ * Vẽ một khối. Đầu vào phải là config đã qua validateAppConfig (props đã kiểm và điền mặc định);
+ * loại khối lạ thì bỏ qua thay vì làm hỏng cả trang.
+ */
+export function Block({ block, ctx }: { block: RawBlock; ctx: BlockContext }) {
+  if (block.hidden) return null;
+  const render = (BLOCK_RENDERERS as Record<string, Renderer | undefined>)[block.type];
+  if (!render) return null;
+  return (
+    <BlockBoundary blockId={block.id} watch={[block, ctx.data]}>
+      <div data-block-id={block.id}>{render(block.variant, block.props, ctx)}</div>
+    </BlockBoundary>
+  );
+}
+
+/** Biến theme thành CSS variables để mọi khối dùng chung. */
+export function themeVars(theme: AppConfig['theme']): CSSProperties {
+  return {
+    '--blk-primary': theme.primaryColor,
+    '--blk-text': theme.textColor,
+    '--blk-bg': theme.backgroundColor,
+    '--blk-radius': `${theme.radius}px`,
+  } as CSSProperties;
+}
+
+function backgroundStyle(bg: AppConfig['pages']['home']['background']): CSSProperties {
+  switch (bg.kind) {
+    case 'color':
+      return { background: bg.color };
+    case 'gradient':
+      return { background: `linear-gradient(180deg, ${bg.from}, ${bg.to})` };
+    case 'image':
+      return { backgroundImage: `url("${encodeURI(bg.url)}")`, backgroundSize: 'cover', backgroundPosition: 'top center' };
+    case 'none':
+      return {};
+  }
+}
+
+export function HomePage({ config, ctx }: { config: AppConfig; ctx: BlockContext }) {
+  return (
+    <main className="blk-page" style={backgroundStyle(config.pages.home.background)}>
+      {config.pages.home.blocks.map((b) => (
+        <Block key={b.id} block={b} ctx={ctx} />
+      ))}
+    </main>
+  );
+}
+
+const NAV_ICON: Record<SystemPage, BuiltinIcon> = {
+  home: 'home',
+  products: 'bag',
+  services: 'sparkle',
+  news: 'news',
+  cart: 'cart',
+  account: 'user',
+  promotions: 'percent',
+  branches: 'pin',
+  orders: 'clipboard',
+  about: 'message',
+};
+
+export function BottomNav({
+  navigation,
+  current,
+  onSelect,
+  badges,
+}: {
+  navigation: AppConfig['navigation'];
+  current: SystemPage;
+  onSelect: (page: SystemPage) => void;
+  /** Số hiện trên biểu tượng, ví dụ số món trong giỏ. */
+  badges?: Partial<Record<SystemPage, number>>;
+}) {
+  return (
+    <nav className="blk-nav" aria-label="Điều hướng chính">
+      {navigation.items.map((item) => (
+        <button
+          key={item.page}
+          type="button"
+          className={item.page === current ? 'blk-nav__item blk-nav__item--active' : 'blk-nav__item'}
+          aria-current={item.page === current ? 'page' : undefined}
+          aria-label={badges?.[item.page] ? `${item.label}, ${badges[item.page]} món` : item.label}
+          onClick={() => onSelect(item.page)}
+        >
+          <span className="blk-nav__icon-wrap">
+            <Icon name={NAV_ICON[item.page]} size={20} className="blk-nav__icon" />
+            {!!badges?.[item.page] && <span className="blk-count" aria-hidden="true">{badges[item.page]}</span>}
+          </span>
+          {navigation.showLabels && <span className="blk-nav__label">{item.label}</span>}
+        </button>
+      ))}
+    </nav>
+  );
+}

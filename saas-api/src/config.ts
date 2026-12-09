@@ -1,0 +1,79 @@
+import { join } from 'node:path';
+import { parseTrustProxy } from './common/rate-limits';
+import { checkConfig } from './config-check';
+
+/**
+ * Cấu hình từ biến môi trường. Giá trị mặc định chỉ dành cho local (giống .env.example);
+ * ở production thiếu biến bắt buộc thì dừng ngay.
+ */
+const isProd = process.env.NODE_ENV === 'production';
+
+/** Biến bắt buộc còn thiếu ở production: gom lại để báo một lần cùng các lỗi cấu hình khác. */
+const missing: string[] = [];
+
+function env(name: string, localDefault: string): string {
+  const v = process.env[name];
+  if (v) return v;
+  if (isProd) {
+    missing.push(name);
+    return '';
+  }
+  return localDefault;
+}
+
+export const config = {
+  isProd,
+  port: Number(env('PORT', '4100')),
+  databaseUrl: env('DATABASE_URL', 'postgres://saas_app:saas_app_local@localhost:5432/saas_miniapp_dev'),
+  databaseAdminUrl: env('DATABASE_ADMIN_URL', 'postgres://localhost:5432/saas_miniapp_dev'),
+  runtimeVersion: Number(env('RUNTIME_VERSION', '1')),
+  // Giá trị mặc định chỉ để chạy local; production bắt buộc đặt JWT_SECRET (≥ 32 ký tự).
+  jwtSecret: env('JWT_SECRET', 'local-dev-only-jwt-secret-not-for-production'),
+  // Khóa mã hóa bí mật lưu trong DB (mật khẩu SMTP của shop). Đổi khóa thì shop phải nhập lại mật khẩu.
+  secretKey: env('SECRET_KEY', 'local-dev-only-secret-box-key-not-for-production'),
+  alertIntervalMs: Number(env('ALERT_INTERVAL_MS', '10000')),
+  portalUrl: env('PORTAL_URL', 'http://localhost:3200'),
+  // Chỉ local: MAIL_LOG=1 thì in thư ra màn hình thay vì gửi.
+  mailLog: !isProd && process.env.MAIL_LOG === '1',
+  // SMTP của nền tảng cho thư hệ thống (nhắc gia hạn). Không đặt host = tắt; MAIL_LOG=1 thì in ra màn hình.
+  platformSmtp: process.env.PLATFORM_SMTP_HOST
+    ? {
+        host: process.env.PLATFORM_SMTP_HOST,
+        port: (Number(process.env.PLATFORM_SMTP_PORT ?? 465) === 587 ? 587 : 465) as 465 | 587,
+        user: env('PLATFORM_SMTP_USER', ''),
+        password: env('PLATFORM_SMTP_PASSWORD', ''),
+        fromName: process.env.PLATFORM_SMTP_FROM_NAME ?? 'Mini App Portal',
+        fromAddress: process.env.PLATFORM_SMTP_FROM || undefined,
+      }
+    : !isProd && process.env.MAIL_LOG === '1'
+      ? { host: 'log.local', port: 465 as const, user: 'no-reply@log.local', password: '', fromName: 'Mini App Portal' }
+      : null,
+  // Tài khoản ngân hàng của nền tảng nhận nạp ví Credit (8.1) và khóa webhook SePay của tài khoản đó.
+  // Production bắt buộc đặt đủ 4 biến nếu muốn mở nạp; local dùng tài khoản demo (không có tiền thật đi vào).
+  platformBank: process.env.PLATFORM_BANK_ACCOUNT
+    ? {
+        bankCode: env('PLATFORM_BANK_CODE', ''),
+        accountNumber: process.env.PLATFORM_BANK_ACCOUNT,
+        accountName: env('PLATFORM_BANK_NAME', ''),
+        webhookKey: env('PLATFORM_SEPAY_KEY', ''),
+      }
+    : isProd
+      ? null
+      : { bankCode: 'MBBank', accountNumber: '0000000000', accountName: 'NEN TANG MINI APP DEMO', webhookKey: 'local-dev-platform-sepay-key' },
+  // Nơi lưu ảnh tải lên và địa chỉ công khai của API (dùng để dựng URL ảnh).
+  mediaDir: env('MEDIA_DIR', join(__dirname, '..', '.data', 'media')),
+  publicBaseUrl: env('PUBLIC_BASE_URL', 'http://localhost:4100'),
+  // Proxy được tin để lấy IP khách (X-Forwarded-For): mặc định cùng máy và mạng nội bộ. Xem parseTrustProxy.
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+  // Origin được gọi API từ trình duyệt, phân tách bằng dấu phẩy. Local: runtime Vite.
+  corsOrigins: env('CORS_ORIGINS', 'http://localhost:5173')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+};
+
+const checked = checkConfig({ ...config, rawMailLog: process.env.MAIL_LOG });
+for (const w of checked.warnings) console.warn(`Cấu hình: ${w}`);
+// Thiếu biến thì các lỗi suy ra từ giá trị rỗng của chính biến đó chỉ là nhiễu: báo phần thiếu trước.
+if (missing.length) checked.errors.unshift(...missing.map((n) => `Thiếu biến môi trường ${n}`));
+if (checked.errors.length) throw new Error(`Cấu hình sai, dừng khởi động:\n- ${checked.errors.join('\n- ')}`);

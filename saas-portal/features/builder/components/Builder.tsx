@@ -1,0 +1,274 @@
+'use client';
+import type { BlockData } from '@saas/blocks';
+import type { AppConfig } from '@saas/schema';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AUTOSAVE_MS, saveStatus, shouldAutosave } from '../lib/autosave';
+import { canRedo, canUndo, commit, redo, replacePresent, startHistory, undo, type History as UndoHistory } from '../lib/history';
+import { checkConfig, sameConfig, withBlocks } from '../lib/builder';
+import { ApiFail, api } from '../../../lib/client';
+import { useUnsaved } from '../../../lib/useUnsaved';
+import { categoryOptions, contentLinkOptions } from '../../../lib/forms';
+import { PublishConfirm } from './PublishConfirm';
+import { PublishWarning } from '../../setup/components/PublishWarning';
+import { useShop } from '../../../components/layout/Shell';
+import { ErrorBox, LoadError } from '../../../components/ui/ui';
+import { BlockList } from './BlockList';
+import { CatalogOptions } from './fields';
+import { History, type Release } from './History';
+import { Preview } from './Preview';
+import { useBlockData } from './useBlockData';
+import { NavEditor, ThemeEditor } from './Settings';
+import { ReloadBlockData } from './ShopLogoField';
+
+interface Draft {
+  revision: number;
+  config: AppConfig;
+}
+
+const TABS = { blocks: 'Khối trang chủ', theme: 'Màu sắc', nav: 'Điều hướng', history: 'Lịch sử' } as const;
+
+export function Builder() {
+  const { shop, canEdit } = useShop();
+  const base = `/api/proxy/manage/apps/${shop.appId}`;
+  const m = shop.id;
+  const [saved, setSaved] = useState<Draft>();
+  // Bản đang sửa nằm trong lịch sử để Hoàn tác / Làm lại; `config` là bước hiện tại.
+  const [hist, setHist] = useState<UndoHistory<AppConfig>>();
+  const config = hist?.present;
+  const edit = useCallback(
+    (next: AppConfig | ((c: AppConfig) => AppConfig)) => setHist((h) => h && commit(h, typeof next === 'function' ? next(h.present) : next, Date.now(), sameConfig)),
+    [],
+  );
+  const savedRef = useRef<Draft | undefined>(undefined);
+  const configRef = useRef<AppConfig | undefined>(undefined);
+  const inflight = useRef<Promise<void> | undefined>(undefined);
+  const [confirming, setConfirming] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [autoFailed, setAutoFailed] = useState(false);
+  const [releases, setReleases] = useState<Release[]>([]);
+  const [dataVersion, setDataVersion] = useState(0);
+  const data = useBlockData(shop.id, dataVersion);
+  const reloadData = useCallback(() => setDataVersion((v) => v + 1), []);
+  const [tab, setTab] = useState<keyof typeof TABS>('blocks');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>();
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const loadDraft = useCallback(async () => {
+    const d = await api<Draft>(`${base}/draft`, { merchantId: m });
+    setSaved(d);
+    setHist(startHistory(d.config));
+  }, [base, m]);
+  const loadReleases = useCallback(() => api<Release[]>(`${base}/releases`, { merchantId: m }).then(setReleases), [base, m]);
+
+  useEffect(() => {
+    Promise.all([loadDraft(), loadReleases()]).catch(setError);
+  }, [loadDraft, loadReleases]);
+
+  const catalog = useMemo(() => {
+    const categories = (data?.categories ?? []).map((c) => ({ id: c.id, title: c.name, parentId: c.parentId ?? null }));
+    return { categories: categoryOptions(categories), links: contentLinkOptions(categories, (data?.products ?? []).map((p) => ({ id: p.id, title: p.name }))) };
+  }, [data]);
+  const checked = useMemo(() => config && checkConfig(config), [config]);
+  const dirty = !!config && !!saved && !sameConfig(config, saved.config);
+
+  savedRef.current = saved;
+  configRef.current = config;
+  useUnsaved(dirty);
+
+  async function run(action: () => Promise<string>) {
+    setBusy(true);
+    setError(undefined);
+    setNotice('');
+    try {
+      setNotice(await action());
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Ghi bản đang sửa lên máy chủ. Máy chủ trả config đã chuẩn hóa kèm revision mới. */
+  function persist(): Promise<void> {
+    const sent = configRef.current!;
+    const base0 = savedRef.current!;
+    const p = (async () => {
+      if (sameConfig(sent, base0.config)) return;
+      const d = await api<Draft>(`${base}/draft`, { method: 'PUT', merchantId: m, json: { revision: base0.revision, config: sent } });
+      savedRef.current = d;
+      setSaved(d);
+      // Trong lúc lưu người dùng có thể đã sửa tiếp: chỉ thay bằng bản chuẩn hóa nếu chưa sửa gì thêm.
+      setHist((h) => (h && sameConfig(h.present, sent) ? replacePresent(h, d.config) : h));
+    })();
+    inflight.current = p;
+    return p;
+  }
+
+  /** Lưu nháp nếu có thay đổi; đợi lần tự lưu đang chạy xong trước để không gửi hai bản cùng revision. */
+  async function saveDraft() {
+    await inflight.current?.catch(() => undefined);
+    if (!sameConfig(configRef.current!, savedRef.current!.config)) await persist();
+  }
+
+  const save = () =>
+    run(async () => {
+      await saveDraft();
+      return 'Đã lưu nháp. Khách chưa thấy cho đến khi bạn xuất bản.';
+    });
+  const publish = () =>
+    run(async () => {
+      await saveDraft();
+      const r = await api<{ version: number }>(`${base}/releases`, { method: 'POST', merchantId: m });
+      await loadReleases();
+      setConfirming(false);
+      return `Đã xuất bản phiên bản ${r.version}.`;
+    });
+  const rollback = (version: number) =>
+    run(async () => {
+      await api(`${base}/releases/${version}/rollback`, { method: 'POST', merchantId: m });
+      await loadReleases();
+      return `Khách đang thấy phiên bản ${version}. Bản nháp giữ nguyên.`;
+    });
+
+  const conflict = error instanceof ApiFail && error.code === 'REVISION_CONFLICT';
+
+  // Tự lưu: ngừng sửa AUTOSAVE_MS thì lưu. Lỗi mạng không lặp vô hạn, sửa tiếp mới thử lại. Xung đột thì dừng để người dùng quyết.
+  const valid = !!checked?.ok;
+  useEffect(() => setAutoFailed(false), [config]);
+  useEffect(() => {
+    if (saving || autoFailed || !shouldAutosave({ dirty, valid, canEdit, busy, conflict })) return;
+    const timer = setTimeout(async () => {
+      setSaving(true);
+      try {
+        await saveDraft();
+      } catch (e) {
+        if (e instanceof ApiFail && e.code === 'REVISION_CONFLICT') setError(e);
+        else setAutoFailed(true);
+      } finally {
+        setSaving(false);
+      }
+    }, AUTOSAVE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config, dirty, valid, canEdit, busy, conflict, saving, autoFailed]);
+
+  // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y. Đang gõ trong ô nhập thì để trình duyệt tự hoàn tác chữ.
+  useEffect(() => {
+    if (!canEdit) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        setHist((h) => h && undo(h));
+      } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+        e.preventDefault();
+        setHist((h) => h && redo(h));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canEdit]);
+
+  if (!config || !checked) return error ? <LoadError error={error} /> : <p>Đang tải…</p>;
+  const blocked = !canEdit || busy;
+  const errorCount = Object.keys(checked.blockErrors).length;
+
+  return (
+    <ReloadBlockData.Provider value={reloadData}>
+    <div className="builder">
+      <div className="stack">
+        <div className="toolbar">
+          <h1>Giao diện</h1>
+          <span className="muted" role="status" style={{ margin: 0 }}>
+            {saveStatus({ dirty, valid, canEdit, busy, conflict, saving, failed: autoFailed })}
+          </span>
+          <button type="button" className="btn btn--link" disabled={blocked || !canUndo(hist!)} onClick={() => setHist((h) => h && undo(h))} title="Hoàn tác (Ctrl/Cmd+Z)">
+            Hoàn tác
+          </button>
+          <button type="button" className="btn btn--link" disabled={blocked || !canRedo(hist!)} onClick={() => setHist((h) => h && redo(h))} title="Làm lại (Ctrl/Cmd+Shift+Z)">
+            Làm lại
+          </button>
+          <button type="button" className="btn btn--link" disabled={!dirty || busy} onClick={() => edit(saved!.config)}>
+            Bỏ thay đổi
+          </button>
+          <button type="button" className="btn btn--ghost" disabled={blocked || !dirty || !checked.ok} onClick={save}>
+            Lưu nháp
+          </button>
+          <button type="button" className="btn" disabled={blocked || !checked.ok} onClick={() => setConfirming(true)}>
+            {dirty ? 'Lưu và xuất bản' : 'Xuất bản'}
+          </button>
+        </div>
+        <PublishWarning version={releases.find((r) => r.published)?.version ?? 0} />
+        {confirming && (
+          <PublishConfirm
+            base={base}
+            merchantId={m}
+            draft={config}
+            liveVersion={releases.find((r) => r.published)?.version ?? 0}
+            busy={busy}
+            onConfirm={publish}
+            onCancel={() => setConfirming(false)}
+          />
+        )}
+        <ErrorBox error={error} />
+        {conflict && (
+          <button type="button" className="btn btn--ghost" onClick={() => run(async () => (await loadDraft(), 'Đã tải bản nháp mới nhất.'))}>
+            Tải bản mới nhất (bỏ thay đổi của bạn)
+          </button>
+        )}
+        {notice && (
+          <div className="alert alert--ok" role="status">
+            {notice}
+          </div>
+        )}
+        {!checked.ok && (
+          <div className="alert alert--error">
+            Chưa lưu được vì còn lỗi.{errorCount > 0 && ` ${errorCount} khối cần sửa.`}
+            {checked.otherErrors.map((e) => (
+              <div key={e}>{e}</div>
+            ))}
+          </div>
+        )}
+        <div className="tabs">
+          {(Object.keys(TABS) as (keyof typeof TABS)[]).map((t) => (
+            <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
+              {TABS[t]}
+            </button>
+          ))}
+        </div>
+        {tab === 'blocks' && (
+          <CatalogOptions.Provider value={catalog}>
+          <BlockList
+            blocks={config.pages.home.blocks}
+            errors={checked.blockErrors}
+            selected={selected}
+            disabled={blocked}
+            shopName={shop.name}
+            data={data}
+            onSelect={setSelected}
+            onChange={(blocks) => edit((c) => withBlocks(c, blocks))}
+          />
+          </CatalogOptions.Provider>
+        )}
+        {tab === 'theme' && <ThemeEditor config={config} disabled={blocked} onChange={edit} />}
+        {tab === 'nav' && <NavEditor config={config} disabled={blocked} onChange={edit} />}
+        {tab === 'history' && <History releases={releases} disabled={blocked} onRollback={rollback} />}
+      </div>
+      <Preview
+        config={checked.preview}
+        data={data}
+        selected={selected}
+        onSelect={(id) => {
+          setTab('blocks');
+          setSelected(id);
+          requestAnimationFrame(() => document.getElementById(`edit-${id}`)?.scrollIntoView({ block: 'nearest' }));
+        }}
+      />
+    </div>
+    </ReloadBlockData.Provider>
+  );
+}

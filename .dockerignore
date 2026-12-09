@@ -1,0 +1,17 @@
+# Không đưa vào ảnh Docker: thư viện cài sẵn trên máy, bản build cũ, dữ liệu và bí mật local.
+**/node_modules
+**/.next
+**/dist
+**/.data
+**/coverage
+**/test-results
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.claude
+saas-docs
+mẫu-docs
+*.md
+saas-infra/deploy/backups

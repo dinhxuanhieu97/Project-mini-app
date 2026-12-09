@@ -1,0 +1,60 @@
+/**
+ * Cầu nối Zalo Mini App (S16, S100). Mọi lời gọi `zmp-sdk` đi qua đây.
+ *
+ * - Trong Zalo: gọi API thật của `zmp-sdk` (đã đối chiếu `zmp-sdk@2.54.0`): `followOA({ id })`, `openChat({ type: 'oa', id })`.
+ *   Cả hai cần mã Zalo OA của shop (Thông tin cửa hàng → `zaloOaId`).
+ * - Trình duyệt thường (dev, xem trước trong Portal): không tải SDK, trả `not_in_zalo`.
+ * - SDK chỉ được tải khi cần (`import()`), để bản web không chạy mã khởi tạo của Zalo; test tiêm SDK giả qua `setSdkLoader`.
+ * - `merchantId` không cần SDK: `getRouteParams()` của SDK chỉ đọc query của URL, nên deeplink
+ *   `https://zalo.me/s/<AppID>/?merchantId=…` đọc bằng `location.search` (xem `launch.ts`).
+ */
+
+export type ZmpResult = { ok: true } | { ok: false; reason: 'not_in_zalo' | 'no_oa' | 'sdk_error'; detail?: string };
+
+/** Phần của `zmp-sdk/apis` mà runtime dùng. */
+export interface ZaloSdk {
+  followOA(args: { id: string }): Promise<void>;
+  openChat(args: { type: 'oa'; id: string; message?: string }): Promise<void>;
+}
+
+let loadSdk: () => Promise<ZaloSdk> = () => import('zmp-sdk/apis') as Promise<ZaloSdk>;
+
+/** Chỉ dùng trong test. */
+export function setSdkLoader(loader: () => Promise<ZaloSdk>): void {
+  loadSdk = loader;
+}
+
+/** Zalo mở Mini App trong WebView có user agent chứa "Zalo" (cách SDK tự nhận diện). */
+export function isInZalo(userAgent: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
+  return /zalo/i.test(userAgent);
+}
+
+/** Mã Zalo OA là chuỗi số. Rỗng hoặc sai dạng thì coi như shop chưa cài. */
+const OA_ID = /^\d{5,25}$/;
+
+async function call(oaId: string | undefined, fn: (sdk: ZaloSdk, id: string) => Promise<void>, userAgent?: string): Promise<ZmpResult> {
+  if (!isInZalo(userAgent)) return { ok: false, reason: 'not_in_zalo' };
+  const id = oaId?.trim() ?? '';
+  if (!OA_ID.test(id)) return { ok: false, reason: 'no_oa' };
+  try {
+    await fn(await loadSdk(), id);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, reason: 'sdk_error', detail: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** Mở hộp thoại Quan tâm OA của shop. */
+export const followOA = (oaId: string | undefined, userAgent?: string) => call(oaId, (sdk, id) => sdk.followOA({ id }), userAgent);
+
+/** Mở khung chat với OA của shop. */
+export const chatOA = (oaId: string | undefined, userAgent?: string) => call(oaId, (sdk, id) => sdk.openChat({ type: 'oa', id }), userAgent);
+
+/** Câu báo cho khách khi thao tác OA không thực hiện được. */
+export function oaMessage(kind: 'follow_oa' | 'chat_oa', r: ZmpResult): string | null {
+  if (r.ok) return null;
+  const what = kind === 'follow_oa' ? 'Quan tâm OA' : 'Chat với cửa hàng';
+  if (r.reason === 'not_in_zalo') return kind === 'follow_oa' ? 'Mở Mini App trong Zalo để quan tâm OA của cửa hàng.' : 'Mở Mini App trong Zalo để chat với cửa hàng.';
+  if (r.reason === 'no_oa') return `Cửa hàng chưa kết nối Zalo OA nên chưa dùng được nút ${what}.`;
+  return `Chưa mở được ${what}. Vui lòng thử lại.`;
+}

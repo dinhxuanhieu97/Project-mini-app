@@ -1,0 +1,17 @@
+{
+  "name": "saas-miniapp",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:setup": "pnpm --filter api db:setup",
+    "dev:api": "pnpm --filter api dev",
+    "dev:runtime": "pnpm --filter runtime dev",
+    "seed:demo": "pnpm --filter api seed:demo",
+    "dev:portal": "pnpm --filter portal dev"
+  }
+}

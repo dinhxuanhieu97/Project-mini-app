@@ -1,0 +1,224 @@
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
+import { z } from 'zod';
+import type { AlertOptions } from '../alerts/alerts.service';
+import { ApiError, badRequest } from '../common/errors';
+import type { IpLimiter } from '../common/ip-limiter';
+import { limiter, tooManyRequests, type RateLimits } from '../common/rate-limits';
+import { DbService } from '../db/db.service';
+import { ALERT_OPTIONS, AUTH_OPTIONS, RATE_LIMITS } from '../tokens';
+import type { AuthOptions } from './auth.service';
+import { PASSWORD_RULE, hashPassword } from './password';
+
+/** Liên kết đặt lại mật khẩu sống 30 phút; liên kết xác minh email sống 3 ngày. */
+export const RESET_TTL_MINUTES = 30;
+export const VERIFY_TTL_HOURS = 72;
+
+const Email = z.string().trim().toLowerCase().pipe(z.email('Email không hợp lệ').max(254));
+const Token = z.string().regex(/^[A-Za-z0-9_-]{40,60}$/, 'Liên kết không hợp lệ');
+const ForgotBody = z.object({ email: Email }).strict();
+const ResetBody = z
+  .object({ token: Token, password: z.string().min(PASSWORD_RULE.min, `Mật khẩu tối thiểu ${PASSWORD_RULE.min} ký tự`).max(PASSWORD_RULE.max) })
+  .strict();
+const VerifyBody = z.object({ token: Token }).strict();
+
+function parse<T>(schema: z.ZodType<T>, body: unknown): T {
+  const r = schema.safeParse(body);
+  if (!r.success) {
+    throw badRequest(
+      'Dữ liệu không hợp lệ',
+      r.error.issues.map((i) => ({ path: i.path.filter((p): p is string | number => typeof p !== 'symbol'), message: i.message })),
+    );
+  }
+  return r.data;
+}
+
+const sha256 = (s: string) => createHash('sha256').update(s).digest('base64url');
+const mailUnavailable = () =>
+  new ApiError(HttpStatus.SERVICE_UNAVAILABLE, 'MAIL_UNAVAILABLE', 'Hệ thống chưa gửi được email. Vui lòng liên hệ hỗ trợ.');
+const mailFailed = () => new ApiError(HttpStatus.BAD_GATEWAY, 'MAIL_FAILED', 'Chưa gửi được email. Vui lòng thử lại sau ít phút.');
+const invalidLink = (what: string) =>
+  new ApiError(HttpStatus.BAD_REQUEST, 'INVALID_TOKEN', `Liên kết ${what} không hợp lệ, đã dùng hoặc đã hết hạn. Hãy yêu cầu liên kết mới.`);
+
+type Kind = 'reset_password' | 'verify_email';
+
+/** Thư tài khoản. Không chứa mật khẩu; liên kết chỉ dùng được một lần. */
+export function accountMessage(kind: Kind | 'password_changed', link: string | null) {
+  if (kind === 'reset_password') {
+    return {
+      subject: '[Mini App Portal] Đặt lại mật khẩu',
+      text: [
+        'Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu cho tài khoản Mini App Portal dùng email này.',
+        '',
+        `Đặt mật khẩu mới tại: ${link}`,
+        '',
+        `Liên kết dùng được một lần trong ${RESET_TTL_MINUTES} phút. Không phải bạn yêu cầu thì bỏ qua thư này, mật khẩu cũ vẫn dùng được.`,
+      ].join('\n'),
+    };
+  }
+  if (kind === 'verify_email') {
+    return {
+      subject: '[Mini App Portal] Xác minh email',
+      text: [
+        'Chào mừng bạn đến với Mini App Portal.',
+        '',
+        `Xác minh email tại: ${link}`,
+        '',
+        `Liên kết dùng được trong ${VERIFY_TTL_HOURS / 24} ngày. Không phải bạn đăng ký thì bỏ qua thư này.`,
+      ].join('\n'),
+    };
+  }
+  return {
+    subject: '[Mini App Portal] Mật khẩu đã được đổi',
+    text: [
+      'Mật khẩu tài khoản Mini App Portal của bạn vừa được đặt lại. Mọi phiên đăng nhập cũ đã bị đăng xuất.',
+      '',
+      'Không phải bạn đổi thì hãy dùng "Quên mật khẩu" ngay để lấy lại tài khoản và liên hệ hỗ trợ.',
+    ].join('\n'),
+  };
+}
+
+/** Quên/đặt lại mật khẩu và xác minh email (T2). Gửi bằng SMTP của nền tảng. */
+@Injectable()
+export class AccountService {
+  private readonly log = new Logger('AccountService');
+  private readonly mailIp: IpLimiter;
+  private readonly mailEmail: IpLimiter;
+  private readonly tokenIp: IpLimiter;
+
+  constructor(
+    private readonly db: DbService,
+    @Inject(AUTH_OPTIONS) private readonly auth: AuthOptions,
+    @Inject(ALERT_OPTIONS) private readonly alerts: AlertOptions,
+    @Inject(RATE_LIMITS) limits: RateLimits,
+  ) {
+    this.mailIp = limiter(limits.mailPerIp, 3600, limits);
+    this.mailEmail = limiter(limits.mailPerEmail, 3600, limits, () =>
+      tooManyRequests('Đã gửi nhiều thư tới email này. Kiểm tra hộp thư (cả mục thư rác) hoặc thử lại sau 1 giờ.'),
+    );
+    this.tokenIp = limiter(limits.tokenPerIp, 3600, limits);
+  }
+
+  private now() {
+    return this.auth.now?.() ?? new Date();
+  }
+
+  private link(path: string, token: string) {
+    return `${(this.alerts.portalUrl ?? '').replace(/\/+$/, '')}${path}?token=${token}`;
+  }
+
+  /** Tạo mã mới (mã cùng loại chưa dùng bị hủy) và gửi thư. */
+  private async issue(userId: string, email: string, kind: Kind): Promise<void> {
+    const smtp = this.alerts.platformSmtp;
+    if (!smtp) throw mailUnavailable();
+    const token = randomBytes(32).toString('base64url');
+    const now = this.now();
+    const ttlMs = kind === 'reset_password' ? RESET_TTL_MINUTES * 60_000 : VERIFY_TTL_HOURS * 3600_000;
+    await this.db.withContext({ userId }, async (c) => {
+      await c.query('UPDATE account_tokens SET used_at = $3 WHERE user_id = $1 AND kind = $2 AND used_at IS NULL', [userId, kind, now]);
+      await c.query('INSERT INTO account_tokens (user_id, kind, token_hash, email, expires_at) VALUES ($1, $2, $3, $4, $5)', [
+        userId,
+        kind,
+        sha256(token),
+        email,
+        new Date(now.getTime() + ttlMs),
+      ]);
+    });
+    const msg = accountMessage(kind, this.link(kind === 'reset_password' ? '/reset-password' : '/verify-email', token));
+    try {
+      await this.alerts.mailer.send(smtp, { to: [email], ...msg });
+    } catch (e) {
+      this.log.warn(`Gửi thư ${kind} lỗi: ${e instanceof Error ? e.message : e}`);
+      throw mailFailed();
+    }
+  }
+
+  /** Gửi thư xác minh ngay sau đăng ký. Lỗi không làm hỏng đăng ký: người dùng gửi lại được trong Portal. */
+  async afterRegister(userId: string, email: string): Promise<void> {
+    if (!this.alerts.platformSmtp) return;
+    await this.issue(userId, email, 'verify_email').catch(() => undefined);
+  }
+
+  /** Luôn trả cùng một kết quả dù email có tài khoản hay không. */
+  async forgot(body: unknown, ip: string) {
+    const { email } = parse(ForgotBody, body);
+    if (!this.alerts.platformSmtp) throw mailUnavailable();
+    this.mailIp.hit(ip);
+    this.mailEmail.hit(email);
+    // Luôn chạy một thao tác tốn thời gian tương đương để che thời gian phản hồi.
+    // Nếu không làm vậy, attacker đo response time là biết email có tài khoản hay không (S89).
+    const [u] = await Promise.all([
+      this.db.pool.query('SELECT id, email FROM users WHERE email = $1', [email]).then((r) => r.rows[0]),
+      hashPassword('__timing_safe_dummy__').catch(() => undefined),
+    ]);
+    if (u) await this.issue(u.id, u.email, 'reset_password');
+    return { ok: true };
+  }
+
+  /** Đặt mật khẩu mới: mở khóa, coi email đã xác minh (vừa nhận được thư), thu hồi mọi phiên đăng nhập. */
+  async reset(body: unknown, ip: string) {
+    this.tokenIp.hit(ip);
+    const b = parse(ResetBody, body);
+    const passwordHash = await hashPassword(b.password);
+    const now = this.now();
+    const email = await this.db.withContext({}, async (c) => {
+      const t = (
+        await c.query(
+          `SELECT t.id, t.user_id, t.email, t.expires_at, t.used_at, u.email AS current_email
+           FROM account_tokens t JOIN users u ON u.id = t.user_id
+           WHERE t.token_hash = $1 AND t.kind = 'reset_password' FOR UPDATE OF t`,
+          [sha256(b.token)],
+        )
+      ).rows[0];
+      if (!t || t.used_at || new Date(t.expires_at) <= now || t.email !== t.current_email) return null;
+      await c.query(
+        `UPDATE users SET password_hash = $2, failed_logins = 0, locked_until = NULL, email_verified_at = coalesce(email_verified_at, $3)
+         WHERE id = $1`,
+        [t.user_id, passwordHash, now],
+      );
+      await c.query("UPDATE account_tokens SET used_at = $2 WHERE user_id = $1 AND kind = 'reset_password' AND used_at IS NULL", [t.user_id, now]);
+      await c.query('UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [t.user_id]);
+      return t.email as string;
+    });
+    if (!email) throw invalidLink('đặt lại mật khẩu');
+    // Báo cho chủ tài khoản; lỗi gửi không làm hỏng việc đổi mật khẩu.
+    if (this.alerts.platformSmtp) {
+      await this.alerts.mailer.send(this.alerts.platformSmtp, { to: [email], ...accountMessage('password_changed', null) }).catch(() => undefined);
+    }
+    return { ok: true };
+  }
+
+  async verify(body: unknown, ip: string) {
+    this.tokenIp.hit(ip);
+    const { token } = parse(VerifyBody, body);
+    const now = this.now();
+    const email = await this.db.withContext({}, async (c) => {
+      const t = (
+        await c.query(
+          `SELECT t.user_id, t.email, t.expires_at, t.used_at, u.email AS current_email
+           FROM account_tokens t JOIN users u ON u.id = t.user_id
+           WHERE t.token_hash = $1 AND t.kind = 'verify_email' FOR UPDATE OF t`,
+          [sha256(token)],
+        )
+      ).rows[0];
+      if (!t || t.used_at || new Date(t.expires_at) <= now || t.email !== t.current_email) return null;
+      await c.query("UPDATE account_tokens SET used_at = $2 WHERE user_id = $1 AND kind = 'verify_email' AND used_at IS NULL", [t.user_id, now]);
+      await c.query('UPDATE users SET email_verified_at = coalesce(email_verified_at, $2) WHERE id = $1', [t.user_id, now]);
+      return t.email as string;
+    });
+    if (!email) throw invalidLink('xác minh email');
+    return { email, verified: true };
+  }
+
+  /** Gửi lại thư xác minh cho người đang đăng nhập. */
+  async resend(userId: string, ip: string) {
+    const u = (await this.db.pool.query('SELECT email, email_verified_at FROM users WHERE id = $1', [userId])).rows[0];
+    if (!u) throw new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_SESSION', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
+    if (u.email_verified_at) return { verified: true };
+    if (!this.alerts.platformSmtp) throw mailUnavailable();
+    this.mailIp.hit(ip);
+    this.mailEmail.hit(u.email);
+    await this.issue(userId, u.email, 'verify_email');
+    return { verified: false, sent: true };
+  }
+}

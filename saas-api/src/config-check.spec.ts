@@ -1,0 +1,66 @@
+import { checkConfig, type ConfigForCheck } from './config-check';
+
+const prod: ConfigForCheck = {
+  isProd: true,
+  port: 4100,
+  databaseUrl: 'postgres://saas_app:x@db:5432/saas',
+  databaseAdminUrl: 'postgres://postgres:y@db:5432/saas',
+  jwtSecret: 'a'.repeat(40),
+  secretKey: 'b'.repeat(40),
+  alertIntervalMs: 10000,
+  portalUrl: 'https://portal.example.vn',
+  publicBaseUrl: 'https://api.example.vn',
+  corsOrigins: ['https://h5.zdn.vn'],
+  platformSmtp: { host: 'smtp', user: 'no-reply@example.com' },
+  platformBank: { accountNumber: '1' },
+};
+
+describe('checkConfig', () => {
+  it('cấu hình production đầy đủ: không lỗi, không cảnh báo', () => {
+    expect(checkConfig(prod)).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('bắt các lỗi hay gặp khi triển khai', () => {
+    const { errors } = checkConfig({
+      ...prod,
+      jwtSecret: 'local-dev-only-jwt-secret-not-for-production',
+      secretKey: 'local-dev-only-jwt-secret-not-for-production',
+      databaseUrl: 'postgres://postgres:y@db:5432/saas',
+      publicBaseUrl: 'http://api.example.vn',
+      portalUrl: 'https://localhost:3200',
+      corsOrigins: ['http://localhost:5173'],
+      port: Number('abc'),
+    });
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        'PORT không hợp lệ',
+        'JWT_SECRET và SECRET_KEY phải khác nhau',
+        'JWT_SECRET đang là giá trị mẫu local',
+        'SECRET_KEY đang là giá trị mẫu local',
+        expect.stringMatching(/^DATABASE_URL phải dùng role ứng dụng/),
+        'PUBLIC_BASE_URL phải dùng https:// ở production',
+        'PORTAL_URL không được trỏ về máy local ở production',
+        expect.stringMatching(/^CORS_ORIGINS \(http:\/\/localhost:5173\) phải dùng https/),
+      ]),
+    );
+  });
+
+  it('thiếu SMTP, ngân hàng: chỉ cảnh báo', () => {
+    const r = checkConfig({ ...prod, platformSmtp: null, platformBank: null, rawMailLog: '1' });
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toHaveLength(3);
+  });
+
+  it('local chỉ kiểm phần cơ bản, cho phép http://localhost', () => {
+    const local = { ...prod, isProd: false, portalUrl: 'http://localhost:3200', publicBaseUrl: 'http://localhost:4100', corsOrigins: ['http://localhost:5173'], databaseUrl: prod.databaseAdminUrl };
+    expect(checkConfig(local).errors).toEqual([]);
+    expect(checkConfig({ ...local, secretKey: 'ngắn' }).errors).toEqual(['SECRET_KEY phải dài ít nhất 32 ký tự']);
+  });
+
+  it('SMTP nền tảng: địa chỉ gửi phải là email; Brevo bắt buộc PLATFORM_SMTP_FROM', () => {
+    const brevo = { host: 'smtp-relay.brevo.com', user: '9abc01@smtp-brevo.com' };
+    expect(checkConfig({ ...prod, platformSmtp: brevo }).errors.join()).toContain('PLATFORM_SMTP_FROM');
+    expect(checkConfig({ ...prod, platformSmtp: { ...brevo, fromAddress: 'no-reply@example.com' } }).errors).toEqual([]);
+    expect(checkConfig({ ...prod, platformSmtp: { host: 'smtp', user: 'apikey' } }).errors.join()).toContain('PLATFORM_SMTP_FROM');
+  });
+});

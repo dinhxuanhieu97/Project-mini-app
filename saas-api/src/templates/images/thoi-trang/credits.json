@@ -1,0 +1,67 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-06",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner",
+      "source": "https://www.pexels.com/photo/clothes-hanging-on-wooden-hangers-5531551/",
+      "author": "https://www.pexels.com/@rachel-claire/"
+    },
+    {
+      "file": "1.jpg",
+      "use": "Danh mục Váy",
+      "source": "https://www.pexels.com/photo/a-variety-of-clothes-on-hangers-10689371/",
+      "author": "https://www.pexels.com/@alyssa-degarde-149576050/"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Danh mục Áo",
+      "source": "https://www.pexels.com/photo/interior-of-apartment-with-apparels-on-hangers-6347892/",
+      "author": "https://www.pexels.com/@liza-summer/"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Danh mục Quần",
+      "source": "https://www.pexels.com/photo/pairs-of-jeans-lying-on-white-surface-17720471/",
+      "author": "https://www.pexels.com/@dmitriy-steinke-559643503/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Danh mục Phụ kiện",
+      "source": "https://www.pexels.com/photo/brown-straw-hat-and-bag-hanging-on-white-wall-6123242/",
+      "author": "https://www.pexels.com/@rachel-claire/"
+    },
+    {
+      "file": "5.jpg",
+      "use": "Váy linen dáng suông",
+      "source": "https://www.pexels.com/photo/woman-in-a-dress-hanging-linens-7789140/",
+      "author": "https://www.pexels.com/@ganinph/"
+    },
+    {
+      "file": "6.jpg",
+      "use": "Áo sơ mi linen cổ trụ",
+      "source": "https://www.pexels.com/photo/shirt-on-hanger-on-branch-22441297/",
+      "author": "https://www.pexels.com/@dayong-tien-681073045/"
+    },
+    {
+      "file": "7.jpg",
+      "use": "Quần ống rộng",
+      "source": "https://www.pexels.com/photo/fashionable-patterned-wide-leg-trousers-for-women-39457561/",
+      "author": "https://www.pexels.com/@enginakyurt/"
+    },
+    {
+      "file": "8.jpg",
+      "use": "Túi cói đan tay",
+      "source": "https://www.pexels.com/photo/wicker-handbag-placed-on-sand-5591743/",
+      "author": "https://www.pexels.com/@daniela-constantini/"
+    },
+    {
+      "file": "9.jpg",
+      "use": "Ưu đãi",
+      "source": "https://www.pexels.com/photo/paper-bags-on-the-floor-5585835/",
+      "author": "https://www.pexels.com/@polina-tankilevitch/"
+    }
+  ]
+}

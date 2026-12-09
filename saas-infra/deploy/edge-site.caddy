@@ -1,0 +1,39 @@
+# Site SaaS trên Caddy dùng chung của VPS (~/edge, tách khỏi PNTicket 08/12/2026).
+# Bản chuẩn của ~/edge/conf/sites/saas-miniapp.caddy: sửa ở đây rồi chép lên, `caddy validate`, `caddy reload`.
+# Caddy edge và các container saas-* cùng ở mạng `edge` (compose.shared.yml). Đoạn (security_headers) nằm ở ~/edge/conf/Caddyfile.
+# Caddy mặc định ghi đè X-Forwarded-For bằng IP kết nối thật, API dựa vào đó để giới hạn theo IP (S86).
+portal-dashboard.dienmaykimbien.com.vn {
+	encode zstd gzip
+	import security_headers
+	reverse_proxy saas-portal:3200
+}
+
+api-saas.dienmaykimbien.com.vn {
+	encode zstd gzip
+	import security_headers
+	request_body {
+		max_size 5MB
+	}
+	reverse_proxy saas-api:4100
+}
+
+# Mini App bản web: Builder của Portal nhúng trong khung xem trước, nên không dùng security_headers
+# (X-Frame-Options DENY chặn khung, S113). Chỉ Portal được nhúng.
+app-saas.dienmaykimbien.com.vn {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Content-Security-Policy "frame-ancestors https://portal-dashboard.dienmaykimbien.com.vn"
+		-Server
+	}
+	reverse_proxy saas-runtime:8080
+}
+
+# Trang giới thiệu tạm, chưa có dịch vụ.
+saas.dienmaykimbien.com.vn {
+	encode zstd gzip
+	import security_headers
+	header Content-Type "text/html; charset=utf-8"
+	respond "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\"><title>Mini App Portal</title><body style=\"font-family:sans-serif;text-align:center;margin-top:20vh\"><h1>Mini App Portal</h1><p>Trang giới thiệu đang được xây dựng.</p></body></html>" 200
+}

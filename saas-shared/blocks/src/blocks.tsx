@@ -1,0 +1,600 @@
+import type { BlockProps, BuiltinIcon, Link, SystemPage } from '@saas/schema';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { formatCount, formatVnd, pickProducts, type BlockData, type ProductData } from './data';
+import { Icon } from './icons';
+
+/** Ngữ cảnh chung mà runtime (và khung xem trước của Builder) truyền cho mọi khối. */
+export interface BlockContext {
+  /** Điều hướng trong app. Không có liên kết ra website ngoài (ADR-001). */
+  onNavigate: (link: Link) => void;
+  /** Nội dung từ CMS. Thiếu thì khối vẽ khung chờ. */
+  data?: BlockData;
+  /** Có thì thẻ sản phẩm hiện nút thêm vào giỏ. */
+  onAddToCart?: (productId: string) => void;
+  /** Có thì nút "Đặt ngay" đi thẳng tới đặt lịch; bấm ảnh hay thẻ vẫn mở trang chi tiết. */
+  onBook?: (serviceId: string) => void;
+}
+
+type Style = { titleColor?: string; accentColor?: string; background?: string; showBorder?: boolean; showShadow?: boolean };
+
+/** Kiểu riêng của chủ shop đè lên kiểu mặc định của biến thể. */
+function boxStyle(s?: Style): CSSProperties {
+  return {
+    background: s?.background,
+    border: s?.showBorder === undefined ? undefined : s.showBorder ? '1px solid var(--blk-border)' : 'none',
+    boxShadow: s?.showShadow === undefined ? undefined : s.showShadow ? 'var(--blk-shadow)' : 'none',
+  };
+}
+
+function cls(...names: (string | false | undefined)[]) {
+  return names.filter(Boolean).join(' ');
+}
+
+/** Ô ảnh: ảnh của shop nếu có, không thì nền màu theo theme kèm icon. */
+export function Media({ src, icon, className }: { src?: string; icon: BuiltinIcon; className?: string }) {
+  return (
+    <div className={cls('blk-media', !src && 'blk-media--empty', className)}>
+      {src ? <img src={src} alt="" loading="lazy" /> : <Icon name={icon} size={28} className="blk-media__icon" />}
+    </div>
+  );
+}
+
+function SectionHeading(props: {
+  title: string;
+  hideTitle: boolean;
+  hideSeeAll: boolean;
+  seeAll: SystemPage;
+  seeAllLabel?: string;
+  style?: Style;
+  ctx: BlockContext;
+}) {
+  if (props.hideTitle && props.hideSeeAll) return null;
+  return (
+    <div className="blk-heading">
+      {!props.hideTitle && (
+        <h2 className="blk-heading__title" style={{ color: props.style?.titleColor }}>
+          {props.title}
+        </h2>
+      )}
+      {!props.hideSeeAll && (
+        <button
+          type="button"
+          className="blk-heading__more"
+          style={{ color: props.style?.accentColor }}
+          onClick={() => props.ctx.onNavigate({ kind: 'page', page: props.seeAll })}
+        >
+          {props.seeAllLabel ?? 'Xem tất cả'} <span aria-hidden="true">›</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Khung chờ khi chưa có dữ liệu CMS: đúng bố cục của biến thể, kèm chú thích. */
+function Placeholder({ layout, count }: { layout: 'grid-2' | 'scroll' | 'list' | 'chips' | 'grid-4'; count: number }) {
+  return (
+    <div>
+      <div className={`blk-skeleton blk-skeleton--${layout}`} aria-hidden="true">
+        {Array.from({ length: count }, (_, i) => (
+          <div key={i} className="blk-skeleton__item">
+            <div className="blk-skeleton__media" />
+            {layout !== 'chips' && <div className="blk-skeleton__line" />}
+            {(layout === 'grid-2' || layout === 'list' || layout === 'scroll') && <div className="blk-skeleton__line blk-skeleton__line--short" />}
+          </div>
+        ))}
+      </div>
+      <p className="blk-note">Chưa có nội dung.</p>
+    </div>
+  );
+}
+
+function Section({ className, style, children, flush }: { className?: string; style?: Style; children: ReactNode; flush?: boolean }) {
+  return (
+    <section className={cls('blk-section', flush && 'blk-section--flush', className)} style={boxStyle(style)}>
+      {children}
+    </section>
+  );
+}
+
+/* ───────────── Header ───────────── */
+
+export function HeaderBlock({ variant, props, logo }: { variant: string; props: BlockProps<'header'>; /** Logo trong Thông tin cửa hàng. */ logo?: string }) {
+  const logoUrl = props.logoUrl ?? logo;
+  // h1 (mặc định): nền trắng, tên shop màu thương hiệu. h2: nền màu thương hiệu.
+  const filled = variant === 'h2' || variant === 'h4';
+  return (
+    <header className={cls('blk-header', `blk-header--${variant}`, filled && 'blk-header--filled')} style={boxStyle(props.style)}>
+      <div className="blk-header__brand">
+        {logoUrl ? (
+          <img className="blk-header__logo" src={logoUrl} alt="" />
+        ) : (
+          <span className="blk-header__logo blk-header__logo--empty" aria-hidden="true">
+            {props.title.trim().charAt(0).toUpperCase()}
+          </span>
+        )}
+        <div className="blk-header__text">
+          <h1 className="blk-header__title" style={{ color: props.style?.titleColor }}>
+            {props.title}
+            {props.verified && (
+              <span className="blk-header__verified" title="Đã xác thực" aria-label="Đã xác thực">
+                <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                  <path d="M4.5 8.2 7 10.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            )}
+          </h1>
+          {props.subtitle && <p className="blk-header__subtitle">{props.subtitle}</p>}
+        </div>
+      </div>
+      {props.showSearch && (
+        <div className="blk-header__search" role="search">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4 4" strokeLinecap="round" />
+          </svg>
+          <span>{props.searchPlaceholder}</span>
+        </div>
+      )}
+    </header>
+  );
+}
+
+/* ───────────── Banner ───────────── */
+
+const BANNER_RATIO: Record<string, string> = { '16:9': '16 / 9', '2:3': '2 / 3', '1:1': '1 / 1', '3:1': '3 / 1', '16:9-peek': '16 / 9' };
+
+export function BannerBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'banner'>; ctx: BlockContext }) {
+  const slides = ctx.data?.banners ?? [];
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    if (!props.autoplay || slides.length < 2) return;
+    const t = setInterval(() => setActive((i) => (i + 1) % slides.length), props.intervalMs);
+    return () => clearInterval(t);
+  }, [props.autoplay, props.intervalMs, slides.length]);
+
+  const ratio = BANNER_RATIO[variant] ?? '16 / 9';
+  return (
+    <section className={cls('blk-banner', variant === '16:9-peek' && 'blk-banner--peek')} style={boxStyle(props.style)}>
+      {slides.length === 0 ? (
+        <>
+          <div className="blk-banner__frame" style={{ aspectRatio: ratio }}>
+            <div className="blk-banner__slide blk-banner__slide--empty">Banner</div>
+          </div>
+          <p className="blk-note">Chưa có banner.</p>
+        </>
+      ) : (
+        <div className="blk-banner__frame" style={{ aspectRatio: ratio }}>
+          <div className="blk-banner__track" style={{ transform: `translateX(-${active * 100}%)` }}>
+            {slides.map((s, i) => (
+              <button
+                key={s.id}
+                type="button"
+                className="blk-banner__slide"
+                aria-hidden={i !== active}
+                tabIndex={i === active ? 0 : -1}
+                onClick={() => s.link && ctx.onNavigate(s.link)}
+              >
+                {s.imageUrl ? (
+                  <img src={s.imageUrl} alt={s.title} />
+                ) : (
+                  <span className="blk-banner__text">
+                    <strong>{s.title}</strong>
+                    {s.subtitle && <span>{s.subtitle}</span>}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+          {slides.length > 1 && (
+            <div className="blk-banner__dots" aria-hidden="true">
+              {slides.map((s, i) => (
+                <span key={s.id} className={i === active ? 'blk-banner__dot blk-banner__dot--active' : 'blk-banner__dot'} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ───────────── Thao tác nhanh ───────────── */
+
+export function QuickActionsBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'quick_actions'>; ctx: BlockContext }) {
+  const items = props.items.filter((i) => !i.hidden);
+  const horizontal = variant === 'card-horizontal';
+  return (
+    <Section className={cls('blk-card', 'blk-actions', `blk-actions--${variant}`)} style={props.style}>
+      <div className="blk-actions__grid" style={horizontal ? undefined : { gridTemplateColumns: `repeat(${props.columns}, 1fr)` }}>
+        {items.map((item, i) => (
+          <button key={i} type="button" className="blk-actions__item" onClick={() => ctx.onNavigate(item.link)}>
+            <span className="blk-actions__icon" style={{ color: props.style?.accentColor }}>
+              {item.iconUrl ? (
+                <img src={item.iconUrl} alt="" />
+              ) : item.icon ? (
+                <Icon name={item.icon} size={22} />
+              ) : (
+                <span className="blk-actions__initial">{item.label.trim().charAt(0).toUpperCase()}</span>
+              )}
+            </span>
+            <span className="blk-actions__label">{item.label}</span>
+          </button>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+/* ───────────── Danh mục ───────────── */
+
+export function CategoryGridBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'category_grid'>; ctx: BlockContext }) {
+  const items = ctx.data?.categories?.filter((c) => !c.parentId).slice(0, props.limit);
+  const layout = variant === 'grid' ? 'grid-4' : variant === 'chips' ? 'chips' : 'scroll';
+  return (
+    <Section style={props.style}>
+      <SectionHeading {...props} seeAll="products" ctx={ctx} />
+      {!items?.length ? (
+        <Placeholder layout={layout} count={Math.min(props.limit, layout === 'grid-4' ? 8 : 5)} />
+      ) : (
+        <div className={`blk-cats blk-cats--${variant}`}>
+          {items.map((c) => (
+            <button key={c.id} type="button" className="blk-cats__item" onClick={() => ctx.onNavigate({ kind: 'category', id: c.id })}>
+              {variant !== 'chips' && <Media src={c.imageUrl} icon="grid" className="blk-cats__media" />}
+              <span>{c.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </Section>
+  );
+}
+
+/* ───────────── Sản phẩm ───────────── */
+
+export function ProductGridBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'product_grid'>; ctx: BlockContext }) {
+  const items = pickProducts(ctx.data, props.source);
+  const layout = variant === 'grid-2' ? 'grid-2' : variant === 'list' ? 'list' : 'scroll';
+  return (
+    <Section style={props.style} flush>
+      <SectionHeading {...props} seeAll="products" ctx={ctx} />
+      {!items.length ? (
+        <Placeholder layout={layout} count={Math.min(props.source.limit, 4)} />
+      ) : (
+        <div className={`blk-cards blk-cards--${layout}`}>
+          {items.map((p) => (
+            <ProductCard
+              key={p.id}
+              product={p}
+              onOpen={(id) => ctx.onNavigate({ kind: 'product', id })}
+              onAdd={ctx.onAddToCart}
+              extra={props.showSold && p.soldCount !== undefined && <span className="blk-item__meta">Đã bán {formatCount(p.soldCount)}</span>}
+            />
+          ))}
+        </div>
+      )}
+    </Section>
+  );
+}
+
+/** Thẻ sản phẩm dùng chung. Có `onAdd` thì hiện nút "+" thêm nhanh vào giỏ. */
+export function ProductCard({
+  product,
+  onOpen,
+  onAdd,
+  extra,
+}: {
+  product: ProductData;
+  onOpen: (id: string) => void;
+  onAdd?: (id: string) => void;
+  extra?: ReactNode;
+}) {
+  return (
+    <div className={cls('blk-product', !!onAdd && 'blk-product--add')}>
+      <button type="button" className="blk-item" onClick={() => onOpen(product.id)}>
+        <div className="blk-item__media-wrap">
+          <Media src={product.imageUrl} icon="bag" className="blk-item__media" />
+          <Discount price={product.price} original={product.originalPrice} />
+        </div>
+        <div className="blk-item__body">
+          <p className="blk-item__name">{product.name}</p>
+          {product.unit && <span className="blk-item__meta">{product.unit}</span>}
+          <Price price={product.price} original={product.originalPrice} from={!!product.variants?.length} />
+          {extra}
+        </div>
+      </button>
+      {onAdd && (
+        <button type="button" className="blk-product__add" aria-label={product.variants?.length ? `Chọn lựa chọn của ${product.name}` : `Thêm ${product.name} vào giỏ`} onClick={() => onAdd(product.id)}>
+          +
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function Discount({ price, original }: { price: number; original?: number }) {
+  if (!original || original <= price) return null;
+  return <span className="blk-item__badge">-{Math.round((1 - price / original) * 100)}%</span>;
+}
+
+export function Price({ price, original, from }: { price: number; original?: number; from?: boolean }) {
+  return (
+    <div className="blk-item__prices">
+      <span className="blk-item__price">
+        {from && <small className="blk-item__from">Từ </small>}
+        {formatVnd(price)}
+      </span>
+      {original !== undefined && original > price && <s className="blk-item__old">{formatVnd(original)}</s>}
+    </div>
+  );
+}
+
+/* ───────────── Dịch vụ ───────────── */
+
+export function ServiceGridBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'service_grid'>; ctx: BlockContext }) {
+  const items = ctx.data?.services?.slice(0, props.source.limit);
+  const layout = variant === 'grid-2' ? 'grid-2' : variant === 'list' ? 'list' : 'scroll';
+  return (
+    <Section style={props.style} flush>
+      <SectionHeading {...props} seeAll="services" ctx={ctx} />
+      {!items?.length ? (
+        <Placeholder layout={layout} count={Math.min(props.source.limit, 4)} />
+      ) : (
+        <div className={`blk-cards blk-cards--${layout}`}>
+          {items.map((s) => {
+            const open = () => ctx.onNavigate({ kind: 'service', id: s.id });
+            return (
+              <div key={s.id} className="blk-item">
+                <button type="button" className="blk-item__media-wrap" onClick={open} aria-label={s.name}>
+                  <Media src={s.imageUrl} icon="sparkle" className="blk-item__media" />
+                  <Discount price={s.price} original={s.originalPrice} />
+                </button>
+                <div className="blk-item__body">
+                  <p className="blk-item__name">{s.name}</p>
+                  {(s.sessions !== undefined || s.durationMin !== undefined) && (
+                    <div className="blk-item__meta">
+                      {s.sessions !== undefined && (
+                        <span>
+                          <Icon name="calendar" size={11} /> {s.sessions} buổi
+                        </span>
+                      )}
+                      {s.sessions !== undefined && s.durationMin !== undefined && <span aria-hidden="true">·</span>}
+                      {s.durationMin !== undefined && (
+                        <span>
+                          <Icon name="clock" size={11} /> {s.durationMin} phút
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {props.showRating && s.rating !== undefined && (
+                    <div className="blk-item__meta">
+                      <span className="blk-item__star">★</span> {s.rating.toFixed(1)}
+                      {s.usedCount !== undefined && (
+                        <>
+                          <span aria-hidden="true">·</span> {formatCount(s.usedCount)} đã dùng
+                        </>
+                      )}
+                    </div>
+                  )}
+                  <Price price={s.price} original={s.originalPrice} />
+                  <button type="button" className="blk-button blk-button--block" onClick={ctx.onBook ? () => ctx.onBook!(s.id) : open}>
+                    Đặt ngay
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Section>
+  );
+}
+
+/* ───────────── Ưu đãi ───────────── */
+
+export function PromotionBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'promotion'>; ctx: BlockContext }) {
+  const items = ctx.data?.promotions?.slice(0, props.limit);
+  return (
+    <Section style={props.style} flush className="blk-promos">
+      <SectionHeading {...props} seeAll="promotions" ctx={ctx} />
+      {!items?.length ? (
+        <Placeholder layout={variant === 'vouchers' ? 'list' : 'scroll'} count={Math.min(props.limit, 3)} />
+      ) : (
+        <div className={`blk-promos__track blk-promos__track--${variant}`}>
+          {items.map((p) => (
+            <PromoCard key={p.id} promo={p} withImage={variant === 'cards'} onNavigate={ctx.onNavigate} />
+          ))}
+        </div>
+      )}
+    </Section>
+  );
+}
+
+export function PromoCard({ promo: p, withImage, onNavigate }: { promo: NonNullable<BlockData['promotions']>[number]; withImage: boolean; onNavigate: (link: Link) => void }) {
+  return (
+    <div className="blk-promo">
+      <div className="blk-promo__body">
+        <p className="blk-promo__title">{p.title}</p>
+        {p.label && <p className="blk-promo__label">{p.label}</p>}
+        <p className={cls('blk-promo__highlight', p.highlight.length > 6 && 'blk-promo__highlight--text')}>{p.highlight}</p>
+        {p.note && <p className="blk-promo__note">{p.note}</p>}
+        <button type="button" className="blk-button blk-button--sm" onClick={() => onNavigate(p.link)}>
+          {p.ctaLabel} <span aria-hidden="true">›</span>
+        </button>
+      </div>
+      {withImage && <Media src={p.imageUrl} icon="gift" className="blk-promo__media" />}
+    </div>
+  );
+}
+
+/* ───────────── CTA Zalo OA ───────────── */
+
+export function CtaOaBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'cta_oa'>; ctx: BlockContext }) {
+  const action = variant === 'card' ? props.action : variant;
+  const link: Link = action === 'chat' ? { kind: 'chat_oa' } : { kind: 'follow_oa' };
+  const button = (
+    <button
+      type="button"
+      className={cls('blk-button', variant === 'card' && 'blk-button--block')}
+      style={{ background: props.style?.accentColor }}
+      onClick={() => ctx.onNavigate(link)}
+    >
+      {props.buttonLabel}
+    </button>
+  );
+
+  const logoUrl = props.logoUrl ?? ctx.data?.profile?.logoUrl;
+  if (variant === 'card') {
+    return (
+      <Section className="blk-card blk-oa" style={props.style}>
+        <div className="blk-oa__head">
+          {logoUrl ? (
+            <img className="blk-oa__logo" src={logoUrl} alt="" />
+          ) : (
+            <span className="blk-oa__logo blk-oa__logo--empty" aria-hidden="true">
+              {props.title.trim().charAt(0).toUpperCase()}
+            </span>
+          )}
+          <div>
+            <p className="blk-oa__name" style={{ color: props.style?.titleColor }}>
+              {props.title}
+            </p>
+            <p className="blk-oa__sub">{props.subtitle}</p>
+          </div>
+        </div>
+        {props.description && <p className="blk-oa__desc">{props.description}</p>}
+        {button}
+      </Section>
+    );
+  }
+  return (
+    <Section className="blk-card blk-cta" style={props.style}>
+      <div className="blk-cta__text">
+        <div className="blk-cta__title" style={{ color: props.style?.titleColor }}>
+          {props.title}
+        </div>
+        {props.description && <div className="blk-cta__desc">{props.description}</div>}
+      </div>
+      {button}
+    </Section>
+  );
+}
+
+/* ───────────── Thẻ thành viên ───────────── */
+
+export function MembershipBlock({ props, ctx }: { variant: string; props: BlockProps<'membership'>; ctx: BlockContext }) {
+  const m = ctx.data?.membership;
+  const progress = m?.nextTierPoints ? Math.min(100, Math.round((m.points / m.nextTierPoints) * 100)) : 100;
+  return (
+    <Section className="blk-card blk-member" style={props.style}>
+      <div className="blk-member__main">
+        <div className="blk-member__head">
+          <div>
+            <p className="blk-member__title" style={{ color: props.style?.titleColor }}>
+              {props.title}
+            </p>
+            <p className="blk-member__sub">{props.subtitle}</p>
+          </div>
+          {m && (
+            <span className="blk-member__tier">
+              <Icon name="crown" size={16} /> {m.tierName}
+            </span>
+          )}
+        </div>
+        {m ? (
+          <>
+            <p className="blk-member__points">
+              {m.points.toLocaleString('vi-VN')} <span>điểm</span>
+            </p>
+            {m.nextTierName && m.nextTierPoints && (
+              <>
+                <div className="blk-member__next">
+                  <span>Đến hạng {m.nextTierName}</span>
+                  <strong>
+                    {m.points.toLocaleString('vi-VN')} / {m.nextTierPoints.toLocaleString('vi-VN')}
+                  </strong>
+                </div>
+                <div
+                  className="blk-member__bar"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={progress}
+                  aria-label={`Tiến độ lên hạng ${m.nextTierName}`}
+                >
+                  <span style={{ width: `${progress}%` }} />
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <p className="blk-member__guest">Đăng nhập để tích điểm và nhận ưu đãi thành viên.</p>
+        )}
+      </div>
+      <div className="blk-member__foot">
+        <button type="button" className="blk-member__link" onClick={() => ctx.onNavigate({ kind: 'page', page: 'account' })}>
+          {m ? 'Xem thẻ' : 'Đăng nhập'} <span aria-hidden="true">›</span>
+        </button>
+        <button type="button" className="blk-member__link blk-member__link--muted" onClick={() => ctx.onNavigate({ kind: 'page', page: 'promotions' })}>
+          <Icon name="gift" size={14} /> Ưu đãi <span aria-hidden="true">›</span>
+        </button>
+      </div>
+    </Section>
+  );
+}
+
+/* ───────────── Tin tức ───────────── */
+
+export function NewsItem({ item: n, onOpen }: { item: NonNullable<BlockData['news']>[number]; onOpen: (postId: string) => void }) {
+  return (
+    <button type="button" className="blk-news__item" onClick={() => onOpen(n.id)}>
+      <Media src={n.imageUrl} icon="news" className="blk-news__media" />
+      <div className="blk-news__body">
+        {n.tag && <span className="blk-chip">{n.tag}</span>}
+        <p className="blk-news__title">{n.title}</p>
+        <span className="blk-news__date">{n.date}</span>
+      </div>
+    </button>
+  );
+}
+
+export function NewsBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'news'>; ctx: BlockContext }) {
+  const items = ctx.data?.news?.slice(0, props.limit);
+  return (
+    <Section style={props.style} flush>
+      <SectionHeading {...props} seeAll="news" seeAllLabel="Xem thêm" ctx={ctx} />
+      {!items?.length ? (
+        <Placeholder layout={variant === 'cards' ? 'scroll' : 'list'} count={Math.min(props.limit, 3)} />
+      ) : (
+        <div className={`blk-news blk-news--${variant}`}>
+          {items.map((n) => (
+            <NewsItem key={n.id} item={n} onOpen={(id) => ctx.onNavigate({ kind: 'post', id })} />
+          ))}
+        </div>
+      )}
+    </Section>
+  );
+}
+
+/* ───────────── Lợi ích & cam kết ───────────── */
+
+const BENEFIT_ICONS: BuiltinIcon[] = ['shield', 'award', 'headset', 'heart', 'star', 'clock'];
+
+export function BenefitsBlock({ variant, props }: { variant: string; props: BlockProps<'benefits'> }) {
+  return (
+    <Section className={cls('blk-card', 'blk-benefits', `blk-benefits--${variant}`)} style={props.style}>
+      {props.items.map((item, i) => (
+        <div key={i} className="blk-benefits__item">
+          <span className="blk-benefits__icon" style={{ color: props.style?.accentColor }}>
+            {item.iconUrl ? <img src={item.iconUrl} alt="" /> : <Icon name={item.icon ?? BENEFIT_ICONS[i % BENEFIT_ICONS.length]!} size={20} />}
+          </span>
+          <div>
+            <p className="blk-benefits__title" style={{ color: props.style?.titleColor }}>
+              {item.title}
+            </p>
+            {item.description && <p className="blk-benefits__desc">{item.description}</p>}
+          </div>
+        </div>
+      ))}
+    </Section>
+  );
+}

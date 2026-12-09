@@ -1,0 +1,26 @@
+import { newArrival, parseRecipients, presetFor, tabTitle } from './alerts';
+
+const summary = (id: string, status = 'new') => ({ newCount: 1, latest: { id, code: 'DH-1', total: 1, status } });
+
+describe('báo đơn mới', () => {
+  it('lần đầu chỉ ghi nhớ; đơn mới hơn mới báo', () => {
+    expect(newArrival(undefined, summary('b')).arrived).toBeUndefined();
+    expect(newArrival('', summary('a')).arrived?.id).toBe('a');
+    expect(newArrival('b', summary('b')).arrived).toBeUndefined();
+    expect(newArrival('b', summary('c')).arrived?.id).toBe('c');
+    expect(newArrival('b', summary('c', 'confirmed')).arrived).toBeUndefined();
+    expect(newArrival('c', summary('b'))).toEqual({ seen: 'c' });
+    expect(newArrival(undefined, { newCount: 0 })).toEqual({ seen: '' });
+  });
+
+  it('tiêu đề thẻ trình duyệt', () => {
+    expect(tabTitle(0)).toBe('Mini App Portal');
+    expect(tabTitle(3)).toBe('(3) Mini App Portal');
+  });
+
+  it('tách email và nhận ra máy chủ quen', () => {
+    expect(parseRecipients('a@x.vn, b@x.vn;\n\nA@x.vn')).toEqual(['a@x.vn', 'b@x.vn']);
+    expect(presetFor('smtp.gmail.com')).toBe('gmail');
+    expect(presetFor('mail.shop.vn')).toBe('custom');
+  });
+});

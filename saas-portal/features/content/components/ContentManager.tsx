@@ -1,0 +1,302 @@
+'use client';
+import { MAX_GALLERY, type ContentKind } from '@saas/schema';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { api } from '../../../lib/client';
+import { confirmLeave } from '../../../lib/dirty';
+import { KINDS, LINK_OPTIONS, categoryOptions, contentLinkOptions, fieldLabels, toData, toForm, type FormValues } from '../../../lib/forms';
+import { useUnsaved } from '../../../lib/useUnsaved';
+import { toVariantData, toVariantRows, type VariantRow } from '../lib/variants';
+import { GalleryPicker, ImagePicker } from '../../../components/ui/MediaLibrary';
+import { ProductCsv } from './ProductCsv';
+import { ProductVariants } from './ProductVariants';
+import { useShop } from '../../../components/layout/Shell';
+import { ErrorBox } from '../../../components/ui/ui';
+
+interface Item {
+  id: string;
+  title: string;
+  data: Record<string, unknown>;
+  imageId: string | null;
+  imageUrl: string | null;
+  parentId: string | null;
+  gallery: { id: string; url: string }[];
+  sortOrder: number;
+  visible: boolean;
+}
+interface Editing {
+  id?: string;
+  title: string;
+  fields: FormValues;
+  imageId: string | null;
+  imageUrl: string | null;
+  parentId: string;
+  gallery: { id: string; url: string }[];
+  variants: VariantRow[];
+  sortOrder: string;
+  visible: boolean;
+}
+
+const today = () => new Date().toLocaleDateString('en-CA');
+
+export function ContentManager({ kind }: { kind: ContentKind }) {
+  const { shop, canEdit } = useShop();
+  const def = KINDS[kind];
+  const base = `/api/proxy/manage/content/${kind}`;
+  const m = shop.id;
+  const [items, setItems] = useState<Item[]>();
+  const [editing, setEditing] = useState<Editing | null>(null);
+  // Bản lúc mở biểu mẫu, để biết đã gõ gì chưa.
+  const [opened, setOpened] = useState('');
+  useUnsaved(!!editing && JSON.stringify(editing) !== opened);
+  const [confirmId, setConfirmId] = useState<string>();
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+
+  const [categories, setCategories] = useState<Item[]>([]);
+  const [products, setProducts] = useState<Item[]>([]);
+  const hasLink = def.fields.some((f) => f.type === 'link');
+
+  const load = useCallback(() => api<Item[]>(base, { merchantId: m }).then(setItems), [base, m]);
+  useEffect(() => {
+    load().catch(setError);
+  }, [load]);
+  useEffect(() => {
+    const list = (k: ContentKind) => api<Item[]>(`/api/proxy/manage/content/${k}`, { merchantId: m });
+    if (def.parent || hasLink) list('category').then(setCategories).catch(setError);
+    if (hasLink) list('product').then(setProducts).catch(setError);
+  }, [def.parent, hasLink, m]);
+
+  // Danh mục vừa sửa thì cây phải mới theo.
+  const tree = categoryOptions(kind === 'category' ? (items ?? []) : categories);
+  const parentLabel = (id: string | null) => tree.find((c) => c.id === id)?.label;
+  const linkOptions = [...LINK_OPTIONS, ...contentLinkOptions(categories, products)];
+  // Danh mục chỉ 2 cấp: chỉ chọn được danh mục chính, và mục đang có con thì phải ở cấp chính.
+  const hasChildren = kind === 'category' && !!editing?.id && (items ?? []).some((i) => i.parentId === editing.id);
+  const parentChoices = kind === 'category' ? (hasChildren ? [] : tree.filter((c) => c.root && c.id !== editing?.id)) : tree;
+
+  // Danh mục xếp theo cây: danh mục con nằm ngay dưới danh mục chính.
+  const rows = kind === 'category' ? tree.flatMap((t) => items?.filter((i) => i.id === t.id) ?? []) : (items ?? []);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await action();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const open = (item?: Item) => {
+    // Bấm Sửa mục khác khi đang gõ dở cũng là bỏ nội dung đang gõ.
+    if (!confirmLeave()) return;
+    setError(undefined);
+    const fields = toForm(kind, item?.data);
+    if (!item && kind === 'post') fields.publishedAt = today();
+    const next: Editing = {
+      id: item?.id,
+      title: item?.title ?? '',
+      fields,
+      imageId: item?.imageId ?? null,
+      imageUrl: item?.imageUrl ?? null,
+      parentId: item?.parentId ?? '',
+      gallery: item?.gallery ?? [],
+      variants: toVariantRows(item?.data),
+      sortOrder: String(item?.sortOrder ?? items?.length ?? 0),
+      visible: item?.visible ?? true,
+    };
+    setOpened(JSON.stringify(next));
+    setEditing(next);
+  };
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    void run(async () => {
+      const data: Record<string, unknown> = { ...toData(kind, editing.fields), ...(def.gallery ? { gallery: editing.gallery.map((g) => g.id) } : {}) };
+      if (kind === 'product') {
+        const variants = toVariantData(editing.variants);
+        data.variants = variants;
+        // Có biến thể thì giá do biến thể quyết định.
+        if (variants.length) {
+          delete data.price;
+          delete data.originalPrice;
+          delete data.unit;
+        }
+      }
+      const json = {
+        title: editing.title,
+        data,
+        imageId: editing.imageId,
+        parentId: editing.parentId || null,
+        sortOrder: Number(editing.sortOrder) || 0,
+        visible: editing.visible,
+      };
+      await api(editing.id ? `${base}/${editing.id}` : base, { method: editing.id ? 'PUT' : 'POST', json, merchantId: m });
+      setEditing(null);
+      await load();
+    });
+  }
+
+  const remove = (id: string) =>
+    run(async () => {
+      // Đóng xác nhận trước: máy chủ từ chối (danh mục còn đang dùng) thì chỉ còn lại thông báo lỗi.
+      setConfirmId(undefined);
+      await api(`${base}/${id}`, { method: 'DELETE', merchantId: m });
+      if (editing?.id === id) setEditing(null);
+      await load();
+    });
+
+  const set = (patch: Partial<Editing>) => setEditing((cur) => cur && { ...cur, ...patch });
+  const setField = (name: string, value: string) => setEditing((cur) => cur && { ...cur, fields: { ...cur.fields, [name]: value } });
+
+  return (
+    <div className="stack">
+      <div className="head">
+        <h1>{def.title}</h1>
+        {canEdit && !editing && (
+          <button type="button" className="btn" onClick={() => open()}>
+            {def.addLabel}
+          </button>
+        )}
+      </div>
+      {kind === 'product' && !editing && <ProductCsv
+          onImported={() => {
+            load().catch(setError);
+            // Nhập CSV có thể tạo danh mục mới.
+            api<Item[]>('/api/proxy/manage/content/category', { merchantId: m }).then(setCategories).catch(setError);
+          }}
+        />}
+      <ErrorBox error={error} labels={fieldLabels(kind)} />
+
+      {editing && (
+        <form className="card" onSubmit={save}>
+          <h2>{editing.id ? `Sửa ${def.title.toLowerCase()}` : def.addLabel}</h2>
+          <fieldset disabled={busy}>
+            <label className="field">
+              <span>{def.titleLabel} *</span>
+              <input value={editing.title} required maxLength={120} onChange={(e) => set({ title: e.target.value })} />
+            </label>
+            {def.parent && (
+              <label className="field">
+                <span>{def.parent.label}</span>
+                <select value={editing.parentId} onChange={(e) => set({ parentId: e.target.value })}>
+                  <option value="">{def.parent.none}</option>
+                  {parentChoices.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                {hasChildren && <small className="muted">Danh mục này đang có danh mục con nên ở cấp chính.</small>}
+              </label>
+            )}
+            {def.fields
+              .filter((f) => !(kind === 'product' && editing.variants.length > 0 && (f.name === 'price' || f.name === 'originalPrice' || f.name === 'unit')))
+              .map((f) =>
+              f.type === 'bool' ? (
+                <label className="check" key={f.name}>
+                  <input type="checkbox" checked={editing.fields[f.name] === 'true'} onChange={(e) => setField(f.name, String(e.target.checked))} /> {f.label}
+                </label>
+              ) : (
+              <label className="field" key={f.name}>
+                <span>
+                  {f.label}
+                  {f.required && ' *'}
+                </span>
+                {f.type === 'link' ? (
+                  <select value={editing.fields[f.name]} required={f.required} onChange={(e) => setField(f.name, e.target.value)}>
+                    <option value="">{f.required ? 'Chọn…' : 'Không mở gì'}</option>
+                    {linkOptions.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                    {editing.fields[f.name] && !linkOptions.some((o) => o.value === editing.fields[f.name]) && (
+                      <option value={editing.fields[f.name]}>Liên kết hiện tại</option>
+                    )}
+                  </select>
+                ) : f.type === 'textarea' ? (
+                  <textarea rows={5} value={editing.fields[f.name]} maxLength={f.max} onChange={(e) => setField(f.name, e.target.value)} />
+                ) : (
+                  <input
+                    type={f.type === 'date' ? 'date' : 'text'}
+                    inputMode={f.type === 'money' || f.type === 'number' ? 'numeric' : undefined}
+                    value={editing.fields[f.name]}
+                    required={f.required}
+                    maxLength={f.max}
+                    onChange={(e) => setField(f.name, e.target.value)}
+                  />
+                )}
+                {f.hint && <small className="muted">{f.hint}</small>}
+              </label>
+              ),
+            )}
+            {kind === 'product' && <ProductVariants rows={editing.variants} onChange={(variants) => set({ variants })} />}
+            <ImagePicker label="Ảnh" url={editing.imageUrl} onPick={(m) => set({ imageId: m?.id ?? null, imageUrl: m?.url ?? null })} />
+            {def.gallery && <GalleryPicker label="Ảnh thêm" items={editing.gallery} max={MAX_GALLERY} onChange={(gallery) => set({ gallery })} />}
+            <label className="field">
+              <span>Thứ tự (số nhỏ đứng trước)</span>
+              <input inputMode="numeric" value={editing.sortOrder} onChange={(e) => set({ sortOrder: e.target.value.replace(/\D/g, '') })} />
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={editing.visible} onChange={(e) => set({ visible: e.target.checked })} /> Hiển thị cho khách
+            </label>
+            <div className="actions">
+              <button className="btn">{busy ? 'Đang lưu…' : 'Lưu'}</button>
+              <button type="button" className="btn btn--ghost" onClick={() => setEditing(null)}>
+                Hủy
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      )}
+
+      {!items ? (
+        !error && <p>Đang tải…</p>
+      ) : items.length === 0 ? (
+        <div className="card muted">{def.empty}</div>
+      ) : (
+        <ul className="list">
+          {rows.map((it) => (
+            <li key={it.id} className={kind === 'category' && it.parentId ? 'card row row--child' : 'card row'}>
+              {it.imageUrl ? <img src={it.imageUrl} alt="" /> : <div className="row__noimg" />}
+              <div className="row__body">
+                <strong>{it.title}</strong>
+                <small className="muted">
+                  {kind === 'product' && `${Array.isArray(it.data.variants) && it.data.variants.length ? 'Từ ' : ''}${Number(it.data.price).toLocaleString('vi-VN')}đ · ${Array.isArray(it.data.variants) && it.data.variants.length ? `${it.data.variants.length} biến thể · ` : ''}${parentLabel(it.parentId) ?? 'Chưa phân loại'} · `}
+                  {kind === 'branch' && `${String(it.data.address)} · `}
+                  {kind === 'category' && it.parentId && `Danh mục con của ${parentLabel(it.parentId) ?? ''} · `}
+                  Thứ tự {it.sortOrder}
+                  {!it.visible && ' · Đang ẩn'}
+                </small>
+              </div>
+              {canEdit &&
+                (confirmId === it.id ? (
+                  <div className="actions">
+                    <button type="button" className="btn btn--danger" disabled={busy} onClick={() => remove(it.id)}>
+                      Xác nhận xóa
+                    </button>
+                    <button type="button" className="btn btn--ghost" onClick={() => setConfirmId(undefined)}>
+                      Giữ lại
+                    </button>
+                  </div>
+                ) : (
+                  <div className="actions">
+                    <button type="button" className="btn btn--ghost" onClick={() => open(it)} aria-label={`Sửa ${it.title}`}>
+                      Sửa
+                    </button>
+                    <button type="button" className="btn btn--link" onClick={() => setConfirmId(it.id)} aria-label={`Xóa ${it.title}`}>
+                      Xóa
+                    </button>
+                  </div>
+                ))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

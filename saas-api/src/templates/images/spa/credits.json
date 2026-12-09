@@ -1,0 +1,43 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-06",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner",
+      "source": "https://www.pexels.com/photo/cozy-spa-massage-table-with-candle-and-decor-35884499/",
+      "author": "https://www.pexels.com/@marine-fougere-2159237528/"
+    },
+    {
+      "file": "1.jpg",
+      "use": "Massage cổ vai gáy",
+      "source": "https://www.pexels.com/photo/patients-neck-massaged-by-a-physiotherapist-20860604/",
+      "author": "https://www.pexels.com/@funkcines-terapijos-centras-927573878/"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Chăm sóc da chuyên sâu",
+      "source": "https://www.pexels.com/photo/a-flatlay-of-face-roller-and-gua-sha-on-a-marble-6963143/",
+      "author": "https://www.pexels.com/@cup-of-couple/"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Gội đầu thảo dược",
+      "source": "https://www.pexels.com/photo/woman-getting-her-hair-shampoo-3993461/",
+      "author": "https://www.pexels.com/@cottonbro/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Massage đá nóng",
+      "source": "https://www.pexels.com/photo/relaxing-hot-stone-massage-in-islamabad-spa-37109075/",
+      "author": "https://www.pexels.com/@iram-shehzad-45081404/"
+    },
+    {
+      "file": "5.jpg",
+      "use": "Ưu đãi",
+      "source": "https://www.pexels.com/photo/luxurious-spa-room-with-warm-lighting-35495081/",
+      "author": "https://www.pexels.com/@burakeroglu3/"
+    }
+  ]
+}

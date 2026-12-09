@@ -1,0 +1,23 @@
+import type { BlockData } from '@saas/blocks';
+import { PublicContent } from '@saas/schema';
+
+export const formatDate = (iso: string) => iso.split('-').reverse().join('/');
+
+/**
+ * Nội dung CMS của shop. Lỗi ở đây không chặn Mini App: trả undefined để các khối vẽ khung chờ.
+ * Dữ liệu được kiểm lại bằng schema (liên kết ra ngoài hay URL ảnh lạ giao thức bị loại cả gói).
+ */
+export async function loadContent(apiUrl: string, merchantId: string, fetchFn: typeof fetch = fetch): Promise<BlockData | undefined> {
+  try {
+    const res = await fetchFn(`${apiUrl.replace(/\/$/, '')}/v1/public/content?merchantId=${encodeURIComponent(merchantId)}`, {
+      headers: { accept: 'application/json' },
+    });
+    if (!res.ok) return undefined;
+    const parsed = PublicContent.safeParse(await res.json());
+    if (!parsed.success) return undefined;
+    const { news, ...rest } = parsed.data;
+    return { ...rest, news: news.map(({ publishedAt, ...n }) => ({ ...n, date: formatDate(publishedAt) })) };
+  } catch {
+    return undefined;
+  }
+}

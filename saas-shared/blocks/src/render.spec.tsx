@@ -1,0 +1,309 @@
+import { BLOCK_DEFINITIONS, BLOCK_TYPES, RUNTIME_CAPABILITIES, defaultAppConfig, validateAppConfig, type AppConfig, type Link } from '@saas/schema';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { CatalogPage, ProductDetail } from './catalog';
+import { BlockBoundary } from './boundary';
+import { pickProducts, type BlockData } from './data';
+import { AboutPage, AccountPage, BranchesPage, NewsPage, PAGE_COPY, PostDetail, PromotionsPage, ServiceDetail } from './pages';
+import { BLOCK_RENDERERS, BottomNav, HomePage } from './render';
+
+const noop = { onNavigate: (_: Link) => undefined };
+
+function validConfig(input: unknown): AppConfig {
+  const r = validateAppConfig(input, { runtimeVersion: 1 });
+  if (!r.ok) throw new Error(JSON.stringify(r.issues));
+  return r.config;
+}
+
+/** Một khối hợp lệ cho mỗi loại, đủ để vẽ thử mọi biến thể. */
+const SAMPLE_PROPS: Record<string, Record<string, unknown>> = {
+  header: { title: 'Luna Spa', subtitle: 'Chăm sóc da', verified: true },
+  banner: {},
+  quick_actions: { items: [{ label: 'Đặt lịch', link: { kind: 'page', page: 'services' } }] },
+  category_grid: { title: 'Danh mục' },
+  product_grid: { title: 'Sản phẩm', source: { kind: 'latest' } },
+  service_grid: { title: 'Dịch vụ', source: { kind: 'featured' } },
+  promotion: { title: 'Ưu đãi' },
+  cta_oa: { title: 'Quan tâm OA', buttonLabel: 'Quan tâm' },
+  news: { title: 'Tin tức' },
+  benefits: { items: [{ title: 'Chính hãng', icon: 'shield' }] },
+  membership: {},
+};
+
+describe('@saas/blocks', () => {
+  it('có renderer cho mọi loại khối mà runtime v1 hỗ trợ', () => {
+    for (const t of RUNTIME_CAPABILITIES[1]!.blocks) expect(BLOCK_RENDERERS[t]).toBeDefined();
+    expect(Object.keys(BLOCK_RENDERERS).sort()).toEqual([...BLOCK_TYPES].sort());
+  });
+
+  it('vẽ được mọi loại khối × mọi biến thể mà không lỗi', () => {
+    const blocks = BLOCK_TYPES.flatMap((type) =>
+      BLOCK_DEFINITIONS[type].variants.map((variant, i) => ({ id: `${type}-${i}`, type, variant, props: SAMPLE_PROPS[type] })),
+    );
+    const config = validConfig({ ...defaultAppConfig('Luna Spa'), pages: { home: { blocks } } });
+    const html = renderToStaticMarkup(<HomePage config={config} ctx={noop} />);
+    for (const b of blocks) expect(html).toContain(`data-block-id="${b.id}"`);
+  });
+
+  it('không vẽ khối bị ẩn và mục thao tác nhanh bị ẩn', () => {
+    const config = validConfig({
+      ...defaultAppConfig('Luna Spa'),
+      pages: {
+        home: {
+          blocks: [
+            { id: 'h', type: 'header', variant: 'h1', hidden: true, props: { title: 'ẨN-HEADER' } },
+            {
+              id: 'qa',
+              type: 'quick_actions',
+              variant: 'icon-square',
+              props: {
+                items: [
+                  { label: 'Hiện', link: { kind: 'page', page: 'cart' } },
+                  { label: 'ẨN-MỤC', hidden: true, link: { kind: 'page', page: 'cart' } },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    });
+    const html = renderToStaticMarkup(<HomePage config={config} ctx={noop} />);
+    expect(html).not.toContain('ẨN-HEADER');
+    expect(html).not.toContain('ẨN-MỤC');
+    expect(html).toContain('Hiện');
+  });
+
+  it('escape nội dung do chủ shop nhập (không chèn HTML)', () => {
+    const config = validConfig({
+      ...defaultAppConfig('x'),
+      pages: { home: { blocks: [{ id: 'h', type: 'header', variant: 'h1', props: { title: '<img src=x onerror=alert(1)>' } }] } },
+    });
+    const html = renderToStaticMarkup(<HomePage config={config} ctx={noop} />);
+    expect(html).not.toContain('<img src=x');
+    expect(html).toContain('&lt;img src=x');
+  });
+
+  it('thanh điều hướng đánh dấu trang hiện tại', () => {
+    const config = validConfig(defaultAppConfig('x'));
+    const html = renderToStaticMarkup(<BottomNav navigation={config.navigation} current="cart" onSelect={() => undefined} />);
+    expect(html).toMatch(/aria-current="page" aria-label="Giỏ hàng"/);
+    expect((html.match(/aria-current/g) ?? []).length).toBe(1);
+  });
+
+  describe('có dữ liệu CMS', () => {
+    const SID = '0190a5f2-0000-7000-8000-000000000021';
+    const data: BlockData = {
+      services: [{ id: SID, name: 'Massage cổ vai gáy', price: 320000, originalPrice: 400000, sessions: 5, durationMin: 60, rating: 4.8, usedCount: 1650 }],
+      promotions: [{ id: 'p1', title: 'Gói đôi', highlight: '25%', ctaLabel: 'Đặt ngay', link: { kind: 'page', page: 'services' } }],
+      news: [{ id: 'n1', title: 'Tin <b>đậm</b>', tag: 'Cẩm nang', date: '28/11/2026' }],
+      membership: { tierName: 'Hạng Bạc', points: 2450, nextTierName: 'Vàng', nextTierPoints: 5000 },
+    };
+    const config = () =>
+      validConfig({
+        ...defaultAppConfig('Luna Spa'),
+        pages: {
+          home: {
+            blocks: [
+              { id: 's', type: 'service_grid', variant: 'grid-2', props: SAMPLE_PROPS.service_grid },
+              { id: 'p', type: 'promotion', variant: 'cards', props: SAMPLE_PROPS.promotion },
+              { id: 'n', type: 'news', variant: 'list', props: SAMPLE_PROPS.news },
+              { id: 'm', type: 'membership', variant: 'card', props: {} },
+            ],
+          },
+        },
+      });
+
+    it('vẽ dữ liệu thay cho khung chờ: giá VND, % giảm, lượt dùng, điểm và tiến độ hạng', () => {
+      const html = renderToStaticMarkup(<HomePage config={config()} ctx={{ ...noop, data }} />);
+      expect(html).not.toContain('Chưa có nội dung');
+      expect(html).toContain('320.000đ');
+      expect(html).toContain('400.000đ');
+      expect(html).toContain('-20%');
+      expect(html).toContain('1.6k đã dùng');
+      expect(html).toContain('Gói đôi');
+      expect(html).toContain('2.450');
+      expect(html).toContain('aria-valuenow="49"');
+      expect(html).toContain('Tin &lt;b&gt;đậm&lt;/b&gt;');
+    });
+
+    it('không có dữ liệu: khung chờ, và thẻ thành viên mời đăng nhập', () => {
+      const html = renderToStaticMarkup(<HomePage config={config()} ctx={noop} />);
+      expect(html).toContain('Chưa có nội dung');
+      expect(html).toContain('Đăng nhập để tích điểm');
+      expect(html).not.toContain('320.000đ');
+    });
+  });
+});
+
+describe('sản phẩm và danh mục', () => {
+  const data: BlockData = {
+    categories: [
+      { id: 'goc', name: 'Chăm sóc da' },
+      { id: 'con', name: 'Serum', parentId: 'goc' },
+      { id: 'khac', name: 'Tóc' },
+    ],
+    products: [
+      { id: 'p1', name: 'Serum C', price: 90000, originalPrice: 120000, categoryId: 'con', createdAt: '2026-01-01T00:00:00.000Z' },
+      { id: 'p2', name: 'Dầu gội', price: 50000, categoryId: 'khac', featured: true, createdAt: '2026-02-01T00:00:00.000Z' },
+      { id: 'p3', name: 'Lẻ', price: 10000, createdAt: '2026-03-01T00:00:00.000Z' },
+    ],
+  };
+  const names = (s: Parameters<typeof pickProducts>[1]) => pickProducts(data, s).map((p) => p.id);
+
+  it('nguồn khối: mới nhất, nổi bật, theo danh mục gồm cả danh mục con', () => {
+    expect(names({ kind: 'latest', limit: 2 })).toEqual(['p3', 'p2']);
+    expect(names({ kind: 'featured', limit: 8 })).toEqual(['p2']);
+    expect(names({ kind: 'category', categoryId: 'goc', limit: 8 })).toEqual(['p1']);
+    expect(names({ kind: 'category', categoryId: 'khong-co', limit: 8 })).toEqual([]);
+  });
+
+  it('trang danh mục lọc theo lựa chọn, có cột danh mục con; id lạ thì hiện tất cả', () => {
+    const page = (id: string | null) => renderToStaticMarkup(<CatalogPage data={data} categoryId={id} onCategory={() => undefined} onOpen={() => undefined} />);
+    expect(page('con')).toContain('Serum C');
+    expect(page('con')).not.toContain('Dầu gội');
+    expect(page('goc')).toContain('blk-catalog__rail');
+    expect(page('khac')).not.toContain('blk-catalog__rail');
+    expect(page('xyz')).toContain('Lẻ');
+  });
+
+  it('trang chi tiết: % giảm, mô tả được escape, không có mô tả thì nhắc chat', () => {
+    const base = { id: 'p1', name: 'Serum C', price: 90000, originalPrice: 120000, images: [] };
+    const html = renderToStaticMarkup(<ProductDetail product={{ ...base, description: '<script>x</script>' }} related={[]} onOpen={() => undefined} />);
+    expect(html).toContain('-25%');
+    expect(html).toContain('&lt;script&gt;');
+    expect(renderToStaticMarkup(<ProductDetail product={base} related={[]} onOpen={() => undefined} />)).toContain('Cửa hàng chưa viết mô tả');
+  });
+});
+
+describe('thêm vào giỏ', () => {
+  const data: BlockData = { products: [{ id: 'p1', name: 'Serum C', price: 90000 }] };
+
+  it('nút "+" chỉ hiện khi nơi dùng cho phép đặt hàng, và không lồng trong nút khác', () => {
+    const page = (onAdd?: (id: string) => void) =>
+      renderToStaticMarkup(<CatalogPage data={data} categoryId={null} onCategory={() => undefined} onOpen={() => undefined} onAdd={onAdd} />);
+    expect(page()).not.toContain('blk-product__add');
+    const html = page(() => undefined);
+    expect(html).toContain('aria-label="Thêm Serum C vào giỏ"');
+    expect(html).toMatch(/<\/button><button type="button" class="blk-product__add"/);
+  });
+
+  it('thanh điều hướng hiện số món trong giỏ', () => {
+    const config = validConfig(defaultAppConfig('x'));
+    const html = renderToStaticMarkup(<BottomNav navigation={config.navigation} current="home" onSelect={() => undefined} badges={{ cart: 3 }} />);
+    expect(html).toContain('aria-label="Giỏ hàng, 3 món"');
+    expect(html).toContain('class="blk-count"');
+  });
+});
+
+describe('chặn lỗi từng khối', () => {
+  // renderToStaticMarkup không chạy error boundary, nên thử trực tiếp vòng đời của lớp.
+  const make = (watch: unknown[]) => new BlockBoundary({ blockId: 'x', watch, children: 'nội dung' });
+
+  it('lỗi thì không vẽ khối đó; sửa khối hoặc nội dung đổi thì thử lại', () => {
+    const b = make(['a']);
+    expect(b.render()).toBe('nội dung');
+    b.state = BlockBoundary.getDerivedStateFromError();
+    expect(b.render()).toBeNull();
+
+    const set = jest.spyOn(b, 'setState').mockImplementation(() => undefined);
+    b.componentDidUpdate({ blockId: 'x', watch: ['a'], children: null });
+    expect(set).not.toHaveBeenCalled();
+    b.componentDidUpdate({ blockId: 'x', watch: ['cũ'], children: null });
+    expect(set).toHaveBeenCalledWith({ failed: false });
+  });
+});
+
+describe('trang tin tức, bài viết, ưu đãi, dịch vụ', () => {
+  it('danh sách rỗng có câu giải thích', () => {
+    expect(renderToStaticMarkup(<NewsPage news={[]} onOpen={() => undefined} />)).toContain(PAGE_COPY.noNews);
+    expect(renderToStaticMarkup(<PromotionsPage promotions={[]} onNavigate={() => undefined} />)).toContain(PAGE_COPY.noPromotions);
+  });
+
+  it('bài viết thoát nội dung chủ shop nhập', () => {
+    const html = renderToStaticMarkup(<PostDetail post={{ title: 'Tin', date: '01/11/2026', body: '<script>alert(1)</script>' }} />);
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('&lt;script&gt;');
+  });
+
+  it('chi tiết dịch vụ hiện giá, thời lượng, số buổi; thiếu thì mời chat', () => {
+    const full = renderToStaticMarkup(<ServiceDetail service={{ id: '1', name: 'Massage', price: 300000, originalPrice: 400000, durationMin: 60, sessions: 5 }} />);
+    for (const text of ['Massage', '300.000đ', '-25%', '60 phút', '5 buổi']) expect(full).toContain(text);
+    expect(renderToStaticMarkup(<ServiceDetail service={{ id: '1', name: 'x', price: 1 }} />)).toContain(PAGE_COPY.noServiceInfo);
+  });
+});
+
+describe('trang chi nhánh, giới thiệu, cá nhân', () => {
+  it('chi nhánh có liên kết gọi điện chỉ gồm chữ số; thiếu thì không vẽ dòng', () => {
+    const html = renderToStaticMarkup(<BranchesPage branches={[{ id: '1', name: 'Quận 1', address: '12 Lê Lợi', phone: '+84 901.234-567' }]} />);
+    expect(html).toContain('href="tel:+84901234567"');
+    expect(html).toContain('12 Lê Lợi');
+    expect(html).not.toContain(PAGE_COPY.hours);
+    expect(renderToStaticMarkup(<BranchesPage branches={[]} />)).toContain(PAGE_COPY.noBranches);
+  });
+
+  it('giới thiệu trống có câu giải thích; nội dung chủ shop nhập được thoát', () => {
+    const empty = renderToStaticMarkup(<AboutPage name="Shop" profile={{}} />);
+    expect(empty).toContain(PAGE_COPY.noIntro);
+    expect(empty).not.toContain(PAGE_COPY.contact);
+    expect(renderToStaticMarkup(<AboutPage name="Shop" profile={{ intro: '<img src=x>' }} />)).toContain('&lt;img');
+  });
+
+  it('cá nhân bỏ nhóm rỗng và hiện số lượng', () => {
+    const html = renderToStaticMarkup(<AccountPage shopName="Shop" groups={[[{ icon: 'cart', label: 'Giỏ hàng', count: 3, onClick: () => undefined }], []]} />);
+    expect(html.match(/<ul/g)).toHaveLength(1);
+    expect(html).toContain('>3<');
+  });
+});
+
+describe('logo cửa hàng', () => {
+  it('trang giới thiệu hiện logo khi shop đã tải lên', () => {
+    expect(renderToStaticMarkup(<AboutPage name="Shop" profile={{ logoUrl: 'https://cdn.example/l.png' }} />)).toContain('src="https://cdn.example/l.png"');
+    expect(renderToStaticMarkup(<AboutPage name="Shop" profile={{}} />)).not.toContain('<img');
+  });
+});
+
+/** S19: ô ảnh trống; S30: chấm ảnh và nhãn Hết hàng ở trang chi tiết. */
+describe('ô ảnh và trang chi tiết sản phẩm', () => {
+  const detail = (product: Parameters<typeof ProductDetail>[0]['product'], variantId?: string) =>
+    renderToStaticMarkup(<ProductDetail product={product} related={[]} onOpen={() => undefined} variantId={variantId} />);
+  const base = { id: 'p1', name: 'Serum C', price: 90000, images: [] as string[] };
+  const count = (html: string, s: string) => html.split(s).length - 1;
+
+  it('S19: không có ảnh thì ô ảnh mang lớp trống và icon, có ảnh thì không', () => {
+    const empty = detail(base);
+    expect(empty).toContain('blk-media blk-media--empty');
+    expect(empty).toContain('blk-media__icon');
+    const full = detail({ ...base, images: ['https://cdn.example/a.png'] });
+    expect(full).not.toContain('blk-media--empty');
+    expect(full).toContain('src="https://cdn.example/a.png"');
+  });
+
+  it('S30: 3 ảnh thì 3 chấm, chấm đầu đang chọn; 1 ảnh thì không có chấm', () => {
+    const three = detail({ ...base, images: ['https://c/1.png', 'https://c/2.png', 'https://c/3.png'] });
+    expect(three).toContain('blk-detail__dots');
+    expect(count(three, 'class="blk-detail__dot ') + count(three, 'class="blk-detail__dot"')).toBe(3);
+    expect(count(three, 'blk-detail__dot--active')).toBe(1);
+    expect(three.indexOf('blk-detail__dot--active')).toBeLessThan(three.indexOf('class="blk-detail__dot"'));
+    expect(detail({ ...base, images: ['https://c/1.png'] })).not.toContain('blk-detail__dots');
+  });
+
+  it('S30: sản phẩm tồn 0 thì hiện Hết hàng; còn hàng hoặc không có số tồn thì không', () => {
+    expect(detail({ ...base, stock: 0 })).toContain('blk-detail__badge--sold-out');
+    expect(detail({ ...base, stock: 3 })).not.toContain('sold-out');
+    expect(detail(base)).not.toContain('sold-out');
+  });
+
+  it('S30: biến thể tồn 0 có nhãn riêng; chọn biến thể đó thì nhãn Hết hàng hiện ở giá', () => {
+    const p = {
+      ...base,
+      variants: [
+        { id: 'v1', name: '30ml', price: 90000, stock: 0 },
+        { id: 'v2', name: '50ml', price: 120000, stock: 5 },
+      ],
+    };
+    const none = detail(p);
+    expect(count(none, 'blk-variant__sold-out')).toBe(1);
+    expect(none).not.toContain('blk-detail__badge--sold-out');
+    expect(detail(p, 'v1')).toContain('blk-detail__badge--sold-out');
+    expect(detail(p, 'v2')).not.toContain('blk-detail__badge--sold-out');
+  });
+});

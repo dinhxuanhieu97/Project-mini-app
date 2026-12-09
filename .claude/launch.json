@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": ["-c", "export PATH=$HOME/.nvm/versions/node/v24.14.0/bin:$PATH && pnpm dev:api"],
+      "port": 4100
+    },
+    {
+      "name": "api-maillog",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": ["-c", "export PATH=$HOME/.nvm/versions/node/v24.14.0/bin:$PATH && MAIL_LOG=1 pnpm dev:api"],
+      "port": 4100
+    },
+    {
+      "name": "portal",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": ["-c", "export PATH=$HOME/.nvm/versions/node/v24.14.0/bin:$PATH && pnpm dev:portal"],
+      "port": 3200
+    },
+    {
+      "name": "runtime",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": ["-c", "export PATH=$HOME/.nvm/versions/node/v24.14.0/bin:$PATH && pnpm dev:runtime"],
+      "port": 5173
+    }
+  ]
+}

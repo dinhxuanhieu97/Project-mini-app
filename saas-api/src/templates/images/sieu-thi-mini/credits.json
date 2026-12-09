@@ -1,0 +1,67 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-06",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner",
+      "source": "https://www.pexels.com/photo/assorted-variety-of-vegetables-on-basket-2255924/",
+      "author": "https://www.pexels.com/@nc-farm-bureau-mark/"
+    },
+    {
+      "file": "1.jpg",
+      "use": "Danh mục Rau củ",
+      "source": "https://www.pexels.com/photo/fresh-organic-vegetables-in-basket-outdoors-33819805/",
+      "author": "https://www.pexels.com/@tahir/"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Danh mục Thịt cá",
+      "source": "https://www.pexels.com/photo/raw-fish-and-other-ingredients-on-a-wooden-chopping-board-5605711/",
+      "author": "https://www.pexels.com/@summerstock/"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Danh mục Đồ khô",
+      "source": "https://www.pexels.com/photo/top-view-of-bags-with-grain-on-a-bazaar-18778270/",
+      "author": "https://www.pexels.com/@panditwiguna/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Danh mục Sữa",
+      "source": "https://www.pexels.com/photo/close-up-of-milk-against-blue-background-248412/",
+      "author": "https://www.pexels.com/@pixabay/"
+    },
+    {
+      "file": "5.jpg",
+      "use": "Rau cải thìa 500g",
+      "source": "https://www.pexels.com/photo/close-up-of-leek-6555516/",
+      "author": "https://www.pexels.com/@son-tung-tran-17375059/"
+    },
+    {
+      "file": "6.jpg",
+      "use": "Gạo thơm túi 5kg",
+      "source": "https://www.pexels.com/photo/white-rice-in-close-up-photography-4187615/",
+      "author": "https://www.pexels.com/@polina-tankilevitch/"
+    },
+    {
+      "file": "7.jpg",
+      "use": "Sữa tươi chai 1 lít",
+      "source": "https://www.pexels.com/photo/glass-bottle-with-milk-on-table-5946755/",
+      "author": "https://www.pexels.com/@charlotte-may/"
+    },
+    {
+      "file": "8.jpg",
+      "use": "Trứng gà 10 quả",
+      "source": "https://www.pexels.com/photo/close-up-of-brown-eggs-in-a-carton-37803276/",
+      "author": "https://www.pexels.com/@annashoots/"
+    },
+    {
+      "file": "9.jpg",
+      "use": "Ưu đãi",
+      "source": "https://www.pexels.com/photo/paper-bag-with-green-leafy-vegetables-7705352/",
+      "author": "https://www.pexels.com/@shotpot/"
+    }
+  ]
+}

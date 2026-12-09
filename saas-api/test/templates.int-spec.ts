@@ -1,0 +1,137 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { MAX_OWNED_SHOPS, PublicContent, validateAppConfig, type TemplateView } from '@saas/schema';
+import request from 'supertest';
+import { sniffImage } from '../src/content/media.service';
+import { TEMPLATES, templateContent } from '../src/templates/catalog';
+import { addMember, appRoleClient, createTestApp, registerShop, resetDb, TEST_PUBLIC_URL, verifyEmail } from './helpers';
+
+describe('Kho mẫu', () => {
+  let app: NestExpressApplication;
+  let http: ReturnType<typeof request>;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    http = request(app.getHttpServer());
+  });
+  beforeEach(resetDb);
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const auth = (token: string) => ({ authorization: `Bearer ${token}` });
+  const list = async (h: Record<string, string>, kind: string) => (await http.get(`/v1/manage/content/${kind}`).set(h).expect(200)).body;
+  const pathOf = (url: string) => url.replace(TEST_PUBLIC_URL, '');
+
+  it('xem được kho mẫu và ảnh mà không cần đăng nhập', async () => {
+    const r = await http.get('/v1/public/templates').expect(200);
+    const views = r.body as TemplateView[];
+    expect(views.map((v) => v.slug)).toEqual(TEMPLATES.map((t) => t.slug));
+    for (const v of views) {
+      expect(validateAppConfig(v.config).ok).toBe(true);
+      expect(PublicContent.safeParse(v.content).success).toBe(true);
+      const img = await http.get(pathOf(v.content.banners[0]!.imageUrl!)).expect(200);
+      expect(img.headers['content-type']).toBe('image/jpeg');
+    }
+    await http.get('/v1/public/templates/khong-co').expect(404);
+    await http.get('/v1/public/templates/spa/images/999').expect(404);
+    await http.get('/v1/public/templates/spa/images/-1').expect(404);
+  });
+
+  it.each([...TEMPLATES])('mẫu $slug: đủ ảnh chụp, đúng JPEG, nhẹ và có ghi nguồn', async (t) => {
+    const credits = JSON.parse(readFileSync(join(__dirname, '../src/templates/images', t.slug, 'credits.json'), 'utf8'));
+    const entries = templateContent(t);
+    expect(credits.images.map((c: { file: string }) => c.file)).toEqual(entries.map((e) => `${e.image}.jpg`));
+    expect(credits.images.every((c: { source: string }) => c.source.startsWith('https://www.pexels.com/photo/'))).toBe(true);
+    for (const e of entries) {
+      const img = await http.get(`/v1/public/templates/${t.slug}/images/${e.image}`).expect(200);
+      expect(sniffImage(img.body as Buffer)).toBe('image/jpeg');
+      expect((img.body as Buffer).length).toBeLessThan(200 * 1024);
+    }
+  });
+
+  it.each(TEMPLATES.map((t) => t.slug))('đăng ký kèm mẫu %s: có cấu hình, nội dung, ảnh riêng và xuất bản được', async (slug) => {
+    const r = await http
+      .post('/v1/auth/register')
+      .send({ email: 'mau@example.com', password: 'mat-khau-du-dai-1', name: 'Chủ', shopName: 'Tiệm Của Tôi', templateSlug: slug })
+      .expect(201);
+    await verifyEmail(r.body.user.id); // xuất bản cần email đã xác minh
+    const m = r.body.merchants[0];
+    const h = { ...auth(r.body.accessToken), 'x-merchant-id': m.id };
+    const template = TEMPLATES.find((t) => t.slug === slug)!;
+
+    const draft = (await http.get(`/v1/manage/apps/${m.appId}/draft`).set(h).expect(200)).body;
+    expect(draft.config.theme.primaryColor).toBe(template.color);
+    expect(draft.config.pages.home.blocks[0].props.title).toBe('Tiệm Của Tôi');
+
+    const items = await list(h, template.sells === 'services' ? 'service' : 'product');
+    expect(items.map((i: { title: string }) => i.title)).toEqual(template.items.map((i) => i.title));
+    const categories = await list(h, 'category');
+    expect(categories).toHaveLength(template.categories.length);
+    if (template.sells === 'products') expect(items.every((i: { parentId: string }) => categories.some((c: { id: string }) => c.id === i.parentId))).toBe(true);
+    expect(items[0].imageUrl).toContain(`/v1/public/media/${m.id}/`);
+
+    // Chưa xuất bản thì khách chưa thấy gì.
+    await http.get(`/v1/public/content?merchantId=${m.id}`).expect(404);
+    await http.post(`/v1/manage/apps/${m.appId}/releases`).set(h).expect(201);
+    const live = (await http.get(`/v1/public/content?merchantId=${m.id}`).expect(200)).body;
+    expect(live.banners).toHaveLength(1);
+    expect(live.promotions).toHaveLength(1);
+    await http.get(pathOf(live.banners[0].imageUrl)).expect(200);
+
+    const db = await appRoleClient();
+    try {
+      await db.query(`SELECT set_config('app.merchant_id', $1, false)`, [m.id]);
+      expect((await db.query('SELECT template_id FROM apps')).rows).toEqual([{ template_id: slug }]);
+    } finally {
+      await db.end();
+    }
+  });
+
+  it('mã mẫu lạ thì không tạo tài khoản', async () => {
+    const body = { email: 'la@example.com', password: 'mat-khau-du-dai-1', name: 'Chủ', shopName: 'Tiệm', templateSlug: 'khong-co' };
+    await http.post('/v1/auth/register').send(body).expect(404);
+    const { templateSlug: _drop, ...plain } = body;
+    await http.post('/v1/auth/register').send(plain).expect(201);
+  });
+
+  it('người đã đăng nhập tạo shop MỚI từ mẫu; shop cũ giữ nguyên và người khác không chạm được', async () => {
+    const mine = await registerShop(http, 'Shop cũ');
+    const other = await registerShop(http, 'Shop người khác');
+    const before = (await http.get(`/v1/manage/apps/${mine.appId}/draft`).set(mine.h).expect(200)).body;
+
+    const made = (await http.post('/v1/manage/shops').set(auth(mine.accessToken)).send({ shopName: 'Quán mới', templateSlug: 'fnb' }).expect(201)).body;
+    expect(made).toMatchObject({ name: 'Quán mới', role: 'OWNER' });
+    expect(made.id).not.toBe(mine.merchantId);
+
+    const me = (await http.get('/v1/auth/me').set(auth(mine.accessToken)).expect(200)).body;
+    expect(me.merchants.map((s: { id: string }) => s.id).sort()).toEqual([mine.merchantId, made.id].sort());
+    expect((await http.get(`/v1/manage/apps/${mine.appId}/draft`).set(mine.h).expect(200)).body).toEqual(before);
+    expect(await list(mine.h, 'product')).toEqual([]);
+    expect(await list({ ...auth(mine.accessToken), 'x-merchant-id': made.id }, 'product')).toHaveLength(4);
+
+    // Chéo tenant: người khác không đọc được shop mới, shop của họ không nhận thêm nội dung.
+    await http.get('/v1/manage/content/product').set({ ...auth(other.accessToken), 'x-merchant-id': made.id }).expect(403);
+    await http.get(`/v1/manage/apps/${made.appId}/draft`).set(other.h).expect(404);
+    expect(await list(other.h, 'product')).toEqual([]);
+  });
+
+  it('tạo shop cần đăng nhập, dữ liệu đúng, và không quá giới hạn số shop làm chủ', async () => {
+    const s = await registerShop(http);
+    const post = (body: object) => http.post('/v1/manage/shops').set(auth(s.accessToken)).send(body);
+    await http.post('/v1/manage/shops').send({ shopName: 'A', templateSlug: 'spa' }).expect(401);
+    await post({ shopName: '  ', templateSlug: 'spa' }).expect(400);
+    await post({ shopName: 'A', templateSlug: '../x' }).expect(400);
+    await post({ shopName: 'A', templateSlug: 'khong-co' }).expect(404);
+    await post({ shopName: 'A', templateSlug: 'spa', merchantId: s.merchantId }).expect(400);
+
+    // Làm nhân viên ở shop khác không tính vào giới hạn.
+    const boss = await registerShop(http);
+    await addMember(boss.merchantId, s.userId, 'STAFF');
+    const results = await Promise.all(Array.from({ length: MAX_OWNED_SHOPS + 1 }, (_, i) => post({ shopName: `Shop ${i}`, templateSlug: 'spa' })));
+    expect(results.filter((r) => r.status === 201)).toHaveLength(MAX_OWNED_SHOPS - 1);
+    const refused = results.filter((r) => r.status !== 201);
+    expect(refused.map((r) => r.body.code)).toEqual(['SHOP_LIMIT', 'SHOP_LIMIT']);
+  });
+});

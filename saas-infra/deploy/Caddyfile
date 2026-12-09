@@ -1,0 +1,25 @@
+# Reverse proxy duy nhất mở ra Internet: tự lấy chứng chỉ HTTPS, ghi X-Forwarded-For (giới hạn theo IP, S86).
+{
+	{$CADDY_GLOBAL_OPTIONS}
+}
+
+{$PORTAL_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy saas-portal:3200
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 5MB
+	}
+	reverse_proxy saas-api:4100
+}
+
+{$RUNTIME_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy saas-runtime:8080
+}

@@ -1,0 +1,67 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-06",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner",
+      "source": "https://www.pexels.com/photo/delicious-vietnamese-fish-soup-in-clay-pot-38605312/",
+      "author": "https://www.pexels.com/@fox-58267/"
+    },
+    {
+      "file": "1.jpg",
+      "use": "Danh mục Cơm",
+      "source": "https://www.pexels.com/photo/meal-of-plate-19938618/",
+      "author": "https://www.pexels.com/@wutthichai-charoenburi-553075115/"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Danh mục Bún phở",
+      "source": "https://www.pexels.com/photo/cooked-food-in-the-bowl-6646072/",
+      "author": "https://www.pexels.com/@rdne/"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Danh mục Đồ uống",
+      "source": "https://www.pexels.com/photo/beverage-with-fruits-20507443/",
+      "author": "https://www.pexels.com/@dilara-988605972/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Danh mục Ăn vặt",
+      "source": "https://www.pexels.com/photo/crispy-spring-rolls-with-dipping-sauce-and-lemon-33433988/",
+      "author": "https://www.pexels.com/@hamzaoui-fatma-2153886935/"
+    },
+    {
+      "file": "5.jpg",
+      "use": "Cơm gà nướng mật ong",
+      "source": "https://www.pexels.com/photo/delicious-grilled-chicken-with-rice-and-vegetables-34474378/",
+      "author": "https://www.pexels.com/@laura-oliveira-2156849568/"
+    },
+    {
+      "file": "6.jpg",
+      "use": "Bún bò đặc biệt",
+      "source": "https://www.pexels.com/photo/japanese-soup-with-meat-and-noodles-16841316/",
+      "author": "https://www.pexels.com/@fox-58267/"
+    },
+    {
+      "file": "7.jpg",
+      "use": "Trà đào cam sả",
+      "source": "https://www.pexels.com/photo/orange-drink-with-ice-cubes-and-peach-17525270/",
+      "author": "https://www.pexels.com/@wbusraca/"
+    },
+    {
+      "file": "8.jpg",
+      "use": "Nem rán giòn",
+      "source": "https://www.pexels.com/photo/crispy-spring-rolls-with-spicy-dipping-sauce-34767648/",
+      "author": "https://www.pexels.com/@undo-kim-2153633398/"
+    },
+    {
+      "file": "9.jpg",
+      "use": "Ưu đãi",
+      "source": "https://www.pexels.com/photo/a-man-putting-his-takeaway-lunch-on-the-table-6613774/",
+      "author": "https://www.pexels.com/@mikhail-nilov/"
+    }
+  ]
+}

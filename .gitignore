@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.next/
+.env
+.env.*
+!.env.example
+test-results/
+coverage/
+*.log
+.DS_Store
+.data/
+next-env.d.ts
+*.tsbuildinfo
+saas-infra/deploy/backups/
+# Tài liệu tham khảo của repo khác (bangdinh/cardflow-docs), không thuộc dự án này.
+mẫu-docs/

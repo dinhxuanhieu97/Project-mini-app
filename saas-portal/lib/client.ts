@@ -1,0 +1,34 @@
+/** Gọi API qua proxy của Portal. Token nằm trong cookie HttpOnly, mã ở trình duyệt không chạm tới. */
+export class ApiFail extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly issues: { path: (string | number)[]; message: string }[] = [],
+  ) {
+    super(message);
+  }
+}
+
+export async function api<T>(
+  url: string,
+  opts: { method?: string; json?: unknown; file?: File; merchantId?: string } = {},
+): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (opts.json !== undefined) headers['content-type'] = 'application/json';
+  if (opts.file) headers['content-type'] = opts.file.type;
+  if (opts.merchantId) headers['x-merchant-id'] = opts.merchantId;
+  let res: Response;
+  try {
+    res = await fetch(url, { method: opts.method ?? 'GET', headers, body: opts.file ?? (opts.json !== undefined ? JSON.stringify(opts.json) : undefined) });
+  } catch {
+    throw new ApiFail(0, 'NETWORK', 'Không kết nối được máy chủ');
+  }
+  if (res.status === 204) return undefined as T;
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && url.startsWith('/api/proxy/')) window.location.replace('/login');
+    throw new ApiFail(res.status, body.code ?? 'ERROR', body.message ?? `Lỗi ${res.status}`, body.issues);
+  }
+  return body as T;
+}

@@ -1,0 +1,141 @@
+import { HttpStatus, Inject, Injectable, Optional } from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import { ApiError } from '../common/errors';
+import { DbService } from '../db/db.service';
+import { AUTH_OPTIONS, MEDIA_OPTIONS } from '../tokens';
+import type { AuthOptions } from '../auth/auth.service';
+
+export const CONTENT_KINDS_LIMITED = ['banner', 'service', 'promotion', 'post', 'category', 'product', 'branch'] as const;
+export type LimitKey = 'storage_bytes' | `items.${(typeof CONTENT_KINDS_LIMITED)[number]}`;
+
+/** Tên hiển thị và cách đếm mức đã dùng của từng hạn mức. */
+export const LIMITS: Record<LimitKey, { label: string; unit: 'bytes' | 'count'; used: string }> = {
+  storage_bytes: { label: 'Dung lượng ảnh', unit: 'bytes', used: 'SELECT coalesce(sum(size_bytes), 0)::bigint AS n FROM media' },
+  'items.banner': { label: 'Banner', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'banner'` },
+  'items.service': { label: 'Dịch vụ', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'service'` },
+  'items.promotion': { label: 'Ưu đãi', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'promotion'` },
+  'items.post': { label: 'Tin tức', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'post'` },
+  'items.category': { label: 'Danh mục', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'category'` },
+  'items.product': { label: 'Sản phẩm', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'product'` },
+  'items.branch': { label: 'Chi nhánh', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'branch'` },
+};
+export const LIMIT_KEYS = Object.keys(LIMITS) as LimitKey[];
+
+export interface EntitlementRow {
+  key: LimitKey;
+  label: string;
+  unit: 'bytes' | 'count';
+  /** Giới hạn hiện hành = gói + quyền lợi còn hạn. */
+  quota: number;
+  used: number;
+  /** Phần cộng thêm từ quyền lợi và ngày hết hạn gần nhất của phần đó. */
+  extra: number;
+  extraExpiresAt: string | null;
+}
+
+/** Một quyền lợi còn hạn (tiện ích đã nhận, khuyến mãi). */
+export interface GrantRow {
+  key: LimitKey;
+  label: string;
+  unit: 'bytes' | 'count';
+  quota: number;
+  source: string;
+  expiresAt: string | null;
+}
+
+export interface EntitlementSummary {
+  /** `expiresAt` null = không hết hạn; `locked` = đã hết hạn, Builder bị khóa mềm. */
+  plan: { key: string; name: string; expiresAt: string | null; locked: boolean };
+  limits: EntitlementRow[];
+  grants: GrantRow[];
+}
+
+@Injectable()
+export class EntitlementsService {
+  private readonly override: Partial<Record<LimitKey, number>>;
+
+  constructor(
+    private readonly db: DbService,
+    @Inject(AUTH_OPTIONS) private readonly auth: AuthOptions,
+    @Optional() @Inject(MEDIA_OPTIONS) media?: { quotaBytes?: number },
+  ) {
+    // Chỉ để test đặt nhanh hạn mức nhỏ; production không truyền nên gói trong DB quyết định.
+    this.override = media?.quotaBytes ? { storage_bytes: media.quotaBytes } : {};
+  }
+
+  private now(): Date {
+    return this.auth.now?.() ?? new Date();
+  }
+
+  /** Giới hạn hiện hành của một khóa, trong transaction đang mở (RLS đã đặt shop). */
+  async limit(c: PoolClient, key: LimitKey): Promise<number> {
+    return (await this.limits(c))[key].quota;
+  }
+
+  private async limits(c: PoolClient): Promise<Record<LimitKey, { quota: number; extra: number; extraExpiresAt: string | null }>> {
+    const plan = await c.query('SELECT p.limits FROM merchants m JOIN plans p ON p.key = m.plan_key WHERE m.id = current_merchant_id()');
+    const base = (plan.rows[0]?.limits ?? {}) as Record<string, number>;
+    const grants = await c.query(
+      `SELECT key, sum(quota)::bigint AS extra, max(expires_at) AS expires
+       FROM entitlements WHERE expires_at IS NULL OR expires_at > $1 GROUP BY key`,
+      [this.now()],
+    );
+    const extra = new Map(grants.rows.map((r) => [r.key as string, { n: Number(r.extra), at: r.expires ? new Date(r.expires).toISOString() : null }]));
+    const out = {} as Record<LimitKey, { quota: number; extra: number; extraExpiresAt: string | null }>;
+    for (const k of LIMIT_KEYS) {
+      const e = extra.get(k);
+      out[k] = { quota: (this.override[k] ?? base[k] ?? 0) + (e?.n ?? 0), extra: e?.n ?? 0, extraExpiresAt: e?.at ?? null };
+    }
+    return out;
+  }
+
+  /** Báo lỗi nếu thêm `adding` đơn vị thì vượt hạn mức. Gọi sau khi đã khóa dòng shop khi cần chặn chạy song song. */
+  async assertRoom(c: PoolClient, key: LimitKey, adding = 1): Promise<void> {
+    const quota = await this.limit(c, key);
+    const used = Number((await c.query(LIMITS[key].used)).rows[0].n);
+    if (used + adding <= quota) return;
+    if (key === 'storage_bytes') throw new ApiError(HttpStatus.PAYLOAD_TOO_LARGE, 'QUOTA_EXCEEDED', 'Đã hết dung lượng lưu ảnh của cửa hàng');
+    throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'LIMIT_REACHED', `Tối đa ${quota} ${LIMITS[key].label.toLowerCase()} cho cửa hàng này`);
+  }
+
+  summary(merchantId: string): Promise<EntitlementSummary> {
+    return this.db.withMerchant(merchantId, async (c) => {
+      const now = this.now();
+      const plan = await c.query('SELECT p.key, p.name, m.plan_expires_at FROM merchants m JOIN plans p ON p.key = m.plan_key WHERE m.id = $1', [merchantId]);
+      const p = plan.rows[0];
+      const expiresAt: Date | null = p?.plan_expires_at ?? null;
+      const g = await c.query(
+        'SELECT key, quota, source, expires_at FROM entitlements WHERE expires_at IS NULL OR expires_at > $1 ORDER BY expires_at NULLS LAST, created_at',
+        [now],
+      );
+      const grants: GrantRow[] = g.rows
+        .filter((r) => (LIMIT_KEYS as string[]).includes(r.key))
+        .map((r) => ({
+          key: r.key,
+          label: LIMITS[r.key as LimitKey].label,
+          unit: LIMITS[r.key as LimitKey].unit,
+          quota: Number(r.quota),
+          source: r.source,
+          expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null,
+        }));
+      const lim = await this.limits(c);
+      const limits: EntitlementRow[] = [];
+      for (const k of LIMIT_KEYS) {
+        limits.push({
+          key: k,
+          label: LIMITS[k].label,
+          unit: LIMITS[k].unit,
+          quota: lim[k].quota,
+          used: Number((await c.query(LIMITS[k].used)).rows[0].n),
+          extra: lim[k].extra,
+          extraExpiresAt: lim[k].extraExpiresAt,
+        });
+      }
+      return {
+        plan: { key: p?.key ?? 'free', name: p?.name ?? 'Miễn phí', expiresAt: expiresAt ? expiresAt.toISOString() : null, locked: !!expiresAt && expiresAt <= now },
+        limits,
+        grants,
+      };
+    });
+  }
+}

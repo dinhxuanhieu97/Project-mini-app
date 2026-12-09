@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "rootDir": ".", "outDir": "dist", "types": ["node"] },
+  "include": ["src", "scripts/platform-admin.ts", "scripts/test-mail.ts"],
+  "exclude": ["**/*.spec.ts"]
+}

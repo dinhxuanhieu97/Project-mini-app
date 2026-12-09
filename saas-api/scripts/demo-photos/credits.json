@@ -1,0 +1,15 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-06",
+  "images": [
+    { "file": "0.jpg", "use": "Danh mục Chăm sóc da", "source": "https://www.pexels.com/photo/a-glass-bottle-with-serum-and-pipette-lying-on-a-marble-surface-with-an-eucalyptus-twig-4857813/", "author": "https://www.pexels.com/@vie-studio/" },
+    { "file": "1.jpg", "use": "Danh mục Tóc và cơ thể", "source": "https://www.pexels.com/photo/white-and-brown-ceramic-cup-beside-white-ceramic-round-bowl-on-brown-wooden-table-6811698/", "author": "https://www.pexels.com/@yaroslav-shuraev/" },
+    { "file": "2.jpg", "use": "Sữa rửa mặt dịu nhẹ", "source": "https://www.pexels.com/photo/close-up-shot-of-skincare-products-7691109/", "author": "https://www.pexels.com/@roman-odintsov/" },
+    { "file": "3.jpg", "use": "Nước tẩy trang cho da nhạy cảm", "source": "https://www.pexels.com/photo/clear-glass-bottle-with-white-label-8128059/", "author": "https://www.pexels.com/@ron-lach/" },
+    { "file": "4.jpg", "use": "Kem dưỡng ẩm phục hồi", "source": "https://www.pexels.com/photo/a-jar-of-cream-on-a-yellow-background-27544670/", "author": "https://www.pexels.com/@deepa-nishad-1620501673/" },
+    { "file": "5.jpg", "use": "Serum cấp nước", "source": "https://www.pexels.com/photo/cosmetic-containers-on-gray-textile-8101534/", "author": "https://www.pexels.com/@polina-kovaleva/" },
+    { "file": "6.jpg", "use": "Dầu gội thảo dược", "source": "https://www.pexels.com/photo/brown-pump-bottle-8217468/", "author": "https://www.pexels.com/@mart-production/" },
+    { "file": "7.jpg", "use": "Tinh dầu massage oải hương", "source": "https://www.pexels.com/photo/black-and-brown-glass-bottle-on-brown-wooden-round-tray-7795817/", "author": "https://www.pexels.com/@alesiakozik/" }
+  ]
+}

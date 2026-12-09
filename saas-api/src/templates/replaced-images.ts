@@ -1,0 +1,43 @@
+/**
+ * Dấu vân tay của ảnh mẫu đã bị thay (bộ ảnh vẽ tự động và ảnh chụp đã đổi, tới ngày 06/12/2026). Cửa hàng tạo trong thời gian đó
+ * còn giữ nguyên file thì khớp. Đổi bộ ảnh mẫu lần nữa thì thêm dấu của ảnh đang dùng vào đây trước khi thay.
+ */
+export const REPLACED_IMAGES: ReadonlyArray<{ template: string; image: number; bytes: number; sha256: string }> = [
+  { template: 'spa', image: 0, bytes: 32062, sha256: 'd635e8e682d98d558365c9ab3e9563aa05f4e5060ef7ca571bd2ef5efa652dab' },
+  { template: 'spa', image: 1, bytes: 39340, sha256: '65a83d5057627564416416d8c9412f71291e4780cb7c6e7dce41b3012efb2242' },
+  { template: 'spa', image: 2, bytes: 38520, sha256: 'f5a73b7875d8d8c3bb9c1d29799979be96b9ed5a4c57944860d8ef7d48ca710a' },
+  { template: 'spa', image: 3, bytes: 43727, sha256: '0fc9ddc5e5548f4e57ef7ebcda9516aae4c2073f9e27fe7da5ab7c0d46195ede' },
+  { template: 'spa', image: 4, bytes: 34664, sha256: '403b556df7ffc04d97718f8d3b65a2bd6ab22e51c5986be8e556f7f816ae640e' },
+  { template: 'spa', image: 5, bytes: 37549, sha256: 'b026f9b30d5602300783cd9ce3772ee152b0ea0dc55aa5a5bdd00b5b893c7ac3' },
+  { template: 'spa', image: 2, bytes: 63717, sha256: '99c6879b0033e91672307afb522f5bc8eea83f61d1673aeef38a51e856b3dca8' }, // ảnh chụp có người, thay 06/12/2026
+  { template: 'thoi-trang', image: 0, bytes: 47287, sha256: '95650566309784f62e22676e28e54c106155dbdba2f45ca38abebf752d2d5ed7' },
+  { template: 'thoi-trang', image: 1, bytes: 50808, sha256: '7dc593ea6600a4e9f8265fd8c7f459b061a5b8355dd69df0cf87177452886543' },
+  { template: 'thoi-trang', image: 2, bytes: 56503, sha256: 'dc41d761cf700c31fe5fa1cbaf0dc515e1062cc7d57c9695fa6f4c7dbb27410c' },
+  { template: 'thoi-trang', image: 3, bytes: 48754, sha256: '16eb2aabcaa528fd9991c4c8dcd388fd3a6840ee4b74c035144b58f1d2230347' },
+  { template: 'thoi-trang', image: 4, bytes: 58162, sha256: 'cc5e89419c686df1f28717c873171c20f3b0612be87f728d65a6ab7cf5975bd5' },
+  { template: 'thoi-trang', image: 5, bytes: 53588, sha256: '39d5b61833de5569ded49fb864c160f540d328fd932d460ec6ddd276d10d725e' },
+  { template: 'thoi-trang', image: 6, bytes: 31757, sha256: '6346ba933bcb5b11afb5d6dc7ab2cd83a5d6148131e889ec3c39114ff64e834b' },
+  { template: 'thoi-trang', image: 7, bytes: 42441, sha256: 'dcb36287be43d4f552f5b5099224f1e0308e533d2457f78308edc28dd5a752e1' },
+  { template: 'thoi-trang', image: 8, bytes: 38722, sha256: 'fec2e92f3a5469831dc354c05873d89352a565efea288cb08d0def182d9117b9' },
+  { template: 'thoi-trang', image: 9, bytes: 35175, sha256: 'f41f5c5e9c7ffd223f415c4b2ffe05af287373b4c57d938a0e5423c69220c987' },
+  { template: 'fnb', image: 0, bytes: 43784, sha256: '9c709c74ce1f5b1a54519207a67770998915d093612ca8f6b010bc5754cdc8cf' },
+  { template: 'fnb', image: 1, bytes: 49965, sha256: '5a381cbe91812bf3640e78b7d9fc5108b5cbae58d478495129f26e35dc7c4656' },
+  { template: 'fnb', image: 2, bytes: 49941, sha256: '767881fba42d8828910f75255f3c1b06217a1aa23ba36233bda5a6d3dd7acffd' },
+  { template: 'fnb', image: 3, bytes: 47201, sha256: '743fb078c434f30a769ce5280542c303f3b7ba5e5754e8cbaa583112f0f5fbe8' },
+  { template: 'fnb', image: 4, bytes: 43806, sha256: '03f5aeac631810f203b507d5c5e26fc149d4f120cfc50226c3d2dda0b950a9b1' },
+  { template: 'fnb', image: 5, bytes: 59106, sha256: '4593d324e1faa955a0ff5b08811b54a29fd87c865b9f3ec70735042d93599ea7' },
+  { template: 'fnb', image: 6, bytes: 59975, sha256: 'e1ed7dbabad721225e836dd6795e342545d7049eb3de4e6ceb2e75fe7f219215' },
+  { template: 'fnb', image: 7, bytes: 45348, sha256: 'a77f72dfa3bf8e7238f7ab2574a641376dfad35928293f425285dc046a3c763f' },
+  { template: 'fnb', image: 8, bytes: 40969, sha256: 'a3d5215b58bd85a63dc09274afb09beaace46e3fb06a98306a92045e21cd1a57' },
+  { template: 'fnb', image: 9, bytes: 46575, sha256: 'd09c07ebbc597ceffd451f91ca958841932aee295d35f44619672afe1b517386' },
+  { template: 'sieu-thi-mini', image: 0, bytes: 50176, sha256: 'abc3f8934b605d813d8baeb11ebd6d41ca7c6110f52c1a0371ef2013d793416f' },
+  { template: 'sieu-thi-mini', image: 1, bytes: 44114, sha256: '13418fb5fd14044c6cf88c620e788e2702edc99b7c6b359fa51dd1fd1db786d2' },
+  { template: 'sieu-thi-mini', image: 2, bytes: 43837, sha256: '6f164fb17348d46ad812d31aa4a287862da516ffe581815b5ee544218906baac' },
+  { template: 'sieu-thi-mini', image: 3, bytes: 36805, sha256: 'e8d04e52cd7fe7c6cf4e52e2a85fe0e97ac9c1bfc4946ca352d403a9e0c6b561' },
+  { template: 'sieu-thi-mini', image: 4, bytes: 48782, sha256: '1d93af7ac671ac8ec9ffbeddb4af144106531d8e53866d52a8773a534568ec04' },
+  { template: 'sieu-thi-mini', image: 5, bytes: 49228, sha256: '496ab3b035bffa95efce19efaca17701c7f3969987e9738f135590f1d6b425c4' },
+  { template: 'sieu-thi-mini', image: 6, bytes: 43321, sha256: '79a87f3afb3b7026436aac5aedbe8630b51844ab62320808f4c7859d4fd637f3' },
+  { template: 'sieu-thi-mini', image: 7, bytes: 43430, sha256: '46d0891c83f1a593d534015ddd5b650bd6d6753782035fa5ef68dce0d6c2f6f5' },
+  { template: 'sieu-thi-mini', image: 8, bytes: 42371, sha256: '845335caae4dc2510f0603ca10fcf4b33f2c6fbafe3b668b2f492bc6d538e05b' },
+  { template: 'sieu-thi-mini', image: 9, bytes: 42413, sha256: '0732686945555ba390c717e471496e72d270d18140f4115b2af2d2a11b0730e0' },
+];

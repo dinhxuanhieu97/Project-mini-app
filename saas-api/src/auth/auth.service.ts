@@ -1,0 +1,353 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { PoolClient } from 'pg';
+import { v7 as uuidv7 } from 'uuid';
+import { TemplateSlug } from '@saas/schema';
+import { z } from 'zod';
+import { ApiError, badRequest } from '../common/errors';
+import type { IpLimiter } from '../common/ip-limiter';
+import { DbService } from '../db/db.service';
+import { ShopsService } from '../templates/shops.service';
+import { AUTH_OPTIONS, RATE_LIMITS } from '../tokens';
+import { limiter, tooManyRequests, type RateLimits } from '../common/rate-limits';
+import { MembersService } from '../members/members.service';
+import { AccountService } from './account.service';
+import { OtpInput, TwoFactorService } from './two-factor.service';
+import { signJwt } from './jwt';
+import { PASSWORD_RULE, dummyHash, hashPassword, verifyPassword } from './password';
+
+export interface AuthOptions {
+  jwtSecret: string;
+  accessTtlSeconds: number;
+  refreshTtlSeconds: number;
+  maxFailedLogins: number;
+  lockMinutes: number;
+  now?: () => Date;
+}
+
+export type Role = 'OWNER' | 'ADMIN' | 'STAFF';
+
+const Email = z.string().trim().toLowerCase().pipe(z.email('Email không hợp lệ').max(254));
+const Password = z.string().min(PASSWORD_RULE.min, `Mật khẩu tối thiểu ${PASSWORD_RULE.min} ký tự`).max(PASSWORD_RULE.max);
+const RegisterBody = z
+  .object({
+    email: Email,
+    password: Password,
+    name: z.string().trim().min(1).max(120),
+    shopName: z.string().trim().min(1).max(120).optional(),
+    /** Tạo cửa hàng đầu tiên từ mẫu trong Kho mẫu. */
+    templateSlug: TemplateSlug.optional(),
+    /** Đăng ký từ lời mời: vào shop được mời, không tạo shop mới. */
+    inviteToken: z.string().min(1).max(100).optional(),
+  })
+  .strict()
+  .refine((b) => !!b.inviteToken !== !!b.shopName, { message: 'Nhập tên cửa hàng', path: ['shopName'] });
+const LoginBody = z
+  .object({
+    email: Email,
+    password: z.string().min(1).max(PASSWORD_RULE.max),
+    /** Mã 2FA hoặc mã dự phòng; chỉ cần khi tài khoản đã bật 2FA. Chuỗi rỗng = chưa nhập. */
+    otp: z.union([z.literal(''), OtpInput]).optional(),
+  })
+  .strict();
+const RefreshBody = z.object({ refreshToken: z.string().min(10).max(200) }).strict();
+
+function parse<T>(schema: z.ZodType<T>, body: unknown): T {
+  const r = schema.safeParse(body);
+  if (!r.success) {
+    throw badRequest(
+      'Dữ liệu không hợp lệ',
+      r.error.issues.map((i) => ({ path: i.path.filter((p): p is string | number => typeof p !== 'symbol'), message: i.message })),
+    );
+  }
+  return r.data;
+}
+
+const invalidCredentials = () =>
+  new ApiError(
+    HttpStatus.UNAUTHORIZED,
+    'INVALID_CREDENTIALS',
+    'Email hoặc mật khẩu không đúng, hoặc tài khoản đang tạm khóa do nhập sai nhiều lần',
+  );
+const invalidSession = () => new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_SESSION', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
+
+const sha256 = (s: string) => createHash('sha256').update(s).digest('base64url');
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly db: DbService,
+    private readonly shops: ShopsService,
+    @Inject(AUTH_OPTIONS) private readonly opts: AuthOptions,
+    @Inject(RATE_LIMITS) limits: RateLimits,
+    private readonly account: AccountService,
+    private readonly twoFactor: TwoFactorService,
+    private readonly members: MembersService,
+  ) {
+    this.loginIp = limiter(limits.loginPerIp, 15 * 60, limits);
+    this.loginFails = limiter(limits.loginFailsPerIpEmail, 15 * 60, limits, () =>
+      tooManyRequests('Bạn đã nhập sai nhiều lần. Thử lại sau 15 phút hoặc dùng "Quên mật khẩu".'),
+    );
+    this.registerIp = limiter(limits.registerPerIp, 3600, limits, () =>
+      tooManyRequests('Đã tạo nhiều tài khoản từ mạng này. Vui lòng thử lại sau 1 giờ.'),
+    );
+  }
+
+  private readonly loginIp: IpLimiter;
+  private readonly loginFails: IpLimiter;
+  private readonly registerIp: IpLimiter;
+
+  private now(): Date {
+    return this.opts.now?.() ?? new Date();
+  }
+
+  /** Đăng ký: tạo tài khoản + shop đầu tiên (OWNER) + Mini App + bản nháp, trong một transaction. */
+  async register(body: unknown, userAgent?: string, ip = 'unknown') {
+    const b = parse(RegisterBody, body);
+    this.registerIp.hit(ip);
+    if (b.inviteToken) return this.registerFromInvite({ ...b, inviteToken: b.inviteToken }, userAgent, ip);
+    const passwordHash = await hashPassword(b.password);
+    const userId = uuidv7();
+    try {
+      const result = await this.shops.inNewShop(userId, async (c, merchantId) => {
+        await c.query('INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, $3, $4)', [
+          userId,
+          b.email,
+          b.name,
+          passwordHash,
+        ]);
+        const shop = await this.shops.setUpInTx(c, userId, merchantId, b.shopName!, b.templateSlug);
+        const tokens = await this.issueSession(c, userId, uuidv7(), userAgent);
+        return { shop, tokens };
+      });
+      await this.account.afterRegister(userId, b.email);
+      return {
+        user: { id: userId, email: b.email, name: b.name },
+        merchants: [result.shop],
+        ...result.tokens,
+      };
+    } catch (e) {
+      if ((e as { code?: string; constraint?: string }).constraint === 'users_email_key') {
+        throw new ApiError(HttpStatus.CONFLICT, 'EMAIL_TAKEN', 'Email đã được đăng ký');
+      }
+      throw e;
+    }
+  }
+
+  /** Đăng ký từ lời mời (T5): email phải trùng email được mời; coi như đã xác minh email. */
+  private async registerFromInvite(b: { email: string; password: string; name: string; inviteToken: string }, userAgent: string | undefined, ip: string) {
+    const invite = await this.members.findInvite(b.inviteToken, ip);
+    if (invite.email !== b.email) {
+      throw new ApiError(HttpStatus.FORBIDDEN, 'INVITE_EMAIL_MISMATCH', `Lời mời gửi tới ${invite.email}. Đăng ký bằng đúng email đó.`);
+    }
+    const passwordHash = await hashPassword(b.password);
+    const userId = uuidv7();
+    try {
+      return await this.db.withContext({ merchantId: invite.merchant_id, userId }, async (c) => {
+        await c.query('INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, $3, $4)', [userId, b.email, b.name, passwordHash]);
+        const shop = await this.members.acceptInTx(c, invite, userId, ip);
+        const tokens = await this.issueSession(c, userId, uuidv7(), userAgent);
+        return { user: { id: userId, email: b.email, name: b.name }, merchants: [shop], ...tokens };
+      });
+    } catch (e) {
+      if ((e as { constraint?: string }).constraint === 'users_email_key') {
+        throw new ApiError(HttpStatus.CONFLICT, 'EMAIL_TAKEN', 'Email đã có tài khoản. Đăng nhập rồi mở lại liên kết mời.');
+      }
+      throw e;
+    }
+  }
+
+  /**
+   * Đăng nhập. Chặn theo IP (mọi lần gọi) và theo cặp IP + email (lần sai): kẻ dò ở một nơi không khóa được chủ tài khoản ở nơi khác (S11).
+   * Sai liên tiếp maxFailedLogins lần trên mọi IP thì khóa cả tài khoản lockMinutes phút; đặt lại mật khẩu thì mở khóa.
+   * Thông báo lỗi giống nhau dù email có tài khoản hay không.
+   */
+  async login(body: unknown, userAgent?: string, ip = 'unknown') {
+    this.loginIp.hit(ip);
+    const b = parse(LoginBody, body);
+    const pair = `${ip}|${b.email}`;
+    this.loginFails.check(pair);
+    const found = await this.db.pool.query(
+      'SELECT id, email, name, password_hash, locked_until, totp_enabled_at FROM users WHERE email = $1',
+      [b.email],
+    );
+    const user = found.rows[0];
+    if (!user) {
+      await verifyPassword(b.password, await dummyHash()); // giữ thời gian phản hồi giống nhau
+      this.loginFails.count(pair);
+      throw invalidCredentials();
+    }
+    const now = this.now();
+    const ok = await verifyPassword(b.password, user.password_hash);
+    if (user.locked_until && new Date(user.locked_until) > now) throw invalidCredentials();
+    if (!ok) {
+      this.loginFails.count(pair);
+      await this.countFailure(user.id, now);
+      throw invalidCredentials();
+    }
+    if (user.totp_enabled_at) {
+      // Mật khẩu đúng nhưng chưa có mã: không tính là sai. Mã sai: tính như nhập sai mật khẩu (cùng bộ đếm, cùng khóa).
+      if (!b.otp) throw new ApiError(HttpStatus.UNAUTHORIZED, 'OTP_REQUIRED', 'Nhập mã 6 số trong ứng dụng xác thực (hoặc một mã dự phòng)');
+      if (!(await this.twoFactor.consume(user.id, b.otp, ip))) {
+        this.loginFails.count(pair);
+        await this.countFailure(user.id, now);
+        throw new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_OTP', 'Mã xác thực không đúng hoặc đã dùng. Chờ mã mới trong ứng dụng rồi nhập lại.');
+      }
+    }
+    this.loginFails.clear(pair);
+    return this.db.withContext({ userId: user.id }, async (c) => {
+      await c.query('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1', [user.id]);
+      const tokens = await this.issueSession(c, user.id, uuidv7(), userAgent);
+      return {
+        user: { id: user.id, email: user.email, name: user.name },
+        merchants: await this.listMerchants(c, user.id),
+        ...tokens,
+      };
+    });
+  }
+
+  private countFailure(userId: string, now: Date) {
+    return this.db.pool.query(
+      `UPDATE users SET
+         failed_logins = CASE WHEN failed_logins + 1 >= $2 THEN 0 ELSE failed_logins + 1 END,
+         locked_until  = CASE WHEN failed_logins + 1 >= $2 THEN $3::timestamptz + make_interval(mins => $4) ELSE locked_until END
+       WHERE id = $1`,
+      [userId, this.opts.maxFailedLogins, now.toISOString(), this.opts.lockMinutes],
+    );
+  }
+
+  /** Nhập lại mật khẩu trước thao tác nhạy cảm; sai nhiều lần thì khóa như đăng nhập. Trả 400 để không bị coi là hết phiên. */
+  async confirmPassword(userId: string, password: string): Promise<void> {
+    const user = (await this.db.pool.query('SELECT password_hash, locked_until FROM users WHERE id = $1', [userId])).rows[0];
+    const now = this.now();
+    const ok = !!user && (await verifyPassword(password, user.password_hash));
+    const locked = !!user?.locked_until && new Date(user.locked_until) > now;
+    if (ok && !locked) {
+      await this.db.pool.query('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1', [userId]);
+      return;
+    }
+    if (!ok && !locked) await this.countFailure(userId, now);
+    throw new ApiError(HttpStatus.BAD_REQUEST, 'WRONG_PASSWORD', 'Mật khẩu không đúng, hoặc tài khoản đang tạm khóa do nhập sai nhiều lần');
+  }
+
+  /**
+   * Xoay vòng refresh token. Dùng lại token đã bị thay thế (dấu hiệu bị đánh cắp)
+   * → thu hồi cả family, buộc đăng nhập lại.
+   */
+  async refresh(body: unknown, userAgent?: string) {
+    const { refreshToken } = parse(RefreshBody, body);
+    const dot = refreshToken.indexOf('.');
+    const sessionId = refreshToken.slice(0, dot);
+    const secret = refreshToken.slice(dot + 1);
+    if (dot < 1 || !/^[0-9a-f-]{36}$/i.test(sessionId) || !secret) throw invalidSession();
+
+    const outcome = await this.db.withContext({}, async (c) => {
+      const r = await c.query(
+        'SELECT id, user_id, family_id, refresh_hash, expires_at, revoked_at, replaced_by FROM auth_sessions WHERE id = $1 FOR UPDATE',
+        [sessionId],
+      );
+      const s = r.rows[0];
+      if (!s) return { error: 'invalid' as const };
+      const a = Buffer.from(sha256(secret));
+      const b = Buffer.from(s.refresh_hash);
+      if (a.length !== b.length || !timingSafeEqual(a, b)) return { error: 'invalid' as const };
+      if (s.revoked_at) {
+        if (s.replaced_by) {
+          await c.query('UPDATE auth_sessions SET revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL', [s.family_id]);
+          return { error: 'reused' as const };
+        }
+        return { error: 'invalid' as const };
+      }
+      if (new Date(s.expires_at) <= this.now()) return { error: 'invalid' as const };
+      const tokens = await this.issueSession(c, s.user_id, s.family_id, userAgent);
+      await c.query('UPDATE auth_sessions SET revoked_at = now(), replaced_by = $2 WHERE id = $1', [s.id, tokens.sessionId]);
+      return { tokens };
+    });
+    // Ghi thu hồi family phải COMMIT trước khi trả lỗi, nên ném lỗi ở ngoài transaction.
+    if ('error' in outcome) {
+      if (outcome.error === 'reused') {
+        throw new ApiError(HttpStatus.UNAUTHORIZED, 'REFRESH_REUSED', 'Phiên đăng nhập đã bị thu hồi vì dấu hiệu bất thường, hãy đăng nhập lại');
+      }
+      throw invalidSession();
+    }
+    return outcome.tokens;
+  }
+
+  async logout(sessionId: string): Promise<void> {
+    await this.db.pool.query('UPDATE auth_sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL', [sessionId]);
+  }
+
+  me(userId: string) {
+    return this.db.withContext({ userId }, async (c) => {
+      const u = await c.query(
+        'SELECT id, email, name, email_verified_at IS NOT NULL AS "emailVerified", totp_enabled_at IS NOT NULL AS "twoFactorEnabled", is_platform_admin() AS "isPlatformAdmin" FROM users WHERE id = $1',
+        [userId],
+      );
+      return { user: u.rows[0], merchants: await this.listMerchants(c, userId) };
+    });
+  }
+
+  async emailVerified(userId: string): Promise<boolean> {
+    const r = await this.db.pool.query('SELECT email_verified_at IS NOT NULL AS v FROM users WHERE id = $1', [userId]);
+    return r.rows[0]?.v === true;
+  }
+
+  /** Kiểm tra access token còn gắn với phiên hợp lệ. */
+  async sessionActive(userId: string, sessionId: string): Promise<boolean> {
+    const r = await this.db.pool.query(
+      'SELECT 1 FROM auth_sessions WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL AND expires_at > $3',
+      [sessionId, userId, this.now().toISOString()],
+    );
+    return r.rowCount === 1;
+  }
+
+  /** Vai trò của user trong shop (null nếu không phải thành viên) — chạy dưới RLS của shop đó. */
+  membership(userId: string, merchantId: string): Promise<{ role: Role; status: string; plan_expires_at: Date | null } | null> {
+    return this.db.withContext({ merchantId, userId }, async (c) => {
+      const r = await c.query(
+        `SELECT mm.role, m.status, m.plan_expires_at
+         FROM merchant_members mm JOIN merchants m ON m.id = mm.merchant_id
+         WHERE mm.merchant_id = $1 AND mm.user_id = $2`,
+        [merchantId, userId],
+      );
+      return r.rows[0] ?? null;
+    });
+  }
+
+  private async listMerchants(c: PoolClient, userId: string) {
+    const r = await c.query(
+      `SELECT m.id, m.name, mm.role, a.id AS app_id
+       FROM merchant_members mm
+       JOIN merchants m ON m.id = mm.merchant_id
+       LEFT JOIN apps a ON a.merchant_id = m.id AND a.kind = 'miniapp'
+       WHERE mm.user_id = $1 ORDER BY m.created_at`,
+      [userId],
+    );
+    return r.rows.map((row) => ({ id: row.id, name: row.name, role: row.role as Role, appId: row.app_id as string | null }));
+  }
+
+  private async issueSession(c: PoolClient, userId: string, familyId: string, userAgent?: string) {
+    const sessionId = uuidv7();
+    const secret = randomBytes(32).toString('base64url');
+    const now = this.now();
+    const iat = Math.floor(now.getTime() / 1000);
+    await c.query(
+      `INSERT INTO auth_sessions (id, user_id, family_id, refresh_hash, expires_at, user_agent)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        sessionId,
+        userId,
+        familyId,
+        sha256(secret),
+        new Date(now.getTime() + this.opts.refreshTtlSeconds * 1000).toISOString(),
+        userAgent?.slice(0, 300) ?? null,
+      ],
+    );
+    return {
+      sessionId,
+      accessToken: signJwt({ sub: userId, sid: sessionId, iat, exp: iat + this.opts.accessTtlSeconds }, this.opts.jwtSecret),
+      refreshToken: `${sessionId}.${secret}`,
+      expiresIn: this.opts.accessTtlSeconds,
+    };
+  }
+}

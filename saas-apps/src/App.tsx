@@ -1,0 +1,408 @@
+import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, HomePage, Icon, MenuList, NewsPage, PromotionsPage, ServiceDetail, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
+import type { Link, OrderReceipt, SystemPage } from '@saas/schema';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BookingPlaced, BookingScreen, MyBookings, ServicesScreen } from './BookingScreens';
+import { CartScreen } from './CartScreen';
+import { CheckoutScreen } from './CheckoutScreen';
+import { addToCart, cartCount, emptyCart, parseCart, parseRefs, rememberOrder, setQuantity, store, type Cart } from './cart';
+import { loadContent } from './content';
+import { loadLaunch, merchantIdFrom, previewFrom, type LaunchResult } from './launch';
+import { INITIAL_NAV, back, current, go, openLink, tab } from './navigation';
+import { EMPTY_CUSTOMER } from './order';
+import { OrderPlaced, OrdersScreen } from './OrderScreens';
+import { PostScreen } from './PostScreen';
+import { PrivacyScreen } from './PrivacyScreen';
+import { ProductScreen } from './ProductScreen';
+import { ACCOUNT_COPY, CART_COPY, SERVICE_COPY } from './shop-copy';
+import { createBackGuard } from './history';
+import { chatOA, followOA, oaMessage } from './zmp';
+
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4100';
+
+const PAGE_TITLES: Record<SystemPage, string> = {
+  home: 'Trang chủ',
+  products: 'Sản phẩm',
+  services: 'Dịch vụ',
+  news: 'Tin tức',
+  cart: 'Giỏ hàng',
+  account: 'Cá nhân',
+  promotions: 'Ưu đãi',
+  branches: 'Chi nhánh',
+  orders: 'Đơn hàng',
+  about: 'Giới thiệu',
+};
+
+const ERRORS: Record<Exclude<LaunchResult, { ok: true }>['reason'], { title: string; body: string }> = {
+  missing_merchant: { title: 'Thiếu mã cửa hàng', body: 'Mở Mini App bằng đường dẫn có ?merchantId=<mã cửa hàng>.' },
+  preview_expired: { title: 'Mã xem thử đã hết hạn', body: 'Quay lại Portal, bấm “Xem thử trên điện thoại” để tạo mã mới rồi quét lại.' },
+  not_published: { title: 'Cửa hàng chưa mở', body: 'Cửa hàng chưa xuất bản Mini App, hoặc đang tạm ngưng.' },
+  incompatible: { title: 'Cần cập nhật Mini App', body: 'Cấu hình của cửa hàng dùng tính năng mà phiên bản này chưa hỗ trợ.' },
+  network: { title: 'Không kết nối được', body: 'Kiểm tra kết nối mạng rồi thử lại.' },
+  server: { title: 'Có lỗi xảy ra', body: 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.' },
+};
+
+/** Hai nút của Zalo OA: gọi zmp-sdk với mã OA của shop; không làm được thì báo đúng lý do (S100). */
+async function handleOALink(link: Link, oaId: string | undefined, showToast: (msg: string) => void): Promise<void> {
+  if (link.kind !== 'follow_oa' && link.kind !== 'chat_oa') return;
+  const r = link.kind === 'follow_oa' ? await followOA(oaId) : await chatOA(oaId);
+  const msg = oaMessage(link.kind, r);
+  if (msg) showToast(msg);
+}
+
+export function App() {
+  // Mô hình A (ADR-001 D1b): app riêng của một shop đóng gói sẵn mã shop lúc build.
+  const merchantId = useMemo(() => merchantIdFrom(window.location.search) ?? merchantIdFrom(`?merchantId=${import.meta.env.VITE_MERCHANT_ID ?? ''}`), []);
+  const preview = useMemo(() => previewFrom(window.location.search), []);
+  const [result, setResult] = useState<LaunchResult | null>(null);
+  const [data, setData] = useState<BlockData>();
+  const oaId = data?.profile?.zaloOaId;
+  const [contentLoading, setContentLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+  const [nav, setNav] = useState(INITIAL_NAV);
+  const view = current(nav);
+  // Nút back của Zalo/Android đi qua lịch sử trình duyệt: lùi một màn trong app thay vì thoát (S16).
+  const guard = useMemo(() => createBackGuard(window.history), []);
+  const depth = useRef(nav.stack.length);
+  depth.current = nav.stack.length;
+  useEffect(() => guard.sync(nav.stack.length), [guard, nav.stack.length]);
+  useEffect(() => {
+    const onPop = () => {
+      if (guard.onPop(depth.current)) setNav(back);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [guard]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const [toast, setToast] = useState<{ message: string; cart?: boolean } | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    setResult(null);
+    setData(undefined);
+    setContentLoading(true);
+    void loadLaunch(API_URL, merchantId, fetch, preview).then((r) => {
+      if (cancelled) return;
+      setResult(r);
+      // Giao diện hiện ngay; nội dung đến sau và thay khung chờ.
+      if (r.ok) {
+        void loadContent(API_URL, r.launch.merchant.id).then((d) => {
+          if (cancelled) return;
+          setData(d);
+          setContentLoading(false);
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [merchantId, preview, attempt]);
+
+  // Đổi trang thì cuộn về đầu.
+  useEffect(() => {
+    scroller.current?.scrollTo(0, 0);
+  }, [nav]);
+
+  useEffect(() => {
+    if (result?.ok) document.title = result.launch.merchant.name;
+  }, [result]);
+
+  // Giỏ và các đơn đã đặt lưu riêng cho từng cửa hàng trên thiết bị.
+  const cartKey = `saas.cart.${merchantId}`;
+  const ordersKey = `saas.orders.${merchantId}`;
+  const [cart, setCart] = useState<Cart>(() => parseCart(store.get(cartKey)));
+  const [orderRefs, setOrderRefs] = useState(() => parseRefs(store.get(ordersKey)));
+  const [customer, setCustomer] = useState(EMPTY_CUSTOMER);
+  const bookingsKey = `saas.bookings.${merchantId}`;
+  const [bookingRefs, setBookingRefs] = useState(() => parseRefs(store.get(bookingsKey)));
+  useEffect(() => store.set(bookingsKey, bookingRefs), [bookingsKey, bookingRefs]);
+  const [bookingNote, setBookingNote] = useState('');
+  useEffect(() => store.set(cartKey, cart), [cartKey, cart]);
+  useEffect(() => store.set(ordersKey, orderRefs), [ordersKey, orderRefs]);
+
+  const showToast = (message: string, cartAction?: boolean) => {
+    setToast({ message, cart: cartAction });
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2500);
+  };
+
+  const addProduct = (id: string, name?: string, variant?: { id: string; name: string }) => {
+    const listed = data?.products?.find((p) => p.id === id);
+    // Từ danh sách khách chưa chọn được biến thể: mở trang sản phẩm để chọn.
+    if (!variant && listed?.variants?.length) {
+      showToast(CART_COPY.pickVariant);
+      openProduct(id);
+      return;
+    }
+    const r = addToCart(cart, { id, name: name ?? listed?.name ?? 'Sản phẩm', ...(variant ? { variant } : {}) });
+    setCart(r.cart);
+    showToast(r.added ? CART_COPY.added : CART_COPY.full, true);
+  };
+
+  /** Chỉ tải lại nội dung (giá, hàng còn bán), giữ nguyên màn hình đang mở. */
+  const refreshContent = () => {
+    if (result?.ok) void loadContent(API_URL, result.launch.merchant.id).then((d) => d && setData(d));
+  };
+
+  const placed = (ref: string, receipt: OrderReceipt) => {
+    setOrderRefs((r) => rememberOrder(r, ref));
+    setCart(emptyCart());
+    setNav({ stack: [...INITIAL_NAV.stack, { page: 'ordered', ref, receipt }] });
+  };
+
+  const ctx: BlockContext = {
+    data,
+    onAddToCart: (id) => addProduct(id),
+    onBook: (serviceId) => setNav((n) => go(n, { page: 'booking', serviceId })),
+    onNavigate: (link) => {
+      // Nút trỏ về đúng trang đang mở thì không chồng thêm một lớp vào lịch sử.
+      if (link.kind === 'page' && link.page === view.page) return;
+      const next = openLink(link);
+      if (next) setNav((n) => go(n, next));
+      else void handleOALink(link, oaId, (msg) => showToast(msg));
+    },
+  };
+  const openProduct = (id: string) => setNav((n) => go(n, { page: 'product', id }));
+
+  if (!result) {
+    return (
+      <div className="rt-frame blk-root">
+        <div className="rt-center" role="status">
+          <div className="rt-spinner" aria-hidden="true" />
+          Đang tải…
+        </div>
+      </div>
+    );
+  }
+
+  if (!result.ok) {
+    const e = ERRORS[result.reason];
+    return (
+      <div className="rt-frame blk-root">
+        <div className="rt-center" role="alert">
+          <h1 className="rt-error__title">{e.title}</h1>
+          <p className="rt-error__body">{e.body}</p>
+          {import.meta.env.DEV && result.detail && <pre className="rt-error__detail">{result.detail}</pre>}
+          {(result.reason === 'network' || result.reason === 'server') && (
+            <button type="button" className="blk-button" onClick={() => setAttempt((n) => n + 1)}>
+              Thử lại
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const { config, merchant } = result.launch;
+  const title =
+    view.page === 'product'
+      ? 'Chi tiết sản phẩm'
+      : view.page === 'checkout'
+        ? 'Đặt hàng'
+        : view.page === 'ordered'
+          ? 'Đơn hàng'
+          : view.page === 'booking' || view.page === 'booked'
+            ? 'Đặt lịch'
+            : view.page === 'post'
+              ? 'Bài viết'
+              : view.page === 'service'
+                ? 'Chi tiết dịch vụ'
+                : view.page === 'privacy'
+                  ? ACCOUNT_COPY.privacy
+                  : PAGE_TITLES[view.page];
+  const count = cartCount(cart);
+  const openCart = () => {
+    setToast(null);
+    setNav((n) => go(n, { page: 'cart' }));
+  };
+  const browse = () => setNav(tab('products'));
+  const openOrders = () => setNav((n) => go(n, { page: 'orders' }));
+  const needsProducts = view.page === 'products' || view.page === 'cart' || view.page === 'checkout';
+  const needsServices = view.page === 'services' || view.page === 'service' || view.page === 'booking';
+  const needsList = view.page === 'news' || view.page === 'promotions' || view.page === 'branches' || view.page === 'about';
+  const needed = needsServices ? 'dịch vụ' : needsList ? PAGE_TITLES[view.page as SystemPage].toLocaleLowerCase('vi') : 'sản phẩm';
+  const noNav = ['product', 'post', 'service', 'checkout', 'ordered', 'booking', 'booked', 'privacy'].includes(view.page);
+  const openPrivacy = () => setNav((n) => go(n, { page: 'privacy' }));
+  const services = () => setNav(tab('services'));
+  const openPage = (page: 'cart' | 'news' | 'promotions' | 'branches' | 'about') => () => setNav((n) => go(n, { page }));
+  const item = (icon: MenuItem['icon'], label: string, onClick: () => void, number?: number): MenuItem => ({ icon, label, onClick, count: number });
+  const branchItems = data?.branches?.length ? [item('pin', PAGE_TITLES.branches, openPage('branches'), data.branches.length)] : [];
+  const accountGroups: MenuItem[][] = [
+    [item('clipboard', ACCOUNT_COPY.orders, openOrders, orderRefs.length + bookingRefs.length), item('cart', PAGE_TITLES.cart, openCart, count)],
+    [
+      ...(data?.news?.length ? [item('news', PAGE_TITLES.news, openPage('news'))] : []),
+      ...(data?.promotions?.length ? [item('percent', PAGE_TITLES.promotions, openPage('promotions'))] : []),
+    ],
+    [item('message', ACCOUNT_COPY.about, openPage('about')), ...branchItems, item('chat', ACCOUNT_COPY.chat, () => void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg)))],
+    [item('shield', ACCOUNT_COPY.privacy, openPrivacy)],
+  ];
+  const book = (serviceId: string) => setNav((n) => go(n, { page: 'booking', serviceId }));
+  const service = view.page === 'service' ? data?.services?.find((s) => s.id === view.id) : undefined;
+  return (
+    <div className="rt-frame blk-root" style={themeVars(config.theme)}>
+      {result.launch.preview && (
+        <div className="rt-preview" role="status">
+          Bản nháp xem thử, khách chưa thấy
+        </div>
+      )}
+      {view.page !== 'home' && (
+        <div className="rt-pagebar">
+          <button type="button" aria-label="Quay lại" onClick={() => setNav(back)}>
+            ‹
+          </button>
+          <h1>{title}</h1>
+          {(view.page === 'products' || view.page === 'product') && (
+            <button type="button" className="rt-pagebar__cart" aria-label={`${CART_COPY.viewCart}, ${count} món`} onClick={openCart}>
+              <Icon name="cart" size={22} />
+              {count > 0 && <span className="blk-count">{count}</span>}
+            </button>
+          )}
+        </div>
+      )}
+      {(needsProducts || needsServices || needsList) && !data ? (
+        <div className="rt-center" role="status">
+          {contentLoading ? (
+            'Đang tải…'
+          ) : (
+            <>
+              Không tải được {needed}. Kiểm tra mạng rồi thử lại.
+              <button type="button" className="blk-button" onClick={() => setAttempt((n) => n + 1)}>
+                Thử lại
+              </button>
+            </>
+          )}
+        </div>
+      ) : view.page === 'cart' ? (
+        <CartScreen
+          cart={cart}
+          products={data!.products ?? []}
+          onQuantity={(id, q) => setCart((c) => setQuantity(c, id, q))}
+          onOpen={openProduct}
+          onBrowse={browse}
+          onOrders={openOrders}
+          onCheckout={() => {
+            refreshContent();
+            setNav((n) => go(n, { page: 'checkout' }));
+          }}
+        />
+      ) : view.page === 'checkout' ? (
+        <CheckoutScreen
+          apiUrl={API_URL}
+          merchantId={merchant.id}
+          cart={cart}
+          products={data!.products ?? []}
+          form={customer}
+          onForm={setCustomer}
+          onStale={refreshContent}
+          onBackToCart={() => setNav(back)}
+          onPlaced={placed}
+          onPrivacy={openPrivacy}
+        />
+      ) : view.page === 'ordered' ? (
+        <OrderPlaced apiUrl={API_URL} merchantId={merchant.id} orderRef={view.ref} receipt={view.receipt} onOrders={openOrders} onBrowse={browse} />
+      ) : view.page === 'orders' ? (
+        <OrdersScreen apiUrl={API_URL} merchantId={merchant.id} refs={orderRefs} onBrowse={browse} top={bookingRefs.length > 0 && <MyBookings apiUrl={API_URL} merchantId={merchant.id} refs={bookingRefs} />} />
+      ) : view.page === 'services' ? (
+        <ServicesScreen services={data!.services ?? []} onOpen={(id) => setNav((n) => go(n, { page: 'service', id }))} onBook={book} />
+      ) : view.page === 'service' ? (
+        service ? (
+          <>
+            <div className="rt-scroll">
+              <ServiceDetail service={service} />
+            </div>
+            <div className="rt-buybar rt-buybar--split">
+              <button type="button" className="blk-button blk-button--block rt-button--ghost" onClick={() => void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg))}>
+                {SERVICE_COPY.ask}
+              </button>
+              <button type="button" className="blk-button blk-button--block" onClick={() => book(service.id)}>
+                {SERVICE_COPY.book}
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="rt-center" role="alert">
+            <h2 className="rt-error__title">{SERVICE_COPY.gone}</h2>
+            <button type="button" className="blk-button" onClick={services}>
+              {SERVICE_COPY.seeServices}
+            </button>
+          </div>
+        )
+      ) : view.page === 'privacy' ? (
+        <PrivacyScreen shopName={merchant.name} />
+      ) : view.page === 'post' ? (
+        <PostScreen apiUrl={API_URL} merchantId={merchant.id} postId={view.id} onNews={() => setNav(tab('news'))} />
+      ) : view.page === 'booking' ? (
+        <BookingScreen
+          key={view.serviceId}
+          apiUrl={API_URL}
+          merchantId={merchant.id}
+          service={data!.services?.find((s) => s.id === view.serviceId)}
+          form={{ name: customer.name, phone: customer.phone, note: bookingNote }}
+          onForm={(f) => {
+            setCustomer((c) => ({ ...c, name: f.name, phone: f.phone }));
+            setBookingNote(f.note);
+          }}
+          onBrowse={services}
+          onPrivacy={openPrivacy}
+          onBooked={(ref, receipt) => {
+            setBookingRefs((r) => rememberOrder(r, ref));
+            setBookingNote('');
+            setNav({ stack: [...INITIAL_NAV.stack, { page: 'booked', receipt }] });
+          }}
+        />
+      ) : view.page === 'booked' ? (
+        <BookingPlaced receipt={view.receipt} onMine={openOrders} onBrowse={services}  />
+      ) : view.page === 'product' ? (
+        <ProductScreen
+          apiUrl={API_URL}
+          merchantId={merchant.id}
+          productId={view.id}
+          data={data}
+          onOpen={openProduct}
+          onBrowse={browse}
+          onAdd={addProduct}
+          onAsk={() => void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg))}
+        />
+      ) : view.page === 'products' ? (
+        <CatalogPage
+          data={data!}
+          categoryId={view.categoryId ?? null}
+          onCategory={(categoryId) => setNav((n) => ({ ...n, stack: [...n.stack.slice(0, -1), { page: 'products', categoryId }] }))}
+          onOpen={openProduct}
+          onAdd={(id) => addProduct(id)}
+        />
+      ) : (
+        <div className="rt-scroll" ref={scroller}>
+          {view.page === 'home' ? (
+            <HomePage config={config} ctx={ctx} />
+          ) : view.page === 'news' ? (
+            <NewsPage news={data!.news ?? []} onOpen={(id) => ctx.onNavigate({ kind: 'post', id })} />
+          ) : view.page === 'promotions' ? (
+            <PromotionsPage promotions={data!.promotions ?? []} onNavigate={ctx.onNavigate} />
+          ) : view.page === 'branches' ? (
+            <BranchesPage branches={data!.branches ?? []} />
+          ) : view.page === 'about' ? (
+            <AboutPage name={merchant.name} profile={data!.profile ?? {}}>
+              {branchItems.length > 0 && <MenuList items={branchItems} />}
+            </AboutPage>
+          ) : (
+            <AccountPage shopName={merchant.name} groups={accountGroups} />
+          )}
+        </div>
+      )}
+      {!noNav && (
+        <BottomNav navigation={config.navigation} current={view.page as SystemPage} badges={{ cart: count }} onSelect={(p) => setNav(tab(p))} />
+      )}
+      {toast && (
+        <div className="rt-toast" role="status">
+          <span>{toast.message}</span>
+          {toast.cart && view.page !== 'cart' && (
+            <button type="button" onClick={openCart}>
+              {CART_COPY.viewCart}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

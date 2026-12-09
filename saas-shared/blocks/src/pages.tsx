@@ -1,0 +1,225 @@
+/** Các trang hệ thống: tin tức, bài viết, ưu đãi, chi tiết dịch vụ, chi nhánh, giới thiệu, cá nhân. */
+import type { BuiltinIcon, Link } from '@saas/schema';
+import type { ReactNode } from 'react';
+import { Media, NewsItem, PromoCard } from './blocks';
+import { formatVnd, type BlockData } from './data';
+import { Icon } from './icons';
+
+export const PAGE_COPY = {
+  noNews: 'Cửa hàng chưa có tin tức. Bạn quay lại sau nhé.',
+  noPromotions: 'Hiện chưa có ưu đãi. Bạn quay lại sau nhé.',
+  noBody: 'Bài viết chưa có nội dung.',
+  serviceInfo: 'Thông tin dịch vụ',
+  duration: 'Thời lượng',
+  sessions: 'Số buổi',
+  noServiceInfo: 'Chat với cửa hàng để hỏi thêm về dịch vụ này.',
+  noBranches: 'Cửa hàng chưa thêm địa chỉ. Chat với cửa hàng để hỏi đường.',
+  address: 'Địa chỉ',
+  phone: 'Điện thoại',
+  hours: 'Giờ mở cửa',
+  call: 'Gọi',
+  intro: 'Về cửa hàng',
+  noIntro: 'Cửa hàng chưa viết giới thiệu.',
+  contact: 'Liên hệ',
+  guest: 'Xin chào',
+  deviceNote: 'Đơn hàng và lịch hẹn được lưu trên thiết bị này.',
+} as const;
+
+type News = NonNullable<BlockData['news']>[number];
+type Promotion = NonNullable<BlockData['promotions']>[number];
+type Service = NonNullable<BlockData['services']>[number];
+
+export function NewsPage({ news, onOpen }: { news: News[]; onOpen: (postId: string) => void }) {
+  if (!news.length) return <p className="blk-note blk-page-empty">{PAGE_COPY.noNews}</p>;
+  return (
+    <div className="blk-list">
+      <div className="blk-news blk-news--list">
+        {news.map((n) => (
+          <NewsItem key={n.id} item={n} onOpen={onOpen} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function PostDetail({ post }: { post: { title: string; tag?: string; date: string; body?: string; imageUrl?: string } }) {
+  return (
+    <article className="blk-detail">
+      {post.imageUrl && <img className="blk-detail__cover" src={post.imageUrl} alt="" />}
+      <div className="blk-detail__block">
+        {post.tag && <span className="blk-chip">{post.tag}</span>}
+        <h2 className="blk-detail__name">{post.title}</h2>
+        <p className="blk-detail__meta">{post.date}</p>
+      </div>
+      <div className="blk-detail__block">
+        <p className={post.body ? 'blk-detail__text' : 'blk-note'}>{post.body || PAGE_COPY.noBody}</p>
+      </div>
+    </article>
+  );
+}
+
+export function PromotionsPage({ promotions, onNavigate }: { promotions: Promotion[]; onNavigate: (link: Link) => void }) {
+  if (!promotions.length) return <p className="blk-note blk-page-empty">{PAGE_COPY.noPromotions}</p>;
+  return (
+    <div className="blk-list blk-promos__track blk-promos__track--page">
+      {promotions.map((p) => (
+        <PromoCard key={p.id} promo={p} withImage onNavigate={onNavigate} />
+      ))}
+    </div>
+  );
+}
+
+export function ServiceDetail({ service }: { service: Service }) {
+  const facts = [
+    service.durationMin !== undefined && [PAGE_COPY.duration, `${service.durationMin} phút`],
+    service.sessions !== undefined && [PAGE_COPY.sessions, `${service.sessions} buổi`],
+  ].filter((f): f is string[] => !!f);
+  return (
+    <div className="blk-detail">
+      <div className="blk-detail__gallery">
+        <Media src={service.imageUrl} icon="sparkle" className="blk-detail__image" />
+      </div>
+      <div className="blk-detail__block">
+        <div className="blk-detail__prices">
+          <span className="blk-detail__price">{formatVnd(service.price)}</span>
+          {service.originalPrice !== undefined && service.originalPrice > service.price && (
+            <>
+              <s className="blk-item__old">{formatVnd(service.originalPrice)}</s>
+              <span className="blk-detail__badge">-{Math.round((1 - service.price / service.originalPrice) * 100)}%</span>
+            </>
+          )}
+        </div>
+        <h2 className="blk-detail__name">{service.name}</h2>
+      </div>
+      <div className="blk-detail__block">
+        <h3 className="blk-detail__heading">{PAGE_COPY.serviceInfo}</h3>
+        {facts.length ? (
+          <dl className="blk-facts">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="blk-note">{PAGE_COPY.noServiceInfo}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Dòng gọi điện: chỉ giữ chữ số và dấu + trong liên kết tel. */
+function PhoneLine({ phone }: { phone: string }) {
+  return (
+    <a className="blk-call" href={`tel:${phone.replace(/[^\d+]/g, '')}`} aria-label={`${PAGE_COPY.call} ${phone}`}>
+      {phone}
+    </a>
+  );
+}
+
+function Facts({ rows }: { rows: (false | undefined | [string, ReactNode])[] }) {
+  return (
+    <dl className="blk-facts blk-facts--stack">
+      {rows
+        .filter((r): r is [string, ReactNode] => !!r)
+        .map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
+export function BranchesPage({ branches }: { branches: NonNullable<BlockData['branches']> }) {
+  if (!branches.length) return <p className="blk-note blk-page-empty">{PAGE_COPY.noBranches}</p>;
+  return (
+    <div className="blk-detail">
+      {branches.map((b) => (
+        <section key={b.id} className="blk-detail__block">
+          {b.imageUrl && <img className="blk-branch__image" src={b.imageUrl} alt="" loading="lazy" />}
+          <h2 className="blk-detail__heading">{b.name}</h2>
+          <Facts
+            rows={[
+              [PAGE_COPY.address, b.address],
+              !!b.phone && [PAGE_COPY.phone, <PhoneLine phone={b.phone} />],
+              !!b.hours && [PAGE_COPY.hours, b.hours],
+            ]}
+          />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function AboutPage({ name, profile, children }: { name: string; profile: NonNullable<BlockData['profile']>; children?: ReactNode }) {
+  return (
+    <div className="blk-detail">
+      <div className="blk-detail__block blk-account">
+        {profile.logoUrl && <img className="blk-account__avatar blk-account__logo" src={profile.logoUrl} alt="" />}
+        <h2 className="blk-detail__name">{name}</h2>
+      </div>
+      <div className="blk-detail__block">
+        <h3 className="blk-detail__heading">{PAGE_COPY.intro}</h3>
+        <p className={profile.intro ? 'blk-detail__text' : 'blk-note'}>{profile.intro || PAGE_COPY.noIntro}</p>
+      </div>
+      {(profile.phone || profile.hours) && (
+        <div className="blk-detail__block">
+          <h3 className="blk-detail__heading">{PAGE_COPY.contact}</h3>
+          <Facts rows={[!!profile.phone && [PAGE_COPY.phone, <PhoneLine phone={profile.phone} />], !!profile.hours && [PAGE_COPY.hours, profile.hours]]} />
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+export interface MenuItem {
+  icon: BuiltinIcon;
+  label: string;
+  count?: number;
+  onClick: () => void;
+}
+
+export function MenuList({ items }: { items: MenuItem[] }) {
+  return (
+    <ul className="blk-menu">
+      {items.map((i) => (
+        <li key={i.label}>
+          <button type="button" onClick={i.onClick}>
+            <Icon name={i.icon} size={20} className="blk-menu__icon" />
+            <span className="blk-menu__label">{i.label}</span>
+            {!!i.count && <span className="blk-menu__count">{i.count}</span>}
+            <span aria-hidden="true">›</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Trang Cá nhân khi chưa có đăng nhập Zalo: lối vào đơn hàng, giỏ và thông tin cửa hàng. */
+export function AccountPage({ shopName, groups }: { shopName: string; groups: MenuItem[][] }) {
+  return (
+    <div className="blk-detail">
+      <div className="blk-detail__block blk-account">
+        <span className="blk-account__avatar" aria-hidden="true">
+          <Icon name="user" size={24} />
+        </span>
+        <div>
+          <h2 className="blk-detail__name">{PAGE_COPY.guest}</h2>
+          <p className="blk-detail__meta">{shopName}</p>
+        </div>
+      </div>
+      {groups
+        .filter((g) => g.length)
+        .map((g) => (
+          <MenuList key={g[0]!.label} items={g} />
+        ))}
+      <p className="blk-note blk-account__note">{PAGE_COPY.deviceNote}</p>
+    </div>
+  );
+}

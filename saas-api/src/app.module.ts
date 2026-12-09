@@ -1,0 +1,146 @@
+import './common/zod-vi';
+import { Controller, DynamicModule, Get, Module } from '@nestjs/common';
+import { AlertDispatcher } from './alerts/alert-dispatcher';
+import { AlertsController } from './alerts/alerts.controller';
+import { AlertOptions, AlertsService } from './alerts/alerts.service';
+import { SmtpMailSender } from './alerts/mail-sender';
+import { PlanRemindersService } from './alerts/plan-reminders.service';
+import { InvoiceRemindersService } from './alerts/invoice-reminders.service';
+import { AppsController } from './apps/apps.controller';
+import { EntitlementsController } from './entitlements/entitlements.controller';
+import { EntitlementsService } from './entitlements/entitlements.service';
+import { AddonsController } from './entitlements/addons.controller';
+import { AddonsService } from './entitlements/addons.service';
+import { AppsService } from './apps/apps.service';
+import { AuthController } from './auth/auth.controller';
+import { AuthGuard } from './auth/auth.guard';
+import { AccountService } from './auth/account.service';
+import { TwoFactorService } from './auth/two-factor.service';
+import { MembersController } from './members/members.controller';
+import { MembersService } from './members/members.service';
+import { AuthOptions, AuthService } from './auth/auth.service';
+import { BookingsController, PublicBookingsController } from './bookings/bookings.controller';
+import { BookingLimits, BookingsService } from './bookings/bookings.service';
+import { ContentController, PublicContentController } from './content/content.controller';
+import { ProductCsvController } from './content/product-csv.controller';
+import { ProductCsvService } from './content/product-csv.service';
+import { ContentService } from './content/content.service';
+import { MediaOptions, MediaService } from './content/media.service';
+import { DbService } from './db/db.service';
+import { OrdersController, PublicOrdersController } from './orders/orders.controller';
+import { OrderOptions, OrdersService } from './orders/orders.service';
+import { PaymentsController, PublicPaymentsController } from './payments/payments.controller';
+import { PaymentsService } from './payments/payments.service';
+import { PublicController } from './public/public.controller';
+import { ProfileController } from './profile/profile.controller';
+import { SetupController } from './setup/setup.controller';
+import { LaunchService } from './public/launch.service';
+import { ProfileService } from './profile/profile.service';
+import { SetupService } from './setup/setup.service';
+import { SampleImagesService } from './templates/sample-images.service';
+import { PublicTemplatesController, SampleImagesController, ShopsController } from './templates/templates.controller';
+import { ShopsService } from './templates/shops.service';
+import { TemplatesService } from './templates/templates.service';
+import { PlatformController } from './platform/platform.controller';
+import { PlatformAdminGuard } from './platform/platform-admin.guard';
+import { PlatformService } from './platform/platform.service';
+import { BillingController, WalletController, PublicWalletController } from './wallet/wallet.controller';
+import { BillingService } from './wallet/billing.service';
+import { WalletOptions, WalletService } from './wallet/wallet.service';
+import { DEFAULT_RATE_LIMITS, type RateLimits } from './common/rate-limits';
+import { RATE_LIMITS, ALERT_OPTIONS, WALLET_OPTIONS, AUTH_OPTIONS, BOOKING_LIMITS, MEDIA_OPTIONS, ORDER_OPTIONS, RUNTIME_VERSION } from './tokens';
+
+@Controller('health')
+class HealthController {
+  constructor(private readonly db: DbService) {}
+
+  @Get('live')
+  live() {
+    return { ok: true };
+  }
+
+  @Get('ready')
+  async ready() {
+    await this.db.pool.query('SELECT 1');
+    return { ok: true };
+  }
+}
+
+export interface AppOptions {
+  databaseUrl: string;
+  runtimeVersion: number;
+  auth: AuthOptions;
+  media: MediaOptions;
+  orders?: Partial<OrderOptions>;
+  bookings?: Partial<BookingLimits>;
+  /** `secretKey` mã hóa mật khẩu SMTP trước khi lưu. Tác vụ gửi thư tắt nếu không đặt `intervalMs`. */
+  alerts: Partial<AlertOptions> & { secretKey: string };
+  /** Tài khoản nền tảng nhận nạp ví; không đặt = tắt nạp. */
+  wallet?: Partial<WalletOptions>;
+  /** Giới hạn theo IP (T1); thiếu trường nào lấy mặc định. */
+  limits?: Partial<RateLimits>;
+}
+
+export const DEFAULT_AUTH: Omit<AuthOptions, 'jwtSecret'> = {
+  accessTtlSeconds: 15 * 60,
+  refreshTtlSeconds: 30 * 24 * 3600,
+  // Khóa cả tài khoản chỉ là chốt chặn cuối khi bị dò từ nhiều IP; sai nhiều ở một IP đã bị chặn theo IP + email (S11).
+  maxFailedLogins: 20,
+  lockMinutes: 15,
+};
+
+// S88: Nâng perIp lên 100/120 (từ 30/20) để CGNAT nhiều người dùng chung một IP không bị chặn nhầm.
+export const DEFAULT_ORDER_LIMITS: OrderOptions = { perIp: 100, ipWindowSeconds: 600, perPhonePerHour: 5 };
+
+export const DEFAULT_BOOKING_LIMITS: BookingLimits = { perIp: 60, ipWindowSeconds: 600, upcomingPerPhone: 3 };
+
+export const DEFAULT_MEDIA_LIMITS = { maxBytes: 3 * 1024 * 1024 };
+
+@Module({})
+export class AppModule {
+  static forRoot(opts: AppOptions): DynamicModule {
+    return {
+      module: AppModule,
+      controllers: [HealthController, AuthController, AppsController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, PaymentsController, PublicPaymentsController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
+      providers: [
+        { provide: DbService, useFactory: () => new DbService(opts.databaseUrl) },
+        { provide: RUNTIME_VERSION, useValue: opts.runtimeVersion },
+        { provide: AUTH_OPTIONS, useValue: opts.auth },
+        { provide: RATE_LIMITS, useValue: { ...DEFAULT_RATE_LIMITS, ...opts.limits } satisfies RateLimits },
+        { provide: MEDIA_OPTIONS, useValue: opts.media },
+        { provide: ORDER_OPTIONS, useValue: { ...DEFAULT_ORDER_LIMITS, ...opts.orders } },
+        OrdersService,
+        { provide: BOOKING_LIMITS, useValue: { ...DEFAULT_BOOKING_LIMITS, ...opts.bookings } },
+        BookingsService,
+        PaymentsService,
+        { provide: ALERT_OPTIONS, useFactory: () => ({ intervalMs: 0, portalUrl: null, mailer: new SmtpMailSender(), ...opts.alerts }) },
+        AlertsService,
+        AlertDispatcher,
+        PlanRemindersService,
+        InvoiceRemindersService,
+        WalletService,
+        BillingService,
+        PlatformService,
+        PlatformAdminGuard,
+        { provide: WALLET_OPTIONS, useValue: { account: opts.wallet?.account ?? null, vatRate: opts.wallet?.vatRate === undefined ? 10 : opts.wallet.vatRate } satisfies WalletOptions },
+        EntitlementsService,
+        AddonsService,
+        ContentService,
+        MediaService,
+        AppsService,
+        LaunchService,
+        ProfileService,
+        SetupService,
+        TemplatesService,
+        ShopsService,
+        SampleImagesService,
+        ProductCsvService,
+        AuthService,
+        AccountService,
+        TwoFactorService,
+        MembersService,
+        AuthGuard,
+      ],
+    };
+  }
+}
