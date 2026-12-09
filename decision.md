@@ -831,6 +831,16 @@ pnpm test
 
 **Kết quả**: đạt. Chưa commit.
 
+## [0.3] Khởi tạo git + GitHub Actions CI - 2026-12-09
+
+**Vấn đề**: Mã nguồn chỉ nằm local, chưa `git init`; chưa có CI. Chủ dự án đã tạo repo GitHub (`dinhxuanhieu97/Project-mini-app`, public) và cho quy ước nhánh mới `hieu_feature-<tên-tính-năng>` (không chứa chữ "claude", khác mẫu `hieufeature_<tên>` cũ trong `CLAUDE.md` — cần chủ dự án xác nhận lại để sửa `CLAUDE.md`).
+
+**Giải pháp**: Kế hoạch đầy đủ ở `proposal.md` [0.3]. `git init -b main`, gắn `origin`. Rà soát trước khi add: loại `mẫu-docs/` khỏi commit (đây là clone riêng của repo khác, `bangdinh/cardflow-docs`, không thuộc dự án này — đã thêm vào `.gitignore`); quét không thấy file `.env`, `.pem`, `.key`, `id_rsa*` hay secret nào lọt. Commit đầu (`9ad7d21`, 492 file) đẩy thẳng lên `main` vì repo đang trống. Thêm `.github/workflows/ci.yml` trên nhánh `hieu_feature-ci-cd-pipeline` (commit `500144b`): job `test` (service Postgres 16, `pnpm db:setup` rồi `pnpm typecheck` + `pnpm test` cho cả 5 package) và job `docker-build` (build thử 3 ảnh `api`/`portal`/`runtime`, chỉ kiểm dựng được, không push registry, không deploy). Mở PR #1 vào `main`, không tự merge; đã bật Auto-fix (CI/conflict/review comment tự báo session).
+
+**Test**: PR #1 ([pull/1](https://github.com/dinhxuanhieu97/Project-mini-app/pull/1)) — CI chạy lần đầu trên GitHub Actions: job `test` xanh (migrate + typecheck + test cả 5 package), job `docker-build` xanh (3 ảnh dựng không lỗi). 2/2 check pass, `mergeStateStatus: CLEAN`.
+
+**Kết quả**: đạt. Đã commit và push (`main` 9ad7d21 + `hieu_feature-ci-cd-pipeline` 500144b), PR #1 mở, CI xanh, mergeable. Đã bật Auto-fix (CI đỏ lại/conflict/review comment sẽ tự báo). Chủ dự án tự bấm merge khi ưng ý.
+
 ## [S136] Popup phụ "Trợ giúp" bung bên cạnh menu tài khoản - 2026-12-09
 
 **Vấn đề**: Chủ dự án so với ảnh ChatGPT: mục Trợ giúp phải mở popup riêng bên cạnh menu chính, không bung xuống trong menu (S135).

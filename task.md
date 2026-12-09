@@ -11,7 +11,7 @@ Tài liệu: [Mục lục saas-docs](saas-docs/README.md) · [Sản phẩm](saas
 ## Giai đoạn 0: Chuẩn bị
 - [x] 0.1 Đọc 3 tài liệu Zalo (và thêm Thỏa thuận xử lý dữ liệu) → [ADR-001](saas-docs/decisions.md) (trạng thái **Đề xuất**: dùng cho local/Testing, chờ Zalo trả lời 4 câu hỏi trước khi lên Production). Chưa đọc: Quy chế Sàn TMĐT Zalo Mini App (PDF), `/documents/payment/`, `/documents/api/` (S09).
 - [ ] 0.2 Tạo Zalo OA + Mini App chung (chủ dự án, **hoãn**: làm local trước)
-- [~] 0.3 Tạo repo GitHub + CI. Chủ dự án đã tạo repo `github.com/dinhxuanhieu97/Project-mini-app` (public). Đang làm: `git init`, GitHub Actions CI (typecheck + test + build thử 3 Docker image). Kế hoạch: `proposal.md` [0.3].
+- [x] 0.3 Tạo repo GitHub + CI (09/12): `git init`, repo `github.com/dinhxuanhieu97/Project-mini-app` (public). `.github/workflows/ci.yml`: job `test` (Postgres service, `pnpm db:setup`, typecheck, test 5 package) và `docker-build` (build thử 3 ảnh, không push/deploy). **PR #1 CI xanh:** 2/2 check pass, mergeable CLEAN. Chủ dự án tự bấm merge. Chi tiết, rủi ro đã rà (loại `mẫu-docs/` vì là clone repo khác): `proposal.md`/`decision.md` [0.3].
 - [x] 0.4 Môi trường local: monorepo pnpm, `pnpm db:setup` (role `saas_app` NOSUPERUSER NOBYPASSRLS, DB dev + test), `infra/docker-compose.yml` (Postgres/Redis/MinIO, chưa chạy vì Docker daemon đang tắt). Kiểm tra: `pnpm db:setup` tạo role và 2 DB, chạy `001_core.sql`.
 - [~] 0.5 ADR-002 (đa tenant/RLS) và ADR-003 (App Config + phiên bản): **đã hiện thực** trong mã (migration 001, `packages/schema`), chưa viết văn bản ADR.
 - [ ] 0.6 Tuyển 8–10 chủ shop phỏng vấn (song song)
@@ -357,3 +357,4 @@ Chủ dự án chốt: tích hợp hóa đơn điện tử để sau (S85 giữ 
 - [ ] **S134: slug lạ ở `/<slug>` (cùng gốc với S129) hiện nội dung "không tìm thấy" nhưng trả HTTP 200.** **Bằng chứng (09/12):** `/khong-co` → 200, thân trang có `NEXT_HTTP_ERROR_FALLBACK;404`. **Ảnh hưởng:** thấp (trang cần đăng nhập, người dùng vẫn thấy báo không tìm thấy). **Bước tiếp:** xử lý chung với S129.
 - [x] **S135: Menu tài khoản gọn hơn, theo ChatGPT.** Thêm Ví Credit, Tài nguyên, Thông tin cửa hàng, Trợ giúp (bung Điều khoản, Chính sách dữ liệu); một component dùng chung cho 2 menu. Xem [S135] trong `decision.md`.
 - [x] **S136: Popup phụ Trợ giúp bung bên cạnh menu tài khoản (theo ảnh ChatGPT).** Xem [S136] trong `decision.md`.
+- [x] **S137: Quy ước nhánh Git trong `CLAUDE.md` (`hieufeature_<tên>`) lệch với quy ước chủ dự án vừa chốt khi tạo repo (`hieu_feature-<tên-tính-năng>`, không chứa chữ "claude", bắt buộc).** **Đã sửa:** cập nhật dòng quy ước nhánh trong `CLAUDE.md`. Nhánh CI đầu tiên đặt tên `hieu_feature-ci-cd-pipeline` theo quy ước mới. Xem [0.3] trong `decision.md`.

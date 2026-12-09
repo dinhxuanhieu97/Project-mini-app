@@ -2,7 +2,7 @@
 
 - Nền tảng no-code tạo Zalo Mini App cho doanh nghiệp, tham chiếu miniapp.vn / builder.miniapp.vn. **Không thuộc PhongNhungTicket**: không dùng chung repo, DB, hạ tầng hay task với PNTicket. Mã từ PNTicket chỉ được sao chép có chọn lọc.
 - Tài liệu: `saas-docs/` (mục lục `saas-docs/README.md`: sản phẩm, luật BR, dữ liệu, kiến trúc, API, giao diện, runbook, kế hoạch, ADR, câu hỏi mở). Bản đồ thư mục `PROJECT_STRUCTURE.md`. Tiến độ và phát hiện ghi trong `task.md`.
-- Repo do chủ dự án tự tạo. Nhánh đẩy lên GitHub đặt theo mẫu `hieufeature_<tên-ngắn-kebab-case>`. Chỉ commit, push hay merge khi chủ dự án yêu cầu.
+- Repo do chủ dự án tự tạo (`github.com/dinhxuanhieu97/Project-mini-app`). Nhánh đẩy lên GitHub đặt theo mẫu `hieu_feature-<tên-tính-năng>`, **không chứa chữ "claude"** (bắt buộc). Chỉ commit, push hay merge khi chủ dự án yêu cầu.
 - Quy tắc chi tiết cho mã: `.kiro/agents.md` (cách làm việc), `.kiro/backend_sys.md` (API, DB), `.kiro/design_rules.md` (giao diện), `.kiro/test_rules.md` (test). Quy tắc lệch mã thì ghi phát hiện mới và sửa quy tắc, không làm theo một bên. Cấu trúc thư mục mục tiêu: `ARCHITECTURE_TEMPLATE.md`; cách áp dụng và chỗ lệch có chủ đích: ADR-002 trong `saas-docs/decisions.md` (đổi cấu trúc thư mục phải được chủ dự án duyệt).
 - Ba file ghi chép ở gốc: `task.md` = trạng thái từng mục và **Phát hiện mới**; `proposal.md` = kế hoạch trước khi code; `decision.md` = quyết định, kết quả test và bằng chứng sau khi làm (mẫu `## [Sxx] Tên - YYYY-MM-DD`: Vấn đề, Giải pháp, Test, Kết quả).
 - Không commit `.env*`, `.next/`, `node_modules/`, `test-results/` hay file chứa mật khẩu, token, secret Zalo/OA, khóa ngân hàng.
