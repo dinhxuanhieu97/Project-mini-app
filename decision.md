@@ -841,6 +841,16 @@ pnpm test
 
 **Kết quả**: đạt. Đã commit và push (`main` 9ad7d21 + `hieu_feature-ci-cd-pipeline` 500144b), PR #1 mở, CI xanh, mergeable. Đã bật Auto-fix (CI đỏ lại/conflict/review comment sẽ tự báo). Chủ dự án tự bấm merge khi ưng ý.
 
+## [0.3b] Workflow deploy thủ công lên VPS dùng chung - 2026-12-09
+
+**Vấn đề**: Triển khai lên VPS `157.10.200.117` (dùng chung với PNTicket và site khác) hoàn toàn bằng tay: build ảnh ở máy local, `docker save | ssh | docker load`, đổi tag.
+
+**Giải pháp**: `.github/workflows/deploy.yml` (PR #2): chỉ chạy bằng `workflow_dispatch`; job `build` dựng 3 ảnh linux/amd64 tag theo short SHA; job `deploy` gắn Environment `production` (Required reviewer) chép ảnh qua SSH, gắn `prev`/`latest`, `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`, health check `/health/ready`, tự rollback về `prev` nếu fail. Không đụng `~/edge`. Cấu hình do chủ dự án tự làm: user SSH `deploy` + khóa riêng cho CI (đã gỡ khóa cá nhân khỏi `authorized_keys` của user này), secrets `DEPLOY_SSH_HOST/USER/KEY/KNOWN_HOSTS` (fingerprint ED25519 của host đã đối chiếu với `ssh-keygen -lf` trên VPS), variable `API_DOMAIN`.
+
+**Test**: Run thật đầu tiên (run 48294881828, commit `c86b18e`), chủ dự án Approve ở cổng `production`: build và deploy xanh. Trên VPS: `saas-{api,portal,runtime}:c86b18e` = `latest`, `prev` giữ ảnh cũ; container `saas-miniapp-*` healthy. HTTP 200 tại `/health/ready` của API, `/login` của Portal và runtime. Lỗi gặp khi cấu hình: `API_DOMAIN` ban đầu tạo nhầm thành secret (workflow đọc `vars.`), đã chuyển sang variable trước khi chạy.
+
+**Kết quả**: đạt. **Chưa kiểm:** auto-rollback khi health check fail (chưa giả lập lỗi); `can_admins_bypass` của Environment đang bật.
+
 ## [S136] Popup phụ "Trợ giúp" bung bên cạnh menu tài khoản - 2026-12-09
 
 **Vấn đề**: Chủ dự án so với ảnh ChatGPT: mục Trợ giúp phải mở popup riêng bên cạnh menu chính, không bung xuống trong menu (S135).
