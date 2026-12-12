@@ -1025,3 +1025,9 @@ pnpm test
 - Giải pháp: xác định preset theo cả máy chủ và cổng. Nhóm cấu hình gửi, sự kiện và xác nhận thay đổi; nhãn liên kết với trường, trạng thái đang lưu/gửi, vùng nhấn 44px. Máy chủ và cổng xếp dọc dưới 640px.
 - Test: Chrome với API giả lập, trước sửa PUT gửi cổng 465 thay cho 587; sau sửa giữ 587. Kiểm 390/979px không tràn, cặp ô đúng hàng theo kích thước và các vùng nhấn đạt 44px. Chạy lại kịch bản giữ bản nháp khi gửi thư thử thành công và thất bại.
 - Kết quả: typecheck 5 gói, 613/613 test (24 Schema, 24 Blocks, 321 API, 42 Runtime, 202 Portal), build Schema/API, Runtime và Portal đạt.
+
+## [S160] Tab Lịch hẹn của shop dịch vụ - 2026-12-12
+- Vấn đề: tab “Lịch hẹn” của shop dịch vụ dùng chung màn đơn hàng. Chưa có lịch thì tiêu đề “Đơn hàng”, câu “Bạn chưa có đơn nào…” và nút “Xem sản phẩm” mở danh sách rỗng.
+- Giải pháp: Runtime không biết mã mẫu nên `saas-apps/src/shop-kind.ts` suy từ dữ liệu: có sản phẩm thì là shop bán hàng (kể cả khi có thêm dịch vụ); không có sản phẩm mà có dịch vụ thì là shop dịch vụ; chưa có món nào hoặc chưa tải xong thì xét thanh điều hướng (có Dịch vụ, không có Sản phẩm/Giỏ hàng). Shop dịch vụ: tiêu đề “Lịch hẹn”, chữ đang tải/trống/lỗi về lịch hẹn, nút “Xem dịch vụ” mở trang Dịch vụ; đã có lịch thì bỏ dòng “chưa có” bên dưới. Shop bán hàng giữ nguyên. Không đụng API/DB.
+- Test: `shop-kind.spec.ts` 7 test, đỏ trước khi có mã (chưa có module). Xem trên Runtime local 375px: “Nắng Spa” chưa có lịch (tiêu đề, câu trống, nút mở trang Dịch vụ); “Spa thử bước đầu” đặt một lịch thử LH-SFMXGC trên DB dev rồi mở tab (chỉ còn danh sách lịch); “Sunday Boutique” vẫn “Đơn hàng” / “Xem sản phẩm”. Server local đang chạy là của thư mục chính, nên Runtime của worktree chạy ở cổng 5174 qua proxy tạm, đã tắt và trả lại `.claude/launch.json`.
+- Kết quả: typecheck 5 gói đạt, 620/620 test (24 Schema, 24 Blocks, 321 API, 49 Runtime, 202 Portal), build Runtime và Portal đạt.

@@ -14,6 +14,7 @@ import { PostScreen } from './PostScreen';
 import { PrivacyScreen } from './PrivacyScreen';
 import { ProductScreen } from './ProductScreen';
 import { ACCOUNT_COPY, CART_COPY, SERVICE_COPY } from './shop-copy';
+import { ordersCopy, sellsServicesOnly } from './shop-kind';
 import { createBackGuard } from './history';
 import { chatOA, followOA, oaMessage } from './zmp';
 
@@ -194,6 +195,7 @@ export function App() {
   }
 
   const { config, merchant } = result.launch;
+  const orders = ordersCopy(sellsServicesOnly(config.navigation.items, data));
   const title =
     view.page === 'product'
       ? 'Chi tiết sản phẩm'
@@ -209,7 +211,9 @@ export function App() {
                 ? 'Chi tiết dịch vụ'
                 : view.page === 'privacy'
                   ? ACCOUNT_COPY.privacy
-                  : PAGE_TITLES[view.page];
+                  : view.page === 'orders'
+                    ? orders.title
+                    : PAGE_TITLES[view.page];
   const count = cartCount(cart);
   const openCart = () => {
     setToast(null);
@@ -301,7 +305,7 @@ export function App() {
       ) : view.page === 'ordered' ? (
         <OrderPlaced apiUrl={API_URL} merchantId={merchant.id} orderRef={view.ref} receipt={view.receipt} onOrders={openOrders} onBrowse={browse} />
       ) : view.page === 'orders' ? (
-        <OrdersScreen apiUrl={API_URL} merchantId={merchant.id} refs={orderRefs} onBrowse={browse} top={bookingRefs.length > 0 && <MyBookings apiUrl={API_URL} merchantId={merchant.id} refs={bookingRefs} />} />
+        <OrdersScreen apiUrl={API_URL} merchantId={merchant.id} refs={orderRefs} copy={orders} onBrowse={() => setNav(tab(orders.browsePage))} top={bookingRefs.length > 0 && <MyBookings apiUrl={API_URL} merchantId={merchant.id} refs={bookingRefs} />} />
       ) : view.page === 'services' ? (
         <ServicesScreen services={data!.services ?? []} onOpen={(id) => setNav((n) => go(n, { page: 'service', id }))} onBook={book} />
       ) : view.page === 'service' ? (

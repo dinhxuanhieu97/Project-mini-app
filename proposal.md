@@ -503,3 +503,9 @@ Chủ dự án duyệt (08/12): "Duyệt, làm đi" (đổi cấu trúc thư m�
 - S153: mô phỏng lỗi độc lập của tác vụ báo shop, giữ hai tác vụ nhắc còn lại trong cùng lượt.
 - S154: khớp preset theo hostname và cổng, kiểm payload lưu lại cấu hình tùy chỉnh. Chia form theo nhóm cấu hình gửi, sự kiện và xác nhận; dùng label rõ ràng và vùng nhấn 44px. Kiểm 390px và 979px, dựng phản hồi API giả khi thử form.
 - Chỉ đóng từng mục sau typecheck, toàn bộ test và build.
+
+## [S160] Tab Lịch hẹn của shop dịch vụ
+- Runtime không biết mã mẫu, nên suy loại shop từ dữ liệu đã có: nội dung có dịch vụ và không có sản phẩm thì là shop dịch vụ; có sản phẩm thì giữ cách hiện của shop bán hàng (kể cả shop bán cả hai). Chưa có nội dung hoặc chưa có món nào thì xét thanh điều hướng: có trang Dịch vụ, không có Sản phẩm/Giỏ hàng.
+- Gom logic thuần vào `saas-apps/src/shop-kind.ts` (loại shop, chữ của trang đơn/lịch), viết test trước.
+- Shop dịch vụ: tiêu đề “Lịch hẹn”, câu trống/đang tải/lỗi nói về lịch hẹn, nút “Xem dịch vụ” mở trang Dịch vụ; có lịch thì không thêm dòng “chưa có đơn” bên dưới. Shop bán hàng giữ nguyên.
+- Kiểm: typecheck, test, xem trên Runtime local ở cả hai loại shop. Không đụng API/DB.
