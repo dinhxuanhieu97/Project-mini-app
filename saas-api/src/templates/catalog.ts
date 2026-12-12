@@ -5,7 +5,8 @@
  */
 import type { AppConfigInput, BuiltinIcon, ContentKind, Link, SystemPage } from '@saas/schema';
 
-type Action = [label: string, icon: BuiltinIcon, page?: SystemPage];
+/** Đích bắt buộc khai: nhãn hứa gì thì nút mở đúng thứ đó (S159). `chat_oa` là chat với Zalo OA của shop. */
+type Action = [label: string, icon: BuiltinIcon, to: SystemPage | 'chat_oa'];
 type Item = { title: string; price: number; originalPrice?: number; category?: string };
 
 export interface TemplateDef {
@@ -37,7 +38,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
       { title: 'Gội đầu thảo dược', price: 150000 },
       { title: 'Massage đá nóng', price: 450000 },
     ],
-    actions: [['Chăm sóc da', 'sparkle'], ['Massage', 'hand'], ['Gội dưỡng sinh', 'leaf'], ['Đặt lịch', 'calendar']],
+    actions: [['Đặt lịch', 'calendar', 'services'], ['Ưu đãi', 'percent', 'promotions'], ['Giới thiệu', 'leaf', 'about'], ['Tư vấn', 'message', 'chat_oa']],
     banner: 'Giảm 20% cho lần đặt đầu',
     promotion: { title: 'Gói thư giãn đôi', label: 'Ưu đãi', highlight: '25%' },
   },
@@ -52,7 +53,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
       { title: 'Quần ống rộng', price: 390000, category: 'Quần' },
       { title: 'Túi cói đan tay', price: 260000, category: 'Phụ kiện' },
     ],
-    actions: [['Hàng mới', 'sparkle'], ['Ưu đãi', 'percent', 'promotions'], ['Đơn hàng', 'clipboard', 'orders'], ['Tư vấn', 'message']],
+    actions: [['Sản phẩm', 'grid', 'products'], ['Ưu đãi', 'percent', 'promotions'], ['Đơn hàng', 'clipboard', 'orders'], ['Tư vấn', 'message', 'chat_oa']],
     banner: 'Bộ sưu tập cuối năm',
     promotion: { title: 'Mua 2 giảm thêm', label: 'Chỉ tuần này', highlight: '10%' },
   },
@@ -67,7 +68,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
       { title: 'Trà đào cam sả', price: 35000, category: 'Đồ uống' },
       { title: 'Nem rán giòn', price: 45000, category: 'Ăn vặt' },
     ],
-    actions: [['Thực đơn', 'grid'], ['Combo', 'gift', 'promotions'], ['Đơn hàng', 'clipboard', 'orders'], ['Gọi quán', 'message']],
+    actions: [['Thực đơn', 'grid', 'products'], ['Ưu đãi', 'gift', 'promotions'], ['Đơn hàng', 'clipboard', 'orders'], ['Nhắn quán', 'message', 'chat_oa']],
     banner: 'Combo trưa từ 59K',
     promotion: { title: 'Miễn phí giao hàng', label: 'Đơn từ 150K', highlight: '0đ' },
   },
@@ -82,7 +83,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
       { title: 'Sữa tươi chai 1 lít', price: 32000, category: 'Sữa' },
       { title: 'Trứng gà 10 quả', price: 34000, category: 'Thịt cá' },
     ],
-    actions: [['Flash sale', 'zap'], ['Ưu đãi', 'percent', 'promotions'], ['Đơn hàng', 'clipboard', 'orders'], ['Hỗ trợ', 'headset']],
+    actions: [['Sản phẩm', 'grid', 'products'], ['Ưu đãi', 'percent', 'promotions'], ['Đơn hàng', 'clipboard', 'orders'], ['Hỗ trợ', 'headset', 'chat_oa']],
     banner: 'Rau củ giảm đến 30%',
     promotion: { title: 'Voucher đi chợ', label: 'Thành viên mới', highlight: '20K' },
   },
@@ -92,7 +93,6 @@ export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === s
 
 export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput {
   const services = t.sells === 'services';
-  const main: Link = { kind: 'page', page: t.sells };
   return {
     schemaVersion: 1,
     theme: { primaryColor: t.color, radius: 14 },
@@ -112,7 +112,7 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
           { id: 'banner', type: 'banner', variant: '16:9', props: {} },
           {
             id: 'actions', type: 'quick_actions', variant: 'icon-circle',
-            props: { columns: 4, items: t.actions.map(([label, icon, page]) => ({ label, icon, link: page ? { kind: 'page' as const, page } : main })) },
+            props: { columns: 4, items: t.actions.map(([label, icon, to]) => ({ label, icon, link: to === 'chat_oa' ? { kind: to } : { kind: 'page' as const, page: to } })) },
           },
           ...(t.categories.length ? [{ id: 'categories', type: 'category_grid' as const, variant: 'scroll', props: { title: 'Danh mục' } }] : []),
           services

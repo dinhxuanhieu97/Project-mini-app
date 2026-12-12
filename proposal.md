@@ -504,6 +504,11 @@ Chủ dự án duyệt (08/12): "Duyệt, làm đi" (đổi cấu trúc thư m�
 - S154: khớp preset theo hostname và cổng, kiểm payload lưu lại cấu hình tùy chỉnh. Chia form theo nhóm cấu hình gửi, sự kiện và xác nhận; dùng label rõ ràng và vùng nhấn 44px. Kiểm 390px và 979px, dựng phản hồi API giả khi thử form.
 - Chỉ đóng từng mục sau typecheck, toàn bộ test và build.
 
+## [S159] Nút thao tác nhanh trong mẫu cửa hàng - 2026-12-12
+- Chỉ sửa `saas-api/src/templates/catalog.ts`. Mỗi nút khai đích bắt buộc (`SystemPage` hoặc `chat_oa`), bỏ cách rơi về trang danh sách khi thiếu `page`.
+- Nhãn nào không có đúng trang hay liên kết thì đổi nhãn (Flash sale, Combo, Hàng mới, nhóm dịch vụ spa); tư vấn/hỗ trợ dùng `chat_oa`. Không thêm tính năng, không sửa dữ liệu cửa hàng đã tạo.
+- Test viết trước: `saas-api/src/templates/catalog.spec.ts` chốt nhãn và đích của từng nút trong 4 mẫu.
+
 ## [S160] Tab Lịch hẹn của shop dịch vụ
 - Runtime không biết mã mẫu, nên suy loại shop từ dữ liệu đã có: nội dung có dịch vụ và không có sản phẩm thì là shop dịch vụ; có sản phẩm thì giữ cách hiện của shop bán hàng (kể cả shop bán cả hai). Chưa có nội dung hoặc chưa có món nào thì xét thanh điều hướng: có trang Dịch vụ, không có Sản phẩm/Giỏ hàng.
 - Gom logic thuần vào `saas-apps/src/shop-kind.ts` (loại shop, chữ của trang đơn/lịch), viết test trước.
