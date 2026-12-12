@@ -14,3 +14,16 @@ next-env.d.ts
 saas-infra/deploy/backups/
 # Tài liệu tham khảo của repo khác (bangdinh/cardflow-docs), không thuộc dự án này.
 mẫu-docs/
+
+# Bản HTML tĩnh của trang giới thiệu
+saas-web/out/
+
+# Repo công khai: tài liệu nội bộ và cấu hình công cụ AI chỉ để trên máy, trừ các README.md.
+*.md
+!README.md
+.kiro/
+.claude/
+.agent/
+.agents/
+saas-docs/*
+!saas-docs/README.md
