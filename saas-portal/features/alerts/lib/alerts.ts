@@ -7,7 +7,7 @@ export const SMTP_PRESETS = [
   { id: 'zoho', label: 'Zoho Mail', host: 'smtp.zoho.com', port: 465 },
 ] as const;
 export type SmtpPresetId = (typeof SMTP_PRESETS)[number]['id'] | 'custom';
-export const presetFor = (host: string): SmtpPresetId => SMTP_PRESETS.find((p) => p.host === host)?.id ?? 'custom';
+export const presetFor = (host: string, port: number): SmtpPresetId => SMTP_PRESETS.find((p) => p.host === host && p.port === port)?.id ?? 'custom';
 
 /** Mỗi dòng hoặc dấu phẩy, chấm phẩy một địa chỉ; bỏ dòng trống và trùng. */
 export function parseRecipients(text: string): string[] {

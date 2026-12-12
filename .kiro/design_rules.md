@@ -30,6 +30,14 @@
 - `SKIP` chỉ chứa `style` (màu riêng của khối có UI ở `BlockEditor`). Thuộc tính không muốn hiện thì thêm vào `FORM[type].omit`; test `schema-form.spec.ts` báo lỗi khi thuộc tính mới thiếu nhãn hoặc chưa loại có chủ đích.
 - Thứ tự field theo `FORM[type].order`; nếu không khai thì theo thứ tự trong schema.
 
+## Quy chuẩn Lịch hẹn và khung Portal (S144)
+- Spacing dùng thang 4/8/12/16/24/32px; typography nội dung Lịch hẹn 14/16/20/24px, line-height 1.5. Label luôn ở trên ô; tiêu đề nhóm 20px, tiêu đề trang 24px.
+- Năm màu gốc Portal: `--surface #FFFFFF`, `--bg #F4F6F8`, `--text #172B4D`, `--primary #175CD3`, `--danger #B42318`; màu chữ phụ, viền và nền chọn pha bằng `color-mix` từ màu gốc. Không gradient trong khung và Lịch hẹn. Ngoại lệ placeholder Mini App ở mục Component chuẩn không áp dụng cho Dashboard này.
+- Form Cài đặt đặt lịch dùng một cột ở mọi kích thước, giữ thứ tự trường và API. Kiểm khi blur hoặc submit; không kiểm lúc gõ. Lỗi nêu cách sửa, gắn `aria-invalid`/`aria-describedby`; submit lỗi focus ô đầu tiên. Tránh thông báo blur đẩy nút Lưu khỏi vị trí giữa pointerdown và click.
+- Control trong form cao 48px (khung ngoài ô số cũng 48px), vùng nhấn khung tối thiểu 44×44px. Menu dạng modal khóa focus và nền bằng `inert`, Esc/đóng trả focus về nút mở. Reduced motion phải kiểm **computed style**, không chỉ kiểm có media query.
+- Kiểm viewport 390/768/1440 và thêm 320px để phát hiện reflow; danh sách lịch giữ dạng card. Các bảng ở màn khác khi sửa phải có card dưới 768px, desktop giữ cấu trúc bảng.
+- Báo cáo axe không thay cho chứng nhận WCAG toàn ứng dụng; luôn ghi rõ trang, trạng thái và giới hạn đã kiểm. Bằng chứng [S144](../saas-docs/06-ui-web.md#17-audit-lịch-hẹn-s144).
+
 ## Layout (Portal)
 - **Một khung duy nhất**: trang quản trị nằm trong `app/(admin)/`, `layout.tsx` bọc `Shell` một lần. Page không tự bọc `<Shell>` (test `structure.spec.ts` chặn). Khung không được dựng lại khi chuyển trang.
 - Khung do token quyết định: `--side-w` 260px, `--side-w-collapsed` 84px, `--shell-gap` 16px, `--radius-panel` 22px, `--radius-control` 13px. Không viết lại số này trong component.
@@ -44,10 +52,27 @@
 - **Một hành động chính** mỗi khối (`.btn` đặc); hành động phụ dùng `btn--ghost`; hành động phá hủy dùng màu `--danger` và có xác nhận nêu rõ hậu quả ("Xóa 3 mục? Không hoàn tác được", nút "Xóa" / "Giữ lại", không dùng "OK").
 - Có việc đang xử lý thì nút bị khóa và đổi chữ ("Đang lưu…"); xong thì báo kết quả ở đúng chỗ (dưới ô lỗi hoặc dải `flash`), không dùng `alert()`.
 - Form: lỗi dưới đúng ô (`issues[].path`), nhãn luôn hiện (không chỉ placeholder), `aria-describedby` cho lỗi; rời trang khi chưa lưu thì hỏi (`useUnsaved`, `confirmLeave`).
+- **Form nhiều cột:** cho nhãn xuống dòng và căn cạnh trên của các nhãn trong hàng. Các ô nhập cùng hàng, gồm cả ô số có đơn vị, dùng cùng chiều cao và căn đáy với nhau. Kiểm ở 375 px và độ rộng hẹp nhất được hỗ trợ với ít nhất một nhãn xuống dòng. Xem ví dụ [Quy tắc đặt lịch](../saas-docs/06-ui-web.md#quy-tắc-căn-hàng-form).
 - Chữ giao diện là tiếng Việt có dấu, nói cái người dùng làm được, không lộ mã lỗi hay tên kỹ thuật; nhất quán một từ cho một khái niệm ("cửa hàng", "đơn hàng", "lịch hẹn").
 - Thời gian hiển thị theo giờ Việt Nam (UTC+7); tiền theo `vi-VN` kèm "đ".
 - Mục tiêu chạm tối thiểu 44×44px (nút, dòng menu, ô chọn); khoảng cách giữa hai mục chạm ≥ 8px.
 - Không bắt người dùng nhớ: trạng thái (đơn chờ, lịch chờ, hóa đơn) hiện thành số/chấm ngay trên menu.
+
+## Form nhập nghiệp vụ ngắn (S147)
+Áp dụng khi tối ưu form nhập nhanh như **Thêm lịch**, không thay quy tắc form Cài đặt đặt lịch một cột của S144. Đây là ngoại lệ có phạm vi, không đổi mọi form sang cùng một bố cục.
+1. Nhóm trường liên quan bằng `fieldset`/`legend`; hai cột cho các cặp ngắn khi đủ rộng (Thêm lịch: ≥640px), một cột khi hẹp. Giữ thứ tự DOM/Tab. Nhãn xuống dòng không làm lệch ô cùng hàng (S143); dùng chung hàng label/control/error khi có hai cột.
+2. Label luôn nằm trên, `htmlFor` khớp `id` duy nhất; placeholder chỉ gợi ý. `*` là bắt buộc, có câu giải thích đầu form và thuộc tính `required`; tùy chọn ghi “Không bắt buộc”. Ghi chú dùng `textarea`, giới hạn theo schema.
+3. Đúng type/autocomplete: tên `text` + `section-booking-customer name`, điện thoại `tel`/`inputMode=tel` + `section-booking-customer tel`; ngày/giờ dùng date/time. Không thêm trường email/number nếu nghiệp vụ không có.
+4. Validate lúc blur và submit, không lúc gõ. Lỗi cụ thể dưới ô, liên kết `aria-invalid`/`aria-describedby`; submit focus lỗi đầu. Map lỗi API có path về đúng ô; lỗi chung giữ ErrorBox. Không reset khi submit thất bại; blur sang nút submit nhường kiểm tra cho submit để không hụt click (S144).
+5. Nút chính gọi đúng hành động (“Tạo lịch hẹn”), loading đổi chữ + disabled + aria-busy/status; khóa đồng bộ chống submit kép. Retry cùng nội dung giữ clientRef chống trùng. Kiểm bàn phím, focus, loading/error/rỗng và desktop/mobile; không tạo bản ghi thật để chỉ kiểm hình.
+
+## Thông báo thao tác Portal (S146)
+- **Thành công:** dùng `StatusNotice` trong `components/ui/ui.tsx`, có dấu xác nhận và live region polite. Đặt gần thao tác, sau nhóm nút nếu là lưu form; không phủ nội dung/topbar. Component không gọi API.
+- Form có thể sửa tiếp: xóa thông báo thành công khi sửa dữ liệu hoặc bắt đầu request mới; cung cấp đóng thủ công. Không tự ẩn theo timer. Đặt live region ngoài form có `key` để lưu không dựng lại vùng thông báo.
+- **Lỗi:** dùng `ErrorBox` (`role=alert`) hoặc lỗi tại trường nối `aria-describedby`; giữ cho tới sửa/thử lại. Không biến lỗi thành toast tự mất.
+- **Cảnh báo/hướng dẫn lâu dài:** `.alert--warn`/`.alert` theo ngữ nghĩa, không dùng success cho quyền truy cập, bước cấu hình hoặc khóa webhook. Khóa chỉ hiện một lần phải ở vùng riêng để người dùng sao chép, không tự đóng.
+- **Đang xử lý:** disabled + chữ mô tả tiến trình, `aria-busy`/status khi phù hợp; không dùng dấu thành công trước khi API trả thành công.
+- Chuông lịch sử, banner đơn/lịch mới và thông báo hệ điều hành là các kênh sự kiện riêng, không dùng để báo “Đã lưu”. Bảng audit ở [UI mục 18](../saas-docs/06-ui-web.md#18-thông-báo-thao-tác-s146).
 
 ## Component Portal
 - **Dùng trước, tạo sau**: tìm trong `components/ui/` (`ui.tsx`, `IconButton`, `MediaLibrary`, `NavIcon`, …) trước khi viết mới. Cần biến thể thì thêm prop, không nhân bản component.

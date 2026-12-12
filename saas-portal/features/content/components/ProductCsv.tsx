@@ -4,7 +4,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { api } from '../../../lib/client';
 import { SAMPLE_CSV, ignoredText, importSummary, shownErrors } from '../lib/product-csv';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox } from '../../../components/ui/ui';
+import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 
 const ENDPOINT = '/api/proxy/manage/products';
 
@@ -107,9 +107,9 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
         )}
       </div>
       {done && (
-        <div className="alert alert--ok" role="status">
+        <StatusNotice>
           {importSummary(done)}
-        </div>
+        </StatusNotice>
       )}
       {open && canEdit && (
         <section className="card" aria-labelledby="csv-title">

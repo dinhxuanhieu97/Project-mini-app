@@ -1,0 +1,72 @@
+{
+  "screens": [
+    {
+      "width": 320,
+      "overflow": false,
+      "small": [],
+      "gradients": []
+    },
+    {
+      "width": 350,
+      "overflow": false,
+      "small": [],
+      "gradients": []
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "small": [],
+      "gradients": [],
+      "axe": []
+    },
+    {
+      "width": 768,
+      "overflow": false,
+      "small": [],
+      "gradients": [],
+      "axe": []
+    },
+    {
+      "width": 1024,
+      "overflow": false,
+      "small": [],
+      "gradients": []
+    },
+    {
+      "width": 1440,
+      "overflow": false,
+      "small": [],
+      "gradients": [],
+      "axe": []
+    },
+    {
+      "view": "list",
+      "width": 390,
+      "axe": []
+    },
+    {
+      "view": "list",
+      "width": 768,
+      "axe": []
+    },
+    {
+      "view": "list",
+      "width": 1440,
+      "axe": []
+    }
+  ],
+  "faults": [],
+  "form": "blur / no input validation / submit focus / time relation / loading+disabled / real PUT passed",
+  "keyboard": "Shop / bell / drawer Enter+Escape, drawer Tab wrap and focus restoration passed",
+  "motion": [],
+  "scope": "/bookings: list/settings; shared shell",
+  "date": "2026-12-11",
+  "tool": "Chrome + Playwright; axe-core 4.10.3",
+  "tests": {
+    "schema": 24,
+    "blocks": 24,
+    "api": 318,
+    "runtime": 42,
+    "portal": 197
+  }
+}

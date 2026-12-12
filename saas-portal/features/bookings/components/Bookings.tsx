@@ -1,14 +1,15 @@
 'use client';
 import { BOOKING_STATUS_LABELS, type BookingSettings, type BookingStatus, type ManageBooking } from '@saas/schema';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { BOOKING_FILTERS, DEFAULT_BOOKING_SETTINGS, WEEKDAYS, bookingActions, bookingTime, canReschedule, confirmQuestion, emptyBookings, rescheduledNotice, timing, type BookingFilter } from '../lib/bookings';
+import { bookingSettingsErrors } from '../lib/settings-validation';
 import { api } from '../../../lib/client';
 import { confirmDiscard, confirmLeave } from '../../../lib/dirty';
 import { useFormUnsaved } from '../../../lib/useUnsaved';
 import { AddBooking } from './AddBooking';
 import { RescheduleBooking } from './RescheduleBooking';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox } from '../../../components/ui/ui';
+import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 
 const BASE = '/api/proxy/manage/bookings';
 const REFRESH_MS = 30_000;
@@ -28,7 +29,7 @@ export function Bookings() {
   }, [shop.id]);
 
   return (
-    <div className="stack">
+    <div className="stack bookings-page">
       <div className="head">
         <h1>Lịch hẹn</h1>
       </div>
@@ -68,6 +69,7 @@ function List({ merchantId, staff }: { merchantId: string; staff: BookingSetting
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const latest = useRef(0);
+  const activeLoad = useRef<(() => Promise<void>) | null>(null);
 
   const load = useCallback(async () => {
     const ticket = ++latest.current;
@@ -81,6 +83,14 @@ function List({ merchantId, staff }: { merchantId: string; staff: BookingSetting
       if (ticket === latest.current) setError(e);
     }
   }, [filter, merchantId]);
+
+  useLayoutEffect(() => {
+    activeLoad.current = load;
+    return () => {
+      latest.current++;
+      activeLoad.current = null;
+    };
+  }, [load]);
 
   useEffect(() => {
     setItems(undefined);
@@ -96,9 +106,9 @@ function List({ merchantId, staff }: { merchantId: string; staff: BookingSetting
     setError(undefined);
     try {
       await api(`${BASE}/${id}/status`, { method: 'PUT', json: { status }, merchantId });
-      await load();
+      await activeLoad.current?.();
     } catch (e) {
-      await load();
+      await activeLoad.current?.();
       setError(e);
     } finally {
       setBusy(false);
@@ -137,11 +147,11 @@ function List({ merchantId, staff }: { merchantId: string; staff: BookingSetting
         </div>
       )}
       {notice && (
-        <div className="alert alert--ok" role="status">
+        <StatusNotice>
           {notice}
-        </div>
+        </StatusNotice>
       )}
-      <div className="tabs">
+      <div className="tabs booking-filters" aria-label="Lọc trạng thái lịch hẹn">
         {BOOKING_FILTERS.map((f) => (
           <button key={f.value} type="button" aria-pressed={filter === f.value}
             onClick={() => {
@@ -246,6 +256,33 @@ interface StaffRow {
   active: boolean;
 }
 const rows = (s: BookingSettings): StaffRow[] => s.staff.map((m) => ({ key: m.id, ...m }));
+const hourOptions = Array.from({ length: 24 }, (_, value) => String(value).padStart(2, '0'));
+const minuteOptions = Array.from({ length: 60 }, (_, value) => String(value).padStart(2, '0'));
+
+function BookingTimeFields({ name, label, initial, disabled, error }: { name: 'openTime' | 'closeTime'; label: string; initial: string; disabled: boolean; error?: string }) {
+  const [hour, minute] = initial.split(':');
+  return (
+    <fieldset className="booking-time" disabled={disabled}>
+      <legend>{label}</legend>
+      <div className="booking-time__parts">
+        <label className="field">
+          <span>Giờ</span>
+          <select name={`${name}Hour`} defaultValue={hour} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined}>
+            {hourOptions.map((value) => <option key={value}>{value}</option>)}
+          </select>
+        </label>
+        <span className="booking-time__separator" aria-hidden="true">:</span>
+        <label className="field">
+          <span>Phút</span>
+          <select name={`${name}Minute`} defaultValue={minute} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined}>
+            {minuteOptions.map((value) => <option key={value}>{value}</option>)}
+          </select>
+        </label>
+      </div>
+      {error && <p className="field-error" id={`${name}-error`} role="alert">{error}</p>}
+    </fieldset>
+  );
+}
 
 function Settings({ merchantId, canEdit, saved, onSaved }: { merchantId: string; canEdit: boolean; saved: BookingSettings | null; onSaved: (s: BookingSettings) => void }) {
   const initial = saved ?? DEFAULT_BOOKING_SETTINGS;
@@ -257,30 +294,62 @@ function Settings({ merchantId, canEdit, saved, onSaved }: { merchantId: string;
   const unsaved = useFormUnsaved();
   const locked = !canEdit || busy;
 
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  const submittedStaff = staff.filter((s) => s.id || s.name.trim());
+  const errorId = (name: string) => `booking-${name.replaceAll('.', '-')}-error`;
+  const fieldProps = (name: string) => ({
+    'aria-invalid': !!fieldErrors[name],
+    'aria-describedby': fieldErrors[name] ? errorId(name) : undefined,
+  });
+  const fieldError = (name: string) => fieldErrors[name] && <p className="field-error" id={errorId(name)} role="alert">{fieldErrors[name]}</p>;
+
+  function values(form: HTMLFormElement) {
+    const f = new FormData(form);
+    const value = (name: string) => String(f.get(name) ?? '');
+    const time = (name: 'openTime' | 'closeTime') => `${value(`${name}Hour`)}:${value(`${name}Minute`)}`;
+    return {
+      enabled: f.has('enabled'),
+      openDays: f.getAll('openDays').map(Number),
+      openTime: time('openTime'), closeTime: time('closeTime'),
+      stepMinutes: Number(value('stepMinutes')), leadMinutes: Number(value('leadMinutes')),
+      maxDaysAhead: Number(value('maxDaysAhead')),
+      capacity: f.has('capacity') ? Number(value('capacity')) : initial.capacity,
+      reminderMinutes: Number(value('reminderMinutes')),
+      staff: submittedStaff.map(({ id, name, active }) => ({ ...(id ? { id } : {}), name, active })),
+    };
+  }
+
+  function validateBlur(target: EventTarget) {
+    if (locked || !formRef.current || !(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
+    const name = target.name.replace(/(Hour|Minute)$/, '');
+    const errors = bookingSettingsErrors(values(formRef.current));
+    // Recheck dependent close time when opening time changes; never validate during typing.
+    const names = name === 'openTime' ? [name, 'closeTime'] : [name];
+    setFieldErrors(previous => {
+      const next = { ...previous };
+      for (const key of names) { delete next[key]; if (errors[key]) next[key] = errors[key]; }
+      return next;
+    });
+  }
+
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const value = (name: string) => String(f.get(name) ?? '');
+    const json = values(e.currentTarget);
+    const errors = bookingSettingsErrors(json);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) {
+      const name = Object.keys(errors)[0]!;
+      const control = e.currentTarget.elements.namedItem(name === 'openTime' || name === 'closeTime' ? `${name}Hour` : name);
+      if (control instanceof HTMLElement) control.focus();
+      else if (control instanceof RadioNodeList) (control[0] as HTMLElement | undefined)?.focus();
+      return;
+    }
     setBusy(true);
     setError(undefined);
     setNotice(undefined);
     try {
-      const r = await api<{ settings: BookingSettings }>(`${BASE}/settings`, {
-        method: 'PUT',
-        merchantId,
-        json: {
-          enabled: f.has('enabled'),
-          openDays: f.getAll('openDays').map(Number),
-          openTime: value('openTime'),
-          closeTime: value('closeTime'),
-          stepMinutes: Number(value('stepMinutes')),
-          leadMinutes: Number(value('leadMinutes')),
-          maxDaysAhead: Number(value('maxDaysAhead')),
-          capacity: Number(value('capacity') || initial.capacity),
-          reminderMinutes: Number(value('reminderMinutes')),
-          staff: staff.filter((s) => s.id || s.name.trim()).map(({ id, name, active }) => ({ ...(id ? { id } : {}), name, active })),
-        },
-      });
+      const r = await api<{ settings: BookingSettings }>(`${BASE}/settings`, { method: 'PUT', merchantId, json });
       onSaved(r.settings);
       setStaff(rows(r.settings));
       unsaved.clear();
@@ -292,97 +361,111 @@ function Settings({ merchantId, canEdit, saved, onSaved }: { merchantId: string;
     }
   }
 
-  const field = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+  const quantity = (name: string, label: string, unit: string, value: number, max: number) => (
     <label className="field">
       <span>{label}</span>
-      <input name={name} disabled={locked} required {...props} />
+      <span className="booking-settings__quantity">
+        <input type="number" name={name} disabled={locked} required min={1} max={max} defaultValue={value} {...fieldProps(name)} />
+        <span>{unit}</span>
+      </span>
+      {fieldError(name)}
     </label>
   );
   const select = (name: string, label: string, value: number, options: [number, string][]) => (
     <label className="field">
       <span>{label}</span>
-      <select name={name} defaultValue={value} disabled={locked}>
+      <select name={name} defaultValue={value} disabled={locked} {...fieldProps(name)}>
         {(options.some(([v]) => v === value) ? options : [...options, [value, `${value} phút`] as [number, string]]).map(([v, text]) => (
           <option key={v} value={v}>
             {text}
           </option>
         ))}
       </select>
+      {fieldError(name)}
     </label>
   );
   const patch = (key: string, next: Partial<StaffRow>) => setStaff((list) => list.map((s) => (s.key === key ? { ...s, ...next } : s)));
 
   return (
-    <form className="card stack" onSubmit={save} onChange={unsaved.onChange}>
+    <form ref={formRef} className="card booking-settings" noValidate aria-busy={busy} onSubmit={save} onBlur={(e) => {
+      // Submitting validates the entire form; avoid moving the button between pointerdown and click.
+      if (e.relatedTarget instanceof HTMLButtonElement && e.relatedTarget.type === 'submit') return;
+      validateBlur(e.target);
+    }} onChange={(e) => { setNotice(undefined); unsaved.onChange(e); }}>
       {!canEdit && <p className="muted">Chủ cửa hàng hoặc quản trị viên thay đổi cài đặt này.</p>}
-      <label className="check">
-        <input type="checkbox" name="enabled" defaultChecked={initial.enabled} disabled={locked} /> Nhận đặt lịch trong Mini App
-      </label>
-      <div className="field">
-        <span>Ngày mở cửa</span>
-        <div className="actions">
-          {WEEKDAYS.map(([value, label]) => (
-            <label key={value} className="check">
-              <input type="checkbox" name="openDays" value={value} defaultChecked={initial.openDays.includes(value)} disabled={locked} /> {label}
-            </label>
-          ))}
+      <section className="booking-settings__section" aria-labelledby="booking-hours-heading">
+        <div className="booking-settings__heading">
+          <h2 id="booking-hours-heading">Lịch nhận hẹn</h2>
+          <label className="check booking-settings__enabled">
+            <input type="checkbox" name="enabled" defaultChecked={initial.enabled} disabled={locked} /> Nhận đặt lịch trong Mini App
+          </label>
         </div>
-      </div>
-      <div className="pair">
-        {field('openTime', 'Giờ mở cửa', { type: 'time', defaultValue: initial.openTime })}
-        {field('closeTime', 'Giờ đóng cửa', { type: 'time', defaultValue: initial.closeTime })}
-      </div>
-      {select('stepMinutes', 'Khoảng cách giữa các giờ hẹn', initial.stepMinutes, [
-        [15, '15 phút'],
-        [30, '30 phút'],
-        [60, '60 phút'],
-      ])}
-      {select('leadMinutes', 'Khách phải đặt trước ít nhất', initial.leadMinutes, [
-        [0, 'Không giới hạn'],
-        [60, '1 giờ'],
-        [180, '3 giờ'],
-        [1440, '1 ngày'],
-      ])}
-      {field('maxDaysAhead', 'Cho đặt trước tối đa (ngày)', { type: 'number', min: 1, max: 60, defaultValue: initial.maxDaysAhead })}
-      {select('reminderMinutes', 'Gửi email nhắc cửa hàng trước giờ hẹn', initial.reminderMinutes, [
-        [0, 'Không nhắc'],
-        [60, '1 giờ'],
-        [120, '2 giờ'],
-        [1440, '1 ngày'],
-      ])}
-      <p className="muted">Email nhắc và email báo lịch mới cần bật ở trang Thông báo. Chỉ lịch đã xác nhận mới được nhắc, kể cả lịch xác nhận trước khi bạn đổi cài đặt; lịch đã qua mốc nhắc thì không gửi bù.</p>
-      <div className="field">
-        <span>Nhân viên</span>
-        {staff.map((s) => (
-          <div key={s.key} className="staff-row">
-            <input aria-label="Tên nhân viên" value={s.name} maxLength={60} required={!!s.id} disabled={locked} onChange={(e) => patch(s.key, { name: e.target.value })} />
-            <label className="check">
-              <input type="checkbox" checked={s.active} disabled={locked} onChange={(e) => patch(s.key, { active: e.target.checked })} /> Đang làm
-            </label>
+        <fieldset className="booking-settings__days" disabled={locked}>
+          <legend>Ngày mở cửa</legend>
+          <div className="booking-settings__week">
+            {WEEKDAYS.map(([value, label]) => (
+              <label key={value} className="booking-settings__day">
+                <input className="sr-only" type="checkbox" name="openDays" value={value} aria-label={value === 0 ? 'Chủ nhật' : `Thứ ${value + 1}`} defaultChecked={initial.openDays.includes(value)} {...fieldProps('openDays')} />
+                <span aria-hidden="true">{label}</span>
+              </label>
+            ))}
           </div>
-        ))}
-        {canEdit && (
-          <div>
+          {fieldError('openDays')}
+        </fieldset>
+        <div className="booking-settings__grid booking-settings__grid--time">
+          <BookingTimeFields name="openTime" label="Giờ mở cửa" initial={initial.openTime} disabled={locked} error={fieldErrors.openTime} />
+          <BookingTimeFields name="closeTime" label="Giờ đóng cửa" initial={initial.closeTime} disabled={locked} error={fieldErrors.closeTime} />
+        </div>
+      </section>
+      <section className="booking-settings__section" aria-labelledby="booking-rules-heading">
+        <h2 id="booking-rules-heading">Quy tắc đặt lịch</h2>
+        <div className="booking-settings__grid">
+          {select('stepMinutes', 'Khoảng cách khung giờ', initial.stepMinutes, [[15, '15 phút'], [30, '30 phút'], [60, '60 phút']])}
+          {select('leadMinutes', 'Đặt trước tối thiểu', initial.leadMinutes, [[0, 'Không giới hạn'], [60, '1 giờ'], [180, '3 giờ'], [1440, '1 ngày']])}
+          {quantity('maxDaysAhead', 'Đặt trước tối đa', 'ngày', initial.maxDaysAhead, 60)}
+          {select('reminderMinutes', 'Email nhắc trước', initial.reminderMinutes, [[0, 'Không nhắc'], [60, '1 giờ'], [120, '2 giờ'], [1440, '1 ngày']])}
+        </div>
+        <p className="booking-settings__hint">Bật gửi email ở trang Thông báo. Chỉ lịch đã xác nhận mới được nhắc và hệ thống bỏ qua lịch đã qua mốc nhắc.</p>
+      </section>
+      <section className="booking-settings__section" aria-labelledby="booking-staff-heading">
+        <div className="booking-settings__heading">
+          <h2 id="booking-staff-heading">Nhân viên và sức chứa</h2>
+          {canEdit && (
             <button type="button" className="btn btn--ghost" disabled={busy || staff.length >= 30} onClick={() => {
               unsaved.mark();
               setStaff((l) => [...l, { key: `new-${++added.current}`, name: '', active: true }]);
             }}>
               Thêm nhân viên
             </button>
+          )}
+        </div>
+        {staff.map((s) => (
+          <div key={s.key} className="staff-row">
+            <label className="field">
+              <span>Tên nhân viên</span>
+              <input name={`staff.${submittedStaff.findIndex(item => item.key === s.key)}.name`} value={s.name} maxLength={60} required={!!s.id} disabled={locked} onChange={(e) => patch(s.key, { name: e.target.value })} {...fieldProps(`staff.${submittedStaff.findIndex(item => item.key === s.key)}.name`)} />
+              {fieldError(`staff.${submittedStaff.findIndex(item => item.key === s.key)}.name`)}
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={s.active} disabled={locked} onChange={(e) => patch(s.key, { active: e.target.checked })} /> Đang làm
+            </label>
+          </div>
+        ))}
+        {staff.some((s) => s.active) ? (
+          <p className="booking-settings__hint">Mỗi nhân viên đang làm nhận một khách tại một thời điểm.</p>
+        ) : (
+          <div className="booking-settings__grid">
+            {quantity('capacity', 'Số khách phục vụ cùng lúc', 'khách', initial.capacity, 50)}
           </div>
         )}
-      </div>
-      {staff.some((s) => s.active) ? (
-        <p className="muted">Mỗi nhân viên đang làm nhận một khách tại một thời điểm.</p>
-      ) : (
-        field('capacity', 'Số khách phục vụ cùng lúc', { type: 'number', min: 1, max: 50, defaultValue: initial.capacity })
-      )}
+      </section>
       <ErrorBox error={error} />
-      {notice && <div className="alert alert--ok">{notice}</div>}
+      <StatusNotice onDismiss={() => setNotice(undefined)}>{notice}</StatusNotice>
+      {busy && <p role="status">Đang lưu cài đặt…</p>}
       {canEdit && (
-        <div className="actions">
+        <div className="booking-settings__footer">
           <button type="submit" className="btn" disabled={busy}>
-            Lưu cài đặt đặt lịch
+            {busy ? 'Đang lưu…' : 'Lưu cài đặt đặt lịch'}
           </button>
         </div>
       )}

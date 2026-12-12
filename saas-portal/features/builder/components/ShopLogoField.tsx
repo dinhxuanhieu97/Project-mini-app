@@ -9,7 +9,7 @@ import { api } from '../../../lib/client';
 import { profileWithLogo } from '../../../lib/media-pick';
 import { ImagePicker } from '../../../components/ui/MediaLibrary';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox } from '../../../components/ui/ui';
+import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 
 /** Builder truyền vào để tải lại nội dung xem trước sau khi đổi logo. */
 export const ReloadBlockData = createContext<() => void>(() => undefined);
@@ -63,9 +63,9 @@ export function ShopLogoField({ legacyUrl, onUseShopLogo }: { legacyUrl?: string
         !error && <p className="muted">Đang tải logo…</p>
       )}
       {saved && (
-        <div className="alert alert--ok" role="status">
+        <StatusNotice>
           Đã lưu logo cửa hàng.
-        </div>
+        </StatusNotice>
       )}
       <ErrorBox error={error} />
     </div>

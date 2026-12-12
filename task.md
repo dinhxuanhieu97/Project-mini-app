@@ -222,6 +222,45 @@ Chủ dự án chốt: tích hợp hóa đơn điện tử để sau (S85 giữ 
 - **Cần chủ dự án:** 0.2 Zalo OA + Mini App (App ID, chặn T4 phần chạy thật), 0.3 repo GitHub + CI, chọn máy chủ thử nghiệm (S04 chỉ bắt buộc ở VN khi có dữ liệu thật), nhà cung cấp SMTP (S48), danh sách 3–5 shop thử.
 
 ## Phát hiện mới
+
+- [ ] **S155: Repo GitHub đang công khai trong khi thư mục làm việc có bảng giá license chưa theo dõi, và task.md ghi IP VPS cùng các điểm yếu còn mở.** Bằng chứng (12/12): `gh repo view` → PUBLIC; `git status` còn `saas-docs/Bảng giá tháng 12_2026 - Gói License MiniApp Zalo.pdf` chưa theo dõi. Ảnh hưởng: `git add -A` sẽ đăng bảng giá ra ngoài; người ngoài đọc được IP máy chủ dùng chung và rủi ro chưa sửa. Bước tiếp: chủ dự án quyết chuyển repo sang riêng tư; khi commit thì chọn file, không đưa PDF vào.
+- [ ] **S156: Workflow deploy chỉ cập nhật ảnh và chỉ kiểm sức khỏe API.** Bằng chứng (12/12, đọc `.github/workflows/deploy.yml`): không chép `compose.yml`, `compose.shared.yml`, `.env` lên VPS; health check chỉ gọi `https://$API_DOMAIN/health/ready`. Ảnh hưởng: đổi cấu hình hoặc thêm biến môi trường phải chép tay; Portal hay runtime hỏng thì workflow vẫn xanh và không tự rollback. Bước tiếp: thêm kiểm `/login` của Portal và trang runtime; cân nhắc chép file compose trong workflow.
+- [x] **S153: Lỗi tác vụ thư báo shop làm bỏ qua hai tác vụ nhắc khác.** Bằng chứng: `saas-api/src/alerts/alert-dispatcher.ts`, tác vụ báo shop từ chối trước khi chạy nhắc gia hạn và hóa đơn. Ảnh hưởng: hai kênh độc lập bị trì hoãn. Đã sửa và xác nhận 612/612 test, typecheck và build đạt. Xem [S153] trong decision.md.
+- [x] **S154: Form SMTP có thể tự ghi đè cổng tùy chỉnh.** Bằng chứng: `saas-portal/features/alerts/lib/alerts.ts` nhận diện dịch vụ chỉ theo hostname. Ảnh hưởng: lưu một thay đổi khác có thể đổi cổng 587 sang 465. Đã sửa nhận diện theo host/cổng, nhóm lại form email và kiểm 390/979px. 613/613 test, typecheck và build đều đạt. Xem [S154] trong decision.md.
+
+- [x] **S151: Thư nhắc đã bị hủy có thể vẫn gửi trong lô hiện tại.** `saas-api/src/alerts/alerts.service.ts`: đổi giờ sau khi nhận lô nhưng trước khi xử lý một thư. Ảnh hưởng: shop nhận nhắc sớm và có thể nhận trùng. Đã sửa, test hồi quy và 611/611 test, typecheck, build đều đạt. Xem [S151] trong decision.md.
+- [x] **S152: Gửi email thử làm mất bản nháp SMTP.** `saas-portal/features/alerts/components/Alerts.tsx`: tải lại cấu hình Gmail sau gửi thử làm ẩn hai ô SMTP tùy chỉnh. Ảnh hưởng: phải nhập lại máy chủ/cổng. Đã sửa, Chrome 768px giữ bản nháp khi gửi thành công và lỗi. 611/611 test, typecheck và build đạt. Xem [S152] trong decision.md.
+
+| Service rà soát | Ảnh hưởng đã kiểm chứng | Bằng chứng |
+| --- | --- | --- |
+| `saas-api` | S153 · Trung bình: lỗi báo shop chặn nhắc gia hạn và hóa đơn. Lượt trước: S149, S151. | [Test cô lập tác vụ](saas-api/src/alerts/alert-dispatcher.spec.ts), [kiểm tra lần nhận](saas-api/src/alerts/alerts.service.ts#L258), [test S151](saas-api/test/bookings.int-spec.ts#L342), [test S149](saas-api/test/bookings.int-spec.ts#L397) |
+| `saas-portal` | S154 · Trung bình: form SMTP tự đổi cổng khi lưu. Lượt trước: S150, S152. | [Nhận diện preset](saas-portal/features/alerts/lib/alerts.ts#L10), [làm mới kết quả gửi](saas-portal/features/alerts/components/Alerts.tsx#L78), kịch bản Chrome trong `decision.md`, [tải lại bộ lọc S150](saas-portal/features/bookings/components/Bookings.tsx#L102) |
+
+
+- [x] **S149: Đổi mốc nhắc có thể gửi lại email cho lịch đã được nhắc.** Bằng chứng: `saas-api/src/alerts/enqueue.ts` chỉ kiểm tra thư đang chờ. Ảnh hưởng: cửa hàng nhận thư trùng. Đã sửa và xác nhận 610/610 test, typecheck và build đạt. Xem [S149] trong decision.md.
+- [x] **S150: Kết quả cũ có thể đè danh sách khi đổi bộ lọc lúc đang cập nhật.** Bằng chứng: `saas-portal/features/bookings/components/Bookings.tsx`, hàm `change` giữ `load` của bộ lọc cũ. Ảnh hưởng: hiện lịch sai bộ lọc. Đã sửa: trình duyệt 768px xác nhận chỉ tải lại bộ lọc đang chọn sau PUT bị trì hoãn. 610/610 test, typecheck và build đạt. Xem [S150] trong decision.md.
+
+
+- [x] **S148: Tab bộ lọc Lịch hẹn “Đã hủy” nằm một mình ở hàng hai tại 390px.** Probe S147 P2 và ảnh list S144 cho thấy wrap do tổng chiều dài nhãn. Không tràn/cắt hoặc mất thao tác, ảnh hưởng thị giác thấp; ngoài form Thêm lịch. Đã sửa: bộ lọc lưới 2×2 dưới 480px, giữ nhãn và vùng nhấn 44px; đã mở preview 390px và thử Đã hủy. Kiểm bổ sung 375px (2×2, nút 171.5×44px) và 768px (một hàng, cao 44px): không tràn/lệch hàng. Xem decision.md [S148].
+
+- [x] **S147: Tối ưu form Thêm lịch cho khách.** Hai nhóm fieldset, hai cột ≥640px/một cột mobile; label/id, textarea, autocomplete, lỗi blur/schema/API dưới ô, loading và chống gửi kép. Typecheck 5 gói và 609/609 test đạt; Chrome 375/390/768/1099/1440, axe form 0 lỗi; POST mock không tạo lịch thật. Quy tắc ở design_rules mục S147, ảnh/bằng chứng UI mục 19 và decision.md [S147].
+
+- [x] **S146: Thông báo thao tác chưa nhất quán.** Đã dùng StatusNotice chung cho success; Thanh toán/email/cài lịch xóa success khi sửa tiếp và có nút đóng. Giữ lỗi, hướng dẫn, khóa webhook và chuông đúng loại. Portal typecheck + 197/197 test; Chrome 1440/390 kiểm success/dismiss/edit/error và axe component đạt, chỉ mock API thanh toán. Xem UI mục 18 và decision.md [S146].
+
+- [x] **S145: Tooltip mở rộng/thu gọn menu có ký tự `[` thừa.** Đã bỏ hậu tố ở cả hai nhãn. Typecheck Portal và 197/197 test đạt; browser xác nhận tooltip “Thu gọn menu” sạch. Xem decision.md [S145].
+
+- [x] **S144: Audit giao diện Lịch hẹn, form và accessibility.** Đã bỏ gradient, chuẩn hóa 5 màu/spacing/chữ; form một cột, blur/submit, lỗi hướng dẫn sửa; giữ thứ tự/API và khung desktop. Vòng kiểm phát hiện/sửa thêm blur làm hụt click Lưu, drawer mất focus, nhãn mobile bị cắt, transition chưa tắt hết khi reduced motion. Typecheck 5 gói, 605/605 test; axe 0 vi phạm trên hai tab × 390/768/1440, thêm reflow 320/350/1024. [Báo cáo và ảnh](saas-docs/06-ui-web.md#17-audit-lịch-hẹn-s144), [bằng chứng](decision.md#s144-audit-lịch-hẹn-form-responsive-và-accessibility---2026-12-11).
+
+- [x] **S143: Nhãn xuống dòng làm lệch ô nhập trong Quy tắc đặt lịch.** Đã căn ô cùng hàng và thống nhất 44 px. Đo ở 350, 375 và 1115 px. Typecheck 5 gói và 601/601 test đạt. Đã ghi quy tắc và tổng hợp sửa lỗi ở [tài liệu UI](saas-docs/06-ui-web.md#16-tổng-hợp-sửa-lỗi-ui-portal). Xem [S143 trong decision.md](decision.md#s143-căn-hàng-ô-nhập-quy-tắc-đặt-lịch---2026-12-11).
+
+- [x] **S142: Form Cài đặt đặt lịch khó quét.** Đã nhóm ba phần và tách chọn Giờ/Phút. Chrome 1115 và 375 px kiểm thao tác bàn phím, lưu và tải lại, nút shop 114 px trên desktop. Typecheck 5 gói, 601/601 test. Xem [S142 trong decision.md](decision.md#s142-form-cài-đặt-lịch-hẹn---2026-12-11).
+
+- [x] **S141: Nút chọn cửa hàng chiếm chiều rộng cố định.** Đã áp dụng `max-content`. Chrome ở 1080 px đo nút Luna Spa 114 px. Ở 375 px, tên dài được rút gọn và menu nằm trong màn hình. Typecheck 5 gói, 601/601 test. Xem [S141 trong decision.md](decision.md#s141-chiều-rộng-nút-chọn-cửa-hàng---2026-12-11).
+
+- [x] **S140: Bấm từng thông báo chưa cập nhật trạng thái và số trên chuông.** Đã bổ sung trạng thái đọc từng tin, bộ lọc và nhóm Chưa đọc/Đã đọc. Đã kiểm trên demo 375 px, số biến đổi 2 → 1 → 2 → 0 khi đọc một tin, có đơn mới và đọc tất cả. Typecheck 5 gói, 601/601 test. Xem [S140 trong decision.md](decision.md#s140-trạng-thái-đọc-và-số-trên-chuông---2026-12-11).
+
+- [x] **S138: API lịch sử cho chuông Portal.** Đã thêm `GET /v1/manage/alerts/history`, dùng dữ liệu SaaS và cách ly theo shop. Typecheck 5 gói, 599/599 test, gồm 3 ca lịch sử và quyền chéo shop. PNTicket lưu trạng thái đọc ở trình duyệt. Việc lưu theo tài khoản và gắn giao diện vẫn thuộc S137. Xem [S138 trong decision.md](decision.md#s138-api-lịch-sử-cho-chuông-portal---2026-12-11).
+- [ ] **S139: pnpm trên PATH khác bản ghim của repo.** pnpm 12.4.1 tại Homebrew cố kiểm tra và đồng bộ lại thư viện, còn script lồng gọi `pnpm` từ Corepack nhận `ERR_PNPM_BAD_PM_VERSION`. Đã khôi phục `node_modules` theo lockfile bằng Corepack/pnpm 10.28.0. Các lệnh `corepack pnpm -r typecheck` và `corepack pnpm -r test` chạy đạt. Khi chạy script gốc, dùng shim Corepack khớp bản ghim trên PATH.
 - [ ] **S01: Chính sách Zalo cho mô hình "một app chung, nhiều merchant" chưa được xác nhận.** Đã đọc điều khoản: không cho phép mà cũng không cấm rõ (ADR-001). **Bước tiếp:** hỏi Zalo 4 câu hỏi mở của ADR-001 trước khi lên Production.
 - [ ] **S02: Chưa biết cấu trúc JSON bản nháp và luồng Xuất bản của đối thủ.** Ảnh hưởng thấp. Đã tự thiết kế App Config (2.1).
 - [ ] **S03: Tận dụng mã PNTicket** chỉ bằng cách sao chép có chọn lọc rồi viết lại theo `merchant_id` + RLS.
@@ -359,3 +398,4 @@ Chủ dự án chốt: tích hợp hóa đơn điện tử để sau (S85 giữ 
 - [x] **S135: Menu tài khoản gọn hơn, theo ChatGPT.** Thêm Ví Credit, Tài nguyên, Thông tin cửa hàng, Trợ giúp (bung Điều khoản, Chính sách dữ liệu); một component dùng chung cho 2 menu. Xem [S135] trong `decision.md`.
 - [x] **S136: Popup phụ Trợ giúp bung bên cạnh menu tài khoản (theo ảnh ChatGPT).** Xem [S136] trong `decision.md`.
 - [x] **S137: Quy ước nhánh Git trong `CLAUDE.md` (`hieufeature_<tên>`) lệch với quy ước chủ dự án vừa chốt khi tạo repo (`hieu_feature-<tên-tính-năng>`, không chứa chữ "claude", bắt buộc).** **Đã sửa:** cập nhật dòng quy ước nhánh trong `CLAUDE.md`. Nhánh CI đầu tiên đặt tên `hieu_feature-ci-cd-pipeline` theo quy ước mới. Xem [0.3] trong `decision.md`.
+- [x] **S137: Chuông thông báo cạnh avatar trên topbar.** Popup dùng API lịch sử S138, giữ Đọc tất cả trên trình duyệt theo tài khoản và cửa hàng. Typecheck 5 gói, 600/600 test. Demo Luna Spa kiểm trên Chrome ở 375, 768 và 1280 px, gồm Esc, bấm ngoài, tải lại sau khi đọc, đổi shop, lỗi API và Thử lại. Xem [S137 trong decision.md](decision.md#s137-gắn-chuông-lịch-sử-vào-topbar-portal---2026-12-11).

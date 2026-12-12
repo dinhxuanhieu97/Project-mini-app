@@ -339,6 +339,38 @@ describe('Đặt lịch dịch vụ', () => {
     return mailer.sent.map((m) => m.message.text);
   };
 
+  it('bỏ thư đã nhận trong lô nếu giờ hẹn đổi trước khi soạn thư', async () => {
+    const s = await openShop();
+    await save(s).expect(200);
+    await mailOn(s).expect(200);
+    const a = (await add(s, walkIn(s, '09:00')).expect(201)).body;
+    const b = (await add(s, walkIn(s, '10:00')).expect(201)).body;
+    let firstCode!: (text: string) => void;
+    let release!: () => void;
+    const first = new Promise<string>((resolve) => { firstCode = resolve; });
+    const hold = new Promise<void>((resolve) => { release = resolve; });
+    const send = mailer.send.bind(mailer);
+    const spy = jest.spyOn(mailer, 'send').mockImplementationOnce(async (config, message) => {
+      firstCode(message.text);
+      await hold;
+      await send(config, message);
+    });
+    const dispatch = mailsAt('08:05');
+    try {
+      const text = await first;
+      const toMove = text.includes(a.code) ? b : a;
+      await move(s, toMove, '11:30').expect(200);
+      release();
+      expect(await dispatch).toHaveLength(1);
+      expect(await mailsAt('09:20')).toHaveLength(0);
+      expect(await mailsAt('09:45')).toEqual([expect.stringContaining(toMove.code)]);
+    } finally {
+      release();
+      await dispatch;
+      spy.mockRestore();
+    }
+  });
+
   it('bật email sau khi lịch đã xác nhận: vẫn được nhắc, đúng một lần', async () => {
     const s = await openShop();
     await save(s).expect(200);
@@ -360,6 +392,31 @@ describe('Đặt lịch dịch vụ', () => {
     alertClock.advance(-jump);
     expect(date()).toBe(day);
     expect(mailer.sent).toHaveLength(0);
+  });
+
+  it('giảm thời gian báo trước không gửi lại thư đã gửi cho cùng giờ hẹn', async () => {
+    const s = await openShop();
+    await save(s).expect(200);
+    await mailOn(s).expect(200);
+    await add(s, walkIn(s, '11:00')).expect(201);
+    expect(await mailsAt('09:15')).toHaveLength(1);
+    const jump = vnInstant(date(), '09:30').getTime() - bookingClock.now().getTime();
+    bookingClock.advance(jump);
+    alertClock.advance(jump);
+    try {
+      await save(s, { reminderMinutes: 60 }).expect(200);
+      alertClock.advance(45 * 60_000);
+      try {
+        mailer.sent.length = 0;
+        await alerts.dispatchDue();
+        expect(mailer.sent).toHaveLength(0);
+      } finally {
+        alertClock.advance(-45 * 60_000);
+      }
+    } finally {
+      bookingClock.advance(-jump);
+      alertClock.advance(-jump);
+    }
   });
 
   it('đổi số phút nhắc áp dụng cho lịch đã xác nhận; tắt nhắc thì thôi', async () => {

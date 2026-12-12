@@ -860,3 +860,168 @@ pnpm test
 **Test**: tsc đạt; jest 184/184. Browser: thanh bên: popup phụ trái 270 > phải menu 263, đáy khớp dòng Trợ giúp; topbar: popup bên trái menu; bấm khi đã mở thì vẫn mở; 375px: dạng bung xuống nằm trong màn (97–343 / 375). Đã sửa lỗi phát hiện khi thử: bấm sau khi rê làm popup đóng.
 
 **Kết quả**: đạt. Chưa commit.
+
+## [S138] API lịch sử cho chuông Portal - 2026-12-11
+
+**Vấn đề.** S137 cần API đọc lịch sử riêng cho chuông. Nguồn tham chiếu là `payment-proof-notices` và `StaffAlertsService.proofHistory` của Phong Nhung Ticket.
+
+**Giải pháp.** Thêm `GET /v1/manage/alerts/history` ở feature `alerts`, dùng `AuthGuard`, quyền của shop và `DbService.withMerchant`. Giữ cách giới hạn lịch sử của PNTicket, áp dụng cho đơn hàng và lịch hẹn online của SaaS. API trả trạng thái hiện tại trong tối đa 50 mục của 7 ngày gần nhất. ID giữ nguyên khi đổi trạng thái. Truy vấn dùng các bảng SaaS hiện có.
+
+**Test.** Ba ca integration trên PostgreSQL 16 tạm. Trước khi thêm route, cả ba trả 404. Lần chạy đầu sau khi thêm route phát hiện đơn mẫu thiếu dòng sản phẩm khi gọi API đổi trạng thái. Đã bổ sung dòng sản phẩm vào dữ liệu test. Cả ba ca đạt, gồm xác thực, STAFF, truy cập chéo shop, thứ tự, giới hạn và ID ổn định. Trên Node 24.14.0 và pnpm 10.28.0, `corepack pnpm -r typecheck` đạt cả 5 gói và `corepack pnpm -r test` đạt 599/599 (API 318, Portal 191, runtime 42, schema 24, blocks 24). Bộ pnpm 12 trên PATH đã làm gián đoạn lần kiểm đầu. Đã khôi phục thư viện theo lockfile và chạy lại bằng bản ghim (S139).
+
+**Kết quả.** Hoàn tất API đọc. Phong Nhung Ticket lưu trạng thái đã đọc ở trình duyệt, do đó luồng chuyển sang SaaS chỉ cung cấp lịch sử; lưu trạng thái đọc theo tài khoản và gắn giao diện thuộc phạm vi sau.
+
+## [S137] Gắn chuông lịch sử vào topbar Portal - 2026-12-11
+
+**Vấn đề.** Chuông S137 chưa được gắn vào Shell. Lịch sử đơn và lịch cần lấy từ API S138 của cửa hàng đang chọn.
+
+**Giải pháp.** Đặt chuông ngay trước avatar. Popup hiển thị lịch sử qua BFF, nhắc gói và hóa đơn từ Shell. Lịch sử tự làm mới mỗi 20 giây khi tab đang hiện và khi chuyển trang. **Đọc tất cả** lưu theo tài khoản và cửa hàng trong localStorage, đồng bộ giữa các tab. Mục đã đọc giữ nguyên khi đơn hoặc lịch đổi trạng thái.
+
+**Test.** Spec bổ sung ban đầu chưa chạy vì thiếu hợp đồng lịch sử và hàm khóa lưu trữ. Sau khi triển khai, typecheck đạt 5 gói và test đạt 600/600 (API 318, Portal 192, runtime 42, schema 24, blocks 24). Chrome trên demo Luna Spa kiểm API thật, rỗng, Đọc tất cả qua reload, đổi shop, Esc trả focus, bấm ngoài, Xem tất cả, lỗi API và Thử lại. Popup ở 375 px có mép trái 13 px và rộng 349 px. Ở 768 và 1280 px rộng 420 px và nằm trong màn hình.
+
+**Kết quả.** Demo Portal chạy ở `http://127.0.0.1:3200` với cơ sở dữ liệu preview riêng. Trạng thái đọc lưu trên trình duyệt, phạm vi lịch sử theo hợp đồng S138.
+
+## [S140] Trạng thái đọc và số trên chuông - 2026-12-11
+
+**Vấn đề.** Bấm một dòng chỉ mở trang nghiệp vụ. Badge chưa giảm vì S137 chỉ lưu đã đọc khi bấm Đọc tất cả.
+
+**Giải pháp.** Đánh dấu từng tin khi mở. Thêm bộ lọc Tất cả/Chưa đọc và nhóm Chưa đọc/Đã đọc, theo luồng của Dashboard Phong Nhung Ticket. Tính badge và danh sách từ cùng tập ID địa phương, ưu tiên giữ ID đang hiển thị khi đầy bộ nhớ. Nạp lịch sử ngay khi mở popup, ngoài cập nhật định kỳ trong tab đang hiện.
+
+**Test.** Spec mới ban đầu báo thiếu hàm lưu và nhóm trạng thái. Sau sửa, typecheck 5 gói và 601/601 test đạt. Chrome 375 px kiểm bằng lịch hẹn và đơn thật của demo: 2 → 1 sau khi mở lịch hẹn, 1 → 2 sau khi tạo đơn bằng API thật trong lúc popup đang mở, rồi 2 → 0 khi Đọc tất cả. Hai tab cùng cập nhật và tải lại vẫn giữ trạng thái. Popup rộng 349 px, mép trái 13 px.
+
+**Kết quả.** Hoàn tất luồng đọc và badge theo tài khoản, cửa hàng trong trình duyệt. Trạng thái đã đọc và trạng thái nghiệp vụ của đơn/lịch được hiển thị riêng.
+
+## [S141] Chiều rộng nút chọn cửa hàng - 2026-12-11
+
+**Vấn đề.** Nút chọn cửa hàng trên topbar dùng chiều rộng cố định 240 px ở 1080 px.
+
+**Giải pháp.** Nút và phần bọc dùng `width: max-content`, giới hạn chiều rộng theo màn hình. Trên điện thoại, neo hai mép menu chọn vào topbar để danh sách nằm trong màn hình khi nút thu hẹp.
+
+**Test.** Chrome trên trang Lịch hẹn ở 1080 px đo nút Luna Spa 114 px, bằng chiều rộng tên, mũi tên và đệm. Ở 375 px, tên dài được rút gọn, chuông và avatar vẫn hiển thị, menu rộng 349 px và trang không cuộn ngang. Typecheck đạt cả 5 gói, 601/601 test đạt.
+
+**Kết quả.** Demo local hiển thị nút theo nội dung.
+
+## [S142] Form cài đặt lịch hẹn - 2026-12-11
+
+**Vấn đề.** Form cài đặt hiển thị các trường liên tiếp theo một cột và khó quét.
+
+**Giải pháp.** Nhóm giờ nhận lịch, quy tắc và nhân viên. Giữ checkbox ngày trong tuần với trạng thái chọn rõ. Dùng hai select Giờ/Phút theo hệ 24 giờ và gửi API theo định dạng `HH:mm`. Các ô số có đơn vị và form co theo màn hình.
+
+**Test.** Chrome 1115 và 375 px kiểm bố cục, nút Luna Spa 114 px ở desktop và không cuộn ngang ở 375 px. Kiểm 7 ngày, 24 giờ, 60 phút, đổi ngày bằng phím Space, lưu giờ 08:35 qua API và tải lại. Đã khôi phục cài đặt demo. Typecheck 5 gói và 601/601 test đạt.
+
+**Kết quả.** Demo mở tại `/bookings?muc=cai-dat`.
+
+## [S143] Căn hàng ô nhập Quy tắc đặt lịch - 2026-12-11
+
+**Vấn đề.** Ở 350 px, nhãn Khoảng cách khung giờ xuống hai dòng và đẩy ô chọn xuống thấp hơn ô kế bên.
+
+**Giải pháp.** Giữ nhãn ở đầu hàng và căn đáy điều khiển. Ô số có đơn vị cao 44 px tính cả viền, bằng ô chọn. Bổ sung quy tắc vào `.kiro/design_rules.md` và ví dụ, checklist cùng bảng tổng hợp các sửa lỗi UI liên quan trong `saas-docs/06-ui-web.md`.
+
+**Test.** Chrome 350 px đo nhãn đầu cao 39 px, nhãn kế bên cao 19,5 px. Hai ô vẫn có cùng cạnh trên và cạnh dưới. Đã kiểm tương tự ở 375 và 1115 px. Typecheck 5 gói, 601/601 test và `git diff --check` đạt. Đã rà liên kết và nội dung bảng tổng hợp.
+
+**Kết quả.** Bản demo hiển thị các ô thẳng hàng khi nhãn xuống dòng.
+
+
+## [S144] Audit Lịch hẹn, form, responsive và accessibility - 2026-12-11
+
+### Vấn đề
+- Audit local hai tab `/bookings` và khung Portal: gradient/bóng cạnh tranh nội dung, tab/ngày/nút lưu cùng màu nổi, form 4 cột desktop/2 cột mobile, nhãn nhỏ, tab cao 35px.
+- Trắng trên xanh cũ 4,10:1, đầu gradient sáng 2,99:1; nhãn nhóm trên trắng 3,03:1.
+- Vòng rà sau code phát hiện: lỗi blur xuất hiện làm hụt click Lưu; Esc drawer không trả focus; nhãn bottom nav bị cắt sau tăng chữ; media query reduced-motion bị specificity của một transition thắng.
+
+### Giải pháp
+- Năm màu gốc, token spacing/chữ, nền phẳng; giữ bố cục khung desktop. Form là ngoại lệ theo yêu cầu: một cột, thứ tự trường và endpoint/payload giữ nguyên.
+- Dùng BookingSettingsInput hiện có cho validate blur/submit, không validate input; lỗi hướng dẫn và aria liên kết, submit focus trường sai. Blur sang submit nhường validation cho submit để không mất click.
+- Focus-visible rõ, min target 44px, form 48px, loading/disabled/aria-busy/live region. Label tên nhân viên luôn hiện.
+- Drawer giữ focus, nền inert, khóa cuộn, đóng trả về nút mở; menu tài khoản Esc cũng trả focus. Nhãn bottom nav được xuống dòng. Reduced motion kiểm computed style và nâng specificity đủ để tắt toàn bộ transition trong khung.
+- Tài liệu UI có 5 vấn đề ưu tiên, token, bảng responsive và bảng accessibility trước/sau; `.kiro/design_rules.md` ghi quy chuẩn. Không thêm dependency, không đổi API/DB.
+
+### Test
+- Đỏ trước: `settings-validation.spec.ts` báo TS2307 khi helper chưa có. Sau implementation: 4 test qua (hợp lệ, số ngày/sức chứa, ngày/giờ, tên nhân viên).
+- Node 24 + Corepack pnpm 10.28: `corepack pnpm -r typecheck` cả 5 gói đạt.
+- `corepack pnpm -r test` trên DB local `saas_s137_test`: schema 24, blocks 24, API 318 (có chéo tenant), runtime 42, Portal 197 = **605/605**.
+- Chrome local: 390/768/1440 chụp cả danh sách, đầu form, quy tắc; 320/350/1024 kiểm thêm overflow/target. Không tràn ngang; target được đo ≥44px. Danh sách vốn là card, không có table ở trang này.
+- Axe-core 4.10.3 thẻ WCAG 2 A/AA, 2.1 AA, 2.2 AA: **0 vi phạm** trên hai tab × ba viewport. Chữ trắng trên xanh mới 5,99:1, chữ chính 14,10:1, chữ lỗi 6,57:1.
+- E2E: không báo lỗi trong khi gõ; blur báo/xóa lỗi; submit focus đúng; giờ đóng trước giờ mở bị chặn; PUT thật demo được giữ chậm để kiểm loading/disabled, sau đó lưu thành công, dữ liệu demo giữ 09:00–12:00 và 14 ngày.
+- Enter/Esc shop và chuông; drawer Shift+Tab/Tab vòng đầu-cuối và Esc trả focus; reduced-motion computed style 0 phần tử còn animation/transition; không có pageerror.
+- Browser pane đã mở lại bản sửa `/bookings?muc=cai-dat` và kiểm ảnh. Ảnh PNG viewport, ẩn riêng Next dev tools khi xuất ảnh; không ghép ảnh mockup.
+- Log local: `/tmp/saas-s144-typecheck.log`, `/tmp/saas-s144-tests.log`; script tái chạy trong phiên `/tmp/saas-s144-check.cjs`. [Kết quả máy đọc](saas-docs/images/s144-audit-results.json). [Báo cáo, ảnh và giới hạn](saas-docs/06-ui-web.md#17-audit-lịch-hẹn-s144).
+
+### Kết quả
+- Hoàn tất trong phạm vi Lịch hẹn/form và khung dùng chung; demo còn chạy cổng 3200/4100. Chưa commit.
+- Không tuyên bố chứng nhận WCAG toàn Portal: chưa kiểm trình đọc màn hình thật, Safari/Firefox và route khác. Kiểu/màu chung có tác động các trang Portal dùng cùng token; không đổi bố cục bảng ở route khác.
+
+
+## [S145] Bỏ ký tự thừa trong tooltip menu - 2026-12-11
+- **Vấn đề:** tooltip nối ký hiệu phím tắt `[` sau tên, người dùng yêu cầu bỏ.
+- **Giải pháp:** `Shell.tsx` bỏ hậu tố trong cả “Mở rộng menu” và “Thu gọn menu”; giữ phím tắt và ARIA.
+- **Test:** Portal typecheck đạt, 197/197 test đạt. Browser pane hover thấy tooltip “Thu gọn menu”, không còn hậu tố.
+- **Kết quả:** hoàn tất, chưa commit.
+
+
+## [S146] Thống nhất thông báo thao tác - 2026-12-11
+- **Vấn đề:** Payments/Alerts báo thành công bằng `.alert` trung tính, thiếu role status; thông báo Payments còn hiện sau khi sửa dữ liệu. Cài lịch hiển thị chữ trần; nhiều block success viết riêng.
+- **Giải pháp:** `StatusNotice` chung trong UI: icon xác nhận, màu token, live region polite/atomic, nút đóng tùy chọn. Payments/email đặt sau form (ngoài key), xóa khi sửa/submit; cài lịch dùng cùng component. Chuyển các block success cũ và flash khung sang component, giữ state/nghiệp vụ. ErrorBox, thông tin, cảnh báo, khóa webhook và chuông giữ đúng vai trò; không timer/toast nổi. Nút lưu tài khoản đổi chữ khi đang xử lý.
+- **Test:** Portal typecheck và 197/197 test đạt. `/tmp/saas-s146-check.cjs` chạy Chrome: success 1440/390, không tràn ngang, axe component 0 lỗi; đóng success, sửa form xóa success, submit lỗi không hiển thị success; mật khẩu được xóa sau submit. 3 PUT đều bị route mock chặn/fulfill, 0 mutation tài khoản thật, không rotate key/gửi email. Xem ảnh UI mục 18. `git diff --check` đạt. Các thay đổi gói UI không đổi API/data nên không chạy lại integration DB.
+- **Kết quả:** hoàn tất và ghi quy tắc trong `.kiro/design_rules.md`, bảng audit trong `saas-docs/06-ui-web.md` mục 18. Chưa commit. Kiểm browser tập trung màn Thanh toán; các màn khác dùng chung component đã typecheck/test, chưa thử lại mọi thao tác nghiệp vụ.
+
+
+## [S147] Form Thêm lịch cho khách - 2026-12-11
+- **Vấn đề:** thiếu nhóm semantic, nhãn chưa có htmlFor/id rõ, ghi chú input một dòng, lỗi chung thay vì lỗi từng field, autocomplete tắt và nút chưa có chữ loading.
+- **Giải pháp:** fieldset Lịch hẹn/Thông tin khách, hai cột cho ngày–giờ/tên–điện thoại từ 640px, một cột mobile. Subgrid giữ hàng label/control/error thẳng khi nhãn xuống dòng. Textarea 3 dòng/500 ký tự; autocomplete nhóm khách; * bắt buộc, tùy chọn ghi rõ. Giữ thứ tự và dữ liệu/API hiện có.
+- **Validation:** helper shopBookingErrors tái dùng ShopBookingInput, map customer.name/phone; khoảng ngày dùng shopDateRange hiện có. Blur/submit, không onChange. Submit lỗi focus ô đầu; API SLOT_TAKEN/UNAVAILABLE và issues về field, lỗi chung ErrorBox. Thất bại giữ dữ liệu, retry giữ clientRef, latch đồng bộ + disabled chống gửi kép; thành công mới clear unsaved.
+- **Skill:** người dùng gắn anthropic-skills nhưng không có ui-ux trong plugin đó; đã báo và dùng evon:ui-ux có sẵn, nhánh component nhỏ. Audit Next/React/CSS + token hiện có; không thêm thư viện, không đổi khung/scrollbar toàn ứng dụng. Quy tắc nghiệp vụ của user ưu tiên giới hạn mockup trong skill. Thêm 5 quy tắc tái sử dụng, không đè form Cài đặt một cột S144.
+- **Test:** test mới đỏ TS2305 trước helper; sau sửa 4 case mới qua. Typecheck 5 gói; schema 24, blocks 24, API 318 (gồm chéo tenant), runtime 42, Portal 201 = **609/609**. DB test riêng saas_s137_test; không mutation dữ liệu thật.
+- **Browser:** `/tmp/saas-s147-check.cjs` Chrome 375/390/768/1099/1440 không overflow, control ≥44px, label liên kết, axe form 0 lỗi. Kiểm required focus, phone blur rồi sửa, textarea nhiều dòng, loading/disabled, requestSubmit kép chỉ 1 POST, lỗi giữ dữ liệu, retry clientRef không đổi. 2 POST đều mock 409, 0 lịch thật được tạo. Ảnh ở saas-docs/images/s147-add-booking-{390,768,1440}.png; đã xem và kiểm hàng input/lỗi.
+- **Probe:** chạy bản tạm của scripts/probe.mjs với phiên test local, chỉ thêm setup đăng nhập/mở form; quick 390/1440. P1 scroll sau click mở form là thao tác kiểm thử, loại false positive. P2 tab Đã hủy ở hàng riêng là ngoài form, ghi S148. Native date/time giữ vì control của dự án; không đổi theo gu mẫu skill. 12 nguyên tắc skill rà theo phạm vi: nhóm/trạng thái/copy/nhịp/màu/không che nội dung/keyboard/mobile được đối chiếu, không thêm section nghiệp vụ hay thư viện mới.
+- **Kết quả:** xong; quy tắc `.kiro/design_rules.md` và UI mục 19, chưa commit. Log `/tmp/saas-s147-typecheck.log`, `/tmp/saas-s147-tests.log`, `/tmp/saas-s147-report.json`. Đã xóa file phiên browser tạm sau khi kiểm.
+
+
+## [S148] Bộ lọc Lịch hẹn mobile - 2026-12-11
+- Vấn đề: Đã hủy rớt một mình hàng hai.
+- Giải pháp: class booking-filters, lưới hai cột dưới 480px, nút ≥44px; desktop và tab chuyển màn giữ nguyên.
+- Test: Portal typecheck và 201/201 test đạt; Browser pane 390×871 thấy hai hàng cân đối, bấm Đã hủy cập nhật selected và trạng thái rỗng.
+- Kết quả: đã mở và giữ demo 390px, chưa commit.
+
+### [S148] Kiểm tra bổ sung 375px và 768px — 2026-12-11
+- Kiểm trực tiếp trên demo `/bookings`, đo DOM và xem ảnh ở viewport 375×871 và 768×871.
+- 375px: lưới 2×2, cả bốn nút rộng 171.5px, cao 44px; vị trí hàng y=376/428, khoảng cách 8px, không lệch hàng.
+- 768px: cả bốn nút trên một hàng y=355, cao 44px, khoảng cách 8px; chiều rộng theo nhãn, giữ bố cục hiện tại.
+- Cả hai: scrollWidth trang bằng viewport; không nút nào tràn nội dung. Không cần sửa mã. Khôi phục preview 390px theo yêu cầu trước.
+
+## [S149] Không gửi lại thư nhắc cùng giờ hẹn - 2026-12-11
+- Vấn đề: thư nhắc đã gửi không được tính khi xếp lại thư sau khi cửa hàng giảm thời gian báo trước.
+- Giải pháp: tính thư gửi thành công kể từ lần đổi giờ gần nhất. Thư chưa gửi thành công vẫn được xử lý theo quy tắc cũ.
+- Test: hồi quy với Postgres test và đồng hồ giả, trước khi sửa nhận 1 thư thừa, sau sửa nhận 0. Kiểm tra đổi giờ và chéo tenant cũng đạt.
+- Kết quả: 5 gói typecheck, 610/610 test (Schema 24, Blocks 24, API 319, Runtime 42, Portal 201), build API/Schema, Runtime và Portal đạt.
+
+## [S150] Tải đúng bộ lọc sau cập nhật lịch - 2026-12-11
+- Vấn đề: khi PUT đang chờ, người dùng chuyển từ Đang chờ sang Hoàn thành. PUT kết thúc, hàm cũ gọi GET với filter=open và có thể đè danh sách Hoàn thành.
+- Giải pháp: cập nhật tham chiếu hàm tải theo bộ lọc hiện hành; bỏ kết quả cũ sau khi đổi bộ lọc hoặc rời danh sách.
+- Test: Chrome 768px, giả lập danh sách và trì hoãn PUT. Trước sửa GET sau PUT dùng open; sau sửa dùng done, giữ nút Hoàn thành được chọn và không hiện lịch của Đang chờ. PUT được giả lập hoàn toàn.
+- Kết quả: 5 gói typecheck, 610/610 test (Schema 24, Blocks 24, API 319, Runtime 42, Portal 201), build API/Schema, Runtime và Portal đạt. Dùng DB test cho integration và bản sao riêng cho build.
+- Quy tắc: cập nhật AGENTS.md, .kiro/agents.md và .kiro/test_rules.md về ghi nhận phát hiện, kiểm tra trước khi đóng mục và mẫu báo cáo cuối task.
+
+## [S151] Bỏ thư nhắc đã bị đóng trong lô - 2026-12-11
+- Vấn đề: giờ hẹn đổi khi thư nhắc cũ đã được nhận trong lô nhưng chưa được soạn.
+- Giải pháp: khóa ngắn theo shop khi kiểm tra trạng thái và soạn thư. Bỏ lần nhận đã bị đóng hoặc thay thế. SMTP vẫn chạy ngoài transaction; thư đã bắt đầu gửi không thể thu hồi.
+- Test: Postgres test và bộ gửi giả, giữ thư đầu rồi đổi giờ của lịch còn lại. Trước sửa gửi 2 thư trong lô, sau sửa gửi 1 và thư còn lại đến đúng mốc mới.
+- Kết quả: typecheck 5 gói, 611/611 test (Schema 24, Blocks 24, API 320, Runtime 42, Portal 201), build Schema/API, Runtime và Portal đạt.
+
+## [S152] Giữ bản nháp SMTP khi gửi thư thử - 2026-12-11
+- Vấn đề: lần tải sau khi gửi thử đặt lại dịch vụ SMTP theo cấu hình đã lưu, làm mất ô máy chủ và cổng đang nhập.
+- Giải pháp: khi gửi thử xong, chỉ làm mới thời điểm gửi thành công và lỗi gần nhất. Giữ nguyên dữ liệu form đang nhập.
+- Test: Chrome 768px, giả lập Gmail đã lưu và nhập máy chủ tùy chỉnh cổng 587. Trước sửa lựa chọn quay về Gmail. Sau sửa dịch vụ, máy chủ và cổng còn nguyên ở cả hai nhánh POST thành công/thất bại; thông tin lần gửi cập nhật. Không gửi email thật.
+- Kết quả: typecheck 5 gói, 611/611 test (Schema 24, Blocks 24, API 320, Runtime 42, Portal 201), build Schema/API, Runtime và Portal đạt.
+
+## [S153] Cô lập lỗi của từng tác vụ email - 2026-12-11
+- Vấn đề: khi tác vụ báo shop lỗi, lượt chạy kết thúc trước nhắc gia hạn và hóa đơn.
+- Giải pháp: xử lý và ghi log lỗi báo shop riêng, tiếp tục hai tác vụ còn lại.
+- Test: mô phỏng tác vụ báo shop từ chối; trước sửa tick trả 0, sau sửa hai tác vụ còn lại chạy mỗi tác vụ một lần và tick trả 5.
+- Kết quả: 5 gói qua typecheck, 612/612 test (24 Schema, 24 Blocks, 321 API, 42 Runtime, 201 Portal), build Schema/API, Runtime và Portal đạt.
+
+## [S154] Giữ cổng SMTP và nhóm lại form email - 2026-12-11
+- Vấn đề: preset chỉ dựa tên máy chủ; lưu một lựa chọn thông báo có thể tự đổi cổng đã lưu. Form dài, các nhóm thao tác chưa tách rõ.
+- Giải pháp: xác định preset theo cả máy chủ và cổng. Nhóm cấu hình gửi, sự kiện và xác nhận thay đổi; nhãn liên kết với trường, trạng thái đang lưu/gửi, vùng nhấn 44px. Máy chủ và cổng xếp dọc dưới 640px.
+- Test: Chrome với API giả lập, trước sửa PUT gửi cổng 465 thay cho 587; sau sửa giữ 587. Kiểm 390/979px không tràn, cặp ô đúng hàng theo kích thước và các vùng nhấn đạt 44px. Chạy lại kịch bản giữ bản nháp khi gửi thư thử thành công và thất bại.
+- Kết quả: typecheck 5 gói, 613/613 test (24 Schema, 24 Blocks, 321 API, 42 Runtime, 202 Portal), build Schema/API, Runtime và Portal đạt.

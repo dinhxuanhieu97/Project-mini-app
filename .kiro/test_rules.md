@@ -55,7 +55,7 @@ cd saas-api && npx jest --selectProjects integration --runTestsByPath test/media
 ```
 
 ## Ghi kết quả
-- Xong một issue: chạy `pnpm typecheck && pnpm test`, ghi số test pass/fail từng gói vào `decision.md`.
+- Trước khi đóng một issue hoặc chuyển sang sửa lỗi tiếp theo, chạy typecheck, toàn bộ test và build. Ghi số test đạt/lỗi từng gói và kết quả build vào `decision.md`. Chỉ đánh dấu `[x]` trong `task.md` khi tất cả đều đạt.
 - Test fail không liên quan issue đang làm: ghi là có sẵn (kèm bằng chứng), mở mã phát hiện mới trong `task.md`, không sửa lẫn vào issue đang làm.
 
 ## Mock conventions

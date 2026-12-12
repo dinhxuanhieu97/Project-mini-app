@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../../../lib/client';
 import { RESOLUTION_TEXT, REVIEW_TEXT, codesIn, normalizeCode, type PlatformTopup } from '../lib/platform';
-import { ErrorBox } from '../../../components/ui/ui';
+import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 
 type Mode = 'assign' | 'REFUNDED' | 'IGNORED';
@@ -37,9 +37,9 @@ export function PlatformTopups() {
         ))}
       </div>
       {flash && (
-        <div className="alert alert--ok" role="status">
+        <StatusNotice>
           {flash}
-        </div>
+        </StatusNotice>
       )}
       {error ? <ErrorBox error={error} /> : null}
       {!list ? (

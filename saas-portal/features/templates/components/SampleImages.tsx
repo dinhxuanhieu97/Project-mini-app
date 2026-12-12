@@ -3,7 +3,7 @@ import type { SampleImagesResult, SampleImagesStatus } from '@saas/schema';
 import { useEffect, useState } from 'react';
 import { api } from '../../../lib/client';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox } from '../../../components/ui/ui';
+import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 
 const URL = '/api/proxy/manage/sample-images';
 
@@ -39,9 +39,9 @@ export function SampleImages({ onUpdated }: { onUpdated: () => void }) {
 
   if (done) {
     return (
-      <div className="alert alert--ok" role="status">
+      <StatusNotice>
         Đã cập nhật ảnh ở {done} mục. Ảnh chỉ để minh họa, hãy thay bằng ảnh thật của cửa hàng khi có.
-      </div>
+      </StatusNotice>
     );
   }
   if (!outdated) return null;

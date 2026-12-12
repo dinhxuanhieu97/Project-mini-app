@@ -4,7 +4,7 @@ import { formatCredit, grantText, groupAddons, validityText, type Addon } from '
 import { creditToVnd, shortfall, type WalletView } from '../../wallet/lib/wallet';
 import { api } from '../../../lib/client';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox, LoadError } from '../../../components/ui/ui';
+import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 
 /** Kho tiện ích: mua thêm dung lượng, chi nhánh có hạn bằng Credit trong ví. */
 export function Addons() {
@@ -57,9 +57,9 @@ export function Addons() {
       )}
       {error ? <ErrorBox error={error} /> : null}
       {done && (
-        <div className="alert alert--ok" role="status">
+        <StatusNotice>
           {done}
-        </div>
+        </StatusNotice>
       )}
       {!isManager && <div className="alert">Chỉ chủ cửa hàng hoặc quản trị viên mua được tiện ích.</div>}
       {groupAddons(list).map((g) => (

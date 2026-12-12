@@ -1,6 +1,6 @@
 // Luồng chép từ PNTicket (alerts/staff-alerts.service.ts), đổi sang đơn hàng và RLS theo shop.
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { AlertSettingsInput, type AlertSettings } from '@saas/schema';
+import { AlertSettingsInput, type AlertSettings, type BookingStatus, type OrderStatus } from '@saas/schema';
 import type { PoolClient } from 'pg';
 import { AuthService } from '../auth/auth.service';
 import { ApiError, badRequest } from '../common/errors';
@@ -30,6 +30,12 @@ export const ALERT_STALE_MS = 6 * 3600_000;
 const LEASE_MS = 5 * 60_000;
 /** Mỗi lượt gửi tối đa 5 thư, mỗi thư tối đa 45 giây, vẫn dưới thời gian giữ. */
 const BATCH = 5;
+const HISTORY_WINDOW_MS = 7 * 86_400_000;
+const HISTORY_LIMIT = 50;
+
+type HistoryRow = { id: string; code: string; created_at: Date } & (
+  { kind: 'order'; status: OrderStatus } | { kind: 'booking'; status: BookingStatus }
+);
 
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
 /** `0912345678` → `0912***678`: thư đi qua hộp mail bên ngoài nên không ghi đủ số khách. */
@@ -147,6 +153,33 @@ export class AlertsService {
     });
   }
 
+  /** Lịch sử theo mô hình chuông PNTicket: mục gần đây vẫn hiện sau khi được xử lý. */
+  history(merchantId: string) {
+    const since = new Date(this.now().getTime() - HISTORY_WINDOW_MS);
+    return this.db.withMerchant(merchantId, async (c) => {
+      const { rows } = await c.query<HistoryRow>(
+        `SELECT 'order' AS kind, id, code, status, created_at FROM orders
+         WHERE merchant_id = $1 AND created_at >= $2
+         UNION ALL
+         SELECT 'booking' AS kind, id, code, status, created_at FROM bookings
+         WHERE merchant_id = $1 AND source = 'online' AND created_at >= $2
+         ORDER BY created_at DESC, id DESC, kind
+         LIMIT $3`,
+        [merchantId, since, HISTORY_LIMIT],
+      );
+      return {
+        items: rows.map(({ kind, id, code, status, created_at }) => ({
+          id: `${kind}:${id}`,
+          kind,
+          entityId: id,
+          code,
+          status,
+          at: created_at.toISOString(),
+        })),
+      };
+    });
+  }
+
   /** Đổi máy chủ hoặc tài khoản gửi mà không nhập lại mật khẩu thì từ chối: mật khẩu cũ thuộc tài khoản cũ. */
   async save(merchantId: string, userId: string, body: unknown): Promise<{ settings: AlertSettings }> {
     const parsed = AlertSettingsInput.safeParse(body);
@@ -222,10 +255,23 @@ export class AlertsService {
   }
 
   private async dispatchOne(merchantId: string, e: Claimed, now: Date): Promise<boolean> {
-    const { settings, message } = await this.db.withMerchant(merchantId, async (c) => ({
-      settings: await readSettings(c),
-      message: await this.compose(c, merchantId, e, now),
-    }));
+    const active = await this.db.withMerchant(merchantId, async (c) => {
+      if (e.type === 'booking_reminder') {
+        // Đổi giờ có thể đóng thư trong lúc lô đang gửi các thư đứng trước nó.
+        await lockBookings(c, merchantId);
+        const { rowCount } = await c.query(
+          'SELECT 1 FROM alert_events WHERE id = $1 AND processed_at IS NULL AND attempts = $2',
+          [e.id, e.attempts],
+        );
+        if (!rowCount) return null;
+      }
+      return {
+        settings: await readSettings(c),
+        message: await this.compose(c, merchantId, e, now),
+      };
+    });
+    if (!active) return false;
+    const { settings, message } = active;
     const skip = (note: string) => this.finish(merchantId, e.id, note).then(() => false);
     if (!settings?.enabled || !settings[ALERT_FLAGS[e.type]]) return skip('Đã tắt báo email.');
     if (now.getTime() - new Date(e.due_at).getTime() > ALERT_STALE_MS) return skip('Bỏ qua: sự kiện quá cũ.');

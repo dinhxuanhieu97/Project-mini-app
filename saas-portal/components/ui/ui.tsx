@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { IconButton } from './IconButton';
 import { ApiFail } from '../../lib/client';
 import { issueText } from '../../lib/issues';
 
@@ -38,6 +39,19 @@ export function ErrorBox({ error, labels }: { error: unknown; labels?: Record<st
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** Inline result for a completed action. Keep the live region mounted between saves. */
+export function StatusNotice({ children, onDismiss }: { children?: ReactNode; onDismiss?: () => void }) {
+  return (
+    <div className={children ? 'alert alert--ok status-notice' : 'sr-only'} role="status" aria-live="polite" aria-atomic="true">
+      {children && <>
+        <span className="status-notice__icon" aria-hidden="true">✓</span>
+        <div className="status-notice__message">{children}</div>
+        {onDismiss && <IconButton icon="close" tip="Đóng thông báo" aria-label="Đóng thông báo kết quả" onClick={onDismiss} />}
+      </>}
     </div>
   );
 }

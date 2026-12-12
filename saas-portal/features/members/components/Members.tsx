@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox } from '../../../components/ui/ui';
+import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { api } from '../../../lib/client';
 import { EVENT_LABEL, ROLE_HINT, ROLE_LABEL, canChangeRole, canRemove, invitableRoles, type Invite, type Member, type Role } from '../lib/members';
 
@@ -111,9 +111,9 @@ export function Members() {
         <h1>Thành viên</h1>
       </div>
       {done && (
-        <div className="alert alert--ok" role="status">
+        <StatusNotice>
           {done}
-        </div>
+        </StatusNotice>
       )}
       <ErrorBox error={error} />
 

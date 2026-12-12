@@ -233,15 +233,17 @@ Mọi route cần `Authorization` và `x-merchant-id`, trừ `POST /v1/manage/sh
 - `PUT /bookings/:id/time` (`RescheduleInput`): `date`, `time`, `staffId?`, `previousStartsAt` (BR-023).
 - `PUT /bookings/:id/status` gửi `{ status }` (BR-027).
 
-### 4.6 Thư báo — `alerts`
+### 4.6 Thông báo — `alerts`
 | Method | Đường dẫn | Ai gọi | Guard |
 |---|---|---|---|
 | GET | `/v1/manage/alerts` | OWNER, ADMIN | — |
+| GET | `/v1/manage/alerts/history` | Mọi vai trò của shop | — |
 | PUT | `/v1/manage/alerts` | OWNER | — |
 | POST | `/v1/manage/alerts/test` | OWNER | — |
 
 - `PUT /alerts` (`AlertSettingsInput`): `enabled`, `smtpHost`, `smtpPort` (465/587), `smtpUser`, `smtpPassword?` (bỏ trống = giữ mật khẩu cũ), `fromName?`, `recipients` (1–5), `onNewOrder`, `onPaid`, `onBooking`. `GET` không bao giờ trả mật khẩu.
 - `POST /alerts/test` gửi thư thử ngay.
+- `GET /alerts/history` trả `{ items: [{ id, kind, entityId, code, status, at }] }` cho shop trong `x-merchant-id`. Lịch sử gồm tối đa 50 đơn hàng và lịch hẹn online được tạo trong 7 ngày qua, sắp mới nhất trước. `kind` là `order` hoặc `booking`. `entityId` là UUID bản ghi, `id` có dạng `<kind>:<entityId>`, `at` là thời điểm tạo ISO UTC và `status` là trạng thái hiện tại. API trả `{ items: [] }` khi shop chưa có mục phù hợp. Trạng thái đã đọc chưa được lưu qua API.
 
 ### 4.7 Shop, mẫu, hồ sơ, bắt đầu — `templates`, `profile`, `setup`
 | Method | Đường dẫn | Ai gọi | Guard |
