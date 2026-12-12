@@ -7,6 +7,7 @@ Nền tảng no-code cho doanh nghiệp tạo Zalo Mini App. Một Mini App chun
 | [`saas-api/`](saas-api) | API NestJS + PostgreSQL (RLS), cổng 4100 |
 | [`saas-portal/`](saas-portal) | Portal Next.js cho chủ shop (Builder, nội dung, đơn, lịch…), cổng 3200 |
 | [`saas-apps/`](saas-apps) | Zalo Mini App phía khách (Vite + React), cổng 5173 |
+| [`saas-web/`](saas-web) | Trang giới thiệu cho khách hàng (Next.js xuất tĩnh), cổng 3300 |
 | [`saas-shared/`](saas-shared) | `@saas/schema` (Zod) và `@saas/blocks` (khối giao diện) dùng chung |
 | [`saas-infra/`](saas-infra) | Dockerfile, compose triển khai, sao lưu |
 | [`saas-docs/`](saas-docs/README.md) | Tài liệu: sản phẩm, luật, dữ liệu, kiến trúc, API, giao diện, runbook, ADR |

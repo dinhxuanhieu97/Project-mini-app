@@ -1,0 +1,18 @@
+/** Thông tin chủ dự án điền trước khi mở trang cho khách. Ô liên hệ để trống thì không hiển thị. */
+export const site = {
+  name: 'Mini App Portal',
+  contact: { hotline: '', zalo: '', email: '' },
+  /** `false`: chặn máy tìm kiếm. Đổi thành `true` khi chủ dự án cho mở. */
+  indexable: false,
+};
+
+const PORTAL = process.env.NEXT_PUBLIC_PORTAL_URL || 'https://portal-dashboard.dienmaykimbien.com.vn';
+
+export const portal = {
+  register: `${PORTAL}/login?che-do=dang-ky`,
+  login: `${PORTAL}/login`,
+  templates: `${PORTAL}/mau`,
+  template: (slug: string) => `${PORTAL}/mau/${slug}`,
+  terms: `${PORTAL}/dieu-khoan`,
+  privacy: `${PORTAL}/chinh-sach-du-lieu`,
+};

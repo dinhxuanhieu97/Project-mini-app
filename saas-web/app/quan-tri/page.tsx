@@ -1,0 +1,10 @@
+import type { Metadata } from 'next';
+import { LandingPage } from '../../components/LandingPage';
+import { byPath } from '../../content/pages';
+
+const page = byPath('/quan-tri');
+export const metadata: Metadata = { title: page.menu, description: page.description };
+
+export default function Page() {
+  return <LandingPage page={page} />;
+}

@@ -55,6 +55,14 @@ Workflow `.github/workflows/deploy.yml`: build 3 ảnh trên GitHub Actions (kh�
 
 **Hoàn tác thủ công nếu auto-rollback cũng fail:** xem mục "VPS dùng chung" ở trên (gắn lại `prev` → `latest`, `up -d --no-build`); nếu migration đã chạy xa hơn bản cũ thì đổi tag không đủ, phải khôi phục từ bản sao lưu — xem mục "Khôi phục thật".
 
+## Bật trang giới thiệu (`saas-web`) lần đầu
+
+Workflow Deploy chỉ chép ảnh, nên làm tay một lần **sau khi** deploy bản có `saas-web`:
+
+1. Chép `compose.yml` và `compose.shared.yml` mới vào `~/saas-miniapp/`, rồi `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`.
+2. Chép `edge-site.caddy` vào `~/edge/conf/sites/saas-miniapp.caddy`, chạy `caddy validate` rồi `caddy reload` (Caddy dùng chung: kiểm kỹ trước khi reload).
+3. Mở `https://saas.dienmaykimbien.com.vn`, rồi đặt biến `WEB_DOMAIN` trên GitHub để các lần deploy sau tự kiểm trang này.
+
 ## SMTP nền tảng (Brevo)
 
 1. Brevo → Senders, domains → thêm tên miền gửi, chọn **Manual**, thêm các bản ghi DNS Brevo đưa (mã `brevo-code`, 2 CNAME DKIM). Tên miền đã có DMARC thì giữ bản ghi cũ, không thêm bản thứ hai.

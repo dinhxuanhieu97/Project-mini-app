@@ -82,6 +82,11 @@ services:
       args: { VITE_API_URL: "https://${API_DOMAIN}" }
     restart: unless-stopped
 
+  saas-web:
+    image: saas-web:${IMAGE_TAG:-latest}
+    build: { context: ../.., dockerfile: saas-infra/docker/web.Dockerfile }
+    restart: unless-stopped
+
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -90,11 +95,12 @@ services:
       PORTAL_DOMAIN: ${PORTAL_DOMAIN:?Thiếu PORTAL_DOMAIN}
       API_DOMAIN: ${API_DOMAIN:?Thiếu API_DOMAIN}
       RUNTIME_DOMAIN: ${RUNTIME_DOMAIN:?Thiếu RUNTIME_DOMAIN}
+      WEB_DOMAIN: ${WEB_DOMAIN:-web.localhost}
       CADDY_GLOBAL_OPTIONS: ${CADDY_GLOBAL_OPTIONS:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
-    depends_on: [saas-portal, saas-api, saas-runtime]
+    depends_on: [saas-portal, saas-api, saas-runtime, saas-web]
 
   # Sao lưu hằng ngày + diễn tập khôi phục (saas-infra/deploy/backup). Bản sao nằm ở ./backups trên máy chủ:
   # phải chép thêm ra nơi khác (S90).

@@ -12,6 +12,7 @@
 #   DEPLOY_SSH_KNOWN_HOSTS - tuỳ chọn, nội dung `ssh-keyscan` của VPS (ghim fingerprint,
 #                            an toàn hơn accept-new); để trống thì dùng accept-new.
 # Variable (không phải secret):
+#   WEB_DOMAIN - tên miền trang giới thiệu; chỉ đặt sau khi VPS đã chạy saas-web.
 #   API_DOMAIN - tên miền API thật đang chạy, dùng để health check sau khi triển khai.
 #
 # Chỉ sửa trong ~/saas-miniapp trên VPS (đổi tag ảnh + docker compose up -d --no-build).
@@ -45,7 +46,7 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
 
-      - name: Build 3 ảnh (linux/amd64, cho VPS)
+      - name: Build 4 ảnh (linux/amd64, cho VPS)
         env:
           API_DOMAIN: ${{ vars.API_DOMAIN }}
         run: |
@@ -57,13 +58,16 @@ jobs:
           docker buildx build --platform linux/amd64 --load \
             --build-arg VITE_API_URL="https://${API_DOMAIN}" \
             -f saas-infra/docker/runtime.Dockerfile -t saas-runtime:${{ steps.vars.outputs.tag }} .
+          docker buildx build --platform linux/amd64 --load \
+            -f saas-infra/docker/web.Dockerfile -t saas-web:${{ steps.vars.outputs.tag }} .
 
-      - name: Đóng gói 3 ảnh thành 1 file (chuyển qua SSH ở job deploy)
+      - name: Đóng gói 4 ảnh thành 1 file (chuyển qua SSH ở job deploy)
         run: |
           docker save \
             saas-api:${{ steps.vars.outputs.tag }} \
             saas-portal:${{ steps.vars.outputs.tag }} \
             saas-runtime:${{ steps.vars.outputs.tag }} \
+            saas-web:${{ steps.vars.outputs.tag }} \
             | gzip -1 > images.tar.gz
 
       - uses: actions/upload-artifact@v4
@@ -111,6 +115,7 @@ jobs:
             docker image tag saas-api:latest saas-api:prev 2>/dev/null || true
             docker image tag saas-portal:latest saas-portal:prev 2>/dev/null || true
             docker image tag saas-runtime:latest saas-runtime:prev 2>/dev/null || true
+            docker image tag saas-web:latest saas-web:prev 2>/dev/null || true
           '
 
       - name: Chép ảnh mới lên VPS (docker load)
@@ -137,6 +142,7 @@ jobs:
             docker image tag saas-api:$TAG saas-api:latest
             docker image tag saas-portal:$TAG saas-portal:latest
             docker image tag saas-runtime:$TAG saas-runtime:latest
+            docker image tag saas-web:$TAG saas-web:latest
             docker compose -f compose.yml -f compose.shared.yml up -d --no-build
           "
 
@@ -154,6 +160,12 @@ jobs:
           echo "::error::Health check thất bại sau khi triển khai — xem bước hoàn tác bên dưới"
           exit 1
 
+      - name: Kiểm tra trang giới thiệu (bỏ qua khi chưa đặt biến WEB_DOMAIN)
+        if: ${{ vars.WEB_DOMAIN != '' }}
+        env:
+          WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}
+        run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null "https://${WEB_DOMAIN}/bang-gia"
+
       - name: Hoàn tác (rollback về ảnh `prev`) nếu health check thất bại
         if: failure()
         env:
@@ -169,6 +181,7 @@ jobs:
             docker image tag saas-api:prev saas-api:latest 2>/dev/null || true
             docker image tag saas-portal:prev saas-portal:latest 2>/dev/null || true
             docker image tag saas-runtime:prev saas-runtime:latest 2>/dev/null || true
+            docker image tag saas-web:prev saas-web:latest 2>/dev/null || true
             docker compose -f compose.yml -f compose.shared.yml up -d --no-build
           '
           echo "::error::Đã tự hoàn tác về ảnh trước đó (tag prev). Nếu migration đã chạy xa hơn bản cũ, hoàn tác bằng đổi tag KHÔNG đủ — xem mục 'Khôi phục thật' trong saas-infra/deploy/README.md."

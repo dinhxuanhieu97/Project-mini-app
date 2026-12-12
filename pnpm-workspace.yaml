@@ -2,4 +2,5 @@ packages:
   - saas-api
   - saas-portal
   - saas-apps
+  - saas-web
   - saas-shared/*
