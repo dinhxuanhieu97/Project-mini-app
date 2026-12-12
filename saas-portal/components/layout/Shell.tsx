@@ -8,8 +8,9 @@ import { tabTitle } from '../../features/alerts/lib/alerts';
 import { FLASH_KEY, SHOP_KEY } from '../../lib/session-keys';
 import { confirmLeave, discardAll } from '../../lib/dirty';
 import { ArrivalBanner, useNewBookings, useNewOrders } from '../../features/alerts/components/NewOrders';
+import { NotificationBell } from '../../features/alerts/components/NotificationBell';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
-import { ErrorBox } from '../ui/ui';
+import { ErrorBox, StatusNotice } from '../ui/ui';
 import { NavIcon } from '../ui/NavIcon';
 import { COMING_SOON } from '../../features/coming-soon/lib/catalog';
 
@@ -255,6 +256,36 @@ export function Shell({ children }: { children: ReactNode }) {
 
   // Ngăn menu trượt (điện thoại) và menu tài khoản trên topbar.
   const [drawer, setDrawer] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const drawerTrigger = useRef<HTMLButtonElement>(null);
+  function openDrawer(e: MouseEvent<HTMLButtonElement>) {
+    drawerTrigger.current = e.currentTarget;
+    setDrawer(true);
+  }
+  useEffect(() => {
+    if (!drawer || !drawerRef.current) return;
+    const panel = drawerRef.current;
+    const siblings = Array.from(panel.parentElement?.children ?? []).filter((node): node is HTMLElement => node instanceof HTMLElement && node !== panel);
+    const previous = siblings.map(node => node.inert);
+    siblings.forEach(node => { node.inert = true; });
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const trap = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const controls = Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex="0"]')).filter(node => node.checkVisibility());
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    panel.addEventListener('keydown', trap);
+    return () => {
+      panel.removeEventListener('keydown', trap);
+      siblings.forEach((node, index) => { node.inert = previous[index] ?? false; });
+      document.body.style.overflow = overflow;
+      if (drawerTrigger.current?.checkVisibility()) drawerTrigger.current.focus();
+    };
+  }, [drawer]);
   const [account, setAccount] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
   // Menu tài khoản ở chân thanh bên (S132).
@@ -272,6 +303,7 @@ export function Shell({ children }: { children: ReactNode }) {
     if (!drawer && !account && !shopMenu && !sideMenu) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (account) accountRef.current?.querySelector<HTMLButtonElement>('.account__btn')?.focus();
       if (shopMenu) shopRef.current?.querySelector<HTMLButtonElement>('.shop-pick__btn')?.focus();
       setDrawer(false);
       setAccount(false);
@@ -487,7 +519,7 @@ export function Shell({ children }: { children: ReactNode }) {
           aria-expanded={!collapsed}
           aria-keyshortcuts="["
           aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
-          data-label={collapsed ? 'Mở rộng menu  [' : 'Thu gọn menu  ['}
+          data-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
         >
           {/* Một mũi tên, xoay 180° theo trạng thái (CSS dựa vào aria-expanded). */}
           <Icon d={ICON.chevronLeft} size={15} />
@@ -502,7 +534,7 @@ export function Shell({ children }: { children: ReactNode }) {
           document.body,
         )}
       {drawer && (
-        <div className="drawer" role="dialog" aria-modal="true" aria-label="Điều hướng">
+        <div ref={drawerRef} className="drawer" role="dialog" aria-modal="true" aria-label="Điều hướng">
           <div className="drawer__backdrop" onClick={() => setDrawer(false)} />
           <aside className="side side--drawer">
             <button type="button" className="shell-btn drawer__close" aria-label="Đóng menu" onClick={() => setDrawer(false)} autoFocus>
@@ -513,7 +545,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       )}
       <header className="topbar">
-        <button type="button" className="shell-btn topbar__menu" aria-label="Mở menu" aria-expanded={drawer} aria-haspopup="dialog" onClick={() => setDrawer(true)}>
+        <button type="button" className="shell-btn topbar__menu" aria-label="Mở menu" aria-expanded={drawer} aria-haspopup="dialog" onClick={openDrawer}>
           <Icon d={ICON.menu} />
         </button>
         <div className="topbar__title">
@@ -606,6 +638,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </>
           )}
         </div>
+        {shop && <NotificationBell key={`${me.user.id}:${shop.id}`} merchantId={shop.id} userId={me.user.id} plan={notice} invoices={invoices} />}
         <div className="account" ref={accountRef}>
           <button type="button" className="account__btn" aria-label="Tài khoản" aria-haspopup="menu" aria-expanded={account} onClick={() => setAccount((a) => !a)}>
             <span className="avatar avatar--round">{initial(userName)}</span>
@@ -619,8 +652,8 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <main id="main" tabIndex={-1} className="main">
         {flash && (
-          <div className="alert alert--ok flash" role="status">
-            {flash} <Link href="/">Xem các bước bắt đầu</Link>
+          <div className="flash">
+            <StatusNotice>{flash} <Link href="/">Xem các bước bắt đầu</Link></StatusNotice>
           </div>
         )}
         {me.user.emailVerified === false && <VerifyEmailBanner email={me.user.email} />}
@@ -658,7 +691,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {!!waiting[n.href]?.count && <b className="nav-dot" aria-label={waiting[n.href]!.label} />}
             </Link>
           ))}
-          <button type="button" aria-haspopup="dialog" onClick={() => setDrawer(true)} aria-label={moreCount ? `Thêm, ${moreCount} việc chờ` : 'Thêm'}>
+          <button type="button" aria-haspopup="dialog" onClick={openDrawer} aria-label={moreCount ? `Thêm, ${moreCount} việc chờ` : 'Thêm'}>
             <Icon d={ICON.more} size={20} />
             <span>Thêm</span>
             {moreCount > 0 && <b className="nav-dot" aria-hidden="true" />}

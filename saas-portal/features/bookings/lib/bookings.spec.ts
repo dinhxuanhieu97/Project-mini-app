@@ -1,5 +1,5 @@
 import { BookingSettingsInput } from '@saas/schema';
-import { DEFAULT_BOOKING_SETTINGS, bookingActions, checkReschedule, checkShopBooking, refFor, rescheduledNotice, shopDateRange, timing, vnParts } from './bookings';
+import { DEFAULT_BOOKING_SETTINGS, shopBookingErrors, bookingActions, checkReschedule, checkShopBooking, refFor, rescheduledNotice, shopDateRange, timing, vnParts } from './bookings';
 
 const now = Date.parse('2027-03-01T03:00:00Z');
 const at = (minutes: number, status: 'new' | 'confirmed' | 'done' = 'confirmed') => ({ status, startsAt: new Date(now + minutes * 60_000).toISOString() });
@@ -55,5 +55,20 @@ describe('lịch hẹn ở Portal', () => {
 
   it('cài đặt mặc định hợp lệ', () => {
     expect(BookingSettingsInput.safeParse(DEFAULT_BOOKING_SETTINGS).success).toBe(true);
+  });
+});
+
+
+describe('lỗi từng trường khi shop thêm lịch', () => {
+  const valid = { serviceId: '01a23808-1795-77cc-8f7e-cd6c494b3d1a', date: '2026-12-11', time: '09:30', name: 'Khách demo', phone: '', staffId: '', note: '' };
+  it('cho phép bỏ trống các trường tùy chọn', () => expect(shopBookingErrors(valid)).toEqual({}));
+  it('trả lỗi đúng ô thay vì dừng ở lỗi đầu', () => {
+    expect(shopBookingErrors({ ...valid, serviceId: '', time: '', name: ' ', phone: '123' })).toMatchObject({ serviceId: expect.any(String), time: expect.any(String), name: expect.any(String), phone: expect.any(String) });
+  });
+  it('chặn ngày ngoài khoảng máy chủ nhận', () => {
+    expect(shopBookingErrors(valid, { min: '2026-12-12', max: '2027-12-11' })).toHaveProperty('date');
+  });
+  it('ghi chú quá dài có lỗi riêng', () => {
+    expect(shopBookingErrors({ ...valid, note: 'a'.repeat(501) })).toHaveProperty('note');
   });
 });

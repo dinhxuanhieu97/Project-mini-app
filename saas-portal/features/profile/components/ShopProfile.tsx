@@ -6,7 +6,7 @@ import { PROFILE_FIELDS, profileFromForm, profileLabels, profileToForm, type Pro
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { ImagePicker } from '../../../components/ui/MediaLibrary';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox } from '../../../components/ui/ui';
+import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 
 const BASE = '/api/proxy/manage/profile';
 
@@ -60,9 +60,9 @@ export function ShopProfile() {
       </div>
       <ErrorBox error={error} labels={profileLabels} />
       {saved && (
-        <div className="alert alert--ok" role="status">
+        <StatusNotice>
           Đã lưu. Khách thấy ngay trong Mini App.
-        </div>
+        </StatusNotice>
       )}
       {!form ? (
         error ? (

@@ -1,8 +1,8 @@
 import { Body, Controller, Get, HttpCode, Post, Put, UseGuards } from '@nestjs/common';
-import { Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
+import { ALL_ROLES, Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
 import { AlertsService } from './alerts.service';
 
-/** Email báo đơn: ai quản lý shop xem được; chỉ chủ shop đổi nơi gửi, nơi nhận. */
+/** Lịch sử cho chuông và cấu hình email của shop. */
 @Controller('v1/manage/alerts')
 @UseGuards(AuthGuard)
 export class AlertsController {
@@ -12,6 +12,12 @@ export class AlertsController {
   @MerchantRoles('OWNER', 'ADMIN')
   settings(@Auth() a: AuthContext) {
     return this.alerts.settings(a.merchantId!);
+  }
+
+  @Get('history')
+  @MerchantRoles(...ALL_ROLES)
+  history(@Auth() a: AuthContext) {
+    return this.alerts.history(a.merchantId!);
   }
 
   @Put()

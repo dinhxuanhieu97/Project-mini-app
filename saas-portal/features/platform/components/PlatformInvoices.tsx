@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { REVISION_TEXT, invoiceRef, todayVn, vatText, type PlatformInvoice, type RevisionAction } from '../../wallet/lib/billing';
 import { api } from '../../../lib/client';
 import { formatCredit, formatVnd } from '../../wallet/lib/wallet';
-import { ErrorBox } from '../../../components/ui/ui';
+import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 
 const SERIES_KEY = 'platform.invoiceSeries';
@@ -38,9 +38,9 @@ export function PlatformInvoices() {
         ))}
       </div>
       {flash && (
-        <div className="alert alert--ok" role="status">
+        <StatusNotice>
           {flash}
-        </div>
+        </StatusNotice>
       )}
       {error ? <ErrorBox error={error} /> : null}
       {status === 'pending' && overdue > 0 && (

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api } from '../../../lib/client';
 import { useFormUnsaved } from '../../../lib/useUnsaved';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox, LoadError } from '../../../components/ui/ui';
+import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 
 const BASE = '/api/proxy/manage/payments';
@@ -93,17 +93,16 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
           {!a && ' Khi chưa cài, Mini App chỉ có trả tiền khi nhận hàng.'}
           {!isOwner && ' Chỉ chủ cửa hàng được thay đổi.'}
         </p>
-        <form key={a?.updatedAt ?? 'new'} className="stack" onSubmit={submit} onChange={unsaved.onChange}>
+        <form key={a?.updatedAt ?? 'new'} className="stack" onSubmit={submit} aria-busy={busy} onChange={(e) => { setSaved(false); unsaved.onChange(e); }}>
           {input('bankCode', 'Mã ngân hàng', { defaultValue: a?.bankCode, placeholder: 'Ví dụ MBBank, Vietcombank, ACB', maxLength: 20 })}
           {input('accountNumber', 'Số tài khoản', { defaultValue: a?.accountNumber, maxLength: 30, autoComplete: 'off' })}
           {input('accountName', 'Tên chủ tài khoản', { defaultValue: a?.accountName, maxLength: 120 })}
           {isOwner && input('password', 'Mật khẩu đăng nhập (xác nhận thay đổi)', { type: 'password', autoComplete: 'current-password', maxLength: 128 })}
           <ErrorBox error={error} />
-          {saved && <div className="alert">Đã lưu tài khoản nhận tiền.</div>}
           {isOwner && (
             <div className="actions">
               <button type="submit" className="btn" disabled={busy}>
-                Lưu tài khoản
+                {busy ? 'Đang xử lý…' : 'Lưu tài khoản'}
               </button>
               {a && (
                 <button type="submit" value="rotate" className="btn btn--ghost" disabled={busy} formNoValidate>
@@ -113,6 +112,7 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
             </div>
           )}
         </form>
+        <StatusNotice onDismiss={() => setSaved(false)}>{saved ? 'Đã lưu tài khoản nhận tiền.' : undefined}</StatusNotice>
       </section>
       {a && (
         <section className="card stack">

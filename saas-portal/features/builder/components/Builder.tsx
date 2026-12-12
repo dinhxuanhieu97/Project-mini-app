@@ -11,7 +11,7 @@ import { categoryOptions, contentLinkOptions } from '../../../lib/forms';
 import { PublishConfirm } from './PublishConfirm';
 import { PublishWarning } from '../../setup/components/PublishWarning';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox, LoadError } from '../../../components/ui/ui';
+import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { BlockList } from './BlockList';
 import { CatalogOptions } from './fields';
 import { History, type Release } from './History';
@@ -221,9 +221,9 @@ export function Builder() {
           </button>
         )}
         {notice && (
-          <div className="alert alert--ok" role="status">
+          <StatusNotice>
             {notice}
-          </div>
+          </StatusNotice>
         )}
         {!checked.ok && (
           <div className="alert alert--error">

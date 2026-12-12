@@ -419,3 +419,87 @@ Chủ dự án duyệt (08/12): "Duyệt, làm đi" (đổi cấu trúc thư m�
 **Kiểm tra.** Chạy thử `workflow_dispatch` một lần thật (sau khi đã cấu hình secrets), xác nhận: Approve xong mới chạy; `docker compose ps` trên VPS thấy ảnh mới; health check OK; thử giả lập fail (tag sai) để xem auto-rollback hoạt động.
 
 **Rủi ro.** VPS dùng chung với PNTicket và site khác — mem_limit đã đặt trong `compose.shared.yml`, workflow không đổi giới hạn này. Nếu SSH key hoặc secret bị lộ thì có thể triển khai mã lạ lên VPS — nên dùng key riêng cho CI (không dùng key cá nhân), xoay được độc lập, và giữ Required reviewer.
+
+## [S137] Chuông thông báo cạnh avatar trên topbar (theo builder.miniapp.vn) - 2026-12-09 (TẠM DỪNG, xem task.md S137)
+- Thêm nút chuông bên trái avatar. Bấm mở popup: tiêu đề "Thông báo" + dòng phụ ("N thông báo mới" hoặc "Không có thông báo mới"), nút **Đọc tất cả**, **Xem tất cả** (sang `/alerts`), danh sách thông báo hoặc trạng thái rỗng "Chưa có thông báo / Sự kiện quan trọng sẽ xuất hiện tại đây.", chân popup báo khi trình duyệt chặn thông báo.
+- Nguồn dữ liệu (chưa có API thông báo riêng): số đơn/lịch hẹn chờ xác nhận (đã có trong Shell), hóa đơn chờ xuất (quản trị nền tảng), nhắc gói sắp hết/đã hết hạn. Mỗi thông báo có `id` kèm số lượng; "Đọc tất cả" ghi các `id` vào `localStorage` (`portal.notices.read`), số tăng lên thì lại thành chưa đọc.
+- Mã thuần có spec: `features/alerts/lib/notifications.ts`; giao diện: `features/alerts/components/NotificationBell.tsx`; gắn vào `Shell.tsx`.
+- Kiểm: tsc, jest, browser (rỗng, có thông báo, đọc tất cả, Esc, bấm ngoài, 375px).
+
+## [S138] API lịch sử cho chuông Portal - 2026-12-11
+
+- Chuyển cách đọc lịch sử của Phong Nhung Ticket vào feature `alerts`, dùng đơn hàng và lịch hẹn online của shop trong 7 ngày gần nhất, tối đa 50 mục, kèm trạng thái hiện tại. Giữ mã mục ổn định khi trạng thái nghiệp vụ thay đổi.
+- Dùng Manage API và `withMerchant`; chỉ trả mã, thời điểm, loại và trạng thái để chuông hiển thị. Kiểm thử xác thực, quyền STAFF, cách ly shop, giới hạn lịch sử và cập nhật hợp đồng API.
+- Phạm vi là API đọc cho chuông. Trạng thái đã đọc theo tài khoản và phần giao diện thuộc công việc sau.
+
+### [S137] Tiếp tục gắn chuông Portal - 2026-12-11
+
+- Gắn chuông trước avatar. Lấy lịch sử đơn/lịch từ API S138 qua BFF của cửa hàng đang chọn. Giữ nhắc gói và hóa đơn từ số liệu hiện có.
+- Lưu các ID đã đọc trong localStorage theo tài khoản và cửa hàng. Popup có trạng thái tải, lỗi, rỗng và danh sách, với Esc, bấm ngoài và liên kết tới trang nghiệp vụ.
+- Dùng demo PostgreSQL local riêng. Kiểm tra tại 375, 768 và 1280 px, gồm nạp dữ liệu thật, đánh dấu đọc, tải lại và đổi cửa hàng. Chạy typecheck và test.
+
+## [S140] Trạng thái đọc và số trên chuông - 2026-12-11
+
+- Dùng bố cục lọc và nhóm trạng thái của Dashboard Phong Nhung Ticket làm tham chiếu. Khi bấm một tin, cập nhật ngay trạng thái và số chưa đọc, giữ localStorage theo người dùng và shop.
+- Nạp lại lịch sử khi mở chuông. Kiểm chuỗi số sau khi đọc từng tin, đọc tất cả, có tin đến, tải lại và chuyển tab ở 375 px.
+
+## [S141] Chiều rộng nút chọn cửa hàng - 2026-12-11
+
+- Dùng `max-content` để nút ôm tên và mũi tên, giới hạn tên dài theo kích thước màn hình. Neo danh sách chọn vào topbar trên điện thoại và kiểm ở 1080 và 375 px.
+
+## [S142] Form cài đặt lịch hẹn - 2026-12-11
+
+- Gom trường vào nhóm giờ nhận lịch, quy tắc đặt lịch và nhân viên. Dùng checkbox có nhãn cho các ngày trong tuần, select giờ và phút theo hệ 24 giờ, cùng đơn vị hiển thị cho ô số.
+- Kiểm tại 1115 px và 375 px, kiểm bàn phím, giá trị giờ/phút và lưu lại qua API hiện có. Mở demo thẳng vào cài đặt trên trang Lịch hẹn.
+
+## [S143] Căn hàng ô nhập Quy tắc đặt lịch - 2026-12-11
+
+- Căn đáy ô nhập trong cùng hàng và làm ô số có đơn vị cao bằng ô chọn. Kiểm khi nhãn dài xuống dòng ở 350 px, ở 375 px và desktop.
+
+
+## [S144] Audit Lịch hẹn, form, responsive và accessibility - 2026-12-11
+- Phạm vi: trang local `/bookings`, tab Cài đặt đặt lịch và khung Portal dùng chung; giữ bố cục desktop sidebar/topbar/nội dung. Ngoại lệ theo yêu cầu: bên trong form chuyển một cột.
+- Trước code: đã chụp 1440/768/390; 5 lỗi: gradient/bóng cạnh tranh nội dung; nhiều điểm xanh cùng cấp; form nhiều cột; chữ nhỏ/nhóm sát; tab 35px và tương phản xanh chưa đủ.
+- Quy chuẩn: spacing 4/8/12/16/24/32, typography 14/16/20/24, màu gốc #FFFFFF/#F4F6F8/#172B4D/#175CD3/#B42318; màu phụ pha từ gốc, không gradient.
+- Kiểm blur và submit bằng schema hiện có; lỗi hướng dẫn sửa, liên kết aria, focus lỗi đầu tiên; không validate lúc gõ. Giữ thứ tự trường và endpoint/payload. Thêm test logic trước implementation.
+- Danh sách lịch vốn là card, không có table cần chuyển ở trang này. Kiểm reflow 320/350/390/768/1024/1440, 44px, bàn phím, reduced motion, trạng thái lỗi/loading/disabled và chụp ảnh 390/768/1440.
+- Chạy typecheck và test 5 gói trên DB test local; tài liệu kết quả có bảng trước/sau, giới hạn audit (không tuyên bố chứng nhận toàn Portal).
+
+
+## [S145] Bỏ ký tự thừa trong tooltip menu - 2026-12-11
+- Bỏ hậu tố `  [` trong hai nhãn `data-label` của nút mở rộng/thu gọn; giữ hành vi phím tắt và aria-label. Kiểm Portal typecheck/test và tooltip local.
+
+
+## [S146] Thống nhất thông báo kết quả thao tác - 2026-12-11
+- Rà Portal: success đa số `.alert--ok role=status`, riêng Payments/Alerts là `.alert` trung tính, cài lịch dùng live region chữ trần. ErrorBox đã role alert; hướng dẫn/quyền/khóa webhook là thông tin lâu dài, không phải success toast.
+- Thêm StatusNotice dùng chung cho thông báo kết quả, icon xác nhận, live region và nút đóng khi caller cung cấp. Không tự mất theo timer; success form xóa khi sửa tiếp hoặc bắt đầu request mới. Payments đặt kết quả sau actions, ngoài form có key để live region không bị remount mỗi lần lưu; loading đổi chữ.
+- Chuẩn hóa CSS success hiện có theo token màu phẳng; áp dụng component Payments, email và cài lịch. Giữ lỗi tại form/ô, không chuyển lỗi hoặc secret thành toast. Không sửa dữ liệu thanh toán thật khi kiểm: browser test response giả lập local, không forward PUT/rotate.
+- Portal typecheck/test và kiểm hành vi component bằng browser test (Jest hiện không cấu hình TSX component), kiểm local 390/desktop: success/dismiss/edit/reset/error, responsive. Ghi quy tắc và bảng audit vào tài liệu UI.
+
+- Sau khi rà: chuyển thêm 11 block success hiện có ở các feature sang cùng StatusNotice (giữ nguyên nội dung và state), không nhân bản cách trình bày.
+
+
+## [S147] Form Thêm lịch cho khách - 2026-12-11
+- Phạm vi AddBooking, logic validation thuần và CSS BEM riêng; giữ API, clientRef chống trùng, thứ tự trường. Dùng skill evon:ui-ux cho component nhỏ (anthropic-skills không có ui-ux); token hiện có, không thêm thư viện. Yêu cầu xử lý form/API của người dùng ưu tiên giới hạn mockup của skill.
+- Hai nhóm fieldset: Lịch hẹn và Thông tin khách; ngày/giờ và tên/điện thoại hai cột ≥640px, một cột khi hẹp. Label htmlFor/id, textarea ghi chú. * bắt buộc; tùy chọn ghi Không bắt buộc (đã thông báo cách hiểu).
+- Validate schema khi blur/submit; giữ lỗi cho tới lần blur tiếp; focus ô sai đầu tiên; giữ dữ liệu nếu POST lỗi; loading/latch chống submit lặp. Dùng helper thuần và test trước implementation.
+- Kiểm browser mock POST không tạo lịch thật: required, phone, retry giữ clientRef, loading/double click, giữ nội dung, Tab/focus, screenshot 390/768/1440 và axe. Cập nhật UI/design rules và nhật ký.
+
+
+## [S148] Bộ lọc Lịch hẹn mobile - 2026-12-11
+- Lưới 2×2 dưới 480px cho riêng bộ lọc trạng thái, giữ desktop và tab Danh sách/Cài đặt. Preview 390px.
+
+## [S149–S150] Rà soát API và Portal
+- S149: tái hiện việc gửi trùng sau khi giảm số phút nhắc, phân biệt thư gửi thành công với thư bị bỏ và giữ hành vi nhắc sau đổi giờ.
+- S150: tái hiện đổi bộ lọc trong lúc PUT trạng thái đang chờ, sau đó tải lại bằng bộ lọc hiện hành.
+- Chạy toàn bộ typecheck, test và build sau từng bản sửa trước khi chuyển tiếp.
+
+## [S151–S152] Rà soát lượt hai: thư nhắc và bản nháp SMTP
+- S151: tạm giữ thư đầu trong lô, đổi giờ lịch của thư thứ hai, kiểm tra thư cũ bị bỏ và thư mới gửi đúng mốc. Xác minh trạng thái lần nhận trước khi soạn thư.
+- S152: giả lập Gmail đã lưu và gửi thử, xác nhận dịch vụ tùy chỉnh, máy chủ và cổng được giữ khi làm mới kết quả gửi.
+- Chạy gate toàn workspace sau từng mục trước khi chuyển sang sửa mục tiếp theo.
+
+## [S153–S154] Tác vụ email và form SMTP
+- S153: mô phỏng lỗi độc lập của tác vụ báo shop, giữ hai tác vụ nhắc còn lại trong cùng lượt.
+- S154: khớp preset theo hostname và cổng, kiểm payload lưu lại cấu hình tùy chỉnh. Chia form theo nhóm cấu hình gửi, sự kiện và xác nhận; dùng label rõ ràng và vùng nhấn 44px. Kiểm 390px và 979px, dựng phản hồi API giả khi thử form.
+- Chỉ đóng từng mục sau typecheck, toàn bộ test và build.

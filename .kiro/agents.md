@@ -59,8 +59,8 @@
 3. **Đọc test hiện có**: Hiểu behavior mong đợi
 4. **Viết proposal**: Ghi vào `proposal.md` với plan chi tiết
 5. **Implement**: Code + test song song
-6. **Verify**: Chạy `pnpm typecheck && pnpm test` 
-7. **Document**: Ghi kết quả vào `decision.md`
+6. **Verify**: Chạy typecheck, toàn bộ test và mọi lệnh build của workspace
+7. **Document**: Ghi kết quả vào `decision.md`, cập nhật từng mục trong `task.md` và báo cáo theo ba heading trong `AGENTS.md`. Chỉ đóng mục khi các kiểm tra đều đạt.
 
 ## Các agent chuyên biệt
 

@@ -18,9 +18,13 @@ describe('báo đơn mới', () => {
     expect(tabTitle(3)).toBe('(3) Mini App Portal');
   });
 
+  it('giữ cấu hình tùy chỉnh khi máy chủ quen dùng cổng khác preset', () => {
+    expect(presetFor('smtp.gmail.com', 587)).toBe('custom');
+  });
+
   it('tách email và nhận ra máy chủ quen', () => {
     expect(parseRecipients('a@x.vn, b@x.vn;\n\nA@x.vn')).toEqual(['a@x.vn', 'b@x.vn']);
-    expect(presetFor('smtp.gmail.com')).toBe('gmail');
-    expect(presetFor('mail.shop.vn')).toBe('custom');
+    expect(presetFor('smtp.gmail.com', 465)).toBe('gmail');
+    expect(presetFor('mail.shop.vn', 587)).toBe('custom');
   });
 });

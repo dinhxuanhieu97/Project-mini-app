@@ -34,7 +34,10 @@ export class AlertDispatcher implements OnApplicationBootstrap, OnModuleDestroy 
   async tick(): Promise<number> {
     if (this.running) return 0;
     this.running = (async () => {
-      const shop = await this.alerts.dispatchDue();
+      const shop = await this.alerts.dispatchDue().catch((e) => {
+        this.log.error('Gửi thư báo shop lỗi', e instanceof Error ? e.stack : String(e));
+        return 0;
+      });
       // Thư nhắc gia hạn lỗi không chặn thư báo đơn và ngược lại.
       const plan = await this.reminders.run().catch((e) => {
         this.log.error('Gửi thư nhắc gia hạn lỗi', e instanceof Error ? e.stack : String(e));
@@ -49,7 +52,7 @@ export class AlertDispatcher implements OnApplicationBootstrap, OnModuleDestroy 
     try {
       return await this.running;
     } catch (e) {
-      this.log.error('Gửi thư báo shop lỗi', e instanceof Error ? e.stack : String(e));
+      this.log.error('Tác vụ gửi thư lỗi', e instanceof Error ? e.stack : String(e));
       return 0;
     } finally {
       this.running = undefined;

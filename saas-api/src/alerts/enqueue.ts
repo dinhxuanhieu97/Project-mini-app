@@ -44,7 +44,7 @@ export const lockBookings = (c: PoolClient, merchantId: string) => c.query('SELE
  * đặt lịch hoặc email). Người gọi giữ `lockBookings`.
  *
  * Thư đang chờ đúng mốc thì giữ nguyên. Mốc mới đã trôi qua thì không gửi bù, và thư đang chờ theo
- * mốc cũ vẫn giữ để shop còn được nhắc. Tắt nhắc (0 phút) thì khép hết thư đang chờ.
+ * mốc cũ vẫn giữ để shop còn được nhắc. Thư gửi thành công chỉ tính cho lần đặt giờ hiện tại. Tắt nhắc (0 phút) thì khép hết thư đang chờ.
  */
 export async function syncBookingReminders(c: PoolClient, merchantId: string, now: Date) {
   const minutes: number = (await c.query('SELECT reminder_minutes FROM booking_settings')).rows[0]?.reminder_minutes ?? 0;
@@ -60,7 +60,13 @@ export async function syncBookingReminders(c: PoolClient, merchantId: string, no
   const missing = await c.query<{ id: string; due: Date }>(
     `SELECT b.id, b.starts_at - $2::interval AS due FROM bookings b
      WHERE b.status = 'confirmed' AND b.starts_at - $2::interval > $1
-       AND NOT EXISTS (SELECT 1 FROM alert_events e WHERE e.booking_id = b.id AND e.type = 'booking_reminder' AND e.processed_at IS NULL)`,
+       AND NOT EXISTS (
+         SELECT 1 FROM alert_events e
+         WHERE e.booking_id = b.id AND e.type = 'booking_reminder'
+           AND (e.processed_at IS NULL OR (
+             e.last_error IS NULL AND (b.rescheduled_at IS NULL OR e.created_at >= b.rescheduled_at)
+           ))
+       )`,
     [now, lead],
   );
   for (const b of missing.rows) await enqueueBookingAlert(c, merchantId, 'booking_reminder', b.id, now, b.due);

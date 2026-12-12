@@ -75,8 +75,8 @@ export function refFor(previous: ShopBookingRef | undefined, fields: ShopBooking
   return previous?.key === key ? previous : { key, clientRef: make() };
 }
 
-export function checkShopBooking(f: ShopBookingFields, clientRef: string): { body: ShopBookingInput } | { error: string } {
-  const body: ShopBookingInput = {
+function shopBookingBody(f: ShopBookingFields, clientRef: string): ShopBookingInput {
+  return {
     clientRef,
     serviceId: f.serviceId,
     date: f.date,
@@ -85,8 +85,31 @@ export function checkShopBooking(f: ShopBookingFields, clientRef: string): { bod
     customer: { name: f.name, ...(f.phone.trim() ? { phone: f.phone.trim() } : {}) },
     ...(f.note.trim() ? { note: f.note.trim() } : {}),
   };
+}
+
+export function checkShopBooking(f: ShopBookingFields, clientRef: string): { body: ShopBookingInput } | { error: string } {
+  const body = shopBookingBody(f, clientRef);
   const r = ShopBookingInput.safeParse(body);
   return r.success ? { body } : { error: r.error.issues[0]!.message };
+}
+
+export function shopBookingErrors(f: ShopBookingFields, range?: { min: string; max: string }): Partial<Record<keyof ShopBookingFields, string>> {
+  const errors: Partial<Record<keyof ShopBookingFields, string>> = {};
+  const result = ShopBookingInput.safeParse(shopBookingBody(f, '00000000-0000-4000-8000-000000000000'));
+  const hints: Record<keyof ShopBookingFields, string> = {
+    serviceId: 'Chọn dịch vụ khách muốn đặt.', date: 'Chọn ngày hẹn hợp lệ.', time: 'Chọn giờ hẹn theo định dạng giờ và phút.',
+    staffId: 'Chọn một nhân viên trong danh sách hoặc “Ai rảnh cũng được”.', name: 'Nhập tên khách từ 1 đến 80 ký tự.',
+    phone: 'Nhập 10 chữ số, bắt đầu bằng 0, hoặc để trống.', note: 'Rút gọn ghi chú còn tối đa 500 ký tự.',
+  };
+  if (!result.success) for (const issue of result.error.issues) {
+    const key = (issue.path[0] === 'customer' ? issue.path[1] : issue.path[0]) as keyof ShopBookingFields;
+    if (key in hints) errors[key] = hints[key];
+  }
+  if (!errors.date && range && (f.date < range.min || f.date > range.max)) {
+    const display = (value: string) => value.split('-').reverse().join('/');
+    errors.date = `Chọn ngày từ ${display(range.min)} đến ${display(range.max)}.`;
+  }
+  return errors;
 }
 
 /** Khoảng ngày máy chủ nhận khi shop tự thêm lịch (xem BookingsService.add). */

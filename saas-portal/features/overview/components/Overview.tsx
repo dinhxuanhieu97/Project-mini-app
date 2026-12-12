@@ -12,7 +12,7 @@ import { PublishWarning } from '../../setup/components/PublishWarning';
 import { SampleImages } from '../../templates/components/SampleImages';
 import { SetupGuide } from '../../setup/components/SetupGuide';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox, LoadError } from '../../../components/ui/ui';
+import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 
 interface Draft {
   revision: number;
@@ -93,9 +93,9 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
         />
         <ErrorBox error={error} />
         {notice && (
-          <div className="alert alert--ok" role="status">
+          <StatusNotice>
             {notice}
-          </div>
+          </StatusNotice>
         )}
         {confirming && (
           <PublishConfirm base={base} merchantId={m} draft={draft.config} liveVersion={live?.version ?? 0} busy={busy} onConfirm={publish} onCancel={() => setConfirming(false)} />
