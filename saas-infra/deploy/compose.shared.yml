@@ -1,6 +1,6 @@
 # Chạy trên VPS dùng chung (tạm thời, S92): cổng 80/443 do Caddy dùng chung ~/edge giữ, không thuộc dự án nào.
 #   docker compose -f compose.yml -f compose.shared.yml up -d --no-build
-# - Không chạy Caddy riêng: saas-portal, saas-api, saas-runtime vào mạng `edge` (SHARED_PROXY_NETWORK),
+# - Không chạy Caddy riêng: saas-portal, saas-api, saas-runtime, saas-web vào mạng `edge` (SHARED_PROXY_NETWORK),
 #   site SaaS trên edge là edge-site.caddy. Không vào mạng của PNTicket (pnticket_edge).
 # - Chuyển sang VPS riêng: bỏ file này, chạy compose.yml (có Caddy riêng mở 80/443).
 # - Tắt sao lưu cho tới khi bật lại (thêm --profile backup).
@@ -21,6 +21,9 @@ services:
     mem_limit: 384m
     networks: [default, edge]
   saas-runtime:
+    mem_limit: 64m
+    networks: [default, edge]
+  saas-web:
     mem_limit: 64m
     networks: [default, edge]
 
