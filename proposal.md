@@ -508,3 +508,9 @@ Chủ dự án duyệt (08/12): "Duyệt, làm đi" (đổi cấu trúc thư m�
 - Chỉ sửa `saas-api/src/templates/catalog.ts`. Mỗi nút khai đích bắt buộc (`SystemPage` hoặc `chat_oa`), bỏ cách rơi về trang danh sách khi thiếu `page`.
 - Nhãn nào không có đúng trang hay liên kết thì đổi nhãn (Flash sale, Combo, Hàng mới, nhóm dịch vụ spa); tư vấn/hỗ trợ dùng `chat_oa`. Không thêm tính năng, không sửa dữ liệu cửa hàng đã tạo.
 - Test viết trước: `saas-api/src/templates/catalog.spec.ts` chốt nhãn và đích của từng nút trong 4 mẫu.
+
+## [S160] Tab Lịch hẹn của shop dịch vụ
+- Runtime không biết mã mẫu, nên suy loại shop từ dữ liệu đã có: nội dung có dịch vụ và không có sản phẩm thì là shop dịch vụ; có sản phẩm thì giữ cách hiện của shop bán hàng (kể cả shop bán cả hai). Chưa có nội dung hoặc chưa có món nào thì xét thanh điều hướng: có trang Dịch vụ, không có Sản phẩm/Giỏ hàng.
+- Gom logic thuần vào `saas-apps/src/shop-kind.ts` (loại shop, chữ của trang đơn/lịch), viết test trước.
+- Shop dịch vụ: tiêu đề “Lịch hẹn”, câu trống/đang tải/lỗi nói về lịch hẹn, nút “Xem dịch vụ” mở trang Dịch vụ; có lịch thì không thêm dòng “chưa có đơn” bên dưới. Shop bán hàng giữ nguyên.
+- Kiểm: typecheck, test, xem trên Runtime local ở cả hai loại shop. Không đụng API/DB.

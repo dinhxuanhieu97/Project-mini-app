@@ -1033,7 +1033,13 @@ pnpm test
   - Thời trang: “Hàng mới” → “Sản phẩm” (danh sách xếp theo thứ tự của shop, không theo ngày thêm); Tư vấn → chat OA.
   - F&B: “Combo” → “Ưu đãi”; “Gọi quán” → “Nhắn quán” → chat OA (không có liên kết gọi điện).
   - Siêu thị mini: “Flash sale” → “Sản phẩm”; Hỗ trợ → chat OA.
-  - Không dùng “Lịch hẹn” làm nút cho spa vì trang đích đang hiện chữ “Đơn hàng” (S160).
+  - Không dùng “Lịch hẹn” làm nút cho spa vì lúc làm S159 trang đích còn hiện chữ “Đơn hàng” (S160, sửa sau đó).
 - Lưu ý: nút chat chỉ mở được trong Zalo và khi shop đã nhập mã Zalo OA; chưa đủ thì khách thấy câu báo lý do (S100). Chưa thử chat thật trong Zalo.
 - Test: `saas-api/src/templates/catalog.spec.ts` chốt nhãn và đích của từng nút; trước sửa 4/4 lỗi, sau sửa 4/4 đạt. Xem `/mau/<slug>` của cả 4 mẫu trên Portal local. Tạo shop thử từ 4 mẫu trên database tạm (đã xóa sau khi kiểm), xuất bản và bấm đủ 16 nút trên Runtime: nút trang mở đúng tiêu đề, nút chat báo “Mở Mini App trong Zalo để chat với cửa hàng.”, console không lỗi.
-- Kết quả: typecheck 5 gói, 617/617 test (24 Schema, 24 Blocks, 325 API, 42 Runtime, 202 Portal), build đạt.
+- Kết quả: typecheck 5 gói, 617/617 test (24 Schema, 24 Blocks, 325 API, 42 Runtime, 202 Portal), build đạt. Gộp `main` (có S160) rồi chạy lại: typecheck đạt, 624/624 test (24, 24, 325, 49, 202), build đạt.
+
+## [S160] Tab Lịch hẹn của shop dịch vụ - 2026-12-12
+- Vấn đề: tab “Lịch hẹn” của shop dịch vụ dùng chung màn đơn hàng. Chưa có lịch thì tiêu đề “Đơn hàng”, câu “Bạn chưa có đơn nào…” và nút “Xem sản phẩm” mở danh sách rỗng.
+- Giải pháp: Runtime không biết mã mẫu nên `saas-apps/src/shop-kind.ts` suy từ dữ liệu: có sản phẩm thì là shop bán hàng (kể cả khi có thêm dịch vụ); không có sản phẩm mà có dịch vụ thì là shop dịch vụ; chưa có món nào hoặc chưa tải xong thì xét thanh điều hướng (có Dịch vụ, không có Sản phẩm/Giỏ hàng). Shop dịch vụ: tiêu đề “Lịch hẹn”, chữ đang tải/trống/lỗi về lịch hẹn, nút “Xem dịch vụ” mở trang Dịch vụ; đã có lịch thì bỏ dòng “chưa có” bên dưới. Shop bán hàng giữ nguyên. Không đụng API/DB.
+- Test: `shop-kind.spec.ts` 7 test, đỏ trước khi có mã (chưa có module). Xem trên Runtime local 375px: “Nắng Spa” chưa có lịch (tiêu đề, câu trống, nút mở trang Dịch vụ); “Spa thử bước đầu” đặt một lịch thử LH-SFMXGC trên DB dev rồi mở tab (chỉ còn danh sách lịch); “Sunday Boutique” vẫn “Đơn hàng” / “Xem sản phẩm”. Server local đang chạy là của thư mục chính, nên Runtime của worktree chạy ở cổng 5174 qua proxy tạm, đã tắt và trả lại `.claude/launch.json`.
+- Kết quả: typecheck 5 gói đạt, 620/620 test (24 Schema, 24 Blocks, 321 API, 49 Runtime, 202 Portal), build Runtime và Portal đạt.
