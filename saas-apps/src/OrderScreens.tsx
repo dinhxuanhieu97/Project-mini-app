@@ -3,6 +3,7 @@ import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, type OrderReceipt } from '@
 import { useEffect, useState, type ReactNode } from 'react';
 import { loadReceipt } from './order';
 import { CART_COPY } from './shop-copy';
+import type { OrdersCopy } from './shop-kind';
 import { TransferBox } from './TransferBox';
 
 const when = (iso: string) => new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -87,7 +88,7 @@ export function OrderPlaced({ apiUrl, merchantId, orderRef, receipt, onOrders, o
   );
 }
 
-export function OrdersScreen({ apiUrl, merchantId, refs, onBrowse, top }: { apiUrl: string; merchantId: string; refs: string[]; onBrowse: () => void; top?: ReactNode }) {
+export function OrdersScreen({ apiUrl, merchantId, refs, copy, onBrowse, top }: { apiUrl: string; merchantId: string; refs: string[]; copy: OrdersCopy; onBrowse: () => void; top?: ReactNode }) {
   const [state, setState] = useState<{ orders: OrderReceipt[]; failed: boolean }>();
   const [attempt, setAttempt] = useState(0);
   const key = refs.join(',');
@@ -112,7 +113,8 @@ export function OrdersScreen({ apiUrl, merchantId, refs, onBrowse, top }: { apiU
     return (
       <div className="rt-scroll">
         {top}
-        <p className="rt-section blk-note">{!state ? CART_COPY.ordersLoading : state.failed ? CART_COPY.ordersError : CART_COPY.noOrders}</p>
+        {/* Shop dịch vụ đã có lịch hẹn thì không nhắc "chưa có" bên dưới; chỉ báo khi tải lỗi (S160). */}
+        {(copy.browsePage === 'products' || state?.failed) && <p className="rt-section blk-note">{!state ? copy.loading : state.failed ? copy.error : copy.empty}</p>}
       </div>
     );
   }
@@ -120,16 +122,16 @@ export function OrdersScreen({ apiUrl, merchantId, refs, onBrowse, top }: { apiU
     return (
       <div className="rt-center" role="status">
         <div className="rt-spinner" aria-hidden="true" />
-        {CART_COPY.ordersLoading}
+        {copy.loading}
       </div>
     );
   }
   if (!state.orders.length) {
     return (
       <div className="rt-center">
-        <p className="rt-error__body">{state.failed ? CART_COPY.ordersError : CART_COPY.noOrders}</p>
+        <p className="rt-error__body">{state.failed ? copy.error : copy.empty}</p>
         <button type="button" className="blk-button" onClick={state.failed ? () => setAttempt((n) => n + 1) : onBrowse}>
-          {state.failed ? CART_COPY.retry : CART_COPY.browse}
+          {state.failed ? CART_COPY.retry : copy.browse}
         </button>
       </div>
     );
