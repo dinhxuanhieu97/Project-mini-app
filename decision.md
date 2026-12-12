@@ -1025,3 +1025,15 @@ pnpm test
 - Giải pháp: xác định preset theo cả máy chủ và cổng. Nhóm cấu hình gửi, sự kiện và xác nhận thay đổi; nhãn liên kết với trường, trạng thái đang lưu/gửi, vùng nhấn 44px. Máy chủ và cổng xếp dọc dưới 640px.
 - Test: Chrome với API giả lập, trước sửa PUT gửi cổng 465 thay cho 587; sau sửa giữ 587. Kiểm 390/979px không tràn, cặp ô đúng hàng theo kích thước và các vùng nhấn đạt 44px. Chạy lại kịch bản giữ bản nháp khi gửi thư thử thành công và thất bại.
 - Kết quả: typecheck 5 gói, 613/613 test (24 Schema, 24 Blocks, 321 API, 42 Runtime, 202 Portal), build Schema/API, Runtime và Portal đạt.
+
+## [S159] Nút thao tác nhanh trong mẫu cửa hàng mở đúng nhãn - 2026-12-12
+- Vấn đề: nút không khai `page` rơi về danh sách hàng/dịch vụ (“Tư vấn”, “Gọi quán”, “Hỗ trợ”, “Flash sale”, “Hàng mới” và 4 nút của spa); “Combo” mở trang Ưu đãi không có combo nào.
+- Giải pháp (`saas-api/src/templates/catalog.ts`): đích của nút là bắt buộc (`SystemPage` hoặc `chat_oa`). Không thêm tính năng, không đụng dữ liệu cửa hàng đã tạo.
+  - Spa: Đặt lịch → Dịch vụ, Ưu đãi → Ưu đãi, Giới thiệu → Giới thiệu, Tư vấn → chat OA. Bỏ ba nút theo nhóm dịch vụ vì `Link` chỉ lọc được theo danh mục sản phẩm, còn mã dịch vụ chưa có lúc dựng cấu hình.
+  - Thời trang: “Hàng mới” → “Sản phẩm” (danh sách xếp theo thứ tự của shop, không theo ngày thêm); Tư vấn → chat OA.
+  - F&B: “Combo” → “Ưu đãi”; “Gọi quán” → “Nhắn quán” → chat OA (không có liên kết gọi điện).
+  - Siêu thị mini: “Flash sale” → “Sản phẩm”; Hỗ trợ → chat OA.
+  - Không dùng “Lịch hẹn” làm nút cho spa vì trang đích đang hiện chữ “Đơn hàng” (S160).
+- Lưu ý: nút chat chỉ mở được trong Zalo và khi shop đã nhập mã Zalo OA; chưa đủ thì khách thấy câu báo lý do (S100). Chưa thử chat thật trong Zalo.
+- Test: `saas-api/src/templates/catalog.spec.ts` chốt nhãn và đích của từng nút; trước sửa 4/4 lỗi, sau sửa 4/4 đạt. Xem `/mau/<slug>` của cả 4 mẫu trên Portal local. Tạo shop thử từ 4 mẫu trên database tạm (đã xóa sau khi kiểm), xuất bản và bấm đủ 16 nút trên Runtime: nút trang mở đúng tiêu đề, nút chat báo “Mở Mini App trong Zalo để chat với cửa hàng.”, console không lỗi.
+- Kết quả: typecheck 5 gói, 617/617 test (24 Schema, 24 Blocks, 325 API, 42 Runtime, 202 Portal), build đạt.

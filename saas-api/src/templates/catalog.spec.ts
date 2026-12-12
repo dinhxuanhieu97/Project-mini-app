@@ -1,0 +1,21 @@
+import type { Link } from '@saas/schema';
+import { TEMPLATES, templateConfig } from './catalog';
+
+const page = (p: Extract<Link, { kind: 'page' }>['page']): Link => ({ kind: 'page', page: p });
+const CHAT: Link = { kind: 'chat_oa' };
+
+/** Nhãn nói gì thì nút mở đúng thứ đó (S159). Thêm hay đổi nút thì khai đích ở đây. */
+const EXPECTED: Record<string, [label: string, link: Link][]> = {
+  spa: [['Đặt lịch', page('services')], ['Ưu đãi', page('promotions')], ['Giới thiệu', page('about')], ['Tư vấn', CHAT]],
+  'thoi-trang': [['Sản phẩm', page('products')], ['Ưu đãi', page('promotions')], ['Đơn hàng', page('orders')], ['Tư vấn', CHAT]],
+  fnb: [['Thực đơn', page('products')], ['Ưu đãi', page('promotions')], ['Đơn hàng', page('orders')], ['Nhắn quán', CHAT]],
+  'sieu-thi-mini': [['Sản phẩm', page('products')], ['Ưu đãi', page('promotions')], ['Đơn hàng', page('orders')], ['Hỗ trợ', CHAT]],
+};
+
+describe('templateConfig – nút thao tác nhanh', () => {
+  it.each(TEMPLATES.map((t) => [t.slug, t] as const))('mẫu %s: mỗi nút mở đúng thứ nhãn nói', (slug, t) => {
+    const block = templateConfig(t, 'Shop').pages.home.blocks.find((b) => b.type === 'quick_actions')!;
+    const items = (block.props as { items: { label: string; link: Link }[] }).items;
+    expect(items.map((i) => [i.label, i.link])).toEqual(EXPECTED[slug]);
+  });
+});
