@@ -12,6 +12,9 @@
   --blk-border: #e2e8f0;
   --blk-surface: #f1f5f9;
   --blk-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --blk-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --blk-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);
+  --blk-shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.18);
   --blk-tint: color-mix(in srgb, var(--blk-primary) 6%, #fff);
   --blk-tint-2: color-mix(in srgb, var(--blk-primary) 11%, #fff);
   --blk-sale: #e11d48;
@@ -280,10 +283,10 @@
 }
 .blk-root .blk-nav__item {
   flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 6px 4px; border-radius: 10px; color: var(--blk-muted); text-align: center;
+  padding: 6px 4px; border-radius: var(--nav-item-radius, 10px); color: var(--nav-color, var(--blk-muted)); text-align: center;
 }
-.blk-root .blk-nav__item--active { color: var(--blk-primary); background: var(--blk-tint-2); }
-.blk-nav__label { font-size: 12px; white-space: nowrap; }
+.blk-root .blk-nav__item--active { color: var(--nav-active, var(--blk-primary)); background: var(--nav-active-bg, var(--blk-tint-2)); }
+.blk-nav__label { font-size: var(--nav-label, 12px); white-space: nowrap; }
 
 /* ───────────── Trang Sản phẩm ───────────── */
 .blk-catalog { display: flex; flex-direction: column; min-height: 0; flex: 1; background: var(--blk-bg); }
@@ -368,3 +371,15 @@
 .blk-menu__label { flex: 1; min-width: 0; }
 .blk-menu__count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--blk-surface); font-size: 12px; font-weight: 600; text-align: center; }
 .blk-account__logo { object-fit: cover; }
+
+/* Danh sách dịch vụ và khung mục của trang hệ thống */
+.rt-section { margin: 0 0 8px; padding: 14px 16px; background: var(--blk-bg); }
+.rt-section h2 { margin: 0 0 8px; font-size: 14px; }
+.rt-service { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.rt-service > div { min-width: 0; }
+.blk-root .rt-service__open { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 0; text-align: left; overflow-wrap: anywhere; }
+.rt-service h2 { margin: 0; }
+.rt-service__price { margin: 6px 0 0; font-weight: 700; color: var(--blk-primary); }
+.rt-pagebar { display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--blk-bg); border-bottom: 1px solid var(--blk-border); }
+.rt-pagebar h1 { margin: 0; font-size: 16px; }
+.rt-pagebar h1 { flex: 1; min-width: 0; }

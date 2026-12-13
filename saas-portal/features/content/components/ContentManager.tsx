@@ -279,7 +279,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                     <button type="button" className="btn btn--ghost" onClick={() => open(it)} aria-label={`Sửa ${it.title}`}>
                       Sửa
                     </button>
-                    <button type="button" className="btn btn--link" onClick={() => setConfirmId(it.id)} aria-label={`Xóa ${it.title}`}>
+                    <button type="button" className="btn btn--danger" onClick={() => setConfirmId(it.id)} aria-label={`Xóa ${it.title}`}>
                       Xóa
                     </button>
                   </div>

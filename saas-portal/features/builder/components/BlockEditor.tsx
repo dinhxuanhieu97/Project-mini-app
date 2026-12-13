@@ -1,6 +1,8 @@
 'use client';
 import type { BlockData } from '@saas/blocks';
-import { BLOCK_DEFINITIONS, isBlockType, type RawBlock } from '@saas/schema';
+import { BLOCK_DEFINITIONS, isBlockType, type BlockProps, type RawBlock } from '@saas/schema';
+import { ImagePickerField } from './ImagePickerField';
+import { LevelSelect, RADIUS_LEVELS, SHADOW_LEVELS, SPACE_LEVELS } from './LevelSelect';
 import Link from 'next/link';
 import { blockSource } from '../lib/block-source';
 import { BLOCK_META, VARIANT_LABELS, getProp, move, setProp, type Props } from '../lib/builder';
@@ -14,6 +16,8 @@ export function BlockEditor({ block, data, onChange }: { block: RawBlock; data: 
   const meta = BLOCK_META[block.type];
   const source = blockSource(block.type, data);
   const setProps = (props: Props) => onChange({ ...block, props });
+  const look = (block.props.style ?? {}) as NonNullable<BlockProps<'news'>['style']>;
+  const setLook = (key: string, value: unknown) => setProps(setProp(block.props, `style.${key}`, value));
   const items = (block.props.items as Props[] | undefined) ?? [];
   const setItems = (next: Props[]) => setProps({ ...block.props, items: next });
   const variants = BLOCK_DEFINITIONS[block.type].variants as readonly string[];
@@ -72,7 +76,7 @@ export function BlockEditor({ block, data, onChange }: { block: RawBlock; data: 
           </>
         )}
         <details>
-          <summary>Màu riêng của khối</summary>
+          <summary>Khung và màu của khối</summary>
           <div className="stack">
             {(
               [
@@ -83,6 +87,12 @@ export function BlockEditor({ block, data, onChange }: { block: RawBlock; data: 
             ).map(([key, label]) => (
               <OptionalColor key={key} label={label} value={getProp(block.props, key) as string | undefined} onChange={(v) => setProps(setProp(block.props, key, v))} />
             ))}
+            <OptionalColor label="Màu nền chuyển xuống" value={look.backgroundTo} onChange={(v) => setLook('backgroundTo', v)} />
+            <ImagePickerField label="Ảnh nền khối" value={look.backgroundImage} onChange={(v) => setLook('backgroundImage', v)} />
+            <LevelSelect label="Góc khối" levels={RADIUS_LEVELS} value={look.radius} onChange={(v) => setLook('radius', v)} />
+            <LevelSelect label="Khoảng cách với khối khác" levels={SPACE_LEVELS} value={look.margin} onChange={(v) => setLook('margin', v)} />
+            <LevelSelect label="Khoảng đệm bên trong" levels={SPACE_LEVELS} value={look.padding} onChange={(v) => setLook('padding', v)} />
+            <LevelSelect label="Đổ bóng" levels={SHADOW_LEVELS} value={look.shadow} onChange={(v) => setLook('shadow', v)} />
           </div>
         </details>
       </div>

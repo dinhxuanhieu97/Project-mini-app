@@ -72,7 +72,7 @@ export function DeletedShops() {
                 {busy === s.id ? 'Đang khôi phục…' : 'Khôi phục'}
               </button>
               {purging !== s.id && (
-                <button type="button" className="btn btn--ghost" disabled={!!busy} onClick={() => setPurging(s.id)}>
+                <button type="button" className="btn btn--danger" disabled={!!busy} onClick={() => setPurging(s.id)}>
                   Xóa hẳn
                 </button>
               )}

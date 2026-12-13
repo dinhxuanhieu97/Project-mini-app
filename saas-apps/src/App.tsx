@@ -1,4 +1,4 @@
-import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, HomePage, Icon, MenuList, NewsPage, PromotionsPage, ServiceDetail, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
+import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, HomePage, Icon, MenuList, NewsPage, PromotionsPage, ServiceDetail, accountMenu, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
 import type { Link, OrderReceipt, SystemPage } from '@saas/schema';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookingPlaced, BookingScreen, MyBookings, ServicesScreen } from './BookingScreens';
@@ -228,18 +228,22 @@ export function App() {
   const noNav = ['product', 'post', 'service', 'checkout', 'ordered', 'booking', 'booked', 'privacy'].includes(view.page);
   const openPrivacy = () => setNav((n) => go(n, { page: 'privacy' }));
   const services = () => setNav(tab('services'));
-  const openPage = (page: 'cart' | 'news' | 'promotions' | 'branches' | 'about') => () => setNav((n) => go(n, { page }));
-  const item = (icon: MenuItem['icon'], label: string, onClick: () => void, number?: number): MenuItem => ({ icon, label, onClick, count: number });
-  const branchItems = data?.branches?.length ? [item('pin', PAGE_TITLES.branches, openPage('branches'), data.branches.length)] : [];
-  const accountGroups: MenuItem[][] = [
-    [item('clipboard', ACCOUNT_COPY.orders, openOrders, orderRefs.length + bookingRefs.length), item('cart', PAGE_TITLES.cart, openCart, count)],
-    [
-      ...(data?.news?.length ? [item('news', PAGE_TITLES.news, openPage('news'))] : []),
-      ...(data?.promotions?.length ? [item('percent', PAGE_TITLES.promotions, openPage('promotions'))] : []),
-    ],
-    [item('message', ACCOUNT_COPY.about, openPage('about')), ...branchItems, item('chat', ACCOUNT_COPY.chat, () => void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg)))],
-    [item('shield', ACCOUNT_COPY.privacy, openPrivacy)],
-  ];
+  const openPage = (page: 'news' | 'promotions' | 'branches' | 'about') => setNav((n) => go(n, { page }));
+  const branchItems: MenuItem[] = data?.branches?.length ? [{ icon: 'pin', label: PAGE_TITLES.branches, count: data.branches.length, onClick: () => openPage('branches') }] : [];
+  const accountGroups = accountMenu({
+    news: !!data?.news?.length,
+    promotions: !!data?.promotions?.length,
+    branches: data?.branches?.length ?? 0,
+    orders: orderRefs.length + bookingRefs.length,
+    cart: count,
+    open: (target) => {
+      if (target === 'orders') openOrders();
+      else if (target === 'cart') openCart();
+      else if (target === 'privacy') openPrivacy();
+      else if (target === 'chat') void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg));
+      else openPage(target);
+    },
+  });
   const book = (serviceId: string) => setNav((n) => go(n, { page: 'booking', serviceId }));
   const service = view.page === 'service' ? data?.services?.find((s) => s.id === view.id) : undefined;
   return (

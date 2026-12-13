@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { CatalogPage, ProductDetail } from './catalog';
 import { BlockBoundary } from './boundary';
 import { pickProducts, type BlockData } from './data';
-import { AboutPage, AccountPage, BranchesPage, NewsPage, PAGE_COPY, PostDetail, PromotionsPage, ServiceDetail } from './pages';
-import { BLOCK_RENDERERS, BottomNav, HomePage } from './render';
+import { AboutPage, AccountPage, BranchesPage, NewsPage, PAGE_COPY, PostDetail, PromotionsPage, ServiceDetail, ServiceList, accountMenu } from './pages';
+import { BLOCK_RENDERERS, Block, BottomNav, HomePage } from './render';
 
 const noop = { onNavigate: (_: Link) => undefined };
 
@@ -191,6 +191,55 @@ describe('thêm vào giỏ', () => {
     const html = renderToStaticMarkup(<BottomNav navigation={config.navigation} current="home" onSelect={() => undefined} badges={{ cart: 3 }} />);
     expect(html).toContain('aria-label="Giỏ hàng, 3 món"');
     expect(html).toContain('class="blk-count"');
+  });
+});
+
+describe('kiểu thanh menu và khung khối (S183)', () => {
+  it('thanh menu không có kiểu riêng thì không gắn style', () => {
+    const config = validConfig(defaultAppConfig('x'));
+    const html = renderToStaticMarkup(<BottomNav navigation={config.navigation} current="home" onSelect={() => undefined} />);
+    expect(html).not.toContain('style=');
+  });
+
+  it('thanh menu dùng đúng màu, khung và cỡ đã chọn', () => {
+    const config = validConfig(defaultAppConfig('x'));
+    const navigation = { ...config.navigation, style: { activeColor: '#ff0000', radius: 24, margin: 12, iconSize: 24, shadow: 'md' as const } };
+    const html = renderToStaticMarkup(<BottomNav navigation={navigation} current="home" onSelect={() => undefined} />);
+    expect(html).toContain('--nav-active:#ff0000');
+    expect(html).toContain('border-radius:24px');
+    expect(html).toContain('margin:12px');
+    expect(html).toContain('box-shadow:var(--blk-shadow-md)');
+    expect(html).toContain('width="24"');
+  });
+
+  it('khung khối áp bo góc, lề và ảnh nền', () => {
+    const block = { id: 'c', type: 'news', variant: 'list', hidden: false, props: { title: 'Tin', hideTitle: false, hideSeeAll: false, limit: 5, style: { radius: 20, margin: 8, padding: 4, shadow: 'none', backgroundImage: 'https://a.vn/x y.jpg' } } };
+    const data: BlockData = { products: [] };
+    const html = renderToStaticMarkup(<Block block={block} ctx={{ data, onNavigate: () => undefined }} />);
+    expect(html).toContain('border-radius:20px');
+    expect(html).toContain('margin:8px 8px 0');
+    expect(html).toContain('padding:4px');
+    expect(html).toContain('box-shadow:none');
+    expect(html).toContain('https://a.vn/x%20y.jpg');
+  });
+});
+
+describe('phần dùng chung với khung xem trước (S185)', () => {
+  it('danh sách dịch vụ: tên, thời lượng, giá, nút đặt lịch; trống thì báo', () => {
+    const html = renderToStaticMarkup(<ServiceList services={[{ id: 's1', name: 'Gội đầu', price: 90000, durationMin: 45 }]} onOpen={() => undefined} onBook={() => undefined} />);
+    expect(html).toContain('Gội đầu');
+    expect(html).toContain('45 phút');
+    expect(html).toContain('aria-label="Đặt lịch Gội đầu"');
+    expect(renderToStaticMarkup(<ServiceList services={[]} onOpen={() => undefined} onBook={() => undefined} />)).toContain(PAGE_COPY.noServices);
+  });
+
+  it('menu trang Cá nhân chỉ hiện mục có nội dung', () => {
+    const labels = (has: boolean) =>
+      accountMenu({ news: has, promotions: has, branches: has ? 2 : 0, orders: 0, cart: 0, open: () => undefined })
+        .flat()
+        .map((i) => i.label);
+    expect(labels(false)).toEqual(['Đơn hàng và lịch hẹn', 'Giỏ hàng', 'Giới thiệu cửa hàng', 'Chat với cửa hàng', 'Chính sách dữ liệu']);
+    expect(labels(true)).toEqual(expect.arrayContaining(['Tin tức', 'Ưu đãi', 'Chi nhánh']));
   });
 });
 

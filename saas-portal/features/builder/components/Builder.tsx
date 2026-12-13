@@ -4,7 +4,7 @@ import type { AppConfig } from '@saas/schema';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AUTOSAVE_MS, saveStatus, shouldAutosave } from '../lib/autosave';
 import { canRedo, canUndo, commit, redo, replacePresent, startHistory, undo, type History as UndoHistory } from '../lib/history';
-import { checkConfig, sameConfig, withBlocks } from '../lib/builder';
+import { checkConfig, sameConfig, withBlocks, NAV_BLOCK_ID } from '../lib/builder';
 import { ApiFail, api } from '../../../lib/client';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { categoryOptions, contentLinkOptions } from '../../../lib/forms';
@@ -13,6 +13,7 @@ import { PublishWarning } from '../../setup/components/PublishWarning';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { BlockList } from './BlockList';
+import { NavBlock } from './NavBlock';
 import { CatalogOptions } from './fields';
 import { History, type Release } from './History';
 import { Preview } from './Preview';
@@ -252,6 +253,7 @@ export function Builder() {
             onSelect={setSelected}
             onChange={(blocks) => edit((c) => withBlocks(c, blocks))}
           />
+          <NavBlock config={config} open={selected === NAV_BLOCK_ID} disabled={blocked} onToggle={setSelected} onChange={(next) => edit(() => next)} />
           </CatalogOptions.Provider>
         )}
         {tab === 'theme' && <ThemeEditor config={config} disabled={blocked} onChange={edit} />}
@@ -261,7 +263,9 @@ export function Builder() {
       <Preview
         config={checked.preview}
         data={data}
+        shopName={shop.name}
         selected={selected}
+        onBlocksChange={blocked ? undefined : (blocks) => edit((c) => withBlocks(c, blocks))}
         onSelect={(id) => {
           setTab('blocks');
           setSelected(id);

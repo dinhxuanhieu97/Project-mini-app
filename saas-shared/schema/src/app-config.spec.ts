@@ -100,3 +100,36 @@ describe('validateAppConfig', () => {
     expect(validateAppConfig(defaultAppConfig('A'), { runtimeVersion: 999 }).ok).toBe(false);
   });
 });
+
+describe('kiểu thanh menu và khung khối (S183)', () => {
+  const withStyle = (nav: unknown, block: unknown) => {
+    const c = clone(defaultAppConfig('A')) as any;
+    c.navigation.style = nav;
+    c.pages.home.blocks[0].props.style = block;
+    return validateAppConfig(c, { runtimeVersion: 1 });
+  };
+
+  it('nhận kiểu hợp lệ và giữ nguyên giá trị', () => {
+    const nav = { activeColor: '#ff0000', radius: 24, margin: 12, shadow: 'md', labelSize: 14, iconSize: 24, border: true };
+    const block = { radius: 24, margin: 0, padding: 16, shadow: 'lg', background: '#ffffff', backgroundTo: '#000000', backgroundImage: 'https://a.vn/x.jpg' };
+    const r = withStyle(nav, block);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.config.navigation.style).toEqual(nav);
+    expect(r.config.pages.home.blocks[0]!.props.style).toEqual(block);
+  });
+
+  it.each([
+    [{ radius: 99 }, {}],
+    [{ css: 'x' }, {}],
+    [{}, { margin: -1 }],
+    [{}, { backgroundImage: 'javascript:alert(1)' }],
+  ])('từ chối giá trị ngoài khuôn %j %j', (nav, block) => {
+    expect(withStyle(nav, block).ok).toBe(false);
+  });
+
+  it('cấu hình cũ không bị thêm trường nào', () => {
+    const r = validateAppConfig(defaultAppConfig('A'), { runtimeVersion: 1 });
+    expect(r.ok && 'style' in r.config.navigation).toBe(false);
+  });
+});

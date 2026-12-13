@@ -2,6 +2,13 @@
   /* S144: five base colors; supporting tones are mixed from these tokens. */
   --surface: #ffffff; --bg: #f4f6f8; --text: #172b4d; --primary: #175cd3; --danger: #b42318;
   --primary-2: var(--primary); --primary-soft: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  /* Trạng thái tương tác: pha từ màu gốc, không ghi mã màu trong component (S180). */
+  --primary-hover: color-mix(in srgb, var(--primary) 88%, var(--text));
+  --primary-tint: color-mix(in srgb, var(--primary) 16%, var(--surface));
+  --primary-line: color-mix(in srgb, var(--primary) 30%, transparent);
+  --focus-ring: color-mix(in srgb, var(--primary) 18%, transparent);
+  --danger-hover: color-mix(in srgb, var(--danger) 86%, var(--text));
+  --hover-wash: color-mix(in srgb, var(--text) 9%, transparent);
   --muted: color-mix(in srgb, var(--text) 76%, var(--surface));
   --border: color-mix(in srgb, var(--text) 55%, var(--surface));
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
@@ -31,7 +38,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .check { display: flex; gap: 8px; align-items: center; }
 .btn { font: inherit; font-weight: 600; text-decoration: none; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--primary); background: var(--primary); color: #fff; cursor: pointer; }
 .btn:disabled, fieldset:disabled .btn { opacity: 0.55; cursor: default; }
-.btn--ghost { background: var(--primary-soft); color: var(--primary); border-color: rgba(22, 119, 255, 0.3); }
+.btn--ghost { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-line); }
 .btn--link { background: none; border: 0; color: var(--primary); padding: 8px 6px; }
 .btn--danger { background: var(--danger); border-color: var(--danger); }
 .alert { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 10px 12px; }
@@ -283,7 +290,19 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .device { flex: 1; min-height: 0; overflow: hidden; }
 .device__fit { margin-inline: auto; }
 .device__screen { transform-origin: top left; }
-.device__screen > .phone__frame { height: 100%; }
+/* Viền máy, thanh trạng thái (S184). Màu máy là hình minh họa, không đổi theo giao diện Portal. */
+.device__screen { --device-shell: #111827; box-sizing: border-box; display: flex; flex-direction: column; border: 10px solid var(--device-shell); border-radius: 48px; overflow: hidden; background: #fff; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22); }
+.device__status { flex: none; height: 40px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 22px; font-size: 14px; font-weight: 600; color: var(--device-shell); }
+.device__island { width: 110px; height: 28px; border-radius: 999px; background: var(--device-shell); }
+.device__power { justify-self: end; display: flex; align-items: center; gap: 6px; }
+.device__signal { width: 17px; height: 11px; background: var(--device-shell); clip-path: polygon(0 100%, 100% 0, 100% 100%); }
+.device__battery { width: 24px; height: 12px; border-radius: 3px; border: 1px solid var(--device-shell); background: linear-gradient(90deg, var(--device-shell) 80%, transparent 80%); background-clip: content-box; padding: 1px; }
+.device__content > * { width: 100%; height: 100%; }
+.device__content .phone__frame { border: 0; border-radius: 0; }
+.device__content iframe { border: 0; border-radius: 0; }
+/* Nút thao tác nằm ngay trên khối đang chọn trong khung xem trước. */
+.phone__scroll { position: relative; }
+.phone__tools { position: absolute; right: 6px; z-index: 6; display: flex; gap: 4px; padding: 4px; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18); }
 .device__note { text-align: center; color: var(--muted); font-size: 12px; }
 .preview__empty { display: flex; align-items: center; justify-content: center; color: var(--muted); }
 
@@ -680,3 +699,27 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 @media (min-width: 640px) {
   .alert-email__smtp { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: end; }
 }
+
+/* S180: trạng thái tương tác cho nút, ô nhập và menu bên: hover, active, focus-visible (design_rules: mỗi component có đủ trạng thái). */
+.btn { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 100ms ease; }
+.btn:not(:disabled):hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.btn:not(:disabled):active { transform: translateY(1px); }
+.btn:not(:disabled):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.btn--ghost:not(:disabled):hover { background: var(--primary-tint); border-color: var(--primary); color: var(--primary); }
+.btn--danger:not(:disabled):hover { background: var(--danger-hover); border-color: var(--danger-hover); }
+.btn--danger:not(:disabled):focus-visible { outline-color: var(--danger); }
+.btn--link:not(:disabled):hover { text-decoration: underline; }
+.btn--link:not(:disabled):active { opacity: 0.75; }
+.shell :is(input, select, textarea):not(:disabled):hover { border-color: var(--primary); }
+.shell :is(input, select, textarea):not(:disabled):focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--focus-ring); }
+.side nav a:active { background: var(--hover-wash); }
+.side nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .btn:not(:disabled):active { transition: none; transform: none; }
+}
+
+/* S181: thanh menu trong khung xem trước đang được chọn để sửa. */
+.phone__nav--selected { outline: 2px solid var(--primary); outline-offset: -2px; }
+/* Hàng chọn trang dưới khung xem trước: một hàng, cuộn ngang (S185). */
+.phone__pages.tabs { flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+.phone__pages.tabs button { flex: none; white-space: nowrap; font-size: 13px; }

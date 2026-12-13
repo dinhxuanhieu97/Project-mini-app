@@ -1,4 +1,4 @@
-import type { BlockProps, BuiltinIcon, Link, SystemPage } from '@saas/schema';
+import type { BlockProps, BuiltinIcon, Link, SystemPage, ShadowLevel } from '@saas/schema';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { formatCount, formatVnd, pickProducts, type BlockData, type ProductData } from './data';
 import { Icon } from './icons';
@@ -15,14 +15,30 @@ export interface BlockContext {
   onBook?: (serviceId: string) => void;
 }
 
-type Style = { titleColor?: string; accentColor?: string; background?: string; showBorder?: boolean; showShadow?: boolean };
+type Style = NonNullable<BlockProps<'news'>['style']>;
+
+const px = (n: number | undefined) => (n === undefined ? undefined : `${n}px`);
+
+export function shadowCss(level: ShadowLevel | undefined): string | undefined {
+  return level === undefined ? undefined : level === 'none' ? 'none' : `var(--blk-shadow-${level})`;
+}
 
 /** Kiểu riêng của chủ shop đè lên kiểu mặc định của biến thể. */
 function boxStyle(s?: Style): CSSProperties {
+  const gradient = s?.backgroundTo ? `linear-gradient(180deg, ${s.background ?? 'var(--blk-bg)'}, ${s.backgroundTo})` : undefined;
   return {
-    background: s?.background,
+    background: gradient ?? s?.background,
+    // Đặt sau `background` để ảnh không bị phần viết tắt ghi đè.
+    ...(s?.backgroundImage && {
+      backgroundImage: `url("${encodeURI(s.backgroundImage)}")`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+    }),
+    borderRadius: px(s?.radius),
+    margin: s?.margin === undefined ? undefined : `${s.margin}px ${s.margin}px 0`,
+    padding: px(s?.padding),
     border: s?.showBorder === undefined ? undefined : s.showBorder ? '1px solid var(--blk-border)' : 'none',
-    boxShadow: s?.showShadow === undefined ? undefined : s.showShadow ? 'var(--blk-shadow)' : 'none',
+    boxShadow: s?.shadow !== undefined ? shadowCss(s.shadow) : s?.showShadow === undefined ? undefined : s.showShadow ? 'var(--blk-shadow)' : 'none',
   };
 }
 

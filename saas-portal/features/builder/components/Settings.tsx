@@ -1,6 +1,8 @@
 'use client';
 import { RUNTIME_CAPABILITIES, SYSTEM_PAGES, type AppConfig, type SystemPage } from '@saas/schema';
-import { RUNTIME_VERSION, move } from '../lib/builder';
+import { NAV_PRESETS, RUNTIME_VERSION, move, navPresetOf, patchNavStyle } from '../lib/builder';
+import { OptionalColor } from './fields';
+import { LevelSelect, RADIUS_LEVELS, SHADOW_LEVELS, SPACE_LEVELS } from './LevelSelect';
 import { PAGE_LABELS } from '../../../lib/forms';
 import { ColorField } from '../../../components/ui/ColorField';
 import { IconButton } from '../../../components/ui/IconButton';
@@ -82,8 +84,42 @@ export function NavEditor({ config, disabled, onChange }: Edit) {
   const used = new Set(nav.items.map((i) => i.page));
   const free = SYSTEM_PAGES.filter((p) => !used.has(p));
 
+  const look = nav.style;
+  const setLook = (style: AppConfig['navigation']['style']) => {
+    const { style: _old, ...rest } = nav;
+    onChange({ ...config, navigation: style ? { ...rest, style } : rest });
+  };
+  const patch = (p: Parameters<typeof patchNavStyle>[1]) => setLook(patchNavStyle(look, p));
+  const preset = navPresetOf(look, config.theme.primaryColor);
+
   return (
     <fieldset disabled={disabled} className="card">
+      <div className="field" role="group" aria-label="Mẫu thanh menu">
+        <span>Mẫu thanh menu</span>
+        <div className="tabs">
+          {NAV_PRESETS.map((p) => (
+            <button key={p.key} type="button" aria-pressed={preset === p.key} onClick={() => setLook(p.style(config.theme.primaryColor))}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <details>
+        <summary>Chỉnh màu, cỡ và khung</summary>
+        <div className="stack">
+          <OptionalColor label="Màu nền thanh" value={look?.background} onChange={(background) => patch({ background })} />
+          <OptionalColor label="Màu mục thường" value={look?.color} onChange={(color) => patch({ color })} />
+          <OptionalColor label="Màu mục đang chọn" value={look?.activeColor} onChange={(activeColor) => patch({ activeColor })} />
+          <OptionalColor label="Nền mục đang chọn" value={look?.activeBackground} onChange={(activeBackground) => patch({ activeBackground })} />
+          <LevelSelect label="Góc mục đang chọn" levels={RADIUS_LEVELS} value={look?.activeRadius} onChange={(activeRadius) => patch({ activeRadius })} />
+          <LevelSelect label="Cỡ chữ" levels={[[10, 'Nhỏ'], [12, 'Vừa'], [14, 'Lớn']]} value={look?.labelSize} onChange={(labelSize) => patch({ labelSize })} />
+          <LevelSelect label="Cỡ biểu tượng" levels={[[18, 'Nhỏ'], [22, 'Vừa'], [26, 'Lớn']]} value={look?.iconSize} onChange={(iconSize) => patch({ iconSize })} />
+          <LevelSelect label="Góc thanh" levels={RADIUS_LEVELS} value={look?.radius} onChange={(radius) => patch({ radius })} />
+          <LevelSelect label="Khoảng cách với mép" levels={SPACE_LEVELS} value={look?.margin} onChange={(margin) => patch({ margin })} />
+          <LevelSelect label="Đổ bóng" levels={SHADOW_LEVELS} value={look?.shadow} onChange={(shadow) => patch({ shadow })} />
+          <LevelSelect<string> label="Đường viền" levels={[['on', 'Có'], ['off', 'Không']]} value={look?.border === undefined ? undefined : look.border ? 'on' : 'off'} onChange={(v) => patch({ border: v === undefined ? undefined : v === 'on' })} />
+        </div>
+      </details>
       <p className="muted">Từ 2 đến 5 mục, luôn có Trang chủ.</p>
       <label className="check">
         <input type="checkbox" checked={nav.showLabels} onChange={(e) => set({ showLabels: e.target.checked })} /> Hiện chữ dưới biểu tượng

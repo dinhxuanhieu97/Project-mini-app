@@ -1,4 +1,4 @@
-import { formatVnd, type BlockData } from '@saas/blocks';
+import { ServiceList, formatVnd, type BlockData } from '@saas/blocks';
 import { BOOKING_STATUS_LABELS, type BookingOptions, type BookingReceipt } from '@saas/schema';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { bookingTime, checkBooking, dayLabel, loadBooking, loadBookingOptions, loadSlots, submitBooking, type BookingErrors, type BookingForm } from './booking';
@@ -9,27 +9,9 @@ type Service = NonNullable<BlockData['services']>[number];
 const facts = (s: Service) => [s.durationMin !== undefined && `${s.durationMin} phút`, s.sessions !== undefined && `${s.sessions} buổi`].filter(Boolean).join(' · ');
 
 export function ServicesScreen({ services, onOpen, onBook }: { services: Service[]; onOpen: (id: string) => void; onBook: (id: string) => void }) {
-  if (!services.length) {
-    return (
-      <div className="rt-center">
-        <p className="rt-error__body">{COPY.noServices}</p>
-      </div>
-    );
-  }
   return (
     <div className="rt-scroll">
-      {services.map((s) => (
-        <section key={s.id} className="rt-section rt-service">
-          <button type="button" className="rt-service__open" onClick={() => onOpen(s.id)}>
-            <strong>{s.name}</strong>
-            {facts(s) && <span className="blk-note">{facts(s)}</span>}
-            <span className="rt-service__price">{formatVnd(s.price)}</span>
-          </button>
-          <button type="button" className="blk-button" aria-label={`${COPY.book} ${s.name}`} onClick={() => onBook(s.id)}>
-            {COPY.book}
-          </button>
-        </section>
-      ))}
+      <ServiceList services={services} onOpen={onOpen} onBook={onBook} />
     </div>
   );
 }

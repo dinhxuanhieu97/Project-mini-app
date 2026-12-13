@@ -36,7 +36,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [preview, setPreview] = useState(0);
-  const [view, setView] = useState<'draft' | 'live'>('live');
+  const [view, setView] = useState<'draft' | 'live'>('draft');
   const [contentVersion, setContentVersion] = useState(0);
   const data = useBlockData(m, contentVersion);
   const draftPreview = useMemo(() => (draft ? checkConfig(draft.config).preview : null), [draft]);
@@ -143,7 +143,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
           )}
         </div>
         {view === 'draft' ? (
-          <Preview config={draftPreview} data={data} title={null} />
+          <Preview config={draftPreview} data={data} title={null} shopName={shop.name} />
         ) : live ? (
           <DeviceFrame>
             <iframe key={preview} src={appUrl} title="Xem trước Mini App" />

@@ -29,7 +29,7 @@ export function DeleteShop() {
       <p className="muted">Dùng khi bạn không còn bán ở cửa hàng này.</p>
       {!open ? (
         <div className="actions">
-          <button type="button" className="btn btn--ghost" onClick={() => setOpen(true)}>
+          <button type="button" className="btn btn--danger" onClick={() => setOpen(true)}>
             Xóa cửa hàng này
           </button>
         </div>

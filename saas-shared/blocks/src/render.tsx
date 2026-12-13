@@ -13,6 +13,7 @@ import {
   PromotionBlock,
   QuickActionsBlock,
   ServiceGridBlock,
+  shadowCss,
 } from './blocks';
 import { BlockBoundary } from './boundary';
 import { Icon } from './icons';
@@ -96,6 +97,24 @@ const NAV_ICON: Record<SystemPage, BuiltinIcon> = {
   about: 'message',
 };
 
+/** Chỉ gắn những gì chủ shop đã chọn; còn lại để blocks.css lo. */
+function navStyle(s: AppConfig['navigation']['style']): CSSProperties | undefined {
+  if (!s) return undefined;
+  const px = (n: number | undefined) => (n === undefined ? undefined : `${n}px`);
+  return {
+    background: s.background,
+    borderRadius: px(s.radius),
+    margin: px(s.margin),
+    border: s.border === undefined ? undefined : s.border ? '1px solid var(--blk-border)' : 'none',
+    boxShadow: shadowCss(s.shadow),
+    '--nav-color': s.color,
+    '--nav-active': s.activeColor,
+    '--nav-active-bg': s.activeBackground,
+    '--nav-item-radius': px(s.activeRadius),
+    '--nav-label': px(s.labelSize),
+  } as CSSProperties;
+}
+
 export function BottomNav({
   navigation,
   current,
@@ -108,8 +127,9 @@ export function BottomNav({
   /** Số hiện trên biểu tượng, ví dụ số món trong giỏ. */
   badges?: Partial<Record<SystemPage, number>>;
 }) {
+  const look = navigation.style;
   return (
-    <nav className="blk-nav" aria-label="Điều hướng chính">
+    <nav className="blk-nav" aria-label="Điều hướng chính" style={navStyle(look)}>
       {navigation.items.map((item) => (
         <button
           key={item.page}
@@ -120,7 +140,7 @@ export function BottomNav({
           onClick={() => onSelect(item.page)}
         >
           <span className="blk-nav__icon-wrap">
-            <Icon name={NAV_ICON[item.page]} size={20} className="blk-nav__icon" />
+            <Icon name={NAV_ICON[item.page]} size={look?.iconSize ?? 20} className="blk-nav__icon" />
             {!!badges?.[item.page] && <span className="blk-count" aria-hidden="true">{badges[item.page]}</span>}
           </span>
           {navigation.showLabels && <span className="blk-nav__label">{item.label}</span>}

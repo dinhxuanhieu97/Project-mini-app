@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BuiltinIcon, HexColor, ImageUrl, MediaUrl, Link, LongText, ShortText } from './primitives';
+import { BuiltinIcon, HexColor, ImageUrl, MediaUrl, Link, LongText, ShadowLevel, ShortText } from './primitives';
 
 /** Kiểu dáng chung cho mọi khối (style tokens, không đổi tính năng). */
 const BlockStyle = z
@@ -9,6 +9,13 @@ const BlockStyle = z
     background: HexColor.optional(),
     showBorder: z.boolean().optional(),
     showShadow: z.boolean().optional(),
+    // Khung khối: không có mặc định, để trống thì theo biến thể.
+    backgroundTo: HexColor.optional(),
+    backgroundImage: MediaUrl.optional(),
+    radius: z.number().int().min(0).max(32).optional(),
+    margin: z.number().int().min(0).max(24).optional(),
+    padding: z.number().int().min(0).max(24).optional(),
+    shadow: ShadowLevel.optional(),
   })
   .strict();
 
