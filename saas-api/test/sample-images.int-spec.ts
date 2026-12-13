@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import request from 'supertest';
 import { demoImage } from '../scripts/demo-image';
-import { addMember, createTestApp, registerShop, resetDb, TEST_PUBLIC_URL } from './helpers';
+import { addMember, createTestApp, registerShop, resetDb, TEST_PUBLIC_URL, unlimitedShops } from './helpers';
 
 describe('Cập nhật ảnh mẫu', () => {
   let app: NestExpressApplication;
@@ -32,6 +32,7 @@ describe('Cập nhật ảnh mẫu', () => {
   /** Cửa hàng mẫu Thời trang như hồi còn ảnh vẽ: banner và một sản phẩm dùng ảnh cũ, một sản phẩm dùng ảnh tự tải. */
   async function oldShop() {
     const s = await registerShop(http, 'Shop cũ');
+    await unlimitedShops(s.userId);
     const made = (await http.post('/v1/manage/shops').set({ authorization: `Bearer ${s.accessToken}` }).send({ shopName: 'Tiệm', templateSlug: 'thoi-trang' }).expect(201)).body;
     const h = { authorization: `Bearer ${s.accessToken}`, 'x-merchant-id': made.id as string };
     const [banner] = await list(h, 'banner');
@@ -46,6 +47,7 @@ describe('Cập nhật ảnh mẫu', () => {
 
   it('shop mới tạo từ mẫu không có gì để cập nhật', async () => {
     const s = await registerShop(http);
+    await unlimitedShops(s.userId);
     const made = (await http.post('/v1/manage/shops').set({ authorization: `Bearer ${s.accessToken}` }).send({ shopName: 'Mới', templateSlug: 'spa' }).expect(201)).body;
     expect(await status({ authorization: `Bearer ${s.accessToken}`, 'x-merchant-id': made.id })).toEqual({ outdated: 0 });
     expect(await status(s.h)).toEqual({ outdated: 0 });
@@ -88,6 +90,7 @@ describe('Cập nhật ảnh mẫu', () => {
 
   it('ảnh chụp có người của mẫu Spa (đã đổi) cũng được nhận ra và thay bằng ảnh mới', async () => {
     const s = await registerShop(http);
+    await unlimitedShops(s.userId);
     const made = (await http.post('/v1/manage/shops').set({ authorization: `Bearer ${s.accessToken}` }).send({ shopName: 'Spa cũ', templateSlug: 'spa' }).expect(201)).body;
     const h = { authorization: `Bearer ${s.accessToken}`, 'x-merchant-id': made.id as string };
     const care = (await list(h, 'service')).find((i) => i.title === 'Chăm sóc da chuyên sâu')!;

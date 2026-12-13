@@ -676,8 +676,18 @@ export function Shell({ children }: { children: ReactNode }) {
             {children}
           </ShopContext.Provider>
         ) : (
-          <div className="alert">
-            Tài khoản chưa thuộc cửa hàng nào. <Link href="/mau">Tạo cửa hàng từ Kho mẫu</Link>, hoặc nhờ chủ cửa hàng gửi lời mời vào email của bạn.
+          <div className="stack">
+            <div className="alert">
+              Tài khoản chưa thuộc cửa hàng nào. <Link href="/mau">Tạo cửa hàng từ Kho mẫu</Link>, hoặc nhờ chủ cửa hàng gửi lời mời vào email của bạn.
+              {path !== '/account' && (
+                <>
+                  {' '}
+                  Vừa xóa nhầm? <Link href="/account">Khôi phục cửa hàng</Link>.
+                </>
+              )}
+            </div>
+            {/* Trang Cài đặt không gắn với cửa hàng: vẫn mở được để khôi phục. */}
+            {path === '/account' && children}
           </div>
         )}
         <footer className="shell__foot">{shopName} · Giờ Việt Nam (UTC+7)</footer>

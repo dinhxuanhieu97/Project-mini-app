@@ -60,6 +60,7 @@ export class AuthGuard implements CanActivate {
       const merchantId = assertUuid(raw, 'x-merchant-id');
       const m = await this.auth.membership(auth.userId, merchantId);
       if (!m) throw new ApiError(HttpStatus.FORBIDDEN, 'NOT_A_MEMBER', 'Bạn không có quyền với cửa hàng này');
+      if (m.status === 'deleted') throw new ApiError(HttpStatus.FORBIDDEN, 'SHOP_DELETED', 'Cửa hàng này đã bị xóa. Chủ cửa hàng khôi phục được ở trang Cài đặt.');
       if (m.status !== 'active') throw new ApiError(HttpStatus.FORBIDDEN, 'MERCHANT_SUSPENDED', 'Cửa hàng đang bị tạm ngưng');
       if (!roles.includes(m.role)) throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', 'Vai trò của bạn không được thực hiện thao tác này');
       if (this.reflector.getAllAndOverride<boolean | undefined>(BUILDER_WRITE, [ctx.getHandler(), ctx.getClass()]) && m.plan_expires_at && m.plan_expires_at <= (this.opts.now?.() ?? new Date())) {

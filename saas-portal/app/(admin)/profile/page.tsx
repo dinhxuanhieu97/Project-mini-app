@@ -1,5 +1,11 @@
+import { DeleteShop } from '../../../features/profile/components/DeleteShop';
 import { ShopProfile } from '../../../features/profile/components/ShopProfile';
 
 export default function Page() {
-  return <ShopProfile />;
+  return (
+    <div className="stack">
+      <ShopProfile />
+      <DeleteShop />
+    </div>
+  );
 }

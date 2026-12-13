@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../../../lib/client';
 import { isLocalUrl, previewLink, qrModel } from '../lib/qr';
 import { useShop } from '../../../components/layout/Shell';
@@ -18,6 +18,8 @@ const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: 
  */
 export function PhonePreview({ runtimeUrl, unsaved }: { runtimeUrl: string; unsaved: boolean }) {
   const { shop, canEdit } = useShop();
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [t, setT] = useState<PreviewToken>();
   const [busy, setBusy] = useState(false);
@@ -29,6 +31,26 @@ export function PhonePreview({ runtimeUrl, unsaved }: { runtimeUrl: string; unsa
     const id = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(id);
   }, [t]);
+
+  // Bấm ra ngoài hoặc nhấn Esc thì đóng. Bấm vào bản đang chạy (iframe) không phát sự kiện ở trang này, chỉ làm cửa sổ mất focus.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
+    const onBlur = () => document.activeElement instanceof HTMLIFrameElement && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    window.addEventListener('pointerdown', onDown);
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
 
   if (!canEdit) return null;
 
@@ -50,8 +72,9 @@ export function PhonePreview({ runtimeUrl, unsaved }: { runtimeUrl: string; unsa
   const qr = t && !expired ? qrModel(link) : null;
 
   return (
-    <div className="phone-preview">
+    <div className="phone-preview" ref={root}>
       <button
+        ref={button}
         type="button"
         className="btn btn--ghost"
         aria-expanded={open}

@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { MAX_OWNED_SHOPS, NewShopInput } from '@saas/schema';
+import { NewShopInput } from '@saas/schema';
 import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { AppsService } from '../apps/apps.service';
@@ -7,6 +7,7 @@ import { ApiError, badRequest } from '../common/errors';
 import { MediaService } from '../content/media.service';
 import { DbService } from '../db/db.service';
 import { TemplatesService } from './templates.service';
+import { shopQuota } from './shop-quota';
 
 @Injectable()
 export class ShopsService {
@@ -46,11 +47,9 @@ export class ShopsService {
     }
     this.templates.get(r.data.templateSlug);
     return this.inNewShop(userId, async (c, merchantId) => {
-      // Khóa theo người dùng để hai request song song không cùng lọt qua giới hạn số cửa hàng.
-      await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`shops:${userId}`]);
-      const owned = await c.query(`SELECT count(*)::int AS n FROM merchant_members WHERE user_id = $1 AND role = 'OWNER'`, [userId]);
-      if (owned.rows[0].n >= MAX_OWNED_SHOPS) {
-        throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'SHOP_LIMIT', `Mỗi tài khoản tạo được tối đa ${MAX_OWNED_SHOPS} cửa hàng`);
+      const { owned, limit } = await shopQuota(c, userId);
+      if (limit !== null && owned >= limit) {
+        throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'SHOP_LIMIT', `Gói của bạn cho tối đa ${limit} cửa hàng`);
       }
       return this.setUpInTx(c, userId, merchantId, r.data.shopName, r.data.templateSlug);
     });

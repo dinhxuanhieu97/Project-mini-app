@@ -1,7 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Ip, Param, Post, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { ALL_ROLES, Auth, AuthContext, AuthGuard, BuilderWrite, MerchantRoles } from '../auth/auth.guard';
+import { assertUuid, badRequest } from '../common/errors';
 import { SampleImagesService } from './sample-images.service';
+import { ShopRemovalService } from './shop-removal.service';
 import { ShopsService } from './shops.service';
 import { TemplatesService } from './templates.service';
 
@@ -37,12 +39,40 @@ export class PublicTemplatesController {
 @Controller('v1/manage/shops')
 @UseGuards(AuthGuard)
 export class ShopsController {
-  constructor(private readonly shops: ShopsService) {}
+  constructor(
+    private readonly shops: ShopsService,
+    private readonly removal: ShopRemovalService,
+  ) {}
 
   @Post()
   @HttpCode(201)
   create(@Auth() a: AuthContext, @Body() body: unknown) {
     return this.shops.create(a.userId, body);
+  }
+
+  @Get('deleted')
+  deleted(@Auth() a: AuthContext) {
+    return this.removal.list(a.userId);
+  }
+
+  /** Xóa đúng cửa hàng đang thao tác: id trên đường dẫn phải trùng header x-merchant-id (BFF luôn gửi). */
+  @Delete(':id')
+  @MerchantRoles('OWNER')
+  remove(@Auth() a: AuthContext, @Param('id') id: string, @Body() body: unknown, @Ip() ip: string) {
+    if (id !== a.merchantId) throw badRequest('Cửa hàng không khớp');
+    return this.removal.remove(a.userId, a.merchantId, body, ip);
+  }
+
+  @Post(':id/purge')
+  @HttpCode(200)
+  purge(@Auth() a: AuthContext, @Param('id') id: string, @Body() body: unknown, @Ip() ip: string) {
+    return this.removal.purge(a.userId, assertUuid(id, 'id'), body, ip);
+  }
+
+  @Post(':id/restore')
+  @HttpCode(200)
+  restore(@Auth() a: AuthContext, @Param('id') id: string, @Ip() ip: string) {
+    return this.removal.restore(a.userId, assertUuid(id, 'id'), ip);
   }
 }
 

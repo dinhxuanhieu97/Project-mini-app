@@ -13,6 +13,7 @@ import { SampleImages } from '../../templates/components/SampleImages';
 import { SetupGuide } from '../../setup/components/SetupGuide';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
+import { DeviceFrame } from '../../../components/ui/DeviceFrame';
 
 interface Draft {
   revision: number;
@@ -144,7 +145,9 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
         {view === 'draft' ? (
           <Preview config={draftPreview} data={data} title={null} />
         ) : live ? (
-          <iframe key={preview} src={appUrl} title="Xem trước Mini App" />
+          <DeviceFrame>
+            <iframe key={preview} src={appUrl} title="Xem trước Mini App" />
+          </DeviceFrame>
         ) : (
           <div className="preview__empty">Xuất bản để khách mở được Mini App. Bản đã lưu xem ở mục “Bản nháp”.</div>
         )}

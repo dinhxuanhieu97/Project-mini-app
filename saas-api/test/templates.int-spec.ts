@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { MAX_OWNED_SHOPS, PublicContent, validateAppConfig, type TemplateView } from '@saas/schema';
+import { PublicContent, validateAppConfig, type TemplateView } from '@saas/schema';
 import request from 'supertest';
 import { sniffImage } from '../src/content/media.service';
 import { TEMPLATES, templateContent } from '../src/templates/catalog';
-import { addMember, appRoleClient, createTestApp, registerShop, resetDb, TEST_PUBLIC_URL, verifyEmail } from './helpers';
+import { addMember, appRoleClient, createTestApp, limitShops, registerShop, unlimitedShops, resetDb, TEST_PUBLIC_URL, verifyEmail } from './helpers';
 
 describe('Kho mẫu', () => {
   let app: NestExpressApplication;
@@ -101,6 +101,7 @@ describe('Kho mẫu', () => {
     const other = await registerShop(http, 'Shop người khác');
     const before = (await http.get(`/v1/manage/apps/${mine.appId}/draft`).set(mine.h).expect(200)).body;
 
+    await unlimitedShops(mine.userId);
     const made = (await http.post('/v1/manage/shops').set(auth(mine.accessToken)).send({ shopName: 'Quán mới', templateSlug: 'fnb' }).expect(201)).body;
     expect(made).toMatchObject({ name: 'Quán mới', role: 'OWNER' });
     expect(made.id).not.toBe(mine.merchantId);
@@ -117,7 +118,7 @@ describe('Kho mẫu', () => {
     expect(await list(other.h, 'product')).toEqual([]);
   });
 
-  it('tạo shop cần đăng nhập, dữ liệu đúng, và không quá giới hạn số shop làm chủ', async () => {
+  it('tạo shop cần đăng nhập, dữ liệu đúng, và không quá số shop mà gói của tài khoản cho', async () => {
     const s = await registerShop(http);
     const post = (body: object) => http.post('/v1/manage/shops').set(auth(s.accessToken)).send(body);
     await http.post('/v1/manage/shops').send({ shopName: 'A', templateSlug: 'spa' }).expect(401);
@@ -129,9 +130,17 @@ describe('Kho mẫu', () => {
     // Làm nhân viên ở shop khác không tính vào giới hạn.
     const boss = await registerShop(http);
     await addMember(boss.merchantId, s.userId, 'STAFF');
-    const results = await Promise.all(Array.from({ length: MAX_OWNED_SHOPS + 1 }, (_, i) => post({ shopName: `Shop ${i}`, templateSlug: 'spa' })));
-    expect(results.filter((r) => r.status === 201)).toHaveLength(MAX_OWNED_SHOPS - 1);
+    await limitShops(s.userId, 3);
+    const results = await Promise.all(Array.from({ length: 4 }, (_, i) => post({ shopName: `Shop ${i}`, templateSlug: 'spa' })));
+    expect(results.filter((r) => r.status === 201)).toHaveLength(2);
     const refused = results.filter((r) => r.status !== 201);
     expect(refused.map((r) => r.body.code)).toEqual(['SHOP_LIMIT', 'SHOP_LIMIT']);
+  });
+
+  it('gói không ghi số cửa hàng thì không giới hạn', async () => {
+    const s = await registerShop(http);
+    await unlimitedShops(s.userId);
+    const post = (i: number) => http.post('/v1/manage/shops').set(auth(s.accessToken)).send({ shopName: `Shop ${i}`, templateSlug: 'spa' });
+    for (let i = 0; i < 11; i++) await post(i).expect(201);
   });
 });

@@ -182,3 +182,25 @@ export function verifyEmail(userId: string): Promise<void> {
     await c.query('UPDATE users SET email_verified_at = now() WHERE id = $1', [userId]);
   });
 }
+
+/** Gán tài khoản vào một gói cho tối đa `n` cửa hàng (S177). Gói mặc định `free` cho 1. */
+export function limitShops(userId: string, n: number): Promise<void> {
+  return admin(async (c) => {
+    await c.query(`INSERT INTO plans (key, name, limits) VALUES ($1, 'Gói test', $2) ON CONFLICT (key) DO NOTHING`, [`test-shops-${n}`, { shops: n }]);
+    await c.query('UPDATE users SET plan_key = $2 WHERE id = $1', [userId, `test-shops-${n}`]);
+  });
+}
+
+export function setPlan(userId: string, planKey: string): Promise<void> {
+  return admin(async (c) => {
+    await c.query('UPDATE users SET plan_key = $2 WHERE id = $1', [userId, planKey]);
+  });
+}
+
+/** Gói không ghi `shops`: không giới hạn số cửa hàng. */
+export function unlimitedShops(userId: string): Promise<void> {
+  return admin(async (c) => {
+    await c.query(`INSERT INTO plans (key, name, limits) VALUES ('test-unlimited', 'Gói test', '{}') ON CONFLICT (key) DO NOTHING`);
+    await c.query(`UPDATE users SET plan_key = 'test-unlimited' WHERE id = $1`, [userId]);
+  });
+}

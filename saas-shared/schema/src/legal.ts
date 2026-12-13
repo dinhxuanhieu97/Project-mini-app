@@ -31,7 +31,7 @@ const SUPPORT = '[email hỗ trợ]';
 export const TERMS: LegalDoc = {
   title: 'Điều khoản dịch vụ',
   version: '0.1',
-  updated: '08/12/2026',
+  updated: '13/12/2026',
   draft: true,
   intro: `Điều khoản này áp dụng giữa ${OPERATOR} ("Nền tảng") và người đăng ký tài khoản để tạo, quản lý Zalo Mini App cho cửa hàng của mình ("Chủ shop"). Đăng ký tài khoản nghĩa là bạn đồng ý với Điều khoản này và Chính sách dữ liệu.`,
   sections: [
@@ -50,7 +50,7 @@ export const TERMS: LegalDoc = {
         '- Email phải là của bạn và được xác minh; chưa xác minh thì không xuất bản được Mini App.',
         '- Chủ cửa hàng (vai trò OWNER) phải bật xác thực 2 lớp mới thay đổi được dữ liệu cửa hàng.',
         '- Bạn tự quyết việc mời người khác vào cửa hàng và vai trò của họ (Chủ cửa hàng, Quản lý, Nhân viên), và chịu trách nhiệm với thao tác của họ.',
-        '- Mỗi tài khoản làm chủ tối đa 10 cửa hàng.',
+        '- Số cửa hàng một tài khoản được làm chủ phụ thuộc gói dịch vụ của tài khoản.',
         `Phát hiện tài khoản bị dùng trái phép thì đổi mật khẩu ngay và báo cho Nền tảng qua ${SUPPORT}.`,
       ],
     },
@@ -88,7 +88,7 @@ export const TERMS: LegalDoc = {
     {
       heading: '7. Chấm dứt',
       body: [
-        'Chủ shop có thể ngừng dùng bất cứ lúc nào và yêu cầu xóa cửa hàng qua email hỗ trợ. Hiện việc xóa được làm thủ công trong [số ngày làm việc]; bản sao lưu cũ tự hết hạn sau 14 ngày.',
+        'Chủ shop có thể ngừng dùng bất cứ lúc nào và tự xóa cửa hàng trong Portal. Xóa thường thì khôi phục được trong 30 ngày, sau đó dữ liệu tự bị xóa hẳn; Chủ shop cũng có thể chọn xóa hẳn ngay. Hóa đơn và lịch sử nạp Credit được giữ theo quy định kế toán; bản sao lưu cũ tự hết hạn sau 14 ngày.',
         'Nền tảng có thể chấm dứt tài khoản vi phạm Điều khoản này sau khi đã báo cho Chủ shop, trừ trường hợp phải xử lý ngay theo yêu cầu của cơ quan nhà nước hoặc Zalo.',
       ],
     },
@@ -111,7 +111,7 @@ export const TERMS: LegalDoc = {
 export const PRIVACY: LegalDoc = {
   title: 'Chính sách dữ liệu cá nhân',
   version: '0.1',
-  updated: '08/12/2026',
+  updated: '13/12/2026',
   draft: true,
   intro:
     'Chính sách này giải thích dữ liệu cá nhân nào được thu khi bạn mua hàng hoặc đặt lịch trong Mini App của một cửa hàng, dữ liệu đó được dùng và lưu thế nào, và quyền của bạn theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Chính sách cũng áp dụng cho dữ liệu tài khoản của chủ cửa hàng và nhân viên trên Portal.',
@@ -156,7 +156,7 @@ export const PRIVACY: LegalDoc = {
       heading: '5. Lưu ở đâu và bao lâu',
       body: [
         'Dữ liệu được lưu trên máy chủ tại [nơi đặt máy chủ]. Mỗi ngày có một bản sao lưu, giữ 14 ngày rồi tự xóa.',
-        'Đơn hàng và lịch hẹn được giữ trong thời gian cửa hàng còn dùng nền tảng, để cửa hàng tra lại khi cần. Hiện chưa có chức năng tự xóa sau một thời hạn; [thời hạn lưu — chủ dự án quyết].',
+        'Đơn hàng và lịch hẹn được giữ trong thời gian cửa hàng còn dùng nền tảng, để cửa hàng tra lại khi cần. Cửa hàng bị xóa thì các dữ liệu này bị xóa hẳn sau 30 ngày, hoặc ngay nếu Chủ shop chọn. Cửa hàng còn hoạt động thì chưa có chức năng tự xóa đơn cũ; [thời hạn lưu — chủ dự án quyết].',
       ],
     },
     {

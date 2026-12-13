@@ -12,6 +12,7 @@ import '@saas/blocks/src/blocks.css';
 import { BottomNav, HomePage, themeVars, type BlockData } from '@saas/blocks';
 import type { AppConfig } from '@saas/schema';
 import { useEffect, useRef } from 'react';
+import { DeviceFrame } from '../../../components/ui/DeviceFrame';
 
 /** Vẽ bản nháp bằng đúng component của runtime. Bấm vào khối để mở phần sửa; liên kết không điều hướng. */
 type Props = {
@@ -32,7 +33,10 @@ export function Preview({ config, data, selected = null, onSelect, title = 'Xem 
     const el = box?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(selected)}"]`);
     if (!box || !el) return;
     // Chỉ cuộn trong khung điện thoại, không kéo cả trang Portal.
-    box.scrollBy({ top: el.getBoundingClientRect().top - box.getBoundingClientRect().top, behavior: 'smooth' });
+    const frame = box.getBoundingClientRect();
+    // Khung đang thu nhỏ: đổi khoảng cách trên màn hình về khoảng cách thật bên trong khung.
+    const scale = frame.width / box.offsetWidth || 1;
+    box.scrollBy({ top: (el.getBoundingClientRect().top - frame.top) / scale, behavior: 'smooth' });
   }, [selected]);
 
   return (
@@ -41,6 +45,7 @@ export function Preview({ config, data, selected = null, onSelect, title = 'Xem 
       {!config ? (
         <div className="phone__frame phone__empty">Sửa lỗi ở phần giao diện chung hoặc điều hướng để xem trước.</div>
       ) : (
+        <DeviceFrame>
         <div className="phone__frame blk-root" style={themeVars(config.theme)}>
           <div
             className="phone__scroll"
@@ -57,6 +62,7 @@ export function Preview({ config, data, selected = null, onSelect, title = 'Xem 
           </div>
           <BottomNav navigation={config.navigation} current="home" onSelect={() => undefined} />
         </div>
+        </DeviceFrame>
       )}
     </div>
   );

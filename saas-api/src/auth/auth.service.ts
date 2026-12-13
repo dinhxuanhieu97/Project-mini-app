@@ -320,7 +320,7 @@ export class AuthService {
        FROM merchant_members mm
        JOIN merchants m ON m.id = mm.merchant_id
        LEFT JOIN apps a ON a.merchant_id = m.id AND a.kind = 'miniapp'
-       WHERE mm.user_id = $1 ORDER BY m.created_at`,
+       WHERE mm.user_id = $1 AND m.status <> 'deleted' ORDER BY m.created_at`,
       [userId],
     );
     return r.rows.map((row) => ({ id: row.id, name: row.name, role: row.role as Role, appId: row.app_id as string | null }));
