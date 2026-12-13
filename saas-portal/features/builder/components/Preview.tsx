@@ -9,7 +9,7 @@ import '@fontsource/be-vietnam-pro/latin-500.css';
 import '@fontsource/be-vietnam-pro/latin-600.css';
 import '@fontsource/be-vietnam-pro/latin-700.css';
 import '@saas/blocks/src/blocks.css';
-import { BottomNav, HomePage, themeVars, type BlockData } from '@saas/blocks';
+import { BottomNav, ChatBubble, HomePage, themeVars, type BlockData } from '@saas/blocks';
 import type { AppConfig, RawBlock, SystemPage } from '@saas/schema';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BlockTools } from './BlockTools';
@@ -92,6 +92,7 @@ export function Preview({ config, data, selected = null, onSelect, title = 'Xem 
             {onBlocksChange && selected && toolsTop !== null && <BlockTools blocks={config.pages.home.blocks} id={selected} top={toolsTop} onChange={onBlocksChange} />}
           </div>
           )}
+          {config.features.miniChat && page !== 'cart' && <ChatBubble onClick={() => undefined} />}
           {/* Bấm thanh menu cũng mở phần sửa, như bấm vào một khối. */}
           <div
             className={selected === NAV_BLOCK_ID ? 'phone__nav phone__nav--selected' : 'phone__nav'}

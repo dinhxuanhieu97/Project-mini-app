@@ -1,24 +1,36 @@
 'use client';
-import type { BlockType } from '@saas/schema';
+import { Block, themeVars, type BlockData } from '@saas/blocks';
+import type { AppConfig, BlockType, RawBlock } from '@saas/schema';
 import { useMemo, useState } from 'react';
-import { pickerSections, type Sketch } from '../lib/block-picker';
+import { VARIANT_LABELS, newBlock } from '../lib/builder';
+import { pickerSections } from '../lib/block-picker';
+import { withSamples } from '../lib/sample-data';
 
-function Thumb({ sketch }: { sketch: Sketch }) {
+interface Props {
+  full: boolean;
+  theme: AppConfig['theme'];
+  data: BlockData | undefined;
+  shopName: string;
+  onPick: (type: BlockType, variant: string) => void;
+}
+
+/** Hình thật của một khối, thu nhỏ; chỉ để nhìn. */
+function Shot({ block, theme, data }: { block: RawBlock; theme: AppConfig['theme']; data: BlockData }) {
   return (
-    <svg className="picker__thumb" viewBox="0 0 60 40" aria-hidden="true">
-      <rect x="0.5" y="0.5" width="59" height="39" rx="4" fill="none" stroke="currentColor" opacity="0.25" />
-      {sketch.map(([x, y, w, h], i) => (
-        <rect key={i} x={x} y={y} width={w} height={h} rx="1.5" fill="currentColor" opacity="0.35" />
-      ))}
-    </svg>
+    <span className="picker__shot blk-root" style={themeVars(theme)} aria-hidden="true" ref={(el) => el?.setAttribute('inert', '')}>
+      <span className="picker__scale">
+        <Block block={block} ctx={{ data, onNavigate: () => undefined, onAddToCart: () => undefined }} />
+      </span>
+    </span>
   );
 }
 
-/** Hộp "Thêm khối": tìm kiếm, nhóm, mô tả và hình phác. Mở ngay trên trang, Esc để đóng. */
-export function BlockPicker({ full, onPick }: { full: boolean; onPick: (type: BlockType) => void }) {
+/** Hộp "Thêm khối": tìm kiếm, nhóm, hình thật của từng kiểu. Mở ngay trên trang, Esc để đóng. */
+export function BlockPicker({ full, theme, data, shopName, onPick }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const sections = useMemo(() => pickerSections(query), [query]);
+  const shown = useMemo(() => withSamples(data), [data]);
 
   const close = () => {
     setOpen(false);
@@ -47,26 +59,34 @@ export function BlockPicker({ full, onPick }: { full: boolean; onPick: (type: Bl
       {sections.map((s) => (
         <section key={s.group} aria-label={s.group}>
           <h3 className="picker__group">{s.group}</h3>
-          <ul className="picker__list">
-            {s.items.map((i) => (
-              <li key={i.type}>
-                <button
-                  type="button"
-                  className="picker__item"
-                  onClick={() => {
-                    onPick(i.type);
-                    close();
-                  }}
-                >
-                  <Thumb sketch={i.sketch} />
-                  <span>
-                    <strong>{i.label}</strong>
-                    <small>{i.description}</small>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {s.items.map((i) => (
+            <div key={i.type} className="picker__type">
+              <p>
+                <strong>{i.label}</strong>
+                <small>{i.description}</small>
+              </p>
+              <ul className="picker__list">
+                {i.variants.map((variant) => {
+                  const name = i.variants.length > 1 ? (VARIANT_LABELS[variant] ?? variant) : i.label;
+                  return (
+                    <li key={variant} className="picker__item">
+                      <Shot block={newBlock(i.type, [], shopName, variant)} theme={theme} data={shown} />
+                      <span className="picker__name">{name}</span>
+                      <button
+                        type="button"
+                        className="picker__choose"
+                        aria-label={`Thêm ${i.label}, ${name}`}
+                        onClick={() => {
+                          onPick(i.type, variant);
+                          close();
+                        }}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </section>
       ))}
     </div>

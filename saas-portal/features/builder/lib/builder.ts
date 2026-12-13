@@ -66,7 +66,13 @@ const CREATE: Record<BlockType, { label: string; create: (shop: string) => Props
     createItem: () => ({ title: 'Cam kết mới', icon: 'shield' }),
     create: () => ({ items: [{ title: 'Chính hãng', icon: 'shield' }] }),
   },
+  partners: {
+    label: 'Đối tác',
+    createItem: () => ({ name: 'Đối tác mới' }),
+    create: () => ({ title: 'Đối tác', items: [{ name: 'Đối tác 1' }] }),
+  },
   membership: { label: 'Thẻ thành viên', create: () => ({}) },
+  cta: { label: 'Kêu gọi hành động', create: () => ({ title: 'Đặt lịch hôm nay', subtitle: 'Chọn giờ phù hợp với bạn', buttonLabel: 'Đặt lịch', link: { kind: 'page', page: 'services' } }) },
 };
 
 /** Mỗi loại khối một mục: thêm loại khối mới mà quên khai báo ở đây thì TypeScript báo lỗi. */
@@ -107,6 +113,7 @@ export const VARIANT_LABELS: Record<string, string> = {
   list: 'Danh sách',
   cards: 'Thẻ',
   vouchers: 'Phiếu giảm giá',
+  banner: 'Dải màu',
   card: 'Thẻ',
   follow: 'Nút quan tâm',
   chat: 'Nút chat',
@@ -123,12 +130,12 @@ export const ICON_LABELS: Record<BuiltinIcon, string> = {
 
 export const addableTypes = (): BlockType[] => BLOCK_TYPES.filter((t) => RUNTIME_CAPABILITIES[RUNTIME_VERSION]!.blocks.includes(t));
 
-export function newBlock(type: BlockType, existing: RawBlock[], shopName: string): RawBlock {
+export function newBlock(type: BlockType, existing: RawBlock[], shopName: string, variant?: string): RawBlock {
   const ids = new Set(existing.map((b) => b.id));
   return {
     id: uniqueId(type, ids),
     type,
-    variant: BLOCK_DEFINITIONS[type].variants[0]!,
+    variant: (BLOCK_DEFINITIONS[type].variants as readonly string[]).find((v) => v === variant) ?? BLOCK_DEFINITIONS[type].variants[0]!,
     hidden: false,
     props: BLOCK_META[type].create(shopName.slice(0, 120)),
   };

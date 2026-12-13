@@ -249,6 +249,7 @@ export function Builder() {
             selected={selected}
             disabled={blocked}
             shopName={shop.name}
+            theme={config.theme}
             data={data}
             onSelect={setSelected}
             onChange={(blocks) => edit((c) => withBlocks(c, blocks))}

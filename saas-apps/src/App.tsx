@@ -1,4 +1,4 @@
-import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, HomePage, Icon, MenuList, NewsPage, PromotionsPage, ServiceDetail, accountMenu, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
+import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, ServiceDetail, accountMenu, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
 import type { Link, OrderReceipt, SystemPage } from '@saas/schema';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookingPlaced, BookingScreen, MyBookings, ServicesScreen } from './BookingScreens';
@@ -397,6 +397,9 @@ export function App() {
             <AccountPage shopName={merchant.name} groups={accountGroups} />
           )}
         </div>
+      )}
+      {!noNav && view.page !== 'cart' && config.features.miniChat && oaId && (
+        <ChatBubble onClick={() => void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg))} />
       )}
       {!noNav && (
         <BottomNav navigation={config.navigation} current={view.page as SystemPage} badges={{ cart: count }} onSelect={(p) => setNav(tab(p))} />

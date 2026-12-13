@@ -383,3 +383,25 @@
 .rt-pagebar { display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--blk-bg); border-bottom: 1px solid var(--blk-border); }
 .rt-pagebar h1 { margin: 0; font-size: 16px; }
 .rt-pagebar h1 { flex: 1; min-width: 0; }
+
+/* Đối tác (S186) */
+.blk-partners .blk-heading__title { margin: 0 0 10px; }
+.blk-partners__list { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.blk-partners--row .blk-partners__list { overflow-x: auto; scrollbar-width: none; }
+.blk-partners--grid .blk-partners__list { display: grid; grid-template-columns: repeat(3, 1fr); }
+.blk-partners__item { display: flex; align-items: center; justify-content: center; min-width: 88px; height: 56px; padding: 6px; border: 1px solid var(--blk-border); border-radius: 10px; background: #fff; text-align: center; font-size: 12px; font-weight: 600; overflow: hidden; }
+.blk-partners__item img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+/* Nút chat nổi: khung cao 0 nằm ngay trên thanh menu nên không chiếm chỗ (S186). */
+.blk-fab { position: relative; height: 0; z-index: 5; }
+.blk-root .blk-fab__button { position: absolute; right: 12px; bottom: 12px; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--blk-primary); color: #fff; box-shadow: var(--blk-shadow-md); }
+/* Chừa chỗ để nút chat không che nội dung cuối trang. */
+.blk-root:has(.blk-fab) .blk-page { padding-bottom: 72px; }
+
+/* Kêu gọi hành động (S188) */
+.blk-callout { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.blk-callout__image { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
+.blk-callout__text p { margin: 4px 0 0; font-size: 13px; color: var(--blk-muted); }
+.blk-callout--banner { background: var(--blk-primary); color: #fff; text-align: center; }
+.blk-callout--banner .blk-heading__title, .blk-callout--banner .blk-callout__text p { color: #fff; }
+.blk-root .blk-callout--banner .blk-button { background: #fff; color: var(--blk-primary); }

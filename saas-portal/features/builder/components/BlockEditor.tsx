@@ -78,6 +78,9 @@ export function BlockEditor({ block, data, onChange }: { block: RawBlock; data: 
         <details>
           <summary>Khung và màu của khối</summary>
           <div className="stack">
+            <button type="button" className="btn btn--ghost" disabled={!block.props.style} onClick={() => setProps(setProp(block.props, 'style', undefined))}>
+              Về mặc định
+            </button>
             {(
               [
                 ['style.titleColor', 'Màu tiêu đề'],

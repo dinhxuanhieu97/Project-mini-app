@@ -84,9 +84,10 @@ export const RUNTIME_CAPABILITIES: Record<number, { blocks: readonly BlockType[]
   1: {
     blocks: [
       'header', 'banner', 'quick_actions', 'category_grid', 'product_grid', 'service_grid',
-      'promotion', 'cta_oa', 'news', 'benefits', 'membership',
+      'promotion', 'cta_oa', 'news', 'benefits', 'partners', 'membership', 'cta',
     ],
-    features: [],
+    // miniChat: nút chat với Zalo OA (S186). Runtime v1 chưa được duyệt lần nào nên gộp vào v1.
+    features: ['miniChat'],
   },
 };
 

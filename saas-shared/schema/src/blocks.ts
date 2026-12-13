@@ -151,6 +151,35 @@ export const BLOCK_DEFINITIONS = {
       })
       .strict(),
   },
+  partners: {
+    group: 'Đối tác',
+    variants: ['row', 'grid'],
+    props: z
+      .object({
+        title: ShortText,
+        hideTitle: z.boolean().default(false),
+        items: z
+          .array(z.object({ name: ShortText.min(1), imageUrl: MediaUrl.optional() }).strict())
+          .min(1)
+          .max(12),
+        style: BlockStyle.optional(),
+      })
+      .strict(),
+  },
+  cta: {
+    group: 'Kêu gọi',
+    variants: ['card', 'banner'],
+    props: z
+      .object({
+        title: ShortText.min(1),
+        subtitle: ShortText.optional(),
+        imageUrl: MediaUrl.optional(),
+        buttonLabel: ShortText.min(1).max(30),
+        link: Link,
+        style: BlockStyle.optional(),
+      })
+      .strict(),
+  },
   membership: {
     group: 'Thẻ thành viên',
     variants: ['card'],

@@ -93,7 +93,7 @@ describe('validateAppConfig', () => {
 
   it('kiểm tra tương thích runtime: tính năng chưa có trong runtime v1 bị từ chối (ADR-001 D2)', () => {
     const c = clone(defaultAppConfig('A')) as any;
-    c.features = { miniChat: true, miniGame: false };
+    c.features = { miniChat: false, miniGame: true };
     expect(validateAppConfig(c).ok).toBe(true); // không kiểm runtime thì chỉ kiểm cấu trúc
     const r = validateAppConfig(c, { runtimeVersion: 1 });
     expect(r.ok).toBe(false);
@@ -131,5 +131,38 @@ describe('kiểu thanh menu và khung khối (S183)', () => {
   it('cấu hình cũ không bị thêm trường nào', () => {
     const r = validateAppConfig(defaultAppConfig('A'), { runtimeVersion: 1 });
     expect(r.ok && 'style' in r.config.navigation).toBe(false);
+  });
+});
+
+describe('chat nổi và khối đối tác (S186)', () => {
+  it('runtime v1 nhận miniChat và khối partners', () => {
+    const c = clone(defaultAppConfig('A')) as any;
+    c.features = { miniChat: true, miniGame: false };
+    c.pages.home.blocks.push({ id: 'p1', type: 'partners', variant: 'grid', props: { title: 'Đối tác', items: [{ name: 'Hãng A' }, { name: 'Hãng B', imageUrl: 'https://a.vn/b.png' }] } });
+    expect(validateAppConfig(c, { runtimeVersion: 1 }).ok).toBe(true);
+  });
+
+  it.each([[[]], [[{ name: '' }]], [[{ name: 'A', imageUrl: 'javascript:alert(1)' }]], [Array.from({ length: 13 }, () => ({ name: 'A' }))]])('từ chối danh sách đối tác sai khuôn', (items) => {
+    const c = clone(defaultAppConfig('A')) as any;
+    c.pages.home.blocks.push({ id: 'p1', type: 'partners', variant: 'grid', props: { title: 'Đối tác', items } });
+    expect(validateAppConfig(c).ok).toBe(false);
+  });
+});
+
+describe('khối kêu gọi hành động (S188)', () => {
+  const withCta = (props: unknown) => {
+    const c = clone(defaultAppConfig('A')) as any;
+    c.pages.home.blocks.push({ id: 'c1', type: 'cta', variant: 'card', props });
+    return validateAppConfig(c, { runtimeVersion: 1 });
+  };
+  it('runtime v1 nhận khối có tiêu đề, nút và nơi mở', () => {
+    expect(withCta({ title: 'Đặt lịch ngay', buttonLabel: 'Đặt lịch', link: { kind: 'page', page: 'services' } }).ok).toBe(true);
+  });
+  it.each([
+    [{ title: '', buttonLabel: 'Mở', link: { kind: 'chat_oa' } }],
+    [{ title: 'A', buttonLabel: 'Mở', link: { kind: 'url', url: 'https://a.vn' } }],
+    [{ title: 'A', buttonLabel: 'Mở' }],
+  ])('từ chối %j', (props) => {
+    expect(withCta(props).ok).toBe(false);
   });
 });

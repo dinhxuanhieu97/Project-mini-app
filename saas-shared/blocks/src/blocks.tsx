@@ -595,6 +595,42 @@ export function NewsBlock({ variant, props, ctx }: { variant: string; props: Blo
 
 const BENEFIT_ICONS: BuiltinIcon[] = ['shield', 'award', 'headset', 'heart', 'star', 'clock'];
 
+export function CtaBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'cta'>; ctx: BlockContext }) {
+  return (
+    <Section className={cls('blk-card', 'blk-callout', `blk-callout--${variant}`)} style={props.style}>
+      {props.imageUrl && <img className="blk-callout__image" src={props.imageUrl} alt="" loading="lazy" />}
+      <div className="blk-callout__text">
+        <h2 className="blk-heading__title" style={{ color: props.style?.titleColor }}>
+          {props.title}
+        </h2>
+        {props.subtitle && <p>{props.subtitle}</p>}
+      </div>
+      <button type="button" className="blk-button" style={{ background: props.style?.accentColor }} onClick={() => ctx.onNavigate(props.link)}>
+        {props.buttonLabel}
+      </button>
+    </Section>
+  );
+}
+
+export function PartnersBlock({ variant, props }: { variant: string; props: BlockProps<'partners'> }) {
+  return (
+    <Section className={cls('blk-card', 'blk-partners', `blk-partners--${variant}`)} style={props.style}>
+      {!props.hideTitle && !!props.title && (
+        <h2 className="blk-heading__title" style={{ color: props.style?.titleColor }}>
+          {props.title}
+        </h2>
+      )}
+      <ul className="blk-partners__list">
+        {props.items.map((item, i) => (
+          <li key={i} className="blk-partners__item">
+            {item.imageUrl ? <img src={item.imageUrl} alt={item.name} loading="lazy" /> : <span>{item.name}</span>}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
 export function BenefitsBlock({ variant, props }: { variant: string; props: BlockProps<'benefits'> }) {
   return (
     <Section className={cls('blk-card', 'blk-benefits', `blk-benefits--${variant}`)} style={props.style}>

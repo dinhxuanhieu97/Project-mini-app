@@ -13,7 +13,7 @@ type Edit = { config: AppConfig; disabled: boolean; onChange: (c: AppConfig) => 
 
 /** Tính năng đi kèm: bật được khi phiên bản Mini App đã được Zalo thẩm định hỗ trợ (ADR-001 D2). */
 export const FEATURES = [
-  { key: 'miniChat', label: 'Chat với shop', hint: 'Bong bóng chat với Zalo OA ở mọi trang.' },
+  { key: 'miniChat', label: 'Chat với shop', hint: 'Nút chat nổi trên thanh menu. Cần nhập mã Zalo OA trong Thông tin cửa hàng.' },
   { key: 'miniGame', label: 'Mini game', hint: 'Trò chơi nhỏ tặng ưu đãi cho khách.' },
 ] as const;
 

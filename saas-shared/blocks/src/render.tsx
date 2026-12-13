@@ -5,10 +5,12 @@ import {
   BenefitsBlock,
   BlockContext,
   CategoryGridBlock,
+  CtaBlock,
   CtaOaBlock,
   HeaderBlock,
   MembershipBlock,
   NewsBlock,
+  PartnersBlock,
   ProductGridBlock,
   PromotionBlock,
   QuickActionsBlock,
@@ -33,6 +35,8 @@ export const BLOCK_RENDERERS: Record<BlockType, Renderer> = {
   cta_oa: (v, p, c) => <CtaOaBlock variant={v} props={as<'cta_oa'>(p)} ctx={c} />,
   news: (v, p, c) => <NewsBlock variant={v} props={as<'news'>(p)} ctx={c} />,
   benefits: (v, p) => <BenefitsBlock variant={v} props={as<'benefits'>(p)} />,
+  partners: (v, p) => <PartnersBlock variant={v} props={as<'partners'>(p)} />,
+  cta: (v, p, c) => <CtaBlock variant={v} props={as<'cta'>(p)} ctx={c} />,
   membership: (v, p, c) => <MembershipBlock variant={v} props={as<'membership'>(p)} ctx={c} />,
 };
 
@@ -96,6 +100,17 @@ const NAV_ICON: Record<SystemPage, BuiltinIcon> = {
   orders: 'clipboard',
   about: 'message',
 };
+
+/** Nút chat nổi, đặt ngay trên thanh menu. Nơi dùng quyết định khi nào hiện. */
+export function ChatBubble({ onClick }: { onClick: () => void }) {
+  return (
+    <div className="blk-fab">
+      <button type="button" className="blk-fab__button" aria-label="Chat với cửa hàng" onClick={onClick}>
+        <Icon name="chat" size={24} />
+      </button>
+    </div>
+  );
+}
 
 /** Chỉ gắn những gì chủ shop đã chọn; còn lại để blocks.css lo. */
 function navStyle(s: AppConfig['navigation']['style']): CSSProperties | undefined {

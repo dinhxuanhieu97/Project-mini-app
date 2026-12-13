@@ -86,7 +86,9 @@ export const FORM: Record<BlockType, FormOverride> = {
   cta_oa: { omit: ['logoUrl'], labels: { title: 'Tên OA' }, order: ['title', 'subtitle', 'description', 'buttonLabel', 'action'] },
   news: {},
   benefits: { itemLabel: 'Cam kết', labels: { 'items.title': 'Tiêu đề', 'items.description': 'Mô tả', 'items.iconUrl': 'Ảnh biểu tượng' } },
+  partners: { itemLabel: 'Đối tác', labels: { 'items.name': 'Tên', 'items.imageUrl': 'Logo' } },
   membership: { labels: { title: 'Tiêu đề' } },
+  cta: { labels: { title: 'Tiêu đề', subtitle: 'Mô tả', buttonLabel: 'Chữ trên nút', link: 'Bấm vào thì mở', imageUrl: 'Ảnh' }, order: ['title', 'subtitle', 'buttonLabel', 'link', 'imageUrl'] },
 };
 
 const textFieldMax = 120;

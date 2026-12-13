@@ -4,7 +4,7 @@ import { CatalogPage, ProductDetail } from './catalog';
 import { BlockBoundary } from './boundary';
 import { pickProducts, type BlockData } from './data';
 import { AboutPage, AccountPage, BranchesPage, NewsPage, PAGE_COPY, PostDetail, PromotionsPage, ServiceDetail, ServiceList, accountMenu } from './pages';
-import { BLOCK_RENDERERS, Block, BottomNav, HomePage } from './render';
+import { BLOCK_RENDERERS, Block, BottomNav, ChatBubble, HomePage } from './render';
 
 const noop = { onNavigate: (_: Link) => undefined };
 
@@ -26,6 +26,8 @@ const SAMPLE_PROPS: Record<string, Record<string, unknown>> = {
   cta_oa: { title: 'Quan tâm OA', buttonLabel: 'Quan tâm' },
   news: { title: 'Tin tức' },
   benefits: { items: [{ title: 'Chính hãng', icon: 'shield' }] },
+  partners: { title: 'Đối tác', items: [{ name: 'Hãng A' }] },
+  cta: { title: 'Đặt lịch ngay', buttonLabel: 'Đặt lịch', link: { kind: 'page', page: 'services' } },
   membership: {},
 };
 
@@ -240,6 +242,27 @@ describe('phần dùng chung với khung xem trước (S185)', () => {
         .map((i) => i.label);
     expect(labels(false)).toEqual(['Đơn hàng và lịch hẹn', 'Giỏ hàng', 'Giới thiệu cửa hàng', 'Chat với cửa hàng', 'Chính sách dữ liệu']);
     expect(labels(true)).toEqual(expect.arrayContaining(['Tin tức', 'Ưu đãi', 'Chi nhánh']));
+  });
+});
+
+describe('chat nổi và khối đối tác (S186)', () => {
+  it('khối đối tác: có logo thì hiện ảnh, không thì hiện tên', () => {
+    const block = { id: 'p', type: 'partners', variant: 'row', hidden: false, props: { title: 'Đối tác', hideTitle: false, items: [{ name: 'Hãng A' }, { name: 'Hãng B', imageUrl: 'https://a.vn/b.png' }] } };
+    const html = renderToStaticMarkup(<Block block={block} ctx={{ onNavigate: () => undefined }} />);
+    expect(html).toContain('>Hãng A<');
+    expect(html).toContain('alt="Hãng B"');
+  });
+
+  it('khối kêu gọi: tiêu đề, mô tả và nút', () => {
+    const block = { id: 'c', type: 'cta', variant: 'banner', hidden: false, props: { title: 'Ưu đãi tuần này', subtitle: 'Giảm cho khách mới', buttonLabel: 'Xem', link: { kind: 'chat_oa' } } };
+    const html = renderToStaticMarkup(<Block block={block} ctx={{ onNavigate: () => undefined }} />);
+    expect(html).toContain('Ưu đãi tuần này');
+    expect(html).toContain('Giảm cho khách mới');
+    expect(html).toMatch(/<button[^>]*>Xem<\/button>/);
+  });
+
+  it('nút chat có tên đọc được', () => {
+    expect(renderToStaticMarkup(<ChatBubble onClick={() => undefined} />)).toContain('aria-label="Chat với cửa hàng"');
   });
 });
 

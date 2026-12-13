@@ -25,7 +25,7 @@ describe('builder', () => {
       for (const v of BLOCK_DEFINITIONS[type].variants) expect(VARIANT_LABELS[v]).toBeDefined();
       let block = newBlock(type, [], 'x');
       for (const f of BLOCK_META[type].fields) {
-        const sample = f.type === 'category' ? '0190a5f2-0000-7000-8000-000000000009' : f.type === 'bool' ? true : f.type === 'number' ? f.default : f.type === 'select' ? fieldValue(f, f.default) : f.type === 'image' ? 'https://example.com/img.png' : 'abc';
+        const sample = f.type === 'category' ? '0190a5f2-0000-7000-8000-000000000009' : f.type === 'bool' ? true : f.type === 'number' ? f.default : f.type === 'select' ? fieldValue(f, f.default) : f.type === 'image' ? 'https://example.com/img.png' : f.type === 'link' ? { kind: 'chat_oa' } : 'abc';
         block = { ...block, props: setProp(block.props, f.key, sample) };
       }
       expect(checkConfig(withBlocks(base(), [block])).blockErrors).toEqual({});
@@ -171,5 +171,12 @@ describe('trang trong khung xem trước (S185)', () => {
     expect(pages).not.toContain('cart');
     expect(new Set(pages).size).toBe(pages.length);
     expect(canPreview('cart')).toBe(false);
+  });
+});
+
+describe('thêm khối theo kiểu đã chọn (S188)', () => {
+  it('dùng đúng kiểu; kiểu lạ thì lấy kiểu đầu', () => {
+    expect(newBlock('banner', [], 'A', '3:1').variant).toBe('3:1');
+    expect(newBlock('banner', [], 'A', 'xyz').variant).toBe(BLOCK_DEFINITIONS.banner.variants[0]);
   });
 });
