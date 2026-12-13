@@ -367,9 +367,12 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .booking-settings__day > input:disabled + span { opacity: .6; cursor: default; }
 .booking-settings__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .booking-settings__grid > .field { justify-content: space-between; }
-.booking-time__parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-.booking-time__parts .field > span { color: var(--muted); font-size: 12px; font-weight: 500; }
-.booking-time__separator { display: none; }
+.booking-settings__times { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 15rem)); gap: var(--space-4) var(--space-8); }
+.booking-time { align-content: start; }
+.booking-time__parts { display: flex; align-items: center; gap: var(--space-2); }
+.booking-time__parts .select__btn { width: 5.5rem; font-variant-numeric: tabular-nums; }
+.booking-time__parts .select__menu { width: max(100%, 6rem); font-variant-numeric: tabular-nums; }
+.booking-time__separator { font-size: var(--font-section); font-weight: 600; }
 .booking-settings :is(select, input[type='number'], .staff-row > input, .btn) { min-height: 44px; }
 .field > .booking-settings__quantity { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; padding-right: 10px; color: var(--muted); font-weight: 500; }
 .booking-settings .booking-settings__quantity input { min-height: 42px; border: 0; background: transparent; }
@@ -561,9 +564,10 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .bookings-page h1 { font-size: var(--font-title); }
 .bookings-page h2 { font-size: var(--font-section); }
 .bookings-page :is(input, select, .btn) { font-size: var(--font-body); }
-.bookings-page :is(.field > span, legend, .booking-settings__hint, .booking-time__parts .field > span) { font-size: var(--font-small); }
+.bookings-page :is(.field > span, legend, .booking-settings__hint) { font-size: var(--font-small); }
 .booking-settings .field { gap: var(--space-2); }
 .booking-settings :is(input:not([type='checkbox']), select) { min-height: 48px; border-color: var(--border); }
+.booking-settings :is(input, select)[aria-invalid='true'] { border-color: var(--danger); }
 .booking-settings .booking-settings__quantity { border-color: var(--border); }
 .booking-settings .booking-settings__quantity input { min-height: 46px; }
 .booking-settings__quantity:has([aria-invalid='true']) { border-color: var(--danger); }
@@ -593,6 +597,33 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .status-notice__icon { display: grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--surface); font-weight: 700; }
 .status-notice__message { flex: 1; min-width: 0; padding-block: 2px; overflow-wrap: anywhere; }
 .status-notice .icon-btn { flex: 0 0 44px; width: 44px; height: 44px; margin-block: -10px; margin-inline-end: -8px; color: var(--muted); }
+/* S164: ô chọn tự dựng trong form; popup cùng kiểu menu chọn cửa hàng. */
+.select__box { position: relative; }
+.select__btn { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: var(--font-body); text-align: left; cursor: pointer; }
+.booking-settings .select__btn, .booking-add .select__btn { min-height: 48px; }
+.select__box { min-width: 0; }
+.select__btn > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.select__btn svg { flex-shrink: 0; color: var(--muted); }
+.select__btn[aria-expanded='true'] { border-color: var(--primary); }
+.select__btn[aria-expanded='true'] svg { rotate: 180deg; }
+.select .select__btn[aria-invalid='true'] { border-color: var(--danger); }
+.select .select__btn:disabled { background: var(--bg); color: var(--muted); cursor: not-allowed; }
+.select__menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; width: 100%; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--overlay-shadow); animation: menu-in 140ms ease-out; transform-origin: top left; }
+.select__menu--wide { width: max(100%, min(256px, calc(100vw - 48px))); }
+.select__menu--right { left: auto; right: 0; }
+.select__item > span { min-width: 0; overflow-wrap: anywhere; }
+.select__item small { display: block; color: var(--muted); font-size: 12px; }
+.select__menu--up { top: auto; bottom: calc(100% + 6px); transform-origin: bottom left; }
+.select__item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 44px; padding: 6px 10px; border-radius: 10px; font-size: var(--font-body); cursor: pointer; }
+.select__item svg { flex-shrink: 0; color: var(--primary); }
+/* Trong bảng, cột hẹp: chữ trên nút được xuống dòng để không đẩy bảng tràn màn hình; danh sách rộng hơn cột. */
+.table .select__btn { gap: 4px; padding-inline: 10px; }
+.table .select__btn > span { white-space: normal; }
+.table .select__menu { width: max(100%, 11rem); }
+@media (max-width: 480px) { .table:has(.select) :is(th, td) { padding-inline: 4px; } }
+.select__item[aria-selected='true'] { background: rgba(22, 119, 255, 0.08); }
+.select__item[data-active] { background: rgba(15, 23, 42, 0.06); }
+
 /* S147: short related fields share a row; narrow screens keep reading order. */
 .booking-add { gap: var(--space-6); }
 .booking-add__group { display: grid; gap: var(--space-4); }
@@ -600,7 +631,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .booking-add__group + .booking-add__group { border-top: 1px solid var(--line); padding-top: var(--space-6); }
 .booking-add__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .booking-add .field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.booking-add .field > label { font-size: var(--font-small); font-weight: 600; }
+.booking-add .field > label, .booking-add .select > span { font-size: var(--font-small); font-weight: 600; }
 .booking-add__optional { color: var(--muted); font-weight: 400; }
 .booking-add__required { color: var(--danger); }
 .booking-add__hint { margin: 0; color: var(--muted); font-size: var(--font-small); }
@@ -629,7 +660,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
   font-weight: 600;
 }
 .alert-email .field { min-width: 0; gap: var(--space-2); }
-.alert-email .field > label { font-size: var(--font-small); font-weight: 600; }
+.alert-email .field > label, .alert-email .select > span { font-size: var(--font-small); font-weight: 600; }
 .alert-email__hint { margin: 0; color: var(--muted); font-size: var(--font-small); }
 .alert-email :is(input:not([type='checkbox']), select, textarea, .check) { min-height: 44px; }
 .alert-email .pw input { padding-inline-end: 52px; }

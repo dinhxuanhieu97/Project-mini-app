@@ -5,6 +5,7 @@ import { PAGE_LABELS } from '../../../lib/forms';
 import { ColorField } from '../../../components/ui/ColorField';
 import { IconButton } from '../../../components/ui/IconButton';
 import { ShopLogoField } from './ShopLogoField';
+import { SelectMenu } from '../../../components/ui/SelectMenu';
 
 type Edit = { config: AppConfig; disabled: boolean; onChange: (c: AppConfig) => void };
 
@@ -31,23 +32,21 @@ export function ThemeEditor({ config, disabled, onChange }: Edit) {
         <input type="range" min={0} max={24} value={theme.radius} onChange={(e) => setTheme({ radius: Number(e.target.value) })} />
       </label>
       <ShopLogoField />
-      <label className="field">
-        <span>Nền Trang chủ</span>
-        <select
-          value={bg.kind}
-          onChange={(e) => {
-            const kind = e.target.value;
-            if (kind === 'color') setBg({ kind, color: '#f6eff4' });
-            else if (kind === 'gradient') setBg({ kind, from: '#fdf2f8', to: '#ffffff' });
-            else if (kind === 'none') setBg({ kind });
-          }}
-        >
-          <option value="none">Mặc định</option>
-          <option value="color">Một màu</option>
-          <option value="gradient">Chuyển màu</option>
-          {bg.kind === 'image' && <option value="image">Ảnh (giữ nguyên)</option>}
-        </select>
-      </label>
+      <SelectMenu
+        label="Nền Trang chủ"
+        value={bg.kind}
+        options={[
+          { value: 'none', label: 'Mặc định' },
+          { value: 'color', label: 'Một màu' },
+          { value: 'gradient', label: 'Chuyển màu' },
+          ...(bg.kind === 'image' ? [{ value: 'image', label: 'Ảnh (giữ nguyên)' }] : []),
+        ]}
+        onChange={(kind) => {
+          if (kind === 'color') setBg({ kind, color: '#f6eff4' });
+          else if (kind === 'gradient') setBg({ kind, from: '#fdf2f8', to: '#ffffff' });
+          else if (kind === 'none') setBg({ kind });
+        }}
+      />
       {bg.kind === 'color' && <ColorField label="Màu nền" value={bg.color} onChange={(color) => setBg({ kind: 'color', color })} />}
       {bg.kind === 'gradient' && (
         <>
@@ -99,16 +98,7 @@ export function NavEditor({ config, disabled, onChange }: Edit) {
               <IconButton icon="down" tip="Đưa xuống" aria-label={`Đưa mục ${i + 1} xuống`} disabled={i === nav.items.length - 1} onClick={() => set({ items: move(nav.items, i, i + 1) })} />
               <IconButton icon="trash" tip="Xóa" aria-label={`Xóa mục ${i + 1}`} disabled={item.page === 'home' || nav.items.length <= 2} onClick={() => set({ items: nav.items.filter((_, n) => n !== i) })} />
             </div>
-            <label className="field">
-              <span>Mở trang</span>
-              <select value={item.page} disabled={item.page === 'home'} onChange={(e) => put({ page: e.target.value as SystemPage })}>
-                {[item.page, ...free].map((p) => (
-                  <option key={p} value={p}>
-                    {PAGE_LABELS[p]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectMenu label="Mở trang" value={item.page} disabled={item.page === 'home'} options={[item.page, ...free].map((p) => ({ value: p, label: PAGE_LABELS[p] }))} onChange={(page) => put({ page: page as SystemPage })} />
             <label className="field">
               <span>Chữ hiển thị *</span>
               <input value={item.label} maxLength={20} onChange={(e) => put({ label: e.target.value })} />

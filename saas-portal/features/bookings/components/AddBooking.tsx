@@ -5,6 +5,7 @@ import { checkShopBooking, refFor, shopBookingErrors, shopDateRange, type ShopBo
 import { api, ApiFail } from '../../../lib/client';
 import { useFormUnsaved } from '../../../lib/useUnsaved';
 import { ErrorBox } from '../../../components/ui/ui';
+import { fieldName, SelectMenu } from '../../../components/ui/SelectMenu';
 
 interface Service {
   id: string;
@@ -37,9 +38,9 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
   };
   const id = (name: string) => `${uid}-${name}`;
   const control = (name: keyof ShopBookingFields) => ({ id: id(name), name, disabled: busy, 'aria-invalid': !!errors[name], 'aria-describedby': errors[name] ? id(`${name}-error`) : undefined });
-  const label = (name: keyof ShopBookingFields, text: string, required = false) => (
-    <label htmlFor={id(name)}>{text} {required ? <span className="booking-add__required" aria-hidden="true">*</span> : <span className="booking-add__optional">(Không bắt buộc)</span>}</label>
-  );
+  const choice = (name: keyof ShopBookingFields) => ({ name, 'aria-invalid': !!errors[name], 'aria-describedby': errors[name] ? id(`${name}-error`) : undefined });
+  const labelText = (text: string, required = false) => <>{text} {required ? <span className="booking-add__required" aria-hidden="true">*</span> : <span className="booking-add__optional">(Không bắt buộc)</span>}</>;
+  const label = (name: keyof ShopBookingFields, text: string, required = false) => <label htmlFor={id(name)}>{labelText(text, required)}</label>;
   const fieldError = (name: keyof ShopBookingFields) => errors[name] && <p className="field-error" id={id(`${name}-error`)} role="alert">{errors[name]}</p>;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -82,9 +83,8 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
   return (
     <form ref={formRef} className="card stack booking-add" noValidate aria-labelledby={id('title')} aria-busy={busy} onSubmit={submit} onChange={unsaved.onChange} onBlur={(e) => {
       if (busy || (e.relatedTarget instanceof HTMLButtonElement && e.relatedTarget.type === 'submit')) return;
-      const target = e.target;
-      if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
-      const name = target.name as keyof ShopBookingFields;
+      const name = fieldName(e.target) as keyof ShopBookingFields | undefined;
+      if (!name) return;
       const next = shopBookingErrors(fieldsOf(e.currentTarget), range);
       setErrors(previous => ({ ...previous, [name]: next[name] }));
     }}>
@@ -96,14 +96,11 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
       {services && !services.length && <div className="alert">Chưa có dịch vụ đang hiển thị. Thêm ở mục “Dịch vụ” trước.</div>}
       <fieldset className="booking-add__group">
         <legend>Lịch hẹn</legend>
-        <div className="field">
-          {label('serviceId', 'Dịch vụ', true)}
-          <select {...control('serviceId')} required defaultValue="" disabled={busy || !services?.length}>
-            <option value="" disabled>{services ? 'Chọn dịch vụ' : 'Đang tải dịch vụ…'}</option>
-            {services?.map((s) => <option key={s.id} value={s.id}>{s.title} · {s.data.durationMin ?? 60} phút</option>)}
-          </select>
+        <SelectMenu {...choice('serviceId')} label={labelText('Dịch vụ', true)} required disabled={busy || !services?.length} defaultValue=""
+          placeholder={services ? 'Chọn dịch vụ' : 'Đang tải dịch vụ…'}
+          options={services?.map((s) => ({ value: s.id, label: `${s.title} · ${s.data.durationMin ?? 60} phút` })) ?? []}>
           {fieldError('serviceId')}
-        </div>
+        </SelectMenu>
         <div className="booking-add__grid">
           <div className="field">
             {label('date', 'Ngày hẹn', true)}
@@ -116,14 +113,10 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
             {fieldError('time')}
           </div>
         </div>
-        {active.length > 0 && <div className="field">
-          {label('staffId', 'Nhân viên')}
-          <select {...control('staffId')} defaultValue="">
-            <option value="">Ai rảnh cũng được</option>
-            {active.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
+        {active.length > 0 && <SelectMenu {...choice('staffId')} label={labelText('Nhân viên')} disabled={busy} defaultValue=""
+          options={[{ value: '', label: 'Ai rảnh cũng được' }, ...active.map((s) => ({ value: s.id, label: s.name }))]}>
           {fieldError('staffId')}
-        </div>}
+        </SelectMenu>}
       </fieldset>
       <fieldset className="booking-add__group">
         <legend>Thông tin khách</legend>

@@ -5,6 +5,7 @@ import { checkReschedule, shopDateRange, vnParts } from '../lib/bookings';
 import { api } from '../../../lib/client';
 import { useFormUnsaved } from '../../../lib/useUnsaved';
 import { ErrorBox } from '../../../components/ui/ui';
+import { SelectMenu } from '../../../components/ui/SelectMenu';
 
 export function RescheduleBooking({
   merchantId,
@@ -64,17 +65,8 @@ export function RescheduleBooking({
         </label>
       </div>
       {active.length > 0 && (
-        <label className="field">
-          <span>Nhân viên</span>
-          <select name="staffId" defaultValue="" disabled={busy}>
-            <option value="">Giữ người cũ nếu rảnh</option>
-            {active.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectMenu name="staffId" label="Nhân viên" defaultValue="" disabled={busy}
+          options={[{ value: '', label: 'Giữ người cũ nếu rảnh' }, ...active.map((s) => ({ value: s.id, label: s.name }))]} />
       )}
       <ErrorBox error={error} />
       <div className="actions">

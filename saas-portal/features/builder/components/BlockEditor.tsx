@@ -7,6 +7,7 @@ import { BLOCK_META, VARIANT_LABELS, getProp, move, setProp, type Props } from '
 import { FieldInput, OptionalColor } from './fields';
 import { IconButton } from '../../../components/ui/IconButton';
 import { ShopLogoField } from './ShopLogoField';
+import { SelectMenu } from '../../../components/ui/SelectMenu';
 
 export function BlockEditor({ block, data, onChange }: { block: RawBlock; data: BlockData | undefined; onChange: (next: RawBlock) => void }) {
   if (!isBlockType(block.type)) return <p className="muted">Loại khối này không còn được hỗ trợ. Hãy xóa khối.</p>;
@@ -43,16 +44,7 @@ export function BlockEditor({ block, data, onChange }: { block: RawBlock; data: 
           />
         )}
         {variants.length > 1 && (
-          <label className="field">
-            <span>Kiểu hiển thị</span>
-            <select value={block.variant} onChange={(e) => onChange({ ...block, variant: e.target.value })}>
-              {variants.map((v) => (
-                <option key={v} value={v}>
-                  {VARIANT_LABELS[v] ?? v}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectMenu label="Kiểu hiển thị" value={block.variant} options={variants.map((v) => ({ value: v, label: VARIANT_LABELS[v] ?? v }))} onChange={(variant) => onChange({ ...block, variant })} />
         )}
         {meta.fields.map((f) => (
           <FieldInput key={f.key} field={f} props={block.props} onChange={setProps} />

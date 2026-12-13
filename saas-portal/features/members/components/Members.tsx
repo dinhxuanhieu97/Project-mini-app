@@ -4,6 +4,7 @@ import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { api } from '../../../lib/client';
 import { EVENT_LABEL, ROLE_HINT, ROLE_LABEL, canChangeRole, canRemove, invitableRoles, type Invite, type Member, type Role } from '../lib/members';
+import { SelectMenu } from '../../../components/ui/SelectMenu';
 
 interface MemberList {
   members: Member[];
@@ -124,16 +125,7 @@ export function Members() {
             <span>Email người được mời</span>
             <input name="email" type="email" required maxLength={254} autoComplete="off" />
           </label>
-          <label className="field">
-            <span>Vai trò</span>
-            <select name="role" defaultValue="STAFF">
-              {roles.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABEL[r]} — {ROLE_HINT[r]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectMenu name="role" label="Vai trò" defaultValue="STAFF" options={roles.map((r) => ({ value: r, label: ROLE_LABEL[r], hint: ROLE_HINT[r] }))} />
           <div className="actions">
             <button className="btn" disabled={busy}>
               {busy ? 'Đang gửi…' : 'Gửi lời mời'}
@@ -169,24 +161,20 @@ export function Members() {
                     </td>
                     <td>
                       {canChangeRole(shop.role, m, data.members) ? (
-                        <select
-                          aria-label={`Vai trò của ${m.name}`}
+                        <SelectMenu
+                          label={`Vai trò của ${m.name}`}
+                          hideLabel
                           value={m.role}
                           disabled={busy}
-                          onChange={(e) => {
-                            const role = e.target.value as Role;
+                          options={(['OWNER', 'ADMIN', 'STAFF'] as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
+                          onChange={(value) => {
+                            const role = value as Role;
                             void run(
                               () => api(`/api/proxy/manage/members/${m.userId}`, { method: 'PUT', json: { role }, merchantId: shop.id }),
                               `Đã đổi vai trò của ${m.name} thành ${ROLE_LABEL[role]}.`,
                             );
                           }}
-                        >
-                          {(['OWNER', 'ADMIN', 'STAFF'] as Role[]).map((r) => (
-                            <option key={r} value={r}>
-                              {ROLE_LABEL[r]}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       ) : (
                         ROLE_LABEL[m.role]
                       )}
