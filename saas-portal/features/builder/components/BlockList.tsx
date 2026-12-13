@@ -1,6 +1,6 @@
 'use client';
 import type { BlockData } from '@saas/blocks';
-import { isBlockType, type BlockType, type RawBlock } from '@saas/schema';
+import { isBlockType, type AppConfig, type BlockType, type RawBlock } from '@saas/schema';
 import {
   DndContext,
   KeyboardSensor,
@@ -29,6 +29,7 @@ interface Props {
   selected: string | null;
   disabled: boolean;
   shopName: string;
+  theme: AppConfig['theme'];
   /** Nội dung CMS đang hiện, để khối chỉ đúng chỗ sửa. */
   data: BlockData | undefined;
   onSelect: (id: string | null) => void;
@@ -153,7 +154,7 @@ function SortableBlockItem({
   );
 }
 
-export function BlockList({ blocks, errors, selected, disabled, shopName, data, onSelect, onChange }: Props) {
+export function BlockList({ blocks, errors, selected, disabled, shopName, theme, data, onSelect, onChange }: Props) {
   const [confirm, setConfirm] = useState<string | null>(null);
 
   const sensors = useSensors(
@@ -161,8 +162,8 @@ export function BlockList({ blocks, errors, selected, disabled, shopName, data, 
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  function add(type: BlockType) {
-    const block = newBlock(type, blocks, shopName);
+  function add(type: BlockType, variant: string) {
+    const block = newBlock(type, blocks, shopName, variant);
     const at = blocks.findIndex((b) => b.id === selected);
     const next = blocks.slice();
     next.splice(at < 0 ? next.length : at + 1, 0, block);
@@ -177,7 +178,7 @@ export function BlockList({ blocks, errors, selected, disabled, shopName, data, 
 
   return (
     <fieldset disabled={disabled}>
-      <BlockPicker full={blocks.length >= MAX_BLOCKS} onPick={add} />
+      <BlockPicker full={blocks.length >= MAX_BLOCKS} theme={theme} data={data} shopName={shopName} onPick={add} />
       {blocks.length === 0 && <div className="card muted">Trang chủ chưa có khối nào.</div>}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>

@@ -8,6 +8,7 @@ import { useFormUnsaved } from '../../../lib/useUnsaved';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
+import { SelectMenu } from '../../../components/ui/SelectMenu';
 
 const BASE = '/api/proxy/manage/alerts';
 
@@ -179,23 +180,13 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
         <fieldset className="alert-email__group">
           <legend>Cấu hình gửi</legend>
           {check('enabled', 'Bật gửi email', s?.enabled ?? true)}
-          <div className="field">
-            <label htmlFor={`${fieldId}-provider`}>Dịch vụ email</label>
-            <select id={`${fieldId}-provider`} value={preset} disabled={!isOwner || busy} onChange={(e) => setPreset(e.target.value as SmtpPresetId)}>
-              {SMTP_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-              <option value="custom">Máy chủ khác</option>
-            </select>
-          </div>
+          <SelectMenu label="Dịch vụ email" value={preset} disabled={!isOwner || busy} onChange={(v) => setPreset(v as SmtpPresetId)}
+            options={[...SMTP_PRESETS.map((p) => ({ value: p.id, label: p.label })), { value: 'custom', label: 'Máy chủ khác' }]} />
           {preset === 'custom' && (
             <div className="alert-email__smtp">
               {input('smtpHost', 'Máy chủ gửi mail (SMTP)', { defaultValue: s?.smtpHost, required: true, placeholder: 'smtp.tenmien.vn' })}
-              <div className="field">
-                <label htmlFor={`${fieldId}-smtpPort`}>Cổng</label>
-                <select id={`${fieldId}-smtpPort`} name="smtpPort" defaultValue={String(s?.smtpPort ?? 465)} disabled={!isOwner || busy}>
-                  <option value="465">465 (SSL)</option>
-                  <option value="587">587 (STARTTLS)</option>
-                </select>
-              </div>
+              <SelectMenu name="smtpPort" label="Cổng" defaultValue={String(s?.smtpPort ?? 465)} disabled={!isOwner || busy}
+                options={[{ value: '465', label: '465 (SSL)' }, { value: '587', label: '587 (STARTTLS)' }]} />
             </div>
           )}
           {input('smtpUser', 'Email gửi', { type: 'email', autoComplete: 'section-smtp username', defaultValue: s?.smtpUser, required: true })}

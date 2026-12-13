@@ -67,3 +67,8 @@ export const BUILTIN_ICONS = [
 ] as const;
 export const BuiltinIcon = z.enum(BUILTIN_ICONS);
 export type BuiltinIcon = z.infer<typeof BuiltinIcon>;
+
+/** Đổ bóng theo mức, không nhận CSS tự do. */
+export const ShadowLevel = z.enum(['none', 'sm', 'md', 'lg']);
+export type ShadowLevel = z.infer<typeof ShadowLevel>;
+

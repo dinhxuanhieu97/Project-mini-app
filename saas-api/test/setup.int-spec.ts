@@ -1,7 +1,7 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import type { SetupStatus } from '@saas/schema';
 import request from 'supertest';
-import { addMember, createTestApp, registerShop, resetDb, type Shop } from './helpers';
+import { addMember, createTestApp, registerShop, resetDb, type Shop, unlimitedShops } from './helpers';
 
 describe('Các bước bắt đầu của cửa hàng', () => {
   let app: NestExpressApplication;
@@ -19,6 +19,7 @@ describe('Các bước bắt đầu của cửa hàng', () => {
   const status = async (h: Record<string, string>) => (await http.get('/v1/manage/setup').set(h).expect(200)).body as SetupStatus;
   async function fromTemplate(owner: Shop, templateSlug: string) {
     const auth = { authorization: `Bearer ${owner.accessToken}` };
+    await unlimitedShops(owner.userId);
     const made = (await http.post('/v1/manage/shops').set(auth).send({ shopName: 'Từ mẫu', templateSlug }).expect(201)).body;
     return { ...owner, merchantId: made.id as string, appId: made.appId as string, h: { ...auth, 'x-merchant-id': made.id as string } };
   }

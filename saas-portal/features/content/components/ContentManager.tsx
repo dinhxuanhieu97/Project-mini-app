@@ -11,6 +11,7 @@ import { ProductCsv } from './ProductCsv';
 import { ProductVariants } from './ProductVariants';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
+import { SelectMenu } from '../../../components/ui/SelectMenu';
 
 interface Item {
   id: string;
@@ -180,18 +181,10 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
               <input value={editing.title} required maxLength={120} onChange={(e) => set({ title: e.target.value })} />
             </label>
             {def.parent && (
-              <label className="field">
-                <span>{def.parent.label}</span>
-                <select value={editing.parentId} onChange={(e) => set({ parentId: e.target.value })}>
-                  <option value="">{def.parent.none}</option>
-                  {parentChoices.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
+              <SelectMenu label={def.parent.label} value={editing.parentId} onChange={(parentId) => set({ parentId })}
+                options={[{ value: '', label: def.parent.none }, ...parentChoices.map((c) => ({ value: c.id, label: c.label }))]}>
                 {hasChildren && <small className="muted">Danh mục này đang có danh mục con nên ở cấp chính.</small>}
-              </label>
+              </SelectMenu>
             )}
             {def.fields
               .filter((f) => !(kind === 'product' && editing.variants.length > 0 && (f.name === 'price' || f.name === 'originalPrice' || f.name === 'unit')))
@@ -200,25 +193,23 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                 <label className="check" key={f.name}>
                   <input type="checkbox" checked={editing.fields[f.name] === 'true'} onChange={(e) => setField(f.name, String(e.target.checked))} /> {f.label}
                 </label>
+              ) : f.type === 'link' ? (
+                <SelectMenu key={f.name} label={`${f.label}${f.required ? ' *' : ''}`} value={editing.fields[f.name] ?? ''} required={f.required} onChange={(value) => setField(f.name, value)}
+                  placeholder={f.required ? 'Chọn…' : undefined}
+                  options={[
+                    ...(f.required ? [] : [{ value: '', label: 'Không mở gì' }]),
+                    ...linkOptions,
+                    ...(editing.fields[f.name] && !linkOptions.some((o) => o.value === editing.fields[f.name]) ? [{ value: editing.fields[f.name]!, label: 'Liên kết hiện tại' }] : []),
+                  ]}>
+                  {f.hint && <small className="muted">{f.hint}</small>}
+                </SelectMenu>
               ) : (
               <label className="field" key={f.name}>
                 <span>
                   {f.label}
                   {f.required && ' *'}
                 </span>
-                {f.type === 'link' ? (
-                  <select value={editing.fields[f.name]} required={f.required} onChange={(e) => setField(f.name, e.target.value)}>
-                    <option value="">{f.required ? 'Chọn…' : 'Không mở gì'}</option>
-                    {linkOptions.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                    {editing.fields[f.name] && !linkOptions.some((o) => o.value === editing.fields[f.name]) && (
-                      <option value={editing.fields[f.name]}>Liên kết hiện tại</option>
-                    )}
-                  </select>
-                ) : f.type === 'textarea' ? (
+                {f.type === 'textarea' ? (
                   <textarea rows={5} value={editing.fields[f.name]} maxLength={f.max} onChange={(e) => setField(f.name, e.target.value)} />
                 ) : (
                   <input
@@ -288,7 +279,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                     <button type="button" className="btn btn--ghost" onClick={() => open(it)} aria-label={`Sửa ${it.title}`}>
                       Sửa
                     </button>
-                    <button type="button" className="btn btn--link" onClick={() => setConfirmId(it.id)} aria-label={`Xóa ${it.title}`}>
+                    <button type="button" className="btn btn--danger" onClick={() => setConfirmId(it.id)} aria-label={`Xóa ${it.title}`}>
                       Xóa
                     </button>
                   </div>

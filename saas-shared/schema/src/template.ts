@@ -28,5 +28,35 @@ export interface SampleImagesResult {
   updated: number;
 }
 
-/** Số cửa hàng tối đa một tài khoản làm chủ. */
-export const MAX_OWNED_SHOPS = 10;
+/** Số ngày chủ shop còn khôi phục được cửa hàng đã xóa (S170). */
+export const SHOP_RESTORE_DAYS = 30;
+
+export const DeleteShopInput = z
+  .object({
+    name: z.string().max(200),
+    password: z.string().min(1).max(200),
+    /** Xóa hẳn ngay, không giữ 30 ngày để khôi phục (S176). */
+    permanent: z.boolean().optional(),
+  })
+  .strict();
+export type DeleteShopInput = z.infer<typeof DeleteShopInput>;
+
+/** So tên người dùng gõ lại với tên cửa hàng: bỏ qua hoa thường, khoảng trắng thừa, cách ghép dấu. */
+export function sameShopName(typed: string, name: string): boolean {
+  const norm = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
+  return norm(typed) === norm(name);
+}
+
+export interface DeletedShop {
+  id: string;
+  name: string;
+  deletedAt: string;
+  restoreUntil: string;
+}
+
+/** Kết quả khi xóa hẳn: không còn gì để khôi phục. */
+export interface PurgedShop {
+  id: string;
+  name: string;
+  purged: true;
+}

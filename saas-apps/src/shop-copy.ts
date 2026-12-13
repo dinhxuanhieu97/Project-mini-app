@@ -99,8 +99,5 @@ export const SERVICE_COPY = {
 };
 
 export const ACCOUNT_COPY = {
-  orders: 'Đơn hàng và lịch hẹn',
-  about: 'Giới thiệu cửa hàng',
-  chat: 'Chat với cửa hàng',
   privacy: 'Chính sách dữ liệu',
 };

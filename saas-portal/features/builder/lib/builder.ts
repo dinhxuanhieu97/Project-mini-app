@@ -8,8 +8,7 @@ import {
   type AppConfig,
   type BlockType,
   type BuiltinIcon,
-  type RawBlock,
-} from '@saas/schema';
+  type RawBlock, SYSTEM_PAGES, type SystemPage } from '@saas/schema';
 import { z } from 'zod';
 import { deriveForm } from './schema-form';
 
@@ -67,7 +66,13 @@ const CREATE: Record<BlockType, { label: string; create: (shop: string) => Props
     createItem: () => ({ title: 'Cam kết mới', icon: 'shield' }),
     create: () => ({ items: [{ title: 'Chính hãng', icon: 'shield' }] }),
   },
+  partners: {
+    label: 'Đối tác',
+    createItem: () => ({ name: 'Đối tác mới' }),
+    create: () => ({ title: 'Đối tác', items: [{ name: 'Đối tác 1' }] }),
+  },
   membership: { label: 'Thẻ thành viên', create: () => ({}) },
+  cta: { label: 'Kêu gọi hành động', create: () => ({ title: 'Đặt lịch hôm nay', subtitle: 'Chọn giờ phù hợp với bạn', buttonLabel: 'Đặt lịch', link: { kind: 'page', page: 'services' } }) },
 };
 
 /** Mỗi loại khối một mục: thêm loại khối mới mà quên khai báo ở đây thì TypeScript báo lỗi. */
@@ -108,6 +113,7 @@ export const VARIANT_LABELS: Record<string, string> = {
   list: 'Danh sách',
   cards: 'Thẻ',
   vouchers: 'Phiếu giảm giá',
+  banner: 'Dải màu',
   card: 'Thẻ',
   follow: 'Nút quan tâm',
   chat: 'Nút chat',
@@ -124,12 +130,12 @@ export const ICON_LABELS: Record<BuiltinIcon, string> = {
 
 export const addableTypes = (): BlockType[] => BLOCK_TYPES.filter((t) => RUNTIME_CAPABILITIES[RUNTIME_VERSION]!.blocks.includes(t));
 
-export function newBlock(type: BlockType, existing: RawBlock[], shopName: string): RawBlock {
+export function newBlock(type: BlockType, existing: RawBlock[], shopName: string, variant?: string): RawBlock {
   const ids = new Set(existing.map((b) => b.id));
   return {
     id: uniqueId(type, ids),
     type,
-    variant: BLOCK_DEFINITIONS[type].variants[0]!,
+    variant: (BLOCK_DEFINITIONS[type].variants as readonly string[]).find((v) => v === variant) ?? BLOCK_DEFINITIONS[type].variants[0]!,
     hidden: false,
     props: BLOCK_META[type].create(shopName.slice(0, 120)),
   };
@@ -248,3 +254,47 @@ export function stable(v: unknown): string {
     x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x,
   );
 }
+
+/** Mã của thẻ "Thanh menu" trong danh sách khối (S181). Không phải khối trang chủ: dữ liệu ở `config.navigation`. */
+export const NAV_BLOCK_ID = '__nav';
+
+export function navSummary(nav: AppConfig['navigation']): string {
+  return `${nav.items.length} mục: ${nav.items.map((i) => i.label).join(', ')}`;
+}
+
+type NavStyle = NonNullable<AppConfig['navigation']['style']>;
+
+/** Mẫu thanh menu: chủ shop chọn bằng mắt, không phải hiểu từng thông số. */
+export const NAV_PRESETS: { key: string; label: string; style: (primary: string) => NavStyle | undefined }[] = [
+  { key: 'default', label: 'Mặc định', style: () => undefined },
+  { key: 'floating', label: 'Nổi bo tròn', style: () => ({ radius: 24, margin: 10, shadow: 'md', border: false, activeRadius: 24 }) },
+  {
+    key: 'brand',
+    label: 'Nền màu thương hiệu',
+    style: (primary) => ({ background: primary, color: '#f8fafc', activeColor: '#ffffff', activeBackground: '#00000033' }),
+  },
+  { key: 'dark', label: 'Nền tối', style: () => ({ background: '#0f172a', color: '#94a3b8', activeColor: '#ffffff', activeBackground: '#334155' }) },
+];
+
+const styleKey = (s: NavStyle | undefined) => JSON.stringify(Object.entries(s ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+
+export function navPresetOf(style: NavStyle | undefined, primary: string): string | null {
+  return NAV_PRESETS.find((p) => styleKey(p.style(primary)) === styleKey(style))?.key ?? null;
+}
+
+/** Đổi vài giá trị; `undefined` là về mặc định, hết giá trị thì gỡ hẳn `style`. */
+export function patchNavStyle(style: NavStyle | undefined, patch: Partial<NavStyle>): NavStyle | undefined {
+  const next = Object.fromEntries(Object.entries({ ...style, ...patch }).filter(([, v]) => v !== undefined));
+  return Object.keys(next).length ? (next as NavStyle) : undefined;
+}
+
+/** Giỏ hàng và đơn hàng phụ thuộc máy của khách nên khung xem trước không vẽ được. */
+const DEVICE_PAGES: SystemPage[] = ['cart', 'orders'];
+
+export const canPreview = (page: SystemPage) => !DEVICE_PAGES.includes(page);
+
+/** Trang xem trước: theo thứ tự trên thanh menu, rồi tới các trang còn lại. */
+export function previewPages(nav: AppConfig['navigation']): SystemPage[] {
+  return [...new Set<SystemPage>(['home', ...nav.items.map((i) => i.page), ...SYSTEM_PAGES])].filter(canPreview);
+}
+

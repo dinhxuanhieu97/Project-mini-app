@@ -20,6 +20,8 @@ export const PAGE_COPY = {
   call: 'Gọi',
   intro: 'Về cửa hàng',
   noIntro: 'Cửa hàng chưa viết giới thiệu.',
+  noServices: 'Cửa hàng chưa có dịch vụ nào.',
+  book: 'Đặt lịch',
   contact: 'Liên hệ',
   guest: 'Xin chào',
   deviceNote: 'Đơn hàng và lịch hẹn được lưu trên thiết bị này.',
@@ -66,6 +68,29 @@ export function PromotionsPage({ promotions, onNavigate }: { promotions: Promoti
         <PromoCard key={p.id} promo={p} withImage onNavigate={onNavigate} />
       ))}
     </div>
+  );
+}
+
+export function ServiceList({ services, onOpen, onBook }: { services: Service[]; onOpen: (id: string) => void; onBook: (id: string) => void }) {
+  if (!services.length) return <p className="blk-note blk-page-empty">{PAGE_COPY.noServices}</p>;
+  return (
+    <>
+      {services.map((s) => {
+        const facts = [s.durationMin !== undefined && `${s.durationMin} phút`, s.sessions !== undefined && `${s.sessions} buổi`].filter(Boolean).join(' · ');
+        return (
+          <section key={s.id} className="rt-section rt-service">
+            <button type="button" className="rt-service__open" onClick={() => onOpen(s.id)}>
+              <strong>{s.name}</strong>
+              {facts && <span className="blk-note">{facts}</span>}
+              <span className="rt-service__price">{formatVnd(s.price)}</span>
+            </button>
+            <button type="button" className="blk-button" aria-label={`${PAGE_COPY.book} ${s.name}`} onClick={() => onBook(s.id)}>
+              {PAGE_COPY.book}
+            </button>
+          </section>
+        );
+      })}
+    </>
   );
 }
 
@@ -199,6 +224,30 @@ export function MenuList({ items }: { items: MenuItem[] }) {
       ))}
     </ul>
   );
+}
+
+export const ACCOUNT_LABELS = {
+  orders: 'Đơn hàng và lịch hẹn',
+  cart: 'Giỏ hàng',
+  news: 'Tin tức',
+  promotions: 'Ưu đãi',
+  about: 'Giới thiệu cửa hàng',
+  branches: 'Chi nhánh',
+  chat: 'Chat với cửa hàng',
+  privacy: 'Chính sách dữ liệu',
+} as const;
+
+export type AccountTarget = keyof typeof ACCOUNT_LABELS;
+
+/** Menu trang Cá nhân, dùng chung cho Mini App và khung xem trước. `branches`, `orders`, `cart` là số lượng. */
+export function accountMenu(x: { news: boolean; promotions: boolean; branches: number; orders: number; cart: number; open: (target: AccountTarget) => void }): MenuItem[][] {
+  const item = (icon: MenuItem['icon'], target: AccountTarget, count?: number): MenuItem => ({ icon, label: ACCOUNT_LABELS[target], count, onClick: () => x.open(target) });
+  return [
+    [item('clipboard', 'orders', x.orders), item('cart', 'cart', x.cart)],
+    [...(x.news ? [item('news', 'news')] : []), ...(x.promotions ? [item('percent', 'promotions')] : [])],
+    [item('message', 'about'), ...(x.branches ? [item('pin', 'branches', x.branches)] : []), item('chat', 'chat')],
+    [item('shield', 'privacy')],
+  ];
 }
 
 /** Trang Cá nhân khi chưa có đăng nhập Zalo: lối vào đơn hàng, giỏ và thông tin cửa hàng. */

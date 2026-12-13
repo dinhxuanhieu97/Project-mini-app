@@ -5,6 +5,7 @@ import { ICON_LABELS, fieldValue, getProp, setProp, type Field, type Props } fro
 import { LINK_OPTIONS, linkToValue, valueToLink } from '../../../lib/forms';
 import { ColorField } from '../../../components/ui/ColorField';
 import { ImagePickerField } from './ImagePickerField';
+import { SelectMenu } from '../../../components/ui/SelectMenu';
 
 /** Danh mục và sản phẩm của shop, cho ô chọn nguồn dữ liệu và ô chọn liên kết. */
 export const CatalogOptions = createContext<{ categories: { id: string; label: string }[]; links: { value: string; label: string }[] }>({ categories: [], links: [] });
@@ -36,53 +37,27 @@ export function FieldInput({ field, props, onChange }: { field: Field; props: Pr
     );
   }
 
-  let control;
-  if (field.type === 'select') {
-    control = (
-      <select value={String(value ?? field.default)} onChange={(e) => type(e.target.value)}>
-        {field.options.map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-    );
-  } else if (field.type === 'icon') {
-    control = (
-      <select value={(value as string | undefined) ?? ''} onChange={(e) => put(e.target.value || undefined)}>
-        <option value="">Mặc định</option>
-        {BUILTIN_ICONS.map((i) => (
-          <option key={i} value={i}>
-            {ICON_LABELS[i]}
-          </option>
-        ))}
-      </select>
-    );
-  } else if (field.type === 'category') {
-    control = (
-      <select value={(value as string | undefined) ?? ''} onChange={(e) => put(e.target.value || undefined)}>
-        <option value="">Chọn danh mục…</option>
-        {catalog.categories.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.label}
-          </option>
-        ))}
-        {!!value && !catalog.categories.some((c) => c.id === value) && <option value={value as string}>Danh mục đã xóa</option>}
-      </select>
-    );
-  } else if (field.type === 'link') {
+  const choose = (current: string, options: { value: string; label: string }[], pick: (value: string) => void) => (
+    <SelectMenu label={field.label} value={current} options={options} onChange={pick} />
+  );
+  if (field.type === 'select') return choose(String(value ?? field.default), field.options.map(([v, l]) => ({ value: String(v), label: l })), type);
+  if (field.type === 'icon') {
+    return choose((value as string | undefined) ?? '', [{ value: '', label: 'Mặc định' }, ...BUILTIN_ICONS.map((i) => ({ value: i, label: ICON_LABELS[i] }))], (v) => put(v || undefined));
+  }
+  if (field.type === 'category') {
+    const current = (value as string | undefined) ?? '';
+    const known = catalog.categories.map((c) => ({ value: c.id, label: c.label }));
+    const gone = current && !known.some((o) => o.value === current) ? [{ value: current, label: 'Danh mục đã xóa' }] : [];
+    return choose(current, [{ value: '', label: 'Chọn danh mục…' }, ...known, ...gone], (v) => put(v || undefined));
+  }
+  if (field.type === 'link') {
     const current = linkToValue(value as Parameters<typeof linkToValue>[0]);
-    control = (
-      <select value={current} onChange={(e) => put(valueToLink(e.target.value))}>
-        {linkOptions.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-        {!linkOptions.some((o) => o.value === current) && <option value={current}>Liên kết hiện tại</option>}
-      </select>
-    );
-  } else if (field.type === 'textarea') {
+    const gone = linkOptions.some((o) => o.value === current) ? [] : [{ value: current, label: 'Liên kết hiện tại' }];
+    return choose(current, [...linkOptions, ...gone], (v) => put(valueToLink(v)));
+  }
+
+  let control;
+  if (field.type === 'textarea') {
     control = <textarea rows={3} maxLength={field.max} value={(value as string | undefined) ?? ''} onChange={(e) => type(e.target.value)} />;
   } else if (field.type === 'number') {
     control = <input type="number" min={field.min} max={field.max} value={(value as number | undefined) ?? ''} placeholder={String(field.default)} onChange={(e) => type(e.target.value)} />;

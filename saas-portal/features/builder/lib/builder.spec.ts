@@ -1,5 +1,5 @@
 import { BLOCK_DEFINITIONS, BLOCK_TYPES, defaultAppConfig, validateAppConfig, type AppConfig, type RawBlock } from '@saas/schema';
-import { BLOCK_META, MAX_BLOCKS, VARIANT_LABELS, checkConfig, duplicateBlock, fieldValue, getProp, move, newBlock, sameConfig, reorderById, setProp, withBlocks } from './builder';
+import { BLOCK_META, MAX_BLOCKS, VARIANT_LABELS, checkConfig, duplicateBlock, fieldValue, getProp, move, newBlock, sameConfig, reorderById, setProp, withBlocks, NAV_BLOCK_ID, navSummary, NAV_PRESETS, navPresetOf, patchNavStyle, previewPages, canPreview } from './builder';
 import { toBlockData } from './preview';
 
 const base = (): AppConfig => {
@@ -25,7 +25,7 @@ describe('builder', () => {
       for (const v of BLOCK_DEFINITIONS[type].variants) expect(VARIANT_LABELS[v]).toBeDefined();
       let block = newBlock(type, [], 'x');
       for (const f of BLOCK_META[type].fields) {
-        const sample = f.type === 'category' ? '0190a5f2-0000-7000-8000-000000000009' : f.type === 'bool' ? true : f.type === 'number' ? f.default : f.type === 'select' ? fieldValue(f, f.default) : f.type === 'image' ? 'https://example.com/img.png' : 'abc';
+        const sample = f.type === 'category' ? '0190a5f2-0000-7000-8000-000000000009' : f.type === 'bool' ? true : f.type === 'number' ? f.default : f.type === 'select' ? fieldValue(f, f.default) : f.type === 'image' ? 'https://example.com/img.png' : f.type === 'link' ? { kind: 'chat_oa' } : 'abc';
         block = { ...block, props: setProp(block.props, f.key, sample) };
       }
       expect(checkConfig(withBlocks(base(), [block])).blockErrors).toEqual({});
@@ -128,5 +128,55 @@ describe('reorderById', () => {
   it('không sửa danh sách gốc', () => {
     reorderById(list, 'a', 'c');
     expect(ids(list)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('thẻ Thanh menu (S181)', () => {
+  it('tóm tắt đúng thứ tự mục đang có', () => {
+    expect(navSummary({ showLabels: true, items: [{ page: 'home', label: 'Trang chủ' }, { page: 'account', label: 'Tôi' }] })).toBe('2 mục: Trang chủ, Tôi');
+  });
+
+  it('mã của thẻ không trùng được với mã khối', () => {
+    expect(NAV_BLOCK_ID).toBe('__nav');
+  });
+});
+
+describe('mẫu thanh menu (S183)', () => {
+  it('mẫu "Mặc định" bỏ hết kiểu riêng, các mẫu khác theo màu thương hiệu', () => {
+    expect(NAV_PRESETS.map((p) => p.label)).toEqual(['Mặc định', 'Nổi bo tròn', 'Nền màu thương hiệu', 'Nền tối']);
+    expect(NAV_PRESETS[0]!.style('#ff0000')).toBeUndefined();
+    expect(NAV_PRESETS[2]!.style('#ff0000')).toMatchObject({ background: '#ff0000' });
+  });
+
+  it('biết mẫu nào đang dùng; chỉnh tay thì không trùng mẫu nào', () => {
+    expect(navPresetOf(undefined, '#ff0000')).toBe('default');
+    const floating = NAV_PRESETS[1]!.style('#ff0000')!;
+    expect(navPresetOf(floating, '#ff0000')).toBe(NAV_PRESETS[1]!.key);
+    expect(navPresetOf({ ...floating, radius: 3 }, '#ff0000')).toBeNull();
+  });
+
+  it('bỏ lựa chọn cuối cùng thì gỡ hẳn style', () => {
+    expect(patchNavStyle({ radius: 8 }, { radius: undefined })).toBeUndefined();
+    expect(patchNavStyle(undefined, { iconSize: 24 })).toEqual({ iconSize: 24 });
+  });
+});
+
+describe('trang trong khung xem trước (S185)', () => {
+  it('mục trên thanh menu đứng trước, rồi tới các trang còn lại; bỏ trang phụ thuộc máy khách', () => {
+    const nav = { showLabels: true, items: [{ page: 'home', label: 'Trang chủ' }, { page: 'orders', label: 'Đơn' }, { page: 'news', label: 'Tin' }] } as AppConfig['navigation'];
+    const pages = previewPages(nav);
+    expect(pages.slice(0, 2)).toEqual(['home', 'news']);
+    expect(pages).toEqual(expect.arrayContaining(['products', 'services', 'account']));
+    expect(pages).not.toContain('orders');
+    expect(pages).not.toContain('cart');
+    expect(new Set(pages).size).toBe(pages.length);
+    expect(canPreview('cart')).toBe(false);
+  });
+});
+
+describe('thêm khối theo kiểu đã chọn (S188)', () => {
+  it('dùng đúng kiểu; kiểu lạ thì lấy kiểu đầu', () => {
+    expect(newBlock('banner', [], 'A', '3:1').variant).toBe('3:1');
+    expect(newBlock('banner', [], 'A', 'xyz').variant).toBe(BLOCK_DEFINITIONS.banner.variants[0]);
   });
 });

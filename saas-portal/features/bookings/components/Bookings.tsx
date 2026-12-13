@@ -9,6 +9,7 @@ import { useFormUnsaved } from '../../../lib/useUnsaved';
 import { AddBooking } from './AddBooking';
 import { RescheduleBooking } from './RescheduleBooking';
 import { useShop } from '../../../components/layout/Shell';
+import { fieldName, SelectMenu } from '../../../components/ui/SelectMenu';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 
 const BASE = '/api/proxy/manage/bookings';
@@ -256,28 +257,19 @@ interface StaffRow {
   active: boolean;
 }
 const rows = (s: BookingSettings): StaffRow[] => s.staff.map((m) => ({ key: m.id, ...m }));
-const hourOptions = Array.from({ length: 24 }, (_, value) => String(value).padStart(2, '0'));
-const minuteOptions = Array.from({ length: 60 }, (_, value) => String(value).padStart(2, '0'));
+const twoDigits = (length: number) => Array.from({ length }, (_, i) => ({ value: String(i).padStart(2, '0'), label: String(i).padStart(2, '0') }));
+const hourOptions = twoDigits(24);
+const minuteOptions = twoDigits(60);
 
 function BookingTimeFields({ name, label, initial, disabled, error }: { name: 'openTime' | 'closeTime'; label: string; initial: string; disabled: boolean; error?: string }) {
-  const [hour, minute] = initial.split(':');
+  const [hour = '00', minute = '00'] = initial.split(':');
   return (
     <fieldset className="booking-time" disabled={disabled}>
       <legend>{label}</legend>
       <div className="booking-time__parts">
-        <label className="field">
-          <span>Giờ</span>
-          <select name={`${name}Hour`} defaultValue={hour} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined}>
-            {hourOptions.map((value) => <option key={value}>{value}</option>)}
-          </select>
-        </label>
+        <SelectMenu name={`${name}Hour`} label="Giờ" hideLabel options={hourOptions} defaultValue={hour} disabled={disabled} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined} />
         <span className="booking-time__separator" aria-hidden="true">:</span>
-        <label className="field">
-          <span>Phút</span>
-          <select name={`${name}Minute`} defaultValue={minute} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined}>
-            {minuteOptions.map((value) => <option key={value}>{value}</option>)}
-          </select>
-        </label>
+        <SelectMenu name={`${name}Minute`} label="Phút" hideLabel options={minuteOptions} defaultValue={minute} disabled={disabled} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined} />
       </div>
       {error && <p className="field-error" id={`${name}-error`} role="alert">{error}</p>}
     </fieldset>
@@ -321,8 +313,10 @@ function Settings({ merchantId, canEdit, saved, onSaved }: { merchantId: string;
   }
 
   function validateBlur(target: EventTarget) {
-    if (locked || !formRef.current || !(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
-    const name = target.name.replace(/(Hour|Minute)$/, '');
+    // Ô chọn tự dựng mất focus ở nút của nó, tên ô nằm ở data-field.
+    const field = fieldName(target);
+    if (locked || !formRef.current || field === undefined) return;
+    const name = field.replace(/(Hour|Minute)$/, '');
     const errors = bookingSettingsErrors(values(formRef.current));
     // Recheck dependent close time when opening time changes; never validate during typing.
     const names = name === 'openTime' ? [name, 'closeTime'] : [name];
@@ -372,17 +366,10 @@ function Settings({ merchantId, canEdit, saved, onSaved }: { merchantId: string;
     </label>
   );
   const select = (name: string, label: string, value: number, options: [number, string][]) => (
-    <label className="field">
-      <span>{label}</span>
-      <select name={name} defaultValue={value} disabled={locked} {...fieldProps(name)}>
-        {(options.some(([v]) => v === value) ? options : [...options, [value, `${value} phút`] as [number, string]]).map(([v, text]) => (
-          <option key={v} value={v}>
-            {text}
-          </option>
-        ))}
-      </select>
+    <SelectMenu name={name} label={label} defaultValue={String(value)} disabled={locked} {...fieldProps(name)}
+      options={(options.some(([v]) => v === value) ? options : [...options, [value, `${value} phút`] as [number, string]]).map(([v, text]) => ({ value: String(v), label: text }))}>
       {fieldError(name)}
-    </label>
+    </SelectMenu>
   );
   const patch = (key: string, next: Partial<StaffRow>) => setStaff((list) => list.map((s) => (s.key === key ? { ...s, ...next } : s)));
 
@@ -412,7 +399,7 @@ function Settings({ merchantId, canEdit, saved, onSaved }: { merchantId: string;
           </div>
           {fieldError('openDays')}
         </fieldset>
-        <div className="booking-settings__grid booking-settings__grid--time">
+        <div className="booking-settings__times">
           <BookingTimeFields name="openTime" label="Giờ mở cửa" initial={initial.openTime} disabled={locked} error={fieldErrors.openTime} />
           <BookingTimeFields name="closeTime" label="Giờ đóng cửa" initial={initial.closeTime} disabled={locked} error={fieldErrors.closeTime} />
         </div>

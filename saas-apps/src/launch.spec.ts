@@ -62,7 +62,7 @@ describe('loadLaunch', () => {
   });
 
   it('từ chối config bật tính năng runtime v1 chưa có', async () => {
-    const cfg = { ...defaultAppConfig('x'), features: { miniChat: true, miniGame: false } };
+    const cfg = { ...defaultAppConfig('x'), features: { miniChat: false, miniGame: true } };
     expect(await loadLaunch('http://api', MID, fakeFetch(200, okBody(cfg)))).toMatchObject({ ok: false, reason: 'incompatible' });
   });
 });

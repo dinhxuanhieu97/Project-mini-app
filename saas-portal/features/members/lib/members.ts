@@ -48,4 +48,6 @@ export const EVENT_LABEL: Record<string, string> = {
   invite_accepted: 'nhận lời mời',
   member_role_changed: 'đổi vai trò',
   member_removed: 'gỡ',
+  shop_deleted: 'xóa cửa hàng',
+  shop_restored: 'khôi phục cửa hàng',
 };

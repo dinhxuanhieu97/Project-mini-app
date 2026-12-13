@@ -28,8 +28,6 @@ body { background: #e2e8f0; }
 .rt-error__body { margin: 0; max-width: 300px; }
 .rt-error__detail { max-width: 100%; white-space: pre-wrap; font-size: 11px; text-align: left; background: var(--blk-surface); padding: 8px; border-radius: 8px; }
 
-.rt-pagebar { display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--blk-bg); border-bottom: 1px solid var(--blk-border); }
-.rt-pagebar h1 { margin: 0; font-size: 16px; }
 .rt-pagebar button { font-size: 24px; line-height: 1; padding: 0 6px; }
 
 .rt-buybar { padding: 10px 16px; background: var(--blk-bg); border-top: 1px solid var(--blk-border); }
@@ -40,7 +38,6 @@ body { background: #e2e8f0; }
 }
 .blk-root .rt-toast button { color: #fff; font-weight: 700; text-decoration: underline; white-space: nowrap; }
 
-.rt-pagebar h1 { flex: 1; min-width: 0; }
 .rt-pagebar .rt-pagebar__cart { position: relative; display: inline-flex; font-size: inherit; padding: 0 8px; }
 .rt-buybar--split { display: flex; gap: 8px; }
 .blk-root .rt-button--ghost { background: var(--blk-bg); color: var(--blk-primary); border: 1px solid var(--blk-primary); }
@@ -66,8 +63,6 @@ body { background: #e2e8f0; }
 .rt-total--row > :first-child { min-width: 0; overflow-wrap: anywhere; }
 
 .rt-form { flex: 1; display: flex; flex-direction: column; min-height: 0; margin: 0; }
-.rt-section { margin: 0 0 8px; padding: 14px 16px; background: var(--blk-bg); }
-.rt-section h2 { margin: 0 0 8px; font-size: 14px; }
 .rt-field { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 13px; }
 .rt-field input { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--blk-border); border-radius: 8px; background: var(--blk-bg); color: var(--blk-text); width: 100%; box-sizing: border-box; }
 .rt-field input[aria-invalid='true'] { border-color: var(--blk-sale); }
@@ -94,11 +89,6 @@ body { background: #e2e8f0; }
 
 /* Dịch vụ và đặt lịch */
 .rt-status--no_show { background: #fee2e2; color: #991b1b; }
-.rt-service { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.rt-service > div { min-width: 0; }
-.blk-root .rt-service__open { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 0; text-align: left; overflow-wrap: anywhere; }
-.rt-service h2 { margin: 0; }
-.rt-service__price { margin: 6px 0 0; font-weight: 700; color: var(--blk-primary); }
 .rt-service__when { margin: 8px 0 0; font-weight: 600; }
 .rt-moved { margin: 4px 0 0; font-size: 13px; color: #8a4b08; }
 .rt-field select { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--blk-border); border-radius: 8px; background: var(--blk-bg); color: var(--blk-text); width: 100%; box-sizing: border-box; }

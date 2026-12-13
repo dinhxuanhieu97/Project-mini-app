@@ -40,6 +40,8 @@ import { SetupService } from './setup/setup.service';
 import { SampleImagesService } from './templates/sample-images.service';
 import { PublicTemplatesController, SampleImagesController, ShopsController } from './templates/templates.controller';
 import { ShopsService } from './templates/shops.service';
+import { ShopRemovalService } from './templates/shop-removal.service';
+import { ShopPurgeService } from './templates/shop-purge.service';
 import { TemplatesService } from './templates/templates.service';
 import { PlatformController } from './platform/platform.controller';
 import { PlatformAdminGuard } from './platform/platform-admin.guard';
@@ -133,6 +135,8 @@ export class AppModule {
         SetupService,
         TemplatesService,
         ShopsService,
+        ShopRemovalService,
+        ShopPurgeService,
         SampleImagesService,
         ProductCsvService,
         AuthService,

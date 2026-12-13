@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { BLOCK_DEFINITIONS, BlockType, RawBlock, isBlockType } from './blocks';
-import { HexColor, ImageUrl, ShortText, SystemPage } from './primitives';
+import { HexColor, ImageUrl, ShadowLevel, ShortText, SystemPage } from './primitives';
 
 export const Theme = z
   .object({
@@ -12,6 +12,24 @@ export const Theme = z
   })
   .strict();
 
+/** Kiểu thanh menu. Không có mặc định: cấu hình cũ giữ nguyên, để trống thì theo CSS của runtime. */
+export const NavStyle = z
+  .object({
+    background: HexColor.optional(),
+    color: HexColor.optional(),
+    activeColor: HexColor.optional(),
+    activeBackground: HexColor.optional(),
+    activeRadius: z.number().int().min(0).max(32).optional(),
+    radius: z.number().int().min(0).max(32).optional(),
+    margin: z.number().int().min(0).max(24).optional(),
+    border: z.boolean().optional(),
+    shadow: ShadowLevel.optional(),
+    labelSize: z.number().int().min(10).max(16).optional(),
+    iconSize: z.number().int().min(16).max(28).optional(),
+  })
+  .strict();
+export type NavStyle = z.infer<typeof NavStyle>;
+
 export const Navigation = z
   .object({
     showLabels: z.boolean().default(true),
@@ -20,6 +38,7 @@ export const Navigation = z
       .min(2)
       .max(5)
       .refine((items) => new Set(items.map((i) => i.page)).size === items.length, 'Mỗi trang chỉ xuất hiện một lần'),
+    style: NavStyle.optional(),
   })
   .strict()
   .refine((n) => n.items.some((i) => i.page === 'home'), 'Thanh điều hướng phải có Trang chủ');
@@ -65,9 +84,10 @@ export const RUNTIME_CAPABILITIES: Record<number, { blocks: readonly BlockType[]
   1: {
     blocks: [
       'header', 'banner', 'quick_actions', 'category_grid', 'product_grid', 'service_grid',
-      'promotion', 'cta_oa', 'news', 'benefits', 'membership',
+      'promotion', 'cta_oa', 'news', 'benefits', 'partners', 'membership', 'cta',
     ],
-    features: [],
+    // miniChat: nút chat với Zalo OA (S186). Runtime v1 chưa được duyệt lần nào nên gộp vào v1.
+    features: ['miniChat'],
   },
 };
 

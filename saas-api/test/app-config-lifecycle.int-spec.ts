@@ -103,7 +103,7 @@ describe('Vòng đời App Config: nháp → phát hành → Mini App đọc', (
     const { merchantId, appId } = await newShop();
     const d = (await http.get(`/v1/manage/apps/${appId}/draft`).set(as(merchantId))).body;
     const c = structuredClone(d.config);
-    c.features = { miniChat: true, miniGame: false };
+    c.features = { miniChat: false, miniGame: true };
     await http.put(`/v1/manage/apps/${appId}/draft`).set(as(merchantId)).send({ revision: 1, config: c }).expect(200);
     const r = await http.post(`/v1/manage/apps/${appId}/releases`).set(as(merchantId)).expect(422);
     expect(r.body.code).toBe('NOT_PUBLISHABLE');

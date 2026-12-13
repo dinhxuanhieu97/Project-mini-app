@@ -9,9 +9,14 @@ import '@fontsource/be-vietnam-pro/latin-500.css';
 import '@fontsource/be-vietnam-pro/latin-600.css';
 import '@fontsource/be-vietnam-pro/latin-700.css';
 import '@saas/blocks/src/blocks.css';
-import { BottomNav, HomePage, themeVars, type BlockData } from '@saas/blocks';
-import type { AppConfig } from '@saas/schema';
-import { useEffect, useRef } from 'react';
+import { BottomNav, ChatBubble, HomePage, themeVars, type BlockData } from '@saas/blocks';
+import type { AppConfig, RawBlock, SystemPage } from '@saas/schema';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BlockTools } from './BlockTools';
+import { PreviewPage } from './PreviewPage';
+import { PAGE_LABELS } from '../../../lib/forms';
+import { DeviceFrame } from '../../../components/ui/DeviceFrame';
+import { NAV_BLOCK_ID, previewPages } from '../lib/builder';
 
 /** Vẽ bản nháp bằng đúng component của runtime. Bấm vào khối để mở phần sửa; liên kết không điều hướng. */
 type Props = {
@@ -21,10 +26,32 @@ type Props = {
   onSelect?: (id: string) => void;
   /** `null`: nơi dùng đã có tiêu đề riêng. */
   title?: string | null;
+  /** Có thì khối đang chọn hiện nút đổi vị trí, ẩn, xóa. */
+  onBlocksChange?: (blocks: RawBlock[]) => void;
+  shopName?: string;
 };
 
-export function Preview({ config, data, selected = null, onSelect, title = 'Xem trước bản nháp' }: Props) {
+export function Preview({ config, data, selected = null, onSelect, title = 'Xem trước bản nháp', onBlocksChange, shopName = '' }: Props) {
   const scroll = useRef<HTMLDivElement>(null);
+  const [toolsTop, setToolsTop] = useState<number | null>(null);
+  const [page, setPage] = useState<SystemPage>('home');
+
+  // Chọn một khối (từ danh sách) thì quay về Trang chủ, nơi khối đó nằm.
+  useEffect(() => {
+    if (selected && selected !== NAV_BLOCK_ID) setPage('home');
+  }, [selected]);
+
+  useLayoutEffect(() => {
+    const box = scroll.current;
+    const el = selected ? box?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(selected)}"]`) : null;
+    if (!box || !el) return setToolsTop(null);
+    const frame = box.getBoundingClientRect();
+    const scale = frame.width / box.offsetWidth || 1;
+    setToolsTop(Math.max(0, (el.getBoundingClientRect().top - frame.top) / scale + box.scrollTop) + 6);
+  }, [selected, config, page]);
+
+  // Khối đổi vị trí (nút mũi tên) thì khung xem trước cuộn theo.
+  const selectedAt = config?.pages.home.blocks.findIndex((b) => b.id === selected);
 
   useEffect(() => {
     if (!selected) return;
@@ -32,8 +59,11 @@ export function Preview({ config, data, selected = null, onSelect, title = 'Xem 
     const el = box?.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(selected)}"]`);
     if (!box || !el) return;
     // Chỉ cuộn trong khung điện thoại, không kéo cả trang Portal.
-    box.scrollBy({ top: el.getBoundingClientRect().top - box.getBoundingClientRect().top, behavior: 'smooth' });
-  }, [selected]);
+    const frame = box.getBoundingClientRect();
+    // Khung đang thu nhỏ: đổi khoảng cách trên màn hình về khoảng cách thật bên trong khung.
+    const scale = frame.width / box.offsetWidth || 1;
+    box.scrollBy({ top: (el.getBoundingClientRect().top - frame.top) / scale, behavior: 'smooth' });
+  }, [selected, selectedAt, page]);
 
   return (
     <div className="phone">
@@ -41,11 +71,16 @@ export function Preview({ config, data, selected = null, onSelect, title = 'Xem 
       {!config ? (
         <div className="phone__frame phone__empty">Sửa lỗi ở phần giao diện chung hoặc điều hướng để xem trước.</div>
       ) : (
+        <DeviceFrame>
         <div className="phone__frame blk-root" style={themeVars(config.theme)}>
+          {page !== 'home' ? (
+            <PreviewPage page={page} data={data} shopName={shopName} />
+          ) : (
           <div
             className="phone__scroll"
             ref={scroll}
             onClickCapture={(e) => {
+              if ((e.target as HTMLElement).closest('.phone__tools')) return;
               e.preventDefault();
               e.stopPropagation();
               const id = (e.target as HTMLElement).closest<HTMLElement>('[data-block-id]')?.dataset.blockId;
@@ -54,8 +89,34 @@ export function Preview({ config, data, selected = null, onSelect, title = 'Xem 
           >
             {selected && <style>{`.phone__scroll [data-block-id="${selected.replace(/[^a-zA-Z0-9_-]/g, '')}"] { outline: 2px solid #1d4ed8; outline-offset: -2px; }`}</style>}
             <HomePage config={config} ctx={{ data, onNavigate: () => undefined, onAddToCart: () => undefined }} />
+            {onBlocksChange && selected && toolsTop !== null && <BlockTools blocks={config.pages.home.blocks} id={selected} top={toolsTop} onChange={onBlocksChange} />}
           </div>
-          <BottomNav navigation={config.navigation} current="home" onSelect={() => undefined} />
+          )}
+          {config.features.miniChat && page !== 'cart' && <ChatBubble onClick={() => undefined} />}
+          {/* Bấm thanh menu cũng mở phần sửa, như bấm vào một khối. */}
+          <div
+            className={selected === NAV_BLOCK_ID ? 'phone__nav phone__nav--selected' : 'phone__nav'}
+            onClickCapture={(e) => {
+              e.stopPropagation();
+              // Bấm mục nào thì xem trang đó, đồng thời mở phần sửa thanh menu.
+              const at = [...e.currentTarget.querySelectorAll('button')].indexOf((e.target as HTMLElement).closest('button')!);
+              const item = config.navigation.items[at];
+              if (item) setPage(item.page);
+              onSelect?.(NAV_BLOCK_ID);
+            }}
+          >
+            <BottomNav navigation={config.navigation} current={page} onSelect={() => undefined} />
+          </div>
+        </div>
+        </DeviceFrame>
+      )}
+      {config && (
+        <div className="tabs phone__pages" role="group" aria-label="Chọn trang để xem trước">
+          {previewPages(config.navigation).map((p) => (
+            <button key={p} type="button" aria-pressed={page === p} onClick={() => setPage(p)}>
+              {PAGE_LABELS[p]}
+            </button>
+          ))}
         </div>
       )}
     </div>
