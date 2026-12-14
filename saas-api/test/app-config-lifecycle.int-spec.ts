@@ -1,6 +1,6 @@
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { TEST_CORS_ORIGIN, createTestApp, registerShop, resetDb } from './helpers';
+import { TEST_CORS_ORIGIN, createTestApp, registerShop, resetDb, publishDraft } from './helpers';
 
 describe('Vòng đời App Config: nháp → phát hành → Mini App đọc', () => {
   let app: NestExpressApplication;
@@ -62,7 +62,7 @@ describe('Vòng đời App Config: nháp → phát hành → Mini App đọc', (
     const s1 = await http.put(`/v1/manage/apps/${appId}/draft`).set(as(merchantId)).send({ revision: 1, config: c1 }).expect(200);
     expect(s1.body.revision).toBe(2);
 
-    const rel = await http.post(`/v1/manage/apps/${appId}/releases`).set(as(merchantId)).expect(201);
+    const rel = await publishDraft(http, appId, as(merchantId));
     expect(rel.body).toMatchObject({ version: 1, runtimeVersion: 1, published: true });
 
     const l1 = await http.get('/v1/public/miniapp-launch').query({ merchantId }).expect(200);
@@ -105,19 +105,61 @@ describe('Vòng đời App Config: nháp → phát hành → Mini App đọc', (
     const c = structuredClone(d.config);
     c.features = { miniChat: false, miniGame: true };
     await http.put(`/v1/manage/apps/${appId}/draft`).set(as(merchantId)).send({ revision: 1, config: c }).expect(200);
-    const r = await http.post(`/v1/manage/apps/${appId}/releases`).set(as(merchantId)).expect(422);
+    const r = await http.post(`/v1/manage/apps/${appId}/releases`).set(as(merchantId)).send({ revision: 2 }).expect(422);
     expect(r.body.code).toBe('NOT_PUBLISHABLE');
     await http.get('/v1/public/miniapp-launch').query({ merchantId }).expect(404);
+  });
+
+  describe('chỉ phát hành đúng bản nháp người dùng đã xác nhận', () => {
+    const draft = async (s: { appId: string; merchantId: string }) => (await http.get(`/v1/manage/apps/${s.appId}/draft`).set(as(s.merchantId)).expect(200)).body;
+    const recolor = async (s: { appId: string; merchantId: string }, color: string) => {
+      const d = await draft(s);
+      d.config.theme.primaryColor = color;
+      return (await http.put(`/v1/manage/apps/${s.appId}/draft`).set(as(s.merchantId)).send({ revision: d.revision, config: d.config }).expect(200)).body;
+    };
+    const release = (s: { appId: string; merchantId: string }, body?: object) => http.post(`/v1/manage/apps/${s.appId}/releases`).set(as(s.merchantId)).send(body);
+
+    it('tab khác lưu nháp sau khi mở hộp xác nhận → 409, khách vẫn thấy bản cũ; xác nhận lại bản mới thì được', async () => {
+      const s = await newShop();
+      const seen = await recolor(s, '#111111');
+      await release(s, { revision: seen.revision }).expect(201);
+
+      const confirmed = await draft(s);
+      const other = await recolor(s, '#222222');
+      const r = await release(s, { revision: confirmed.revision }).expect(409);
+      expect(r.body.code).toBe('REVISION_CONFLICT');
+      const live = () => http.get('/v1/public/miniapp-launch').query({ merchantId: s.merchantId }).expect(200);
+      expect((await live()).body).toMatchObject({ app: { releaseVersion: 1 }, config: { theme: { primaryColor: '#111111' } } });
+      expect((await http.get(`/v1/manage/apps/${s.appId}/releases`).set(as(s.merchantId))).body).toHaveLength(1);
+
+      await release(s, { revision: other.revision }).expect(201);
+      expect((await live()).body).toMatchObject({ app: { releaseVersion: 2 }, config: { theme: { primaryColor: '#222222' } } });
+    });
+
+    it('thiếu hoặc sai kiểu revision → 400, không phát hành', async () => {
+      const s = await newShop();
+      for (const body of [undefined, {}, { revision: '1' }, { revision: null }]) expect((await release(s, body).expect(400)).body.code).toBe('INVALID_INPUT');
+      expect((await http.get(`/v1/manage/apps/${s.appId}/releases`).set(as(s.merchantId))).body).toEqual([]);
+    });
+
+    it('quay về bản cũ rồi xuất bản: số phiên bản nối tiếp số lớn nhất, không phải bản đang chạy + 1', async () => {
+      const s = await newShop();
+      const { revision } = await draft(s);
+      await release(s, { revision }).expect(201);
+      await release(s, { revision }).expect(201);
+      await http.post(`/v1/manage/apps/${s.appId}/releases/1/rollback`).set(as(s.merchantId)).expect(200);
+      expect((await release(s, { revision }).expect(201)).body.version).toBe(3);
+    });
   });
 
   it('lịch sử phiên bản và rollback', async () => {
     const { merchantId, appId } = await newShop();
     const d = (await http.get(`/v1/manage/apps/${appId}/draft`).set(as(merchantId))).body;
-    await http.post(`/v1/manage/apps/${appId}/releases`).set(as(merchantId)).expect(201);
+    await publishDraft(http, appId, as(merchantId));
     const c = structuredClone(d.config);
     c.theme.primaryColor = '#111111';
     await http.put(`/v1/manage/apps/${appId}/draft`).set(as(merchantId)).send({ revision: 1, config: c }).expect(200);
-    await http.post(`/v1/manage/apps/${appId}/releases`).set(as(merchantId)).expect(201);
+    await publishDraft(http, appId, as(merchantId));
 
     const list = await http.get(`/v1/manage/apps/${appId}/releases`).set(as(merchantId)).expect(200);
     expect(list.body.map((r: any) => [r.version, r.published])).toEqual([
@@ -136,7 +178,7 @@ describe('Vòng đời App Config: nháp → phát hành → Mini App đọc', (
     const a = await newShop('Shop A');
     const b = await newShop('Shop B');
     const d = (await http.get(`/v1/manage/apps/${a.appId}/draft`).set(as(a.merchantId))).body;
-    await http.post(`/v1/manage/apps/${a.appId}/releases`).set(as(a.merchantId)).expect(201);
+    await publishDraft(http, a.appId, as(a.merchantId));
     const r = await http.get(`/v1/manage/apps/${a.appId}/releases/1`).set(as(a.merchantId)).expect(200);
     expect(r.body).toMatchObject({ version: 1, published: true, config: d.config });
     await http.get(`/v1/manage/apps/${a.appId}/releases/9`).set(as(a.merchantId)).expect(404);

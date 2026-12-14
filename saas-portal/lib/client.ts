@@ -10,6 +10,9 @@ export class ApiFail extends Error {
   }
 }
 
+/** Bản nháp đã được sửa ở nơi khác kể từ lúc đọc. */
+export const isRevisionConflict = (e: unknown) => e instanceof ApiFail && e.code === 'REVISION_CONFLICT';
+
 export async function api<T>(
   url: string,
   opts: { method?: string; json?: unknown; file?: File; merchantId?: string } = {},

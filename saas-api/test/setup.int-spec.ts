@@ -1,7 +1,7 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import type { SetupStatus } from '@saas/schema';
 import request from 'supertest';
-import { addMember, createTestApp, registerShop, resetDb, type Shop, unlimitedShops } from './helpers';
+import { addMember, createTestApp, registerShop, resetDb, type Shop, unlimitedShops, publishDraft } from './helpers';
 
 describe('Các bước bắt đầu của cửa hàng', () => {
   let app: NestExpressApplication;
@@ -50,7 +50,7 @@ describe('Các bước bắt đầu của cửa hàng', () => {
     await http.post('/v1/manage/content/service').set(spa.h).send({ title: 'Mới', data: { price: 1000 } }).expect(201);
     expect((await status(spa.h)).sampleLeft).toBe(4);
 
-    await http.post(`/v1/manage/apps/${spa.appId}/releases`).set(spa.h).expect(201);
+    await publishDraft(http, spa.appId, spa.h);
     await http
       .put('/v1/manage/bookings/settings')
       .set(spa.h)

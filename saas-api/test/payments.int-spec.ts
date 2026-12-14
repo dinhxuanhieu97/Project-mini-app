@@ -3,7 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { BankTransaction, ManageOrder, OrderReceipt } from '@saas/schema';
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
-import { TEST_DB_ADMIN_URL, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop } from './helpers';
+import { TEST_DB_ADMIN_URL, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop, publishDraft } from './helpers';
 
 // Số tài khoản giả, chỉ dùng trong test.
 const ACCOUNT = '0000011111';
@@ -22,7 +22,7 @@ describe('Chuyển khoản tự đối soát', () => {
 
   async function openShop() {
     const s = await registerShop(http);
-    await http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+    await publishDraft(http, s.appId, s.h);
     return s;
   }
   const save = (s: Shop, patch: object = {}) =>

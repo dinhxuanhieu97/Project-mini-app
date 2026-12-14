@@ -1,7 +1,7 @@
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { v7 as uuidv7 } from 'uuid';
-import { Shop, addMember, appRoleClient, createTestApp, registerShop, resetDb } from './helpers';
+import { Shop, addMember, appRoleClient, createTestApp, registerShop, resetDb, publishDraft } from './helpers';
 
 /**
  * Test chéo tenant (bắt buộc trong CI): merchant B không đọc/sửa/phát hành được dữ liệu của A,
@@ -24,8 +24,8 @@ describe('Cách ly dữ liệu giữa merchant', () => {
     await resetDb();
     A = await registerShop(http, 'Shop A');
     B = await registerShop(http, 'Shop B');
-    await http.post(`/v1/manage/apps/${A.appId}/releases`).set(as(A.merchantId)).expect(201);
-    await http.post(`/v1/manage/apps/${B.appId}/releases`).set(as(B.merchantId)).expect(201);
+    await publishDraft(http, A.appId, as(A.merchantId));
+    await publishDraft(http, B.appId, as(B.merchantId));
   });
 
   it('API: B dùng appId của A → 404 cho đọc, lưu, phát hành, lịch sử, rollback; dữ liệu A không đổi', async () => {
@@ -35,7 +35,7 @@ describe('Cách ly dữ liệu giữa merchant', () => {
     const evil = structuredClone(draftA.config);
     evil.theme.primaryColor = '#ff0000';
     await http.put(`/v1/manage/apps/${A.appId}/draft`).set(as(B.merchantId)).send({ revision: 1, config: evil }).expect(404);
-    await http.post(`/v1/manage/apps/${A.appId}/releases`).set(as(B.merchantId)).expect(404);
+    await http.post(`/v1/manage/apps/${A.appId}/releases`).set(as(B.merchantId)).send({ revision: 1 }).expect(404);
     await http.get(`/v1/manage/apps/${A.appId}/releases`).set(as(B.merchantId)).expect(404);
     await http.post(`/v1/manage/apps/${A.appId}/releases/1/rollback`).set(as(B.merchantId)).expect(404);
 
@@ -56,7 +56,7 @@ describe('Cách ly dữ liệu giữa merchant', () => {
   it('Người thuộc cả hai shop: đang ở ngữ cảnh shop B vẫn không đụng được app của A (RLS theo shop đang chọn)', async () => {
     await addMember(A.merchantId, B.userId, 'OWNER');
     await http.get(`/v1/manage/apps/${A.appId}/draft`).set(B.h).expect(404);
-    await http.post(`/v1/manage/apps/${A.appId}/releases`).set(B.h).expect(404);
+    await http.post(`/v1/manage/apps/${A.appId}/releases`).set(B.h).send({ revision: 1 }).expect(404);
     // Chọn đúng shop A thì được.
     await http.get(`/v1/manage/apps/${A.appId}/draft`).set({ ...B.h, 'x-merchant-id': A.merchantId }).expect(200);
     const me = await http.get('/v1/auth/me').set({ authorization: B.h.authorization! }).expect(200);

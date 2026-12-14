@@ -4,7 +4,7 @@ import type { AppConfig } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { checkConfig } from '../../builder/lib/builder';
-import { api } from '../../../lib/client';
+import { api, isRevisionConflict } from '../../../lib/client';
 import { Preview } from '../../builder/components/Preview';
 import { useBlockData } from '../../builder/components/useBlockData';
 import { PublishConfirm } from '../../builder/components/PublishConfirm';
@@ -67,7 +67,11 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
   }
 
   async function release() {
-    const r = await api<{ version: number }>(`${base}/releases`, { method: 'POST', merchantId: m });
+    const r = await api<{ version: number }>(`${base}/releases`, { method: 'POST', merchantId: m, json: { revision: draft!.revision } }).catch(async (e) => {
+      // Nháp đã đổi ở nơi khác: nạp bản mới để hộp xác nhận liệt kê lại thay đổi, người dùng phải bấm lần nữa.
+      if (isRevisionConflict(e)) await load();
+      throw e;
+    });
     setPreview((n) => n + 1);
     setView('live');
     setConfirming(false);

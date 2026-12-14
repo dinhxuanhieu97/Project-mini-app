@@ -1,7 +1,7 @@
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { PublicContent } from '@saas/schema';
-import { addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop } from './helpers';
+import { addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop, publishDraft } from './helpers';
 
 const PROFILE = { intro: 'Spa chăm sóc da.\nMở từ 2020.', phone: '1900 1234', hours: '9:00–20:00 hằng ngày', zaloOaId: '1234567890123456789' };
 const BRANCH = { title: 'Chi nhánh Quận 1', data: { address: '12 Lê Lợi, Quận 1', phone: '0901 234 567' } };
@@ -17,7 +17,7 @@ describe('Thông tin cửa hàng và chi nhánh', () => {
   afterAll(async () => app.close());
   beforeEach(resetDb);
 
-  const publish = (s: Shop) => http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+  const publish = (s: Shop) => publishDraft(http, s.appId, s.h);
   const save = (s: Shop, body: object) => http.put('/v1/manage/profile').set(s.h).send(body);
   const branch = (s: Shop, body: object) => http.post('/v1/manage/content/branch').set(s.h).send(body);
   const publicContent = (s: Shop) => http.get('/v1/public/content').query({ merchantId: s.merchantId });

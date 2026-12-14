@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { TestClock, addMember, createTestApp, registerShop, resetDb, setMerchantStatus, TEST_LOOSE_LIMITS } from './helpers';
+import { TestClock, addMember, createTestApp, registerShop, resetDb, setMerchantStatus, TEST_LOOSE_LIMITS, publishDraft } from './helpers';
 
 describe('QR xem thử bản nháp', () => {
   let app: NestExpressApplication;
@@ -32,7 +32,7 @@ describe('QR xem thử bản nháp', () => {
     const a = await registerShop(http, 'Shop A');
     const b = await registerShop(http, 'Shop B');
     const ids = await createContent(b);
-    await http.post(`/v1/manage/apps/${b.appId}/releases`).set(b.h).expect(201);
+    await publishDraft(http, b.appId, b.h);
     const { token: code } = await token(a);
     for (const path of paths(ids)) {
       const r = await get(path, b.merchantId, code).expect(401).expect('Cache-Control', 'no-store');
@@ -104,7 +104,7 @@ describe('QR xem thử bản nháp', () => {
 
   it('đã xuất bản: bản chính thức không đổi, bản nháp chỉ qua mã', async () => {
     const s = await registerShop(http, 'Luna Spa');
-    await http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+    await publishDraft(http, s.appId, s.h);
     const live = await http.get('/v1/public/miniapp-launch').query({ merchantId: s.merchantId }).expect(200);
     expect(live.body.preview).toBeUndefined();
     const t = await token(s);

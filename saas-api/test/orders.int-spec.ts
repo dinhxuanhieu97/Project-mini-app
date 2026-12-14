@@ -2,7 +2,7 @@ import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ManageOrder, OrderReceipt } from '@saas/schema';
 import { randomUUID } from 'node:crypto';
-import { addMember, appRoleClient, createTestApp, registerShop, resetDb, setMerchantStatus, type Shop } from './helpers';
+import { addMember, appRoleClient, createTestApp, registerShop, resetDb, setMerchantStatus, type Shop, publishDraft } from './helpers';
 
 describe('Đơn hàng', () => {
   let app: NestExpressApplication;
@@ -19,7 +19,7 @@ describe('Đơn hàng', () => {
     (await http.post('/v1/manage/content/product').set(s.h).send({ title: `SP ${price}`, data: { price, unit: 'Chai' }, ...extra }).expect(201)).body;
   async function openShop() {
     const s = await registerShop(http);
-    await http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+    await publishDraft(http, s.appId, s.h);
     return s;
   }
   const body = (items: { productId: string; quantity: number }[], expectedTotal: number, extra: object = {}) => ({

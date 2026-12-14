@@ -30,8 +30,8 @@ export class AppsController {
   @BuilderWrite()
   @MerchantRoles('OWNER', 'ADMIN')
   @VerifiedEmail()
-  publish(@Auth() a: AuthContext, @Param('appId') appId: string) {
-    return this.apps.publish(a.merchantId!, assertUuid(appId, 'appId'));
+  publish(@Auth() a: AuthContext, @Param('appId') appId: string, @Body() body: unknown) {
+    return this.apps.publish(a.merchantId!, assertUuid(appId, 'appId'), body);
   }
 
   @Get('releases')

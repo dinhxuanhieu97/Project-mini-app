@@ -86,11 +86,19 @@ export class AppsService {
     });
   }
 
-  /** Chụp bản nháp thành bản phát hành bất biến và đặt làm bản đang chạy. */
-  publish(merchantId: string, appId: string): Promise<ReleaseView> {
+  /**
+   * Chụp bản nháp thành bản phát hành bất biến và đặt làm bản đang chạy.
+   * `revision` là bản người dùng đã xem khi xác nhận; nháp đã đổi sau đó thì trả 409, không phát hành thứ họ chưa xem.
+   */
+  publish(merchantId: string, appId: string, body: unknown): Promise<ReleaseView> {
+    const revision = (body as { revision?: unknown } | null | undefined)?.revision;
+    if (!Number.isInteger(revision)) throw badRequest('Chưa rõ bản nháp cần xuất bản. Hãy tải lại trang rồi thử lại');
     return this.db.withMerchant(merchantId, async (c) => {
-      const d = await c.query('SELECT config FROM app_drafts WHERE app_id = $1 FOR UPDATE', [appId]);
+      const d = await c.query('SELECT revision, config FROM app_drafts WHERE app_id = $1 FOR UPDATE', [appId]);
       if (!d.rows[0]) throw notFound('Không tìm thấy ứng dụng');
+      if (d.rows[0].revision !== revision) {
+        throw new ApiError(HttpStatus.CONFLICT, 'REVISION_CONFLICT', 'Chưa xuất bản vì bản nháp vừa được sửa ở nơi khác. Hãy xem bản mới nhất rồi xuất bản lại');
+      }
       const v = validateAppConfig(d.rows[0].config, { runtimeVersion: this.runtimeVersion });
       if (!v.ok) {
         throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'NOT_PUBLISHABLE', 'Bản nháp chưa thể xuất bản', v.issues);

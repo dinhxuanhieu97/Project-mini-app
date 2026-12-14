@@ -4,7 +4,7 @@ import { BookingReceipt, ManageBooking, vnDate, vnInstant } from '@saas/schema';
 import { randomUUID } from 'node:crypto';
 import { AlertsService } from '../src/alerts/alerts.service';
 import { CapturingMailSender } from '../src/alerts/mail-sender';
-import { TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop } from './helpers';
+import { TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop, publishDraft } from './helpers';
 
 describe('Đặt lịch dịch vụ', () => {
   let app: NestExpressApplication;
@@ -44,7 +44,7 @@ describe('Đặt lịch dịch vụ', () => {
   const save = (s: Shop, patch: object = {}) => http.put('/v1/manage/bookings/settings').set(s.h).send(settings(patch));
   async function openShop(name = 'Luna Spa') {
     const s = await registerShop(http, name);
-    await http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+    await publishDraft(http, s.appId, s.h);
     const service = (await http.post('/v1/manage/content/service').set(s.h).send({ title: 'Chăm sóc da', data: { price: 300000, durationMin: 60 } }).expect(201)).body;
     return { ...s, serviceId: service.id as string };
   }

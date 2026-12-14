@@ -5,7 +5,7 @@ import { PublicContent, validateAppConfig, type TemplateView } from '@saas/schem
 import request from 'supertest';
 import { sniffImage } from '../src/content/media.service';
 import { TEMPLATES, templateContent } from '../src/templates/catalog';
-import { addMember, appRoleClient, createTestApp, limitShops, registerShop, unlimitedShops, resetDb, TEST_PUBLIC_URL, verifyEmail } from './helpers';
+import { addMember, appRoleClient, createTestApp, limitShops, registerShop, unlimitedShops, resetDb, TEST_PUBLIC_URL, verifyEmail, publishDraft } from './helpers';
 
 describe('Kho mẫu', () => {
   let app: NestExpressApplication;
@@ -74,7 +74,7 @@ describe('Kho mẫu', () => {
 
     // Chưa xuất bản thì khách chưa thấy gì.
     await http.get(`/v1/public/content?merchantId=${m.id}`).expect(404);
-    await http.post(`/v1/manage/apps/${m.appId}/releases`).set(h).expect(201);
+    await publishDraft(http, m.appId, h);
     const live = (await http.get(`/v1/public/content?merchantId=${m.id}`).expect(200)).body;
     expect(live.banners).toHaveLength(1);
     expect(live.promotions).toHaveLength(1);

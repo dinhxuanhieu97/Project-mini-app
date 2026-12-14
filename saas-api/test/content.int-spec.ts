@@ -1,7 +1,7 @@
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { PublicContent, PublicPost, PublicProduct } from '@saas/schema';
-import { TEST_PUBLIC_URL, addMember, appRoleClient, createTestApp, registerShop, resetDb, setMerchantStatus, type Shop } from './helpers';
+import { TEST_PUBLIC_URL, addMember, appRoleClient, createTestApp, registerShop, resetDb, setMerchantStatus, type Shop, publishDraft } from './helpers';
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
@@ -21,7 +21,7 @@ describe('CMS: nội dung và ảnh', () => {
   afterAll(async () => app.close());
   beforeEach(resetDb);
 
-  const publish = (s: Shop) => http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+  const publish = (s: Shop) => publishDraft(http, s.appId, s.h);
   const upload = (s: Shop, body: Buffer = PNG, type = 'image/png') =>
     http.post('/v1/manage/media').set(s.h).set('content-type', type).send(body);
   const create = (s: Shop, kind: string, body: object) => http.post(`/v1/manage/content/${kind}`).set(s.h).send(body);
