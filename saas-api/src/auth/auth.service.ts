@@ -15,6 +15,7 @@ import { AccountService } from './account.service';
 import { OtpInput, TwoFactorService } from './two-factor.service';
 import { signJwt } from './jwt';
 import { PASSWORD_RULE, dummyHash, hashPassword, verifyPassword } from './password';
+import { lockUser } from './user-lock';
 
 export interface AuthOptions {
   jwtSecret: string;
@@ -69,6 +70,7 @@ const invalidCredentials = () =>
     'INVALID_CREDENTIALS',
     'Email hoặc mật khẩu không đúng, hoặc tài khoản đang tạm khóa do nhập sai nhiều lần',
   );
+const otpRequired = () => new ApiError(HttpStatus.UNAUTHORIZED, 'OTP_REQUIRED', 'Nhập mã 6 số trong ứng dụng xác thực (hoặc một mã dự phòng)');
 const invalidSession = () => new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_SESSION', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('base64url');
@@ -187,15 +189,19 @@ export class AuthService {
     }
     if (user.totp_enabled_at) {
       // Mật khẩu đúng nhưng chưa có mã: không tính là sai. Mã sai: tính như nhập sai mật khẩu (cùng bộ đếm, cùng khóa).
-      if (!b.otp) throw new ApiError(HttpStatus.UNAUTHORIZED, 'OTP_REQUIRED', 'Nhập mã 6 số trong ứng dụng xác thực (hoặc một mã dự phòng)');
+      if (!b.otp) throw otpRequired();
       if (!(await this.twoFactor.consume(user.id, b.otp, ip))) {
         this.loginFails.count(pair);
         await this.countFailure(user.id, now);
         throw new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_OTP', 'Mã xác thực không đúng hoặc đã dùng. Chờ mã mới trong ứng dụng rồi nhập lại.');
       }
     }
-    this.loginFails.clear(pair);
-    return this.db.withContext({ userId: user.id }, async (c) => {
+    const result = await this.db.withContext({ userId: user.id }, async (c) => {
+      // Mật khẩu, khóa và 2FA có thể vừa đổi trong lúc kiểm ở trên: kiểm lại dưới khóa rồi mới cấp phiên (S212).
+      const fresh = await lockUser(c, user.id);
+      if (!fresh || fresh.password_hash !== user.password_hash) throw invalidCredentials();
+      if (fresh.locked_until && fresh.locked_until > now) throw invalidCredentials();
+      if (fresh.totp_enabled_at && fresh.totp_enabled_at.getTime() !== user.totp_enabled_at?.getTime()) throw otpRequired();
       await c.query('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1', [user.id]);
       const tokens = await this.issueSession(c, user.id, uuidv7(), userAgent);
       return {
@@ -204,6 +210,8 @@ export class AuthService {
         ...tokens,
       };
     });
+    this.loginFails.clear(pair);
+    return result;
   }
 
   private countFailure(userId: string, now: Date) {
@@ -242,6 +250,9 @@ export class AuthService {
     if (dot < 1 || !/^[0-9a-f-]{36}$/i.test(sessionId) || !secret) throw invalidSession();
 
     const outcome = await this.db.withContext({}, async (c) => {
+      // Khóa tài khoản trước phiên: đặt lại mật khẩu chạy xen giữa phải chờ, rồi thu hồi cả phiên mới tạo ở đây (S212).
+      const owner = (await c.query('SELECT user_id FROM auth_sessions WHERE id = $1', [sessionId])).rows[0];
+      if (!owner || !(await lockUser(c, owner.user_id))) return { error: 'invalid' as const };
       const r = await c.query(
         'SELECT id, user_id, family_id, refresh_hash, expires_at, revoked_at, replaced_by FROM auth_sessions WHERE id = $1 FOR UPDATE',
         [sessionId],

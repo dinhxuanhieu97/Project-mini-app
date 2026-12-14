@@ -12,6 +12,9 @@ export const notFound = (what = 'Không tìm thấy') => new ApiError(HttpStatus
 export const badRequest = (message: string, issues?: ConfigIssue[]) =>
   new ApiError(HttpStatus.BAD_REQUEST, 'INVALID_INPUT', message, issues);
 
+export const emailNotVerified = (action: string) =>
+  new ApiError(HttpStatus.FORBIDDEN, 'EMAIL_NOT_VERIFIED', `Xác minh email trước khi ${action}. Mở thư xác minh hoặc bấm "Gửi lại thư xác minh" ở đầu trang.`);
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function assertUuid(value: unknown, name: string): string {
   if (typeof value !== 'string' || !UUID_RE.test(value)) throw badRequest(`${name} không hợp lệ`);

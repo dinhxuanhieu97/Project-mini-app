@@ -2,7 +2,8 @@ import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { CapturingMailSender } from '../src/alerts/mail-sender';
 import { totpNow } from '../src/auth/totp';
-import { TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop } from './helpers';
+import { Client } from 'pg';
+import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, verifyEmail, type Shop } from './helpers';
 
 const PROFILE = { intro: 'Spa chăm sóc da.', phone: '1900 1234', hours: '9:00–20:00' };
 
@@ -121,6 +122,59 @@ describe('Xác thực 2 lớp', () => {
     await login(s).expect(200);
     await http.put('/v1/manage/profile').set(s.h).send(PROFILE).expect(200);
     expect(mailer.sent.some((m) => m.message.subject.includes('Đã tắt xác thực 2 lớp'))).toBe(true);
+  });
+
+  describe('email chưa xác minh (S211)', () => {
+    const NEW_PW = 'mat-khau-moi-rat-dai-2';
+    const unverified = () => registerShop(http, 'Luna', undefined, undefined, { verified: false });
+    async function resetPassword(email: string) {
+      await http.post('/v1/auth/password/forgot').send({ email }).expect(202);
+      const token = mailer.sent.at(-1)!.message.text.match(/reset-password\?token=([\w-]+)/)![1]!;
+      await http.post('/v1/auth/password/reset').send({ token, password: NEW_PW }).expect(200);
+    }
+    async function asAdmin(sql: string, params: unknown[]) {
+      const c = new Client({ connectionString: TEST_DB_ADMIN_URL });
+      await c.connect();
+      try {
+        return (await c.query(sql, params)).rows;
+      } finally {
+        await c.end();
+      }
+    }
+
+    it('không thiết lập, không bật được 2FA; xác minh xong thì bật được', async () => {
+      const s = await unverified();
+      const r = await http.post('/v1/auth/2fa/setup').set(auth(s)).expect(403);
+      expect(r.body.code).toBe('EMAIL_NOT_VERIFIED');
+      await verifyEmail(s.userId);
+      const setup = await http.post('/v1/auth/2fa/setup').set(auth(s)).expect(200);
+      // Đã lấy QR từ trước khi có quy tắc này thì bước bật vẫn bị chặn.
+      await asAdmin('UPDATE users SET email_verified_at = NULL WHERE id = $1', [s.userId]);
+      const code = totpNow(setup.body.secret, sec());
+      expect((await http.post('/v1/auth/2fa/enable').set(auth(s)).send({ code }).expect(403)).body.code).toBe('EMAIL_NOT_VERIFIED');
+      await verifyEmail(s.userId);
+      await http.post('/v1/auth/2fa/enable').set(auth(s)).send({ code }).expect(200);
+    });
+
+    it('tài khoản cũ bật 2FA khi chưa xác minh: chủ hộp thư đặt lại mật khẩu thì 2FA được gỡ và vào được', async () => {
+      const s = await registerShop(http);
+      const { codes } = await enable(s);
+      await asAdmin('UPDATE users SET email_verified_at = NULL WHERE id = $1', [s.userId]);
+      await resetPassword(s.email);
+      const ok = await http.post('/v1/auth/login').send({ email: s.email, password: NEW_PW }).expect(200);
+      const me = await http.get('/v1/auth/me').set({ authorization: `Bearer ${ok.body.accessToken}` }).expect(200);
+      expect(me.body.user).toMatchObject({ emailVerified: true, twoFactorEnabled: false });
+      expect(codes).toHaveLength(8);
+      expect(await asAdmin('SELECT 1 FROM recovery_codes WHERE user_id = $1', [s.userId])).toHaveLength(0);
+      expect((await asAdmin('SELECT action FROM security_events WHERE user_id = $1 ORDER BY created_at', [s.userId])).map((x) => x.action)).toEqual(['totp_enabled', 'totp_disabled']);
+    });
+
+    it('tài khoản đã xác minh: đặt lại mật khẩu vẫn giữ 2FA', async () => {
+      const s = await registerShop(http);
+      await enable(s);
+      await resetPassword(s.email);
+      expect((await http.post('/v1/auth/login').send({ email: s.email, password: NEW_PW }).expect(401)).body.code).toBe('OTP_REQUIRED');
+    });
   });
 
   it('bí mật lưu đã mã hóa; mã dự phòng chỉ lưu băm; ghi nhật ký', async () => {

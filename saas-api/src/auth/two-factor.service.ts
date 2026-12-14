@@ -3,10 +3,11 @@ import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import type { AlertOptions } from '../alerts/alerts.service';
 import { SecretBox } from '../alerts/secret-box';
-import { ApiError, badRequest } from '../common/errors';
+import { ApiError, badRequest, emailNotVerified } from '../common/errors';
 import { DbService } from '../db/db.service';
 import { ALERT_OPTIONS, AUTH_OPTIONS } from '../tokens';
 import type { AuthOptions } from './auth.service';
+import { lockUser, type LockedUser } from './user-lock';
 import { RECOVERY_CODE, newRecoveryCode, newTotpSecret, otpauthUri, recoveryHash, verifyTotp } from './totp';
 
 export const TOTP_ISSUER = 'Mini App Portal';
@@ -31,6 +32,10 @@ export function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   }
   return r.data;
 }
+
+const invalidSession = () => new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_SESSION', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
+const alreadyEnabled = () => new ApiError(HttpStatus.CONFLICT, 'TWO_FACTOR_ALREADY_ENABLED', 'Tài khoản đã bật xác thực 2 lớp');
+const needVerifiedEmail = () => emailNotVerified('bật xác thực 2 lớp');
 
 export const invalidOtp = () => new ApiError(HttpStatus.BAD_REQUEST, 'INVALID_OTP', 'Mã xác thực không đúng hoặc đã dùng. Chờ mã mới trong ứng dụng rồi nhập lại.');
 
@@ -78,11 +83,15 @@ export class TwoFactorService {
     return r.rows[0]?.on === true;
   }
 
-  /** Bước 1: tạo bí mật chờ xác nhận. Gọi lại thì thay bí mật cũ (quét lại QR). */
+  /**
+   * Bước 1: tạo bí mật chờ xác nhận. Gọi lại thì thay bí mật cũ (quét lại QR).
+   * Cần email đã xác minh (S211): nếu không, người đăng ký trước bằng email của người khác khóa được chủ hộp thư ở ngoài.
+   */
   async setup(userId: string) {
-    const u = (await this.db.pool.query('SELECT email, totp_enabled_at FROM users WHERE id = $1', [userId])).rows[0];
-    if (!u) throw new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_SESSION', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
-    if (u.totp_enabled_at) throw new ApiError(HttpStatus.CONFLICT, 'TWO_FACTOR_ALREADY_ENABLED', 'Tài khoản đã bật xác thực 2 lớp');
+    const u = (await this.db.pool.query('SELECT email, email_verified_at, totp_enabled_at FROM users WHERE id = $1', [userId])).rows[0];
+    if (!u) throw invalidSession();
+    if (u.totp_enabled_at) throw alreadyEnabled();
+    if (!u.email_verified_at) throw needVerifiedEmail();
     const secret = newTotpSecret();
     await this.db.pool.query('UPDATE users SET totp_pending_enc = $2 WHERE id = $1', [userId, this.box.seal(secret)]);
     return { secret, otpauthUri: otpauthUri(secret, u.email, TOTP_ISSUER) };
@@ -91,32 +100,33 @@ export class TwoFactorService {
   /** Bước 2: nhập đúng một mã thì bật; trả mã dự phòng (hiện một lần) và đăng xuất các phiên khác. */
   async enable(userId: string, sessionId: string, body: unknown, ip: string) {
     const { code } = parse(CodeBody, body);
-    const u = (await this.db.pool.query('SELECT email, totp_pending_enc, totp_enabled_at FROM users WHERE id = $1', [userId])).rows[0];
-    if (!u) throw new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_SESSION', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
-    if (u.totp_enabled_at) throw new ApiError(HttpStatus.CONFLICT, 'TWO_FACTOR_ALREADY_ENABLED', 'Tài khoản đã bật xác thực 2 lớp');
-    if (!u.totp_pending_enc) throw new ApiError(HttpStatus.BAD_REQUEST, 'TWO_FACTOR_NOT_STARTED', 'Bấm "Bật xác thực 2 lớp" để lấy mã QR trước');
-    const step = verifyTotp(this.box.open(u.totp_pending_enc), code, this.nowSeconds(), null);
-    if (step === null) throw invalidOtp();
-    const codes = await this.db.withContext({ userId }, async (c) => {
-      const r = await c.query(
-        `UPDATE users SET totp_secret_enc = totp_pending_enc, totp_pending_enc = NULL, totp_enabled_at = $2, totp_last_step = $3
-         WHERE id = $1 AND totp_enabled_at IS NULL AND totp_pending_enc = $4`,
-        [userId, this.now(), step, u.totp_pending_enc],
+    const { email, codes } = await this.db.withContext({ userId }, async (c) => {
+      const u = await this.lock(c, userId);
+      // Mật khẩu vừa được đặt lại thì phiên này đã bị thu hồi: không cho yêu cầu đang dở bật 2FA (S211).
+      const session = await c.query('SELECT 1 FROM auth_sessions WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL', [sessionId, userId]);
+      if (!session.rowCount) throw invalidSession();
+      if (u.totp_enabled_at) throw alreadyEnabled();
+      if (!u.email_verified_at) throw needVerifiedEmail();
+      if (!u.totp_pending_enc) throw new ApiError(HttpStatus.BAD_REQUEST, 'TWO_FACTOR_NOT_STARTED', 'Bấm "Bật xác thực 2 lớp" để lấy mã QR trước');
+      const step = verifyTotp(this.box.open(u.totp_pending_enc), code, this.nowSeconds(), null);
+      if (step === null) throw invalidOtp();
+      await c.query(
+        `UPDATE users SET totp_secret_enc = totp_pending_enc, totp_pending_enc = NULL, totp_enabled_at = $2, totp_last_step = $3 WHERE id = $1`,
+        [userId, this.now(), step],
       );
-      if (r.rowCount !== 1) throw new ApiError(HttpStatus.CONFLICT, 'TWO_FACTOR_ALREADY_ENABLED', 'Tài khoản đã bật xác thực 2 lớp');
       const list = await this.replaceCodes(c, userId);
       await c.query('UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL', [userId, sessionId]);
       await this.event(c, userId, 'totp_enabled', ip);
-      return list;
+      return { email: u.email, codes: list };
     });
-    await this.notify(u.email, 'enabled');
+    await this.notify(email, 'enabled');
     return { enabled: true, recoveryCodes: codes };
   }
 
   /** Tắt 2FA (mật khẩu đã kiểm ở controller); cần thêm một mã hợp lệ. */
   async disable(userId: string, code: string, ip: string) {
     const email = await this.db.withContext({ userId }, async (c) => {
-      const u = await this.lockUser(c, userId);
+      const u = await this.lock(c, userId);
       if (!u.totp_enabled_at) throw new ApiError(HttpStatus.CONFLICT, 'TWO_FACTOR_NOT_ENABLED', 'Tài khoản chưa bật xác thực 2 lớp');
       if (!(await this.consumeIn(c, u, code, ip))) throw invalidOtp();
       await c.query(
@@ -125,7 +135,7 @@ export class TwoFactorService {
       );
       await c.query('DELETE FROM recovery_codes WHERE user_id = $1', [userId]);
       await this.event(c, userId, 'totp_disabled', ip);
-      return u.email as string;
+      return u.email;
     });
     await this.notify(email, 'disabled');
     return { enabled: false };
@@ -134,7 +144,7 @@ export class TwoFactorService {
   /** Tạo bộ mã dự phòng mới (mật khẩu đã kiểm ở controller); bộ cũ hết hiệu lực. */
   regenerate(userId: string, code: string, ip: string) {
     return this.db.withContext({ userId }, async (c) => {
-      const u = await this.lockUser(c, userId);
+      const u = await this.lock(c, userId);
       if (!u.totp_enabled_at) throw new ApiError(HttpStatus.CONFLICT, 'TWO_FACTOR_NOT_ENABLED', 'Tài khoản chưa bật xác thực 2 lớp');
       if (!(await this.consumeIn(c, u, code, ip))) throw invalidOtp();
       const list = await this.replaceCodes(c, userId);
@@ -145,18 +155,18 @@ export class TwoFactorService {
 
   /** Dùng một mã lúc đăng nhập: true nếu đúng (mã TOTP mới hơn mã đã dùng, hoặc mã dự phòng chưa dùng). */
   consume(userId: string, code: string, ip: string): Promise<boolean> {
-    return this.db.withContext({ userId }, async (c) => this.consumeIn(c, await this.lockUser(c, userId), code, ip));
+    return this.db.withContext({ userId }, async (c) => this.consumeIn(c, await this.lock(c, userId), code, ip));
   }
 
-  private async lockUser(c: PoolClient, userId: string) {
-    const u = (await c.query('SELECT id, email, totp_secret_enc, totp_enabled_at, totp_last_step FROM users WHERE id = $1 FOR UPDATE', [userId])).rows[0];
-    if (!u) throw new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_SESSION', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
+  private async lock(c: PoolClient, userId: string): Promise<LockedUser> {
+    const u = await lockUser(c, userId);
+    if (!u) throw invalidSession();
     return u;
   }
 
   private async consumeIn(
     c: PoolClient,
-    u: { id: string; totp_secret_enc: string | null; totp_enabled_at: Date | null; totp_last_step: string | null },
+    u: LockedUser,
     raw: string,
     ip: string,
   ): Promise<boolean> {

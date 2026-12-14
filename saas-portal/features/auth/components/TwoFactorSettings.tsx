@@ -6,7 +6,7 @@ import { api } from '../../../lib/client';
 import { qrModel } from '../../../lib/qr';
 
 interface Me {
-  user: { email: string; twoFactorEnabled?: boolean };
+  user: { email: string; emailVerified?: boolean; twoFactorEnabled?: boolean };
   merchants: { role: string }[];
 }
 
@@ -65,6 +65,8 @@ export function TwoFactorSettings() {
 
   if (!me) return error ? <LoadError error={error} /> : <p role="status">Đang tải…</p>;
   const on = !!me.user.twoFactorEnabled;
+  // Chưa xác minh email thì chưa bật được (S211); dải nhắc ở đầu trang có nút gửi lại thư.
+  const needsEmail = !on && me.user.emailVerified === false;
   // Công tắc hiện trạng thái người dùng muốn: đang làm bước bật thì sáng, đang xác nhận tắt thì tối.
   const checked = on ? mode !== 'disable' : !!setup;
 
@@ -83,6 +85,11 @@ export function TwoFactorSettings() {
           <p className="muted" id="tfa-desc">
             Bật thì mỗi lần đăng nhập cần thêm mã 6 số từ ứng dụng xác thực trên điện thoại (Google Authenticator, Microsoft Authenticator…). Không muốn nhập mã mỗi lần thì tắt.
           </p>
+          {needsEmail && (
+            <p id="tfa-need-email">
+              <strong>Xác minh email trước để bật.</strong> Mở thư xác minh, hoặc bấm “Gửi lại thư xác minh” ở đầu trang.
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -90,9 +97,9 @@ export function TwoFactorSettings() {
           className="switch"
           aria-checked={checked}
           aria-labelledby="tfa-title"
-          aria-describedby="tfa-desc"
+          aria-describedby={needsEmail ? 'tfa-desc tfa-need-email' : 'tfa-desc'}
           onClick={toggle}
-          disabled={busy}
+          disabled={busy || needsEmail}
         />
       </div>
 
