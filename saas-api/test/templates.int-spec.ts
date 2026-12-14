@@ -77,7 +77,7 @@ describe('Kho mẫu', () => {
     await publishDraft(http, m.appId, h);
     const live = (await http.get(`/v1/public/content?merchantId=${m.id}`).expect(200)).body;
     expect(live.banners).toHaveLength(1);
-    expect(live.promotions).toHaveLength(1);
+    expect(live.promotions).toHaveLength(template.promotions.length);
     await http.get(pathOf(live.banners[0].imageUrl)).expect(200);
 
     const db = await appRoleClient();
