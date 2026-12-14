@@ -26,6 +26,8 @@ export interface TemplateDef {
   actions: Action[];
   banner: string;
   promotions: Promotion[];
+  headerVariant?: 'h1' | 'h2';
+  actionVariant?: 'icon-circle' | 'card-horizontal';
   homeOrder?: readonly HomeBlockId[];
   categoryGrid?: 'grid' | 'scroll';
   categoryTitle?: string;
@@ -142,6 +144,99 @@ export const TEMPLATES: readonly TemplateDef[] = [
     productGrid: 'scroll',
     itemTitle: 'Linh kiện giá tốt',
   },
+  {
+    slug: 'vai-va-pho', name: 'Vải & Phố', industry: 'Bán lẻ',
+    summary: 'Trưng bày áo khoác, áo len, sơ mi và túi theo từng nhóm để khách dễ chọn đồ.',
+    color: '#963e32', background: '#fbf3ec', tagline: 'Đồ dễ mặc, dễ phối', search: 'Tìm áo, sơ mi, túi',
+    sells: 'products',
+    categories: ['Áo khoác', 'Áo len', 'Áo sơ mi', 'Túi'],
+    items: [
+      { title: 'Áo khoác màu kem', price: 499000, originalPrice: 649000, category: 'Áo khoác' },
+      { title: 'Áo len màu kem', price: 289000, originalPrice: 369000, category: 'Áo len' },
+      { title: 'Sơ mi trắng dài tay', price: 279000, category: 'Áo sơ mi' },
+      { title: 'Túi vải đeo vai', price: 189000, category: 'Túi' },
+      { title: 'Áo len đỏ cài nút', price: 329000, category: 'Áo len' },
+      { title: 'Túi vải trơn', price: 159000, category: 'Túi' },
+    ],
+    actions: [],
+    banner: 'Mặc đẹp mỗi ngày',
+    categoryGrid: 'grid',
+    categoryTitle: 'Chọn theo món',
+    itemTitle: 'Đồ dễ phối',
+    promotions: [],
+    homeOrder: ['header', 'banner', 'categories', 'products'],
+  },
+  {
+    slug: 'gao-dong-que', name: 'Gạo Đồng Quê', industry: 'Bán lẻ',
+    summary: 'Bán gạo và nếp theo từng loại, có giá theo túi để khách chọn cho bữa cơm nhà.',
+    color: '#31573a', background: '#f7f3e6', tagline: 'Gạo và nếp cho bữa cơm nhà', search: 'Tìm gạo dẻo, gạo lứt, gạo nếp',
+    sells: 'products',
+    categories: ['Gạo dẻo', 'Gạo lứt', 'Gạo nếp', 'Gạo thơm'],
+    items: [
+      { title: 'Gạo dẻo túi 2 kg', price: 58000, originalPrice: 68000, category: 'Gạo dẻo' },
+      { title: 'Gạo lứt túi 1 kg', price: 45000, originalPrice: 52000, category: 'Gạo lứt' },
+      { title: 'Gạo nếp túi 1 kg', price: 39000, category: 'Gạo nếp' },
+      { title: 'Gạo thơm túi 2 kg', price: 69000, category: 'Gạo thơm' },
+    ],
+    actions: [],
+    banner: 'Gạo ngon cho cơm nhà',
+    headerVariant: 'h2',
+    categoryGrid: 'grid',
+    categoryTitle: 'Chọn loại gạo',
+    itemTitle: 'Gạo cho bữa cơm nhà',
+    promotions: [],
+    homeOrder: ['header', 'categories', 'banner', 'products'],
+  },
+  {
+    slug: 'tiem-la-lanh', name: 'Tiệm Lá Lành', industry: 'Bán lẻ',
+    summary: 'Trưng bày vật dụng vệ sinh và chăm sóc cá nhân để khách dễ tìm và đặt hàng.',
+    color: '#25675e', background: '#eaf5ef', tagline: 'Đồ dùng chăm sóc mỗi ngày', search: 'Tìm bông, khẩu trang, bàn chải',
+    sells: 'products',
+    categories: ['Bông & tăm', 'Khẩu trang', 'Rửa tay', 'Răng miệng'],
+    items: [
+      { title: 'Bông miếng tròn', price: 32000, originalPrice: 40000, category: 'Bông & tăm' },
+      { title: 'Khẩu trang quai đen', price: 29000, originalPrice: 35000, category: 'Khẩu trang' },
+      { title: 'Nước rửa tay chai vòi nhấn', price: 59000, category: 'Rửa tay' },
+      { title: 'Bàn chải cán tre', price: 39000, category: 'Răng miệng' },
+      { title: 'Tăm bông đầu mềm', price: 19000, category: 'Bông & tăm' },
+      { title: 'Khăn lau tay màu xám', price: 42000, category: 'Rửa tay' },
+    ],
+    actions: [
+      ['Xem sản phẩm', 'grid', 'products'],
+      ['Mở giỏ hàng', 'bag', 'cart'],
+      ['Xem đơn hàng', 'clipboard', 'orders'],
+      ['Xem thông tin', 'leaf', 'about'],
+    ],
+    banner: 'Chăm sóc mỗi ngày',
+    actionVariant: 'card-horizontal',
+    categoryGrid: 'grid',
+    categoryTitle: 'Chọn đồ dùng',
+    itemTitle: 'Đồ dùng hằng ngày',
+    promotions: [],
+    homeOrder: ['header', 'actions', 'categories', 'banner', 'products'],
+  },
+  {
+    slug: 'tiem-som-mai', name: 'Tiệm Sớm Mai', industry: 'Bán lẻ',
+    summary: 'Trưng bày bàn chải, đồ rửa tay, khăn và bình nước theo từng nhóm.',
+    color: '#265b7b', background: '#edf6f8', tagline: 'Đồ dùng cho nếp sống hằng ngày', search: 'Tìm bàn chải, xà phòng, khăn',
+    sells: 'products',
+    categories: ['Răng miệng', 'Rửa tay', 'Khăn', 'Bình nước'],
+    items: [
+      { title: 'Xà phòng bánh trắng', price: 29000, originalPrice: 39000, category: 'Rửa tay' },
+      { title: 'Bộ hai bàn chải trắng', price: 49000, originalPrice: 59000, category: 'Răng miệng' },
+      { title: 'Khăn sọc màu be', price: 55000, category: 'Khăn' },
+      { title: 'Bình nước màu hồng', price: 89000, category: 'Bình nước' },
+      { title: 'Nước rửa tay vòi nhấn', price: 65000, category: 'Rửa tay' },
+      { title: 'Khăn cotton trắng', price: 45000, category: 'Khăn' },
+    ],
+    actions: [],
+    banner: 'Đồ dùng cho ngày mới',
+    promotions: [],
+    homeOrder: ['header', 'banner', 'categories', 'products'],
+    categoryGrid: 'grid',
+    categoryTitle: 'Chọn theo nhu cầu',
+    itemTitle: 'Đồ dùng mỗi ngày',
+  },
 ];
 
 export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === slug);
@@ -150,10 +245,10 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
   const services = t.sells === 'services';
   type HomeBlock = AppConfigInput['pages']['home']['blocks'][number];
   const blocks: Partial<Record<HomeBlockId, HomeBlock>> = {
-    header: { id: 'header', type: 'header', variant: 'h1', props: { title: shopName, subtitle: t.tagline, searchPlaceholder: t.search } },
+    header: { id: 'header', type: 'header', variant: t.headerVariant ?? 'h1', props: { title: shopName, subtitle: t.tagline, searchPlaceholder: t.search } },
     banner: { id: 'banner', type: 'banner', variant: '16:9', props: {} },
     actions: t.actions.length ? {
-      id: 'actions', type: 'quick_actions', variant: 'icon-circle',
+      id: 'actions', type: 'quick_actions', variant: t.actionVariant ?? 'icon-circle',
       props: { columns: 4, items: t.actions.map(([label, icon, to]) => ({ label, icon, link: to === 'chat_oa' ? { kind: to } : { kind: 'page', page: to } })) },
     } : undefined,
     categories: t.categories.length ? {
