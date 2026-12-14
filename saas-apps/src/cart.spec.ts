@@ -1,5 +1,5 @@
 import { MAX_QUANTITY } from '@saas/schema';
-import { addToCart, cartCount, emptyCart, lineKey, parseCart, parseRefs, priceCart, rememberOrder, setQuantity } from './cart';
+import { addToCart, cartCount, emptyCart, lineKey, parseCart, parseRefs, priceCart, rememberOrder, setQuantity, startCart } from './cart';
 
 let n = 0;
 const ref = () => `ref-${++n}`;
@@ -75,5 +75,17 @@ describe('giỏ hàng', () => {
       const raw = JSON.stringify({ ref: 'x', lines: [{ productId: 's', variantId: 'm', variant: 'Size M', name: 'Áo', quantity: 1 }, { productId: 's', variantId: 'l', name: 'Áo', quantity: 1 }] });
       expect(parseCart(raw, ref).lines).toHaveLength(1);
     });
+  });
+});
+
+describe('giỏ khi xem thử (S209)', () => {
+  const saved = JSON.stringify({ ref: 'r1', lines: [{ productId: 'p1', name: 'Kem', quantity: 2 }] });
+
+  it('bản công khai đọc giỏ đã lưu', () => {
+    expect(startCart(saved, false).lines).toHaveLength(1);
+  });
+
+  it('bản xem thử không đọc giỏ đã lưu của bản công khai', () => {
+    expect(startCart(saved, true).lines).toEqual([]);
   });
 });
