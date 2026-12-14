@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookingPlaced, BookingScreen, MyBookings, ServicesScreen } from './BookingScreens';
 import { CartScreen } from './CartScreen';
 import { CheckoutScreen } from './CheckoutScreen';
-import { addToCart, cartCount, emptyCart, parseCart, parseRefs, rememberOrder, setQuantity, store, type Cart } from './cart';
+import { addToCart, cartCount, emptyCart, parseRefs, rememberOrder, setQuantity, startCart, store, type Cart } from './cart';
 import { loadContent } from './content';
 import { loadLaunch, merchantIdFrom, previewFrom, type LaunchResult } from './launch';
 import { INITIAL_NAV, back, current, go, openLink, tab } from './navigation';
@@ -113,14 +113,17 @@ export function App() {
   // Giỏ và các đơn đã đặt lưu riêng cho từng cửa hàng trên thiết bị.
   const cartKey = `saas.cart.${merchantId}`;
   const ordersKey = `saas.orders.${merchantId}`;
-  const [cart, setCart] = useState<Cart>(() => parseCart(store.get(cartKey)));
+  // Bản xem thử không ghi giỏ vào bộ nhớ của bản công khai (S209).
+  const [cart, setCart] = useState<Cart>(() => startCart(store.get(cartKey), preview !== null));
   const [orderRefs, setOrderRefs] = useState(() => parseRefs(store.get(ordersKey)));
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER);
   const bookingsKey = `saas.bookings.${merchantId}`;
   const [bookingRefs, setBookingRefs] = useState(() => parseRefs(store.get(bookingsKey)));
   useEffect(() => store.set(bookingsKey, bookingRefs), [bookingsKey, bookingRefs]);
   const [bookingNote, setBookingNote] = useState('');
-  useEffect(() => store.set(cartKey, cart), [cartKey, cart]);
+  useEffect(() => {
+    if (preview === null) store.set(cartKey, cart);
+  }, [cartKey, cart, preview]);
   useEffect(() => store.set(ordersKey, orderRefs), [ordersKey, orderRefs]);
 
   const showToast = (message: string, cartAction?: boolean) => {

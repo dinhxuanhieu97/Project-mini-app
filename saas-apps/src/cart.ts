@@ -83,6 +83,14 @@ const isLine = (l: any): l is CartLine =>
   typeof l.name === 'string' &&
   (l.variantId === undefined || (typeof l.variantId === 'string' && typeof l.variant === 'string')) && Number.isInteger(l.quantity) && l.quantity >= 1 && l.quantity <= MAX_QUANTITY;
 
+/**
+ * Giỏ lúc mở app. Bản xem thử (QR) dùng giỏ trong bộ nhớ, không đọc giỏ đã lưu của bản công khai
+ * và không ghi vào đó (S209): nếu không, món thêm khi xem thử sẽ hiện ở bản thật trên cùng máy.
+ */
+export function startCart(raw: string | null, preview: boolean, ref: NewRef = newRef): Cart {
+  return preview ? emptyCart(ref) : parseCart(raw, ref);
+}
+
 /** Dữ liệu lưu hỏng hoặc kiểu cũ thì coi như giỏ trống. */
 export function parseCart(raw: string | null, ref: NewRef = newRef): Cart {
   try {
