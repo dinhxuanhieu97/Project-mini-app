@@ -122,24 +122,27 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
       </div>
       <div className="preview">
         <div className="preview__bar">
-          <div className="tabs" role="group" aria-label="Chọn bản xem trước">
-            <button type="button" aria-pressed={view === 'live'} onClick={() => setView('live')}>
-              Bản đang chạy
-            </button>
+          <div className="view-switch" role="group" aria-label="Chọn bản xem trước">
             <button type="button" aria-pressed={view === 'draft'} onClick={() => setView('draft')}>
               Bản nháp
             </button>
+            <button type="button" aria-pressed={view === 'live'} onClick={() => setView('live')}>
+              Khách thấy
+            </button>
           </div>
-          <PhonePreview runtimeUrl={runtimeUrl} unsaved={false} />
-          {view === 'live' && (
-            <>
-              <button type="button" className="btn btn--link" onClick={() => setPreview((n) => n + 1)}>
-                Tải lại
-              </button>
-              <a href={appUrl} target="_blank" rel="noreferrer">
-                Mở tab mới
-              </a>
-            </>
+          {view === 'draft' ? (
+            <PhonePreview runtimeUrl={runtimeUrl} unsaved={false} />
+          ) : (
+            live && (
+              <div className="preview__links">
+                <button type="button" className="btn btn--ghost" onClick={() => setPreview((n) => n + 1)}>
+                  Tải lại
+                </button>
+                <a className="btn btn--ghost" href={appUrl} target="_blank" rel="noreferrer">
+                  Mở tab mới
+                </a>
+              </div>
+            )
           )}
         </div>
         {view === 'draft' ? (
