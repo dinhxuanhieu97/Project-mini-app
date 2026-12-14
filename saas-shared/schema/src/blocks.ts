@@ -72,7 +72,7 @@ export const BLOCK_DEFINITIONS = {
   },
   quick_actions: {
     group: 'Thao tác nhanh',
-    variants: ['icon-square', 'icon-circle', 'icon-plain', 'image-labeled', 'card-horizontal'],
+    variants: ['icon-square', 'icon-circle', 'icon-plain', 'image-labeled', 'card-horizontal', 'scroll', 'feature'],
     props: z
       .object({
         columns: z.union([z.literal(3), z.literal(4), z.literal(5)]).default(4),
@@ -96,12 +96,12 @@ export const BLOCK_DEFINITIONS = {
   },
   category_grid: {
     group: 'Danh mục',
-    variants: ['grid', 'scroll', 'chips'],
+    variants: ['grid', 'scroll', 'chips', 'image-cards'],
     props: z.object({ ...SectionHeading, limit: z.number().int().min(1).max(20).default(8), style: BlockStyle.optional() }).strict(),
   },
   product_grid: {
     group: 'Sản phẩm',
-    variants: ['grid-2', 'scroll', 'list'],
+    variants: ['grid-2', 'scroll', 'list', 'grid-3', 'feature'],
     props: z.object({ ...SectionHeading, source: ListSource, showSold: z.boolean().default(true), style: BlockStyle.optional() }).strict(),
   },
   service_grid: {
@@ -111,7 +111,7 @@ export const BLOCK_DEFINITIONS = {
   },
   promotion: {
     group: 'Ưu đãi',
-    variants: ['cards', 'vouchers'],
+    variants: ['cards', 'vouchers', 'ticket'],
     props: z.object({ ...SectionHeading, limit: z.number().int().min(1).max(10).default(5), style: BlockStyle.optional() }).strict(),
   },
   cta_oa: {
@@ -131,7 +131,7 @@ export const BLOCK_DEFINITIONS = {
   },
   news: {
     group: 'Tin tức',
-    variants: ['list', 'cards'],
+    variants: ['list', 'cards', 'feature'],
     props: z.object({ ...SectionHeading, limit: z.number().int().min(1).max(10).default(5), style: BlockStyle.optional() }).strict(),
   },
   benefits: {
@@ -182,7 +182,7 @@ export const BLOCK_DEFINITIONS = {
   },
   membership: {
     group: 'Thẻ thành viên',
-    variants: ['card'],
+    variants: ['card', 'compact'],
     props: z
       .object({
         title: ShortText.min(1).default('Thẻ thành viên'),

@@ -27,7 +27,7 @@ export const back = (nav: Nav): Nav => (nav.stack.length > 1 ? { stack: nav.stac
 /** Bấm tab dưới cùng: bắt đầu lại từ tab đó, nút quay lại đưa về Trang chủ. */
 export const tab = (page: SystemPage): Nav => ({ stack: page === 'home' ? [HOME] : [HOME, { page }] });
 
-/** Liên kết mở được trong app; null = liên kết Zalo OA, chỉ mở được trong Zalo. */
+/** Liên kết mở được trong app; null = hành động do runtime xử lý (OA hoặc gọi điện). */
 export function openLink(link: Link): View | null {
   if (link.kind === 'page') return { page: link.page };
   if (link.kind === 'category') return { page: 'products', categoryId: link.id };

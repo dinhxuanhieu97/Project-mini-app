@@ -137,14 +137,14 @@ export const LINK_OPTIONS: { value: string; label: string }[] = [
 export function linkToValue(link: Link | undefined): string {
   if (!link) return '';
   if (link.kind === 'page') return `page:${link.page}`;
-  if (link.kind === 'follow_oa' || link.kind === 'chat_oa') return link.kind;
+  if (link.kind === 'follow_oa' || link.kind === 'chat_oa' || link.kind === 'call') return link.kind;
   return `${link.kind}:${link.id}`;
 }
 
 export function valueToLink(value: string): Link | undefined {
   if (!value) return undefined;
   const [kind, arg] = value.split(':') as [string, string | undefined];
-  if (kind === 'follow_oa' || kind === 'chat_oa') return { kind };
+  if (kind === 'follow_oa' || kind === 'chat_oa' || kind === 'call') return { kind };
   if (kind === 'page') return { kind, page: arg as SystemPage };
   return { kind: kind as 'product', id: arg! };
 }

@@ -53,6 +53,7 @@ export const Link = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('post'), id: z.uuid() }),
   z.object({ kind: z.literal('follow_oa') }),
   z.object({ kind: z.literal('chat_oa') }),
+  z.strictObject({ kind: z.literal('call') }),
 ]);
 export type Link = z.infer<typeof Link>;
 

@@ -16,7 +16,7 @@ import { ProductScreen } from './ProductScreen';
 import { ACCOUNT_COPY, CART_COPY, SERVICE_COPY } from './shop-copy';
 import { ordersCopy, sellsServicesOnly } from './shop-kind';
 import { createBackGuard } from './history';
-import { chatOA, followOA, oaMessage } from './zmp';
+import { callShopPhone, chatOA, followOA, oaMessage } from './zmp';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4100';
 
@@ -158,6 +158,12 @@ export function App() {
     onNavigate: (link) => {
       // Nút trỏ về đúng trang đang mở thì không chồng thêm một lớp vào lịch sử.
       if (link.kind === 'page' && link.page === view.page) return;
+      if (link.kind === 'call') {
+        void callShopPhone(data?.profile?.phone, (href) => window.location.assign(href)).then((message) => {
+          if (message) showToast(message);
+        });
+        return;
+      }
       const next = openLink(link);
       if (next) setNav((n) => go(n, next));
       else void handleOALink(link, oaId, (msg) => showToast(msg));

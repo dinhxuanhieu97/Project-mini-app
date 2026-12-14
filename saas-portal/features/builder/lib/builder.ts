@@ -91,6 +91,11 @@ export const BLOCK_META = Object.fromEntries(
 ) as Record<BlockType, BlockMeta>;
 
 export const VARIANT_LABELS: Record<string, string> = {
+  feature: 'Mục đầu nổi bật',
+  'image-cards': 'Ảnh phủ tên danh mục',
+  'grid-3': 'Ba sản phẩm mỗi hàng',
+  ticket: 'Vé ưu đãi',
+  compact: 'Thẻ gọn một dòng',
   h1: 'Kiểu 1 (nền sáng)',
   h2: 'Kiểu 2 (nền màu)',
   h3: 'Kiểu 3',

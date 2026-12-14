@@ -13,6 +13,7 @@ export type ZmpResult = { ok: true } | { ok: false; reason: 'not_in_zalo' | 'no_
 
 /** Phần của `zmp-sdk/apis` mà runtime dùng. */
 export interface ZaloSdk {
+  openPhone(args: { phoneNumber: string }): Promise<void>;
   followOA(args: { id: string }): Promise<void>;
   openChat(args: { type: 'oa'; id: string; message?: string }): Promise<void>;
 }
@@ -57,4 +58,24 @@ export function oaMessage(kind: 'follow_oa' | 'chat_oa', r: ZmpResult): string |
   if (r.reason === 'not_in_zalo') return kind === 'follow_oa' ? 'Mở Mini App trong Zalo để quan tâm OA của cửa hàng.' : 'Mở Mini App trong Zalo để chat với cửa hàng.';
   if (r.reason === 'no_oa') return `Cửa hàng chưa kết nối Zalo OA nên chưa dùng được nút ${what}.`;
   return `Chưa mở được ${what}. Vui lòng thử lại.`;
+}
+
+/** Dùng trình gọi điện của Zalo mobile hoặc liên kết tel của trình duyệt. */
+export async function callShopPhone(
+  phone: string | undefined,
+  dial: (href: string) => void,
+  userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+): Promise<string | null> {
+  const phoneNumber = phone?.replace(/[^\d+]/g, '');
+  if (!phoneNumber || !/^\+?\d+$/.test(phoneNumber)) return 'Cửa hàng chưa có số điện thoại';
+  try {
+    if (isInZalo(userAgent) && /Android|iPhone|iPad|iPod/i.test(userAgent)) {
+      await (await loadSdk()).openPhone({ phoneNumber });
+    } else {
+      dial(`tel:${phoneNumber}`);
+    }
+    return null;
+  } catch {
+    return 'Chưa mở được cuộc gọi. Vui lòng thử lại.';
+  }
 }
