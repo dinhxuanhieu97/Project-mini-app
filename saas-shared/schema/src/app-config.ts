@@ -80,7 +80,7 @@ export type AppConfigInput = z.input<typeof AppConfig>;
  * Tập khối mà mỗi phiên bản runtime (đã được Zalo thẩm định) hỗ trợ.
  * Config chỉ được chọn trong tập này: không bật tính năng chưa thẩm định (ADR-001 D2).
  */
-export const RUNTIME_CAPABILITIES: Record<number, { blocks: readonly BlockType[]; features: readonly ('miniChat' | 'miniGame')[] }> = {
+export const RUNTIME_CAPABILITIES: Record<number, { blocks: readonly BlockType[]; features: readonly ('miniChat' | 'miniGame')[]; linkActions: readonly ('call')[] }> = {
   1: {
     blocks: [
       'header', 'banner', 'quick_actions', 'category_grid', 'product_grid', 'service_grid',
@@ -88,6 +88,7 @@ export const RUNTIME_CAPABILITIES: Record<number, { blocks: readonly BlockType[]
     ],
     // miniChat: nút chat với Zalo OA (S186). Runtime v1 chưa được duyệt lần nào nên gộp vào v1.
     features: ['miniChat'],
+    linkActions: ['call'],
   },
 };
 

@@ -1,4 +1,4 @@
-import { chatOA, followOA, isInZalo, oaMessage, setSdkLoader, type ZaloSdk } from './zmp';
+import { callShopPhone, chatOA, followOA, isInZalo, oaMessage, setSdkLoader, type ZaloSdk } from './zmp';
 
 /** S16, S100: cầu nối Zalo gọi đúng API của zmp-sdk, cần mã OA, chỉ tải SDK khi ở trong Zalo. */
 describe('cầu nối Zalo (zmp-sdk)', () => {
@@ -53,5 +53,24 @@ describe('cầu nối Zalo (zmp-sdk)', () => {
     expect(oaMessage('follow_oa', { ok: false, reason: 'not_in_zalo' })).toContain('Mở Mini App trong Zalo');
     expect(oaMessage('chat_oa', { ok: false, reason: 'no_oa' })).toContain('chưa kết nối Zalo OA');
     expect(oaMessage('follow_oa', { ok: false, reason: 'sdk_error' })).toContain('thử lại');
+  });
+});
+
+describe('gọi điện cho cửa hàng', () => {
+  it('dùng số hồ sơ trong Zalo trên điện thoại', async () => {
+    const openPhone = jest.fn().mockResolvedValue(undefined);
+    setSdkLoader(async () => ({ openPhone, followOA: jest.fn(), openChat: jest.fn() }));
+    const dial = jest.fn();
+    expect(await callShopPhone('+84 901.234-567', dial, 'Android Zalo')).toBeNull();
+    expect(openPhone).toHaveBeenCalledWith({ phoneNumber: '+84901234567' });
+    expect(dial).not.toHaveBeenCalled();
+  });
+
+  it('dùng tel ngoài Zalo và báo khi thiếu số', async () => {
+    const dial = jest.fn();
+    expect(await callShopPhone(undefined, dial, 'Chrome')).toBe('Cửa hàng chưa có số điện thoại');
+    expect(dial).not.toHaveBeenCalled();
+    expect(await callShopPhone('0901 234 567', dial, 'Chrome')).toBeNull();
+    expect(dial).toHaveBeenCalledWith('tel:0901234567');
   });
 });

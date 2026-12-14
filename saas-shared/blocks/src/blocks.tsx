@@ -9,6 +9,7 @@ export interface BlockContext {
   onNavigate: (link: Link) => void;
   /** Nội dung từ CMS. Thiếu thì khối vẽ khung chờ. */
   data?: BlockData;
+  preview?: 'builder' | 'picker';
   /** Có thì thẻ sản phẩm hiện nút thêm vào giỏ. */
   onAddToCart?: (productId: string) => void;
   /** Có thì nút "Đặt ngay" đi thẳng tới đặt lịch; bấm ảnh hay thẻ vẫn mở trang chi tiết. */
@@ -87,7 +88,7 @@ function SectionHeading(props: {
 }
 
 /** Khung chờ khi chưa có dữ liệu CMS: đúng bố cục của biến thể, kèm chú thích. */
-function Placeholder({ layout, count }: { layout: 'grid-2' | 'scroll' | 'list' | 'chips' | 'grid-4'; count: number }) {
+function Placeholder({ layout, count }: { layout: 'grid-2' | 'scroll' | 'list' | 'chips' | 'grid-4' | 'grid-3' | 'feature' | 'image-cards' | 'ticket' | 'news-feature'; count: number }) {
   return (
     <div>
       <div className={`blk-skeleton blk-skeleton--${layout}`} aria-hidden="true">
@@ -219,24 +220,31 @@ export function BannerBlock({ variant, props, ctx }: { variant: string; props: B
 export function QuickActionsBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'quick_actions'>; ctx: BlockContext }) {
   const items = props.items.filter((i) => !i.hidden);
   const horizontal = variant === 'card-horizontal';
+  const columns = { gridTemplateColumns: `repeat(${props.columns}, 1fr)` };
+  const buttons = items.map((item, i) => (
+    <button key={i} type="button" className="blk-actions__item" onClick={() => ctx.onNavigate(item.link)}>
+      <span className="blk-actions__icon" style={{ color: props.style?.accentColor }}>
+        {item.iconUrl ? (
+          <img src={item.iconUrl} alt="" />
+        ) : item.icon ? (
+          <Icon name={item.icon} size={22} />
+        ) : (
+          <span className="blk-actions__initial">{item.label.trim().charAt(0).toUpperCase()}</span>
+        )}
+      </span>
+      <span className="blk-actions__label">{item.label}</span>
+    </button>
+  ));
   return (
     <Section className={cls('blk-card', 'blk-actions', `blk-actions--${variant}`)} style={props.style}>
-      <div className="blk-actions__grid" style={horizontal ? undefined : { gridTemplateColumns: `repeat(${props.columns}, 1fr)` }}>
-        {items.map((item, i) => (
-          <button key={i} type="button" className="blk-actions__item" onClick={() => ctx.onNavigate(item.link)}>
-            <span className="blk-actions__icon" style={{ color: props.style?.accentColor }}>
-              {item.iconUrl ? (
-                <img src={item.iconUrl} alt="" />
-              ) : item.icon ? (
-                <Icon name={item.icon} size={22} />
-              ) : (
-                <span className="blk-actions__initial">{item.label.trim().charAt(0).toUpperCase()}</span>
-              )}
-            </span>
-            <span className="blk-actions__label">{item.label}</span>
-          </button>
-        ))}
-      </div>
+      {variant === 'feature' ? (
+        <>
+          <div className="blk-actions__grid blk-actions__grid--feature">{buttons.slice(0, 3)}</div>
+          {buttons.length > 3 && <div className="blk-actions__grid blk-actions__grid--rest" style={columns}>{buttons.slice(3)}</div>}
+        </>
+      ) : (
+        <div className="blk-actions__grid" style={horizontal || variant === 'scroll' ? undefined : columns}>{buttons}</div>
+      )}
     </Section>
   );
 }
@@ -245,7 +253,7 @@ export function QuickActionsBlock({ variant, props, ctx }: { variant: string; pr
 
 export function CategoryGridBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'category_grid'>; ctx: BlockContext }) {
   const items = ctx.data?.categories?.filter((c) => !c.parentId).slice(0, props.limit);
-  const layout = variant === 'grid' ? 'grid-4' : variant === 'chips' ? 'chips' : 'scroll';
+  const layout = variant === 'grid' ? 'grid-4' : variant === 'chips' || variant === 'image-cards' ? variant : 'scroll';
   return (
     <Section style={props.style}>
       <SectionHeading {...props} seeAll="products" ctx={ctx} />
@@ -269,7 +277,7 @@ export function CategoryGridBlock({ variant, props, ctx }: { variant: string; pr
 
 export function ProductGridBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'product_grid'>; ctx: BlockContext }) {
   const items = pickProducts(ctx.data, props.source);
-  const layout = variant === 'grid-2' ? 'grid-2' : variant === 'list' ? 'list' : 'scroll';
+  const layout = variant === 'grid-2' || variant === 'grid-3' || variant === 'feature' || variant === 'list' ? variant : 'scroll';
   return (
     <Section style={props.style} flush>
       <SectionHeading {...props} seeAll="products" ctx={ctx} />
@@ -282,7 +290,8 @@ export function ProductGridBlock({ variant, props, ctx }: { variant: string; pro
               key={p.id}
               product={p}
               onOpen={(id) => ctx.onNavigate({ kind: 'product', id })}
-              onAdd={ctx.onAddToCart}
+              onAdd={layout === 'grid-3' ? undefined : ctx.onAddToCart}
+              compact={layout === 'grid-3'}
               extra={props.showSold && p.soldCount !== undefined && <span className="blk-item__meta">Đã bán {formatCount(p.soldCount)}</span>}
             />
           ))}
@@ -298,24 +307,26 @@ export function ProductCard({
   onOpen,
   onAdd,
   extra,
+  compact = false,
 }: {
   product: ProductData;
   onOpen: (id: string) => void;
   onAdd?: (id: string) => void;
   extra?: ReactNode;
+  compact?: boolean;
 }) {
   return (
     <div className={cls('blk-product', !!onAdd && 'blk-product--add')}>
       <button type="button" className="blk-item" onClick={() => onOpen(product.id)}>
         <div className="blk-item__media-wrap">
           <Media src={product.imageUrl} icon="bag" className="blk-item__media" />
-          <Discount price={product.price} original={product.originalPrice} />
+          {!compact && <Discount price={product.price} original={product.originalPrice} />}
         </div>
         <div className="blk-item__body">
           <p className="blk-item__name">{product.name}</p>
-          {product.unit && <span className="blk-item__meta">{product.unit}</span>}
-          <Price price={product.price} original={product.originalPrice} from={!!product.variants?.length} />
-          {extra}
+          {!compact && product.unit && <span className="blk-item__meta">{product.unit}</span>}
+          <Price price={product.price} original={compact ? undefined : product.originalPrice} from={!!product.variants?.length} />
+          {!compact && extra}
         </div>
       </button>
       {onAdd && (
@@ -413,11 +424,11 @@ export function PromotionBlock({ variant, props, ctx }: { variant: string; props
     <Section style={props.style} flush className="blk-promos">
       <SectionHeading {...props} seeAll="promotions" ctx={ctx} />
       {!items?.length ? (
-        <Placeholder layout={variant === 'vouchers' ? 'list' : 'scroll'} count={Math.min(props.limit, 3)} />
+        <Placeholder layout={variant === 'ticket' ? 'ticket' : variant === 'vouchers' ? 'list' : 'scroll'} count={Math.min(props.limit, 3)} />
       ) : (
         <div className={`blk-promos__track blk-promos__track--${variant}`}>
           {items.map((p) => (
-            <PromoCard key={p.id} promo={p} withImage={variant === 'cards'} onNavigate={ctx.onNavigate} />
+            <PromoCard key={p.id} promo={p} withImage={variant === 'cards'} ticket={variant === 'ticket'} onNavigate={ctx.onNavigate} />
           ))}
         </div>
       )}
@@ -425,13 +436,14 @@ export function PromotionBlock({ variant, props, ctx }: { variant: string; props
   );
 }
 
-export function PromoCard({ promo: p, withImage, onNavigate }: { promo: NonNullable<BlockData['promotions']>[number]; withImage: boolean; onNavigate: (link: Link) => void }) {
+export function PromoCard({ promo: p, withImage, onNavigate, ticket = false }: { promo: NonNullable<BlockData['promotions']>[number]; withImage: boolean; onNavigate: (link: Link) => void; ticket?: boolean }) {
   return (
-    <div className="blk-promo">
+    <div className={cls('blk-promo', ticket && 'blk-promo--ticket')}>
+      {ticket && <div className="blk-promo__stub">{p.highlight}</div>}
       <div className="blk-promo__body">
         <p className="blk-promo__title">{p.title}</p>
         {p.label && <p className="blk-promo__label">{p.label}</p>}
-        <p className={cls('blk-promo__highlight', p.highlight.length > 6 && 'blk-promo__highlight--text')}>{p.highlight}</p>
+        {!ticket && <p className={cls('blk-promo__highlight', p.highlight.length > 6 && 'blk-promo__highlight--text')}>{p.highlight}</p>}
         {p.note && <p className="blk-promo__note">{p.note}</p>}
         <button type="button" className="blk-button blk-button--sm" onClick={() => onNavigate(p.link)}>
           {p.ctaLabel} <span aria-hidden="true">›</span>
@@ -497,8 +509,20 @@ export function CtaOaBlock({ variant, props, ctx }: { variant: string; props: Bl
 
 /* ───────────── Thẻ thành viên ───────────── */
 
-export function MembershipBlock({ props, ctx }: { variant: string; props: BlockProps<'membership'>; ctx: BlockContext }) {
+export function MembershipBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'membership'>; ctx: BlockContext }) {
   const m = ctx.data?.membership;
+  if (m === undefined) return null;
+  if (variant === 'compact') {
+    return (
+      <Section className="blk-card blk-member blk-member--compact" style={props.style}>
+        <button type="button" className="blk-member__compact-link" onClick={() => ctx.onNavigate({ kind: 'page', page: 'account' })}>
+          <Icon name="crown" size={20} />
+          {m ? <><span>{m.tierName}</span><strong>{m.points.toLocaleString('vi-VN')} điểm</strong></> : <span>Đăng nhập để tích điểm</span>}
+          <span aria-hidden="true">›</span>
+        </button>
+      </Section>
+    );
+  }
   const progress = m?.nextTierPoints ? Math.min(100, Math.round((m.points / m.nextTierPoints) * 100)) : 100;
   return (
     <Section className="blk-card blk-member" style={props.style}>
@@ -579,7 +603,7 @@ export function NewsBlock({ variant, props, ctx }: { variant: string; props: Blo
     <Section style={props.style} flush>
       <SectionHeading {...props} seeAll="news" seeAllLabel="Xem thêm" ctx={ctx} />
       {!items?.length ? (
-        <Placeholder layout={variant === 'cards' ? 'scroll' : 'list'} count={Math.min(props.limit, 3)} />
+        <Placeholder layout={variant === 'feature' ? 'news-feature' : variant === 'cards' ? 'scroll' : 'list'} count={Math.min(props.limit, 3)} />
       ) : (
         <div className={`blk-news blk-news--${variant}`}>
           {items.map((n) => (

@@ -48,9 +48,23 @@ export function Block({ block, ctx }: { block: RawBlock; ctx: BlockContext }) {
   if (block.hidden) return null;
   const render = (BLOCK_RENDERERS as Record<string, Renderer | undefined>)[block.type];
   if (!render) return null;
+  const membership = block.type === 'membership';
+  const sample = membership && (ctx.preview === 'picker' || (ctx.preview === 'builder' && ctx.data?.membership === undefined));
+  if (membership && !sample && ctx.data?.membership === undefined) return null;
+  const renderContext = sample
+    ? { ...ctx, data: { ...ctx.data, membership: { tierName: 'Hạng Bạc', points: 2450, nextTierName: 'Vàng', nextTierPoints: 5000 } } }
+    : ctx;
   return (
     <BlockBoundary blockId={block.id} watch={[block, ctx.data]}>
-      <div data-block-id={block.id}>{render(block.variant, block.props, ctx)}</div>
+      <div data-block-id={block.id} data-member-sample={sample && ctx.preview === 'builder' ? true : undefined}>
+        {sample && ctx.preview === 'picker' && <p className="blk-member-sample__label">Mẫu</p>}
+        {sample && ctx.preview === 'builder' ? (
+          <>
+            <div className="blk-member-sample--muted">{render(block.variant, block.props, renderContext)}</div>
+            <p className="blk-member-sample__label">Khách chưa thấy thẻ này vì cửa hàng chưa có tích điểm</p>
+          </>
+        ) : render(block.variant, block.props, renderContext)}
+      </div>
     </BlockBoundary>
   );
 }

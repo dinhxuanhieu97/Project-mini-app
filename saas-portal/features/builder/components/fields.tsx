@@ -1,14 +1,15 @@
 'use client';
-import { BUILTIN_ICONS } from '@saas/schema';
+import Link from 'next/link';
+import { BUILTIN_ICONS, RUNTIME_CAPABILITIES } from '@saas/schema';
 import { createContext, useContext } from 'react';
-import { ICON_LABELS, fieldValue, getProp, setProp, type Field, type Props } from '../lib/builder';
+import { ICON_LABELS, RUNTIME_VERSION, fieldValue, getProp, setProp, type Field, type Props } from '../lib/builder';
 import { LINK_OPTIONS, linkToValue, valueToLink } from '../../../lib/forms';
 import { ColorField } from '../../../components/ui/ColorField';
 import { ImagePickerField } from './ImagePickerField';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 
 /** Danh mục và sản phẩm của shop, cho ô chọn nguồn dữ liệu và ô chọn liên kết. */
-export const CatalogOptions = createContext<{ categories: { id: string; label: string }[]; links: { value: string; label: string }[] }>({ categories: [], links: [] });
+export const CatalogOptions = createContext<{ categories: { id: string; label: string }[]; links: { value: string; label: string }[]; phone?: string; profileLoaded?: boolean }>({ categories: [], links: [] });
 
 export function FieldInput({ field, props, onChange }: { field: Field; props: Props; onChange: (next: Props) => void }) {
   const value = getProp(props, field.key);
@@ -16,6 +17,9 @@ export function FieldInput({ field, props, onChange }: { field: Field; props: Pr
   const type = (raw: string) => put(fieldValue(field, raw));
   const catalog = useContext(CatalogOptions);
   const linkOptions = [...LINK_OPTIONS, ...catalog.links];
+  if (RUNTIME_CAPABILITIES[RUNTIME_VERSION]!.linkActions.includes('call')) {
+    linkOptions.push({ value: 'call', label: 'Gọi điện cho cửa hàng' });
+  }
 
   if (field.type === 'category' && getProp(props, field.showWhen[0]) !== field.showWhen[1]) return null;
 
@@ -53,7 +57,14 @@ export function FieldInput({ field, props, onChange }: { field: Field; props: Pr
   if (field.type === 'link') {
     const current = linkToValue(value as Parameters<typeof linkToValue>[0]);
     const gone = linkOptions.some((o) => o.value === current) ? [] : [{ value: current, label: 'Liên kết hiện tại' }];
-    return choose(current, [...linkOptions, ...gone], (v) => put(valueToLink(v)));
+    return (
+      <>
+        {choose(current, [...linkOptions, ...gone], (v) => put(valueToLink(v)))}
+        {current === 'call' && catalog.profileLoaded && !catalog.phone && (
+          <p className="muted" role="status">Chưa có số điện thoại. <Link href="/profile">Nhập ở Thông tin cửa hàng</Link></p>
+        )}
+      </>
+    );
   }
 
   let control;

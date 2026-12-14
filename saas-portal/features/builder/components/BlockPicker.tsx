@@ -19,7 +19,7 @@ function Shot({ block, theme, data }: { block: RawBlock; theme: AppConfig['theme
   return (
     <span className="picker__shot blk-root" style={themeVars(theme)} aria-hidden="true" ref={(el) => el?.setAttribute('inert', '')}>
       <span className="picker__scale">
-        <Block block={block} ctx={{ data, onNavigate: () => undefined, onAddToCart: () => undefined }} />
+        <Block block={block} ctx={{ data, preview: 'picker', onNavigate: () => undefined, onAddToCart: () => undefined }} />
       </span>
     </span>
   );
@@ -68,14 +68,23 @@ export function BlockPicker({ full, theme, data, shopName, onPick }: Props) {
               <ul className="picker__list">
                 {i.variants.map((variant) => {
                   const name = i.variants.length > 1 ? (VARIANT_LABELS[variant] ?? variant) : i.label;
+                  const block = newBlock(i.type, [], shopName, variant);
+                  if (i.type === 'quick_actions' && (variant === 'scroll' || variant === 'feature')) {
+                    const items = ['Đặt lịch', 'Sản phẩm', 'Ưu đãi', 'Tin tức', 'Cá nhân'].map((label, index) => ({
+                      label,
+                      icon: (['calendar', 'bag', 'gift', 'news', 'user'] as const)[index],
+                      link: { kind: 'page', page: 'home' },
+                    }));
+                    block.props = { ...block.props, items };
+                  }
                   return (
                     <li key={variant} className="picker__item">
-                      <Shot block={newBlock(i.type, [], shopName, variant)} theme={theme} data={shown} />
+                      <Shot block={block} theme={theme} data={shown} />
                       <span className="picker__name">{name}</span>
                       <button
                         type="button"
                         className="picker__choose"
-                        aria-label={`Thêm ${i.label}, ${name}`}
+                        aria-label={`Thêm ${i.label}, ${name}${i.type === 'membership' ? ' (Mẫu)' : ''}`}
                         onClick={() => {
                           onPick(i.type, variant);
                           close();

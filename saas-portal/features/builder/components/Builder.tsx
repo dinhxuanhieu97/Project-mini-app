@@ -242,7 +242,7 @@ export function Builder() {
           ))}
         </div>
         {tab === 'blocks' && (
-          <CatalogOptions.Provider value={catalog}>
+          <CatalogOptions.Provider value={{ ...catalog, phone: data?.profile?.phone, profileLoaded: data !== undefined }}>
           <BlockList
             blocks={config.pages.home.blocks}
             errors={checked.blockErrors}

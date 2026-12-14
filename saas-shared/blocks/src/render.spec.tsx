@@ -42,7 +42,7 @@ describe('@saas/blocks', () => {
       BLOCK_DEFINITIONS[type].variants.map((variant, i) => ({ id: `${type}-${i}`, type, variant, props: SAMPLE_PROPS[type] })),
     );
     const config = validConfig({ ...defaultAppConfig('Luna Spa'), pages: { home: { blocks } } });
-    const html = renderToStaticMarkup(<HomePage config={config} ctx={noop} />);
+    const html = renderToStaticMarkup(<HomePage config={config} ctx={{ ...noop, data: { membership: null } }} />);
     for (const b of blocks) expect(html).toContain(`data-block-id="${b.id}"`);
   });
 
@@ -127,10 +127,10 @@ describe('@saas/blocks', () => {
       expect(html).toContain('Tin &lt;b&gt;đậm&lt;/b&gt;');
     });
 
-    it('không có dữ liệu: khung chờ, và thẻ thành viên mời đăng nhập', () => {
+    it('không có dữ liệu: khung chờ và ẩn thẻ thành viên', () => {
       const html = renderToStaticMarkup(<HomePage config={config()} ctx={noop} />);
       expect(html).toContain('Chưa có nội dung');
-      expect(html).toContain('Đăng nhập để tích điểm');
+      expect(html).not.toContain('data-block-id="m"');
       expect(html).not.toContain('320.000đ');
     });
   });
@@ -377,5 +377,69 @@ describe('ô ảnh và trang chi tiết sản phẩm', () => {
     expect(none).not.toContain('blk-detail__badge--sold-out');
     expect(detail(p, 'v1')).toContain('blk-detail__badge--sold-out');
     expect(detail(p, 'v2')).not.toContain('blk-detail__badge--sold-out');
+  });
+});
+
+describe('S189', () => {
+  function render(type: string, variant: string, data?: BlockData, preview?: 'builder' | 'picker') {
+    const config = validConfig({
+      ...defaultAppConfig('Tiệm'),
+      pages: { home: { blocks: [{ id: 'new', type, variant, props: SAMPLE_PROPS[type] }] } },
+    });
+    return renderToStaticMarkup(<Block block={config.pages.home.blocks[0]!} ctx={{ ...noop, data, preview }} />);
+  }
+
+  describe.each(['card', 'compact'])('thẻ %s', (variant) => {
+    it('không chiếm chỗ trong Mini App khi cửa hàng chưa tích điểm', () => {
+      expect(render('membership', variant, {})).toBe('');
+    });
+
+    it('khung Builder hiển thị mẫu, có lời nhắc và giữ dấu chọn khối', () => {
+      const html = render('membership', variant, {}, 'builder');
+      expect(html).toContain('data-block-id="new"');
+      expect(html).toContain('blk-member-sample--muted');
+      expect(html).toContain('Khách chưa thấy thẻ này vì cửa hàng chưa có tích điểm');
+      expect(html).toContain('Hạng Bạc');
+      expect(html).toContain('2.450');
+    });
+
+    it('hộp thêm khối ghi Mẫu và hiện hạng, điểm', () => {
+      const html = render('membership', variant, {}, 'picker');
+      expect(html).toContain('>Mẫu<');
+      expect(html).toContain('Hạng Bạc');
+      expect(html).toContain('2.450');
+    });
+
+    it('mời đăng nhập khi đã có tích điểm nhưng khách chưa đăng nhập', () => {
+      expect(render('membership', variant, { membership: null })).toContain('Đăng nhập để tích điểm');
+    });
+
+    it('hiện hạng và điểm thật khi có dữ liệu', () => {
+      const html = render('membership', variant, { membership: { tierName: 'Hạng Vàng', points: 31 } });
+      expect(html).toContain('Hạng Vàng');
+      expect(html).toContain('31');
+      expect(html).not.toContain('Đăng nhập để tích điểm');
+    });
+  });
+
+  it.each([
+    ['quick_actions', 'scroll', 'blk-actions--scroll'],
+    ['quick_actions', 'feature', 'blk-actions--feature'],
+    ['category_grid', 'image-cards', 'blk-cats--image-cards'],
+    ['product_grid', 'grid-3', 'blk-cards--grid-3'],
+    ['product_grid', 'feature', 'blk-cards--feature'],
+    ['promotion', 'ticket', 'blk-promos__track--ticket'],
+    ['news', 'feature', 'blk-news--feature'],
+  ])('vẽ %s kiểu %s khi có và khi không có dữ liệu', (type, variant, css) => {
+    const data: BlockData = {
+      categories: [{ id: 'c', name: 'Chăm sóc da' }],
+      products: [{ id: 'p', name: 'Kem dưỡng', price: 20000 }],
+      promotions: [{ id: 'a', title: 'Gói đôi', highlight: '25%', ctaLabel: 'Xem', link: { kind: 'page', page: 'promotions' } }],
+      news: [{ id: 'n', title: 'Mở cửa', date: '14/12/2026' }],
+    };
+    expect(render(type, variant, data)).toContain(css);
+    const empty = render(type, variant, {});
+    if (type === 'quick_actions') expect(empty).toContain('Đặt lịch');
+    else expect(empty).toContain('Chưa có nội dung');
   });
 });

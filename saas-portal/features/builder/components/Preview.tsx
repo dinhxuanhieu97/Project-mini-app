@@ -33,6 +33,7 @@ type Props = {
 
 export function Preview({ config, data, selected = null, onSelect, title = 'Xem trước bản nháp', onBlocksChange, shopName = '' }: Props) {
   const scroll = useRef<HTMLDivElement>(null);
+  const selectedSelector = `.phone__scroll [data-block-id="${selected?.replace(/[^a-zA-Z0-9_-]/g, '')}"]`;
   const [toolsTop, setToolsTop] = useState<number | null>(null);
   const [page, setPage] = useState<SystemPage>('home');
 
@@ -87,8 +88,14 @@ export function Preview({ config, data, selected = null, onSelect, title = 'Xem 
               if (id) onSelect?.(id);
             }}
           >
-            {selected && <style>{`.phone__scroll [data-block-id="${selected.replace(/[^a-zA-Z0-9_-]/g, '')}"] { outline: 2px solid #1d4ed8; outline-offset: -2px; }`}</style>}
-            <HomePage config={config} ctx={{ data, onNavigate: () => undefined, onAddToCart: () => undefined }} />
+            {selected && <style>{`
+              ${selectedSelector} {
+                outline: 2px solid var(--primary);
+                outline-offset: -2px;
+              }
+              ${onBlocksChange ? `${selectedSelector}[data-member-sample] { padding-top: 60px; }` : ''}
+            `}</style>}
+            <HomePage config={config} ctx={{ data, preview: 'builder', onNavigate: () => undefined, onAddToCart: () => undefined }} />
             {onBlocksChange && selected && toolsTop !== null && <BlockTools blocks={config.pages.home.blocks} id={selected} top={toolsTop} onChange={onBlocksChange} />}
           </div>
           )}
