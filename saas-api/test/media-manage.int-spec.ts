@@ -1,6 +1,6 @@
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { addMember, createTestApp, registerShop, resetDb, type Shop } from './helpers';
+import { addMember, createTestApp, registerShop, resetDb, type Shop, publishDraft } from './helpers';
 
 /** S94: liệt kê, xóa và dọn ảnh không được làm mất ảnh đang dùng, và không đụng ảnh của shop khác. */
 describe('Quản lý ảnh đã tải lên', () => {
@@ -122,7 +122,7 @@ describe('Quản lý ảnh đã tải lên', () => {
         const s = await registerShop(http);
         const m = await upload(s);
         await useInDraft(s, m.url);
-        await http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+        await publishDraft(http, s.appId, s.h);
         await dropFromDraft(s);
         await expectInUse(s, m.id);
       });
@@ -140,7 +140,7 @@ describe('Quản lý ảnh đã tải lên', () => {
       await product(s, { title: 'Serum', imageId: main.id, data: { price: 100000, gallery: [gallery.id] } });
       await http.put('/v1/manage/profile').set(s.h).send({ logoId: logo.id }).expect(200);
       await useInDraft(s, released.url);
-      await http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+      await publishDraft(http, s.appId, s.h);
       await dropFromDraft(s);
       return { free, used: [main, gallery, logo, released].map((m) => m.id) };
     }

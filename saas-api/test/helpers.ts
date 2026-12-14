@@ -204,3 +204,9 @@ export function unlimitedShops(userId: string): Promise<void> {
     await c.query(`UPDATE users SET plan_key = 'test-unlimited' WHERE id = $1`, [userId]);
   });
 }
+
+/** Phát hành bản nháp hiện tại của shop, như người dùng vừa xem xong rồi bấm xuất bản. */
+export async function publishDraft(http: ReturnType<typeof request>, appId: string, headers: Record<string, string>) {
+  const draft = await http.get(`/v1/manage/apps/${appId}/draft`).set(headers).expect(200);
+  return http.post(`/v1/manage/apps/${appId}/releases`).set(headers).send({ revision: draft.body.revision }).expect(201);
+}

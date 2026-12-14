@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AUTOSAVE_MS, saveStatus, shouldAutosave } from '../lib/autosave';
 import { canRedo, canUndo, commit, redo, replacePresent, startHistory, undo, type History as UndoHistory } from '../lib/history';
 import { checkConfig, sameConfig, withBlocks, NAV_BLOCK_ID } from '../lib/builder';
-import { ApiFail, api } from '../../../lib/client';
+import { api, isRevisionConflict } from '../../../lib/client';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { categoryOptions, contentLinkOptions } from '../../../lib/forms';
 import { PublishConfirm } from './PublishConfirm';
@@ -120,8 +120,15 @@ export function Builder() {
     });
   const publish = () =>
     run(async () => {
-      await saveDraft();
-      const r = await api<{ version: number }>(`${base}/releases`, { method: 'POST', merchantId: m });
+      let r: { version: number };
+      try {
+        await saveDraft();
+        r = await api(`${base}/releases`, { method: 'POST', merchantId: m, json: { revision: savedRef.current!.revision } });
+      } catch (e) {
+        // Nháp đã đổi ở nơi khác: phần so sánh trong hộp xác nhận không còn đúng, phải tải bản mới rồi xác nhận lại.
+        if (isRevisionConflict(e)) setConfirming(false);
+        throw e;
+      }
       await loadReleases();
       setConfirming(false);
       return `Đã xuất bản phiên bản ${r.version}.`;
@@ -133,7 +140,7 @@ export function Builder() {
       return `Khách đang thấy phiên bản ${version}. Bản nháp giữ nguyên.`;
     });
 
-  const conflict = error instanceof ApiFail && error.code === 'REVISION_CONFLICT';
+  const conflict = isRevisionConflict(error);
 
   // Tự lưu: ngừng sửa AUTOSAVE_MS thì lưu. Lỗi mạng không lặp vô hạn, sửa tiếp mới thử lại. Xung đột thì dừng để người dùng quyết.
   const valid = !!checked?.ok;
@@ -145,7 +152,7 @@ export function Builder() {
       try {
         await saveDraft();
       } catch (e) {
-        if (e instanceof ApiFail && e.code === 'REVISION_CONFLICT') setError(e);
+        if (isRevisionConflict(e)) setError(e);
         else setAutoFailed(true);
       } finally {
         setSaving(false);
@@ -217,8 +224,8 @@ export function Builder() {
         )}
         <ErrorBox error={error} />
         {conflict && (
-          <button type="button" className="btn btn--ghost" onClick={() => run(async () => (await loadDraft(), 'Đã tải bản nháp mới nhất.'))}>
-            Tải bản mới nhất (bỏ thay đổi của bạn)
+          <button type="button" className="btn btn--ghost" onClick={() => run(async () => (await Promise.all([loadDraft(), loadReleases()]), 'Đã tải bản nháp mới nhất.'))}>
+            {dirty ? 'Tải bản mới nhất (bỏ thay đổi của bạn)' : 'Tải bản mới nhất'}
           </button>
         )}
         {notice && (

@@ -1,6 +1,6 @@
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { addMember, createTestApp, registerShop, resetDb, verifyEmail } from './helpers';
+import { addMember, createTestApp, registerShop, resetDb, verifyEmail, publishDraft } from './helpers';
 
 /** S87: phát hành, quay lại bản cũ và nạp Credit cần người thao tác đã xác minh email. */
 describe('Cần email đã xác minh', () => {
@@ -23,8 +23,8 @@ describe('Cần email đã xác minh', () => {
     await http.post(`/v1/manage/apps/${s.appId}/releases/1/rollback`).set(s.h).expect(403);
 
     await verifyEmail(s.userId);
-    await http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
-    await http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+    await publishDraft(http, s.appId, s.h);
+    await publishDraft(http, s.appId, s.h);
     await http.post(`/v1/manage/apps/${s.appId}/releases/1/rollback`).set(s.h).expect(200);
   });
 
@@ -33,10 +33,7 @@ describe('Cần email đã xác minh', () => {
     const adm = await registerShop(http, 'Khác');
     await addMember(owner.merchantId, adm.userId, 'ADMIN');
     await http.post(`/v1/manage/apps/${owner.appId}/releases`).set(owner.h).expect(403);
-    await http
-      .post(`/v1/manage/apps/${owner.appId}/releases`)
-      .set({ authorization: `Bearer ${adm.accessToken}`, 'x-merchant-id': owner.merchantId })
-      .expect(201);
+    await publishDraft(http, owner.appId, { authorization: `Bearer ${adm.accessToken}`, 'x-merchant-id': owner.merchantId });
   });
 
   it('ví Credit: chưa xác minh thì vẫn xem số dư nhưng không có mã và tài khoản nạp', async () => {

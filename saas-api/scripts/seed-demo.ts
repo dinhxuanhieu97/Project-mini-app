@@ -123,7 +123,7 @@ async function main() {
   const draft = await call('GET', `/v1/manage/apps/${shop.appId}/draft`, undefined, h);
   const saved = await call('PUT', `/v1/manage/apps/${shop.appId}/draft`, { revision: draft.json.revision, config: DEMO_CONFIG }, h);
   if (saved.status !== 200) throw new Error(`Lưu nháp lỗi ${saved.status}: ${JSON.stringify(saved.json)}`);
-  const rel = await call('POST', `/v1/manage/apps/${shop.appId}/releases`, undefined, h);
+  const rel = await call('POST', `/v1/manage/apps/${shop.appId}/releases`, { revision: saved.json.revision }, h);
   if (rel.status !== 201) throw new Error(`Xuất bản lỗi ${rel.status}: ${JSON.stringify(rel.json)}`);
 
   console.log(`Đã xuất bản Luna Spa (bản ${rel.json.version}).`);

@@ -2,7 +2,7 @@ import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
-import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, topUp, type Shop } from './helpers';
+import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, topUp, type Shop, publishDraft } from './helpers';
 
 async function admin(sql: string, params: unknown[] = []) {
   const c = new Client({ connectionString: TEST_DB_ADMIN_URL });
@@ -32,7 +32,7 @@ describe('Hết hạn gói: khóa mềm', () => {
 
   async function openShop() {
     const s = await registerShop(http, 'Luna Spa');
-    await http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+    await publishDraft(http, s.appId, s.h);
     const p = (await http.post('/v1/manage/content/product').set(s.h).send({ title: 'Serum', data: { price: 100000 } }).expect(201)).body;
     return { s, p };
   }

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { signJwt } from '../src/auth/jwt';
-import { TEST_JWT_SECRET, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, setMerchantStatus } from './helpers';
+import { TEST_JWT_SECRET, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, setMerchantStatus, publishDraft } from './helpers';
 
 describe('Đăng nhập chủ shop', () => {
   let app: NestExpressApplication;
@@ -187,12 +187,12 @@ describe('Đăng nhập chủ shop', () => {
       const h = { ...bearer(adm.accessToken), 'x-merchant-id': owner.merchantId };
       const d = await http.get(`/v1/manage/apps/${owner.appId}/draft`).set(h).expect(200);
       await http.put(`/v1/manage/apps/${owner.appId}/draft`).set(h).send({ revision: 1, config: d.body.config }).expect(200);
-      await http.post(`/v1/manage/apps/${owner.appId}/releases`).set(h).expect(201);
+      await publishDraft(http, owner.appId, h);
     });
 
     it('shop bị tạm ngưng → 403 cho Manage API và Mini App không tải được', async () => {
       const s = await registerShop(http);
-      await http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+      await publishDraft(http, s.appId, s.h);
       await setMerchantStatus(s.merchantId, 'suspended');
       const r = await http.get(`/v1/manage/apps/${s.appId}/draft`).set(s.h).expect(403);
       expect(r.body.code).toBe('MERCHANT_SUSPENDED');

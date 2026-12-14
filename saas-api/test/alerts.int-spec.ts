@@ -4,7 +4,7 @@ import { AlertSettings, OrderSummary } from '@saas/schema';
 import { randomUUID } from 'node:crypto';
 import { AlertsService, ALERT_MAX_ATTEMPTS } from '../src/alerts/alerts.service';
 import { CapturingMailSender } from '../src/alerts/mail-sender';
-import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop } from './helpers';
+import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop, publishDraft } from './helpers';
 import { Client } from 'pg';
 
 describe('Báo đơn mới cho chủ shop', () => {
@@ -28,7 +28,7 @@ describe('Báo đơn mới cho chủ shop', () => {
 
   async function openShop(name = 'Luna Spa') {
     const s = await registerShop(http, name);
-    await http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+    await publishDraft(http, s.appId, s.h);
     return s;
   }
   const config = (s: Shop, patch: object = {}) => ({

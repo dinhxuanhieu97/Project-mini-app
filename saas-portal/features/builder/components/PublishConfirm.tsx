@@ -47,7 +47,7 @@ export function PublishConfirm({
 
   return (
     <section className="card" role="group" aria-labelledby="publish-confirm-title">
-      <h2 id="publish-confirm-title">Xuất bản phiên bản {liveVersion + 1}?</h2>
+      <h2 id="publish-confirm-title">Xuất bản giao diện này?</h2>
       <p className="muted">Khách thấy giao diện mới ngay sau khi xuất bản. Muốn quay lại, chạy lại bản cũ ở mục Lịch sử.</p>
       {loading && <p className="muted">Đang so với bản khách đang thấy…</p>}
       {error !== undefined && (
@@ -74,7 +74,7 @@ export function PublishConfirm({
           Quay lại
         </button>
         <button type="button" className="btn" onClick={onConfirm} disabled={busy || loading}>
-          {busy ? 'Đang xuất bản…' : `Xuất bản phiên bản ${liveVersion + 1}`}
+          {busy ? 'Đang xuất bản…' : 'Xuất bản ngay'}
         </button>
       </div>
     </section>

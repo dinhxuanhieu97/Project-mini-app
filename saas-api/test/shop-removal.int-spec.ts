@@ -10,7 +10,7 @@ import { MediaService } from '../src/content/media.service';
 import { DbService } from '../src/db/db.service';
 import { ShopPurgeService } from '../src/templates/shop-purge.service';
 import { MEDIA_OPTIONS } from '../src/tokens';
-import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, setMerchantStatus, type Shop, limitShops, setPlan, unlimitedShops } from './helpers';
+import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, setMerchantStatus, type Shop, limitShops, setPlan, unlimitedShops, publishDraft } from './helpers';
 
 /** S170: xóa cửa hàng (ngừng và ẩn), khôi phục trong 30 ngày. */
 describe('Xóa và khôi phục cửa hàng', () => {
@@ -40,7 +40,7 @@ describe('Xóa và khôi phục cửa hàng', () => {
   const remove = (by: Shop, shop: Shop, name = 'Luna Spa', password = by.password) =>
     http.delete(`/v1/manage/shops/${shop.merchantId}`).set({ ...bearer(by), 'x-merchant-id': shop.merchantId }).send({ name, password });
   const myShops = async (s: Shop) => (await http.get('/v1/auth/me').set(bearer(s)).expect(200)).body.merchants.map((m: { id: string }) => m.id);
-  const publish = (s: Shop) => http.post(`/v1/manage/apps/${s.appId}/releases`).set(s.h).expect(201);
+  const publish = (s: Shop) => publishDraft(http, s.appId, s.h);
   const launch = (s: Shop) => http.get(`/v1/public/miniapp-launch?merchantId=${s.merchantId}`);
 
   it('xóa thì ẩn khỏi danh sách, khách không vào được, khôi phục thì như cũ', async () => {
