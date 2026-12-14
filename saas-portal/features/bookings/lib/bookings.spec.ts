@@ -42,8 +42,11 @@ describe('lịch hẹn ở Portal', () => {
 
   it('đổi giờ: điền sẵn giờ Việt Nam, bỏ trống nhân viên thì không gửi', () => {
     expect(vnParts('2027-03-01T18:30:00.000Z')).toEqual({ date: '2027-03-02', time: '01:30' });
-    const previous = '2027-03-01T03:00:00.000Z';
-    expect(checkReschedule({ date: '2027-03-02', time: '14:00', staffId: '' }, previous)).toEqual({ body: { date: '2027-03-02', time: '14:00', previousStartsAt: previous } });
+    const startsAt = '2027-03-01T03:00:00.000Z';
+    const previous = { startsAt };
+    const staffId = '01a23808-1795-77cc-8f7e-cd6c494b3d1a';
+    expect(checkReschedule({ date: '2027-03-02', time: '14:00', staffId: '' }, previous)).toEqual({ body: { date: '2027-03-02', time: '14:00', previousStartsAt: startsAt, previousStaffId: null } });
+    expect(checkReschedule({ date: '2027-03-02', time: '14:00', staffId: '' }, { startsAt, staffId })).toEqual({ body: { date: '2027-03-02', time: '14:00', previousStartsAt: startsAt, previousStaffId: staffId } });
     expect(checkReschedule({ date: '', time: '14:00', staffId: '' }, previous)).toEqual({ error: 'Chọn đủ ngày và giờ mới' });
   });
 

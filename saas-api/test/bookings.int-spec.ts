@@ -258,8 +258,8 @@ describe('Đặt lịch dịch vụ', () => {
     expect(await list(b)).toHaveLength(0);
   });
 
-  const move = (s: Shop, b: { id: string; startsAt: string }, time: string, extra: object = {}) =>
-    http.put(`/v1/manage/bookings/${b.id}/time`).set(s.h).send({ date: date(), time, previousStartsAt: b.startsAt, ...extra });
+  const move = (s: Shop, b: { id: string; startsAt: string; staffId?: string }, time: string, extra: object = {}) =>
+    http.put(`/v1/manage/bookings/${b.id}/time`).set(s.h).send({ date: date(), time, previousStartsAt: b.startsAt, previousStaffId: b.staffId ?? null, ...extra });
 
   it('đổi giờ: giữ mã và trạng thái, trả lại giờ cũ, khách thấy giờ mới', async () => {
     const s = await openShop();
@@ -302,6 +302,25 @@ describe('Đặt lịch dịch vụ', () => {
     await move(s, toLan, '14:00', { date: vnDate(new Date(bookingClock.now().getTime() - 3 * 86_400_000)) }).expect(400);
     await setStatus(s, toLan.id, 'cancelled').expect(200);
     expect((await move(s, toLan, '14:00').expect(409)).body.code).toBe('BOOKING_CLOSED');
+  });
+
+  it('hai người cùng đổi nhân viên của một lịch, giữ giờ: người sau bị từ chối, không ghi đè', async () => {
+    const s = await openShop();
+    const staff = (await save(s, { staff: ['Lan', 'Mai', 'Hoa'].map((name) => ({ name, active: true })) }).expect(200)).body.settings.staff;
+    const [lan, mai, hoa] = staff.map((m: { id: string }) => m.id);
+    const seen = (await add(s, walkIn(s, '09:00', { staffId: lan })).expect(201)).body;
+    expect(seen.staffId).toBe(lan);
+    // Cả hai mở form khi lịch còn của Lan.
+    const both = await Promise.all([move(s, seen, '09:00', { staffId: mai }), move(s, seen, '09:00', { staffId: hoa })]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    const won = both.find((r) => r.status === 200)!.body;
+    expect(both.find((r) => r.status === 409)!.body.code).toBe('BOOKING_CHANGED');
+    expect((await list(s))[0]).toMatchObject({ staffId: won.staffId, staffName: won.staffName });
+    // Đổi giờ dựa trên người cũ cũng bị từ chối; mất mạng rồi gửi lại đúng yêu cầu đã áp dụng thì không lỗi.
+    expect((await move(s, seen, '11:00').expect(409)).body.code).toBe('BOOKING_CHANGED');
+    expect((await move(s, seen, '09:00', { staffId: won.staffId }).expect(200)).body.staffId).toBe(won.staffId);
+    // Tải lại rồi đổi thì được.
+    expect((await move(s, won, '09:00', { staffId: lan }).expect(200)).body.staffName).toBe('Lan');
   });
 
   it('đổi giờ: thư nhắc theo giờ mới, đúng một lần, không gửi theo giờ cũ', async () => {
@@ -465,7 +484,7 @@ describe('Đặt lịch dịch vụ', () => {
     const b = await openShop('Shop B');
     const x = (await add(a, walkIn(a, '09:00')).expect(201)).body;
     await move(b, x, '10:00').expect(404);
-    await http.put(`/v1/manage/bookings/${x.id}/time`).send({ date: date(), time: '10:00', previousStartsAt: x.startsAt }).expect(401);
+    await http.put(`/v1/manage/bookings/${x.id}/time`).send({ date: date(), time: '10:00', previousStartsAt: x.startsAt, previousStaffId: null }).expect(401);
     expect((await list(a))[0].startsAt).toBe(x.startsAt);
     const other = await registerShop(http, 'Nhân viên');
     await addMember(a.merchantId, other.userId, 'STAFF');

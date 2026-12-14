@@ -109,6 +109,8 @@ export const RescheduleInput = z
     staffId: z.uuid().optional(),
     /** Giờ shop đang thấy; lịch đã bị người khác đổi thì từ chối. */
     previousStartsAt: z.iso.datetime(),
+    /** Nhân viên shop đang thấy, `null` nếu lịch chưa có ai: chỉ đổi người thì giờ không đổi nên phải so riêng. */
+    previousStaffId: z.uuid().nullable(),
   })
   .strict();
 export type RescheduleInput = z.input<typeof RescheduleInput>;
@@ -134,6 +136,7 @@ export const ManageBooking = BookingReceipt.extend({
   id: z.uuid(),
   /** `online`: khách đặt trong Mini App; `shop`: cửa hàng tự thêm. */
   source: BookingSource,
+  staffId: z.uuid().optional(),
   customer: z.object({ name: z.string(), phone: z.string().optional() }),
   note: z.string().optional(),
 });

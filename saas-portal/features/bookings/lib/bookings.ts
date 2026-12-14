@@ -123,8 +123,8 @@ export function vnParts(iso: string) {
 
 export const canReschedule = (b: Pick<ManageBooking, 'status'>) => b.status === 'new' || b.status === 'confirmed';
 
-export function checkReschedule(f: { date: string; time: string; staffId: string }, previousStartsAt: string): { body: RescheduleInput } | { error: string } {
-  const body: RescheduleInput = { date: f.date, time: f.time.slice(0, 5), ...(f.staffId ? { staffId: f.staffId } : {}), previousStartsAt };
+export function checkReschedule(f: { date: string; time: string; staffId: string }, previous: Pick<ManageBooking, 'startsAt' | 'staffId'>): { body: RescheduleInput } | { error: string } {
+  const body: RescheduleInput = { date: f.date, time: f.time.slice(0, 5), ...(f.staffId ? { staffId: f.staffId } : {}), previousStartsAt: previous.startsAt, previousStaffId: previous.staffId ?? null };
   const r = RescheduleInput.safeParse(body);
   return r.success ? { body } : { error: 'Chọn đủ ngày và giờ mới' };
 }
