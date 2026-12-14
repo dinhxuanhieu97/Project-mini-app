@@ -210,6 +210,8 @@ describe('Xóa và khôi phục cửa hàng', () => {
         .send({ clientRef: '7b0c1f2e-1111-4222-8333-444455556666', items: [{ productId: product.id, quantity: 1 }], customer: { name: 'Nguyễn An', phone: '0912345678', address: '12 Lê Lợi' }, paymentMethod: 'cod', expectedTotal: 100000 })
         .expect(201);
       await http.put('/v1/manage/payments/account').set(shop.h).send({ bankCode: 'MBBank', accountNumber: '0000011111', accountName: 'X', password: s.password }).expect(200);
+      // Đổi tài khoản một lần để bảng lịch sử cũng có dữ liệu cần xóa.
+      await http.put('/v1/manage/payments/account').set(shop.h).send({ bankCode: 'MBBank', accountNumber: '0000022222', accountName: 'X', password: s.password }).expect(200);
       await admin(async (c) => {
         await c.query(`INSERT INTO wallets (merchant_id, topup_code, balance) VALUES ($1, 'NAP0123456789', 5000) ON CONFLICT (merchant_id) DO NOTHING`, [shop.merchantId]);
         await c.query(`INSERT INTO credit_ledger (merchant_id, delta, balance_after, kind, ref, note) VALUES ($1, 5000, 5000, 'adjust', 'test', 'test')`, [shop.merchantId]);
