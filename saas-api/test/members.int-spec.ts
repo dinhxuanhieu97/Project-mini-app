@@ -1,7 +1,8 @@
 import request from 'supertest';
+import { Client } from 'pg';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { CapturingMailSender } from '../src/alerts/mail-sender';
-import { TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop } from './helpers';
+import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop } from './helpers';
 
 /** T5 (S14): mời và quản lý thành viên shop. */
 describe('Thành viên cửa hàng', () => {
@@ -132,6 +133,32 @@ describe('Thành viên cửa hàng', () => {
     await http.get('/v1/manage/profile').set(as(staff, owner)).expect(403);
   });
 
+  it('S220: ADMIN mời STAFF không thu hồi được lời mời OWNER hoặc ADMIN đang chờ cùng email', async () => {
+    const owner = await registerShop(http);
+    const admin = await registerShop(http, 'A');
+    await addMember(owner.merchantId, admin.userId, 'ADMIN');
+    await invite(owner, owner, 'ql@example.com', 'ADMIN').expect(201);
+    await invite(owner, owner, 'cc@example.com', 'OWNER').expect(201);
+    await invite(admin, owner, 'ql@example.com', 'STAFF').expect(403);
+    await invite(admin, owner, 'cc@example.com', 'STAFF').expect(403);
+    const pending = (await http.get('/v1/manage/members').set(owner.h).expect(200)).body.invites;
+    expect(pending.map((i: { email: string; role: string }) => [i.email, i.role]).sort()).toEqual([
+      ['cc@example.com', 'OWNER'],
+      ['ql@example.com', 'ADMIN'],
+    ]);
+
+    // Lời mời STAFF cũ thì ADMIN mời lại được; OWNER mời lại thay mọi loại.
+    await invite(owner, owner, 'nv@example.com', 'STAFF').expect(201);
+    await invite(admin, owner, 'nv@example.com', 'STAFF').expect(201);
+    await invite(owner, owner, 'ql@example.com', 'STAFF').expect(201);
+    const after = (await http.get('/v1/manage/members').set(owner.h).expect(200)).body.invites;
+    expect(after.map((i: { email: string; role: string }) => [i.email, i.role]).sort()).toEqual([
+      ['cc@example.com', 'OWNER'],
+      ['nv@example.com', 'STAFF'],
+      ['ql@example.com', 'STAFF'],
+    ]);
+  });
+
   it('OWNER cuối cùng không bị gỡ, không bị hạ vai trò; còn OWNER khác thì được', async () => {
     const owner = await registerShop(http);
     const second = await registerShop(http, 'Khác');
@@ -177,6 +204,73 @@ describe('Thành viên cửa hàng', () => {
     await http.delete(`/v1/manage/members/${lan.userId}`).set(owner.h).expect(200);
     const ev = (await http.get('/v1/manage/members/events').set(owner.h).expect(200)).body.map((e: { action: string }) => e.action);
     expect(ev).toEqual(['member_removed', 'member_role_changed', 'invite_accepted', 'member_invited']);
+  });
+
+  describe('S221: quyền của người thao tác đọc sau khi khóa thành viên', () => {
+    let gate: Client;
+    beforeEach(async () => {
+      gate = new Client({ connectionString: TEST_DB_ADMIN_URL });
+      await gate.connect();
+      await gate.query('BEGIN');
+    });
+    afterEach(async () => {
+      await gate.query('ROLLBACK').catch(() => undefined);
+      await gate.end();
+    });
+    /** Chờ đến khi có đúng `n` kết nối đang đợi khóa trong DB test. */
+    async function waiting(n: number) {
+      for (let i = 0; i < 400; i++) {
+        const r = await gate.query("SELECT count(DISTINCT pid)::int AS n FROM pg_locks WHERE NOT granted AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database())");
+        if (r.rows[0].n === n) return;
+        await new Promise((done) => setTimeout(done, 10));
+      }
+      throw new Error(`Không thấy ${n} kết nối đợi khóa`);
+    }
+    const roleOf = async (merchantId: string, userId: string) => {
+      const r = await gate.query('SELECT role FROM merchant_members WHERE merchant_id = $1 AND user_id = $2', [merchantId, userId]);
+      return r.rows[0]?.role as string | undefined;
+    };
+
+    it('ADMIN bị hạ xuống STAFF khi đang gỡ STAFF: yêu cầu bị từ chối, STAFF còn nguyên', async () => {
+      const owner = await registerShop(http);
+      const admin = await registerShop(http, 'A');
+      const staff = await registerShop(http, 'S');
+      await addMember(owner.merchantId, admin.userId, 'ADMIN');
+      await addMember(owner.merchantId, staff.userId, 'STAFF');
+      // Giao dịch giữ khóa hạ ADMIN xuống STAFF; yêu cầu vẫn thấy ADMIN đã commit nên qua được kiểm đầu vào.
+      await gate.query('UPDATE merchant_members SET role = $3 WHERE merchant_id = $1 AND user_id = $2', [owner.merchantId, admin.userId, 'STAFF']);
+      const req = http.delete(`/v1/manage/members/${staff.userId}`).set(as(admin, owner)).then((r) => r);
+      await waiting(1);
+      await gate.query('COMMIT');
+      expect((await req).status).toBe(403);
+      expect(await roleOf(owner.merchantId, staff.userId)).toBe('STAFF');
+    });
+
+    it('OWNER bị hạ xuống ADMIN khi đang đổi vai trò: yêu cầu bị từ chối, thành viên không đổi', async () => {
+      const owner = await registerShop(http);
+      const other = await registerShop(http, 'B');
+      await addMember(owner.merchantId, other.userId, 'STAFF');
+      await gate.query('UPDATE merchant_members SET role = $3 WHERE merchant_id = $1 AND user_id = $2', [owner.merchantId, owner.userId, 'ADMIN']);
+      const req = http.put(`/v1/manage/members/${other.userId}`).set(owner.h).send({ role: 'ADMIN' }).then((r) => r);
+      await waiting(1);
+      await gate.query('COMMIT');
+      expect((await req).status).toBe(403);
+      expect(await roleOf(owner.merchantId, other.userId)).toBe('STAFF');
+    });
+
+    it('người thao tác bị gỡ khỏi shop khi đang gỡ người khác: yêu cầu bị từ chối', async () => {
+      const owner = await registerShop(http);
+      const admin = await registerShop(http, 'A');
+      const staff = await registerShop(http, 'S');
+      await addMember(owner.merchantId, admin.userId, 'ADMIN');
+      await addMember(owner.merchantId, staff.userId, 'STAFF');
+      await gate.query('DELETE FROM merchant_members WHERE merchant_id = $1 AND user_id = $2', [owner.merchantId, admin.userId]);
+      const req = http.delete(`/v1/manage/members/${staff.userId}`).set(as(admin, owner)).then((r) => r);
+      await waiting(1);
+      await gate.query('COMMIT');
+      expect((await req).status).toBe(403);
+      expect(await roleOf(owner.merchantId, staff.userId)).toBe('STAFF');
+    });
   });
 
   describe('chéo tenant', () => {
