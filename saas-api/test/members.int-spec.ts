@@ -159,6 +159,35 @@ describe('Thành viên cửa hàng', () => {
     ]);
   });
 
+  it('S222: lời mời OWNER hoặc ADMIN đã hết hạn không chặn ADMIN mời STAFF cùng email', async () => {
+    const owner = await registerShop(http);
+    const admin = await registerShop(http, 'A');
+    await addMember(owner.merchantId, admin.userId, 'ADMIN');
+    const expired: string[] = [];
+    for (const role of ['OWNER', 'ADMIN']) {
+      await invite(owner, owner, `${role.toLowerCase()}@example.com`, role).expect(201);
+      expired.push(inviteToken());
+    }
+    const login = async (s: Shop) => {
+      const r = await http.post('/v1/auth/login').send({ email: s.email, password: s.password }).expect(200);
+      return { ...s, h: { ...s.h, authorization: `Bearer ${r.body.accessToken}` } };
+    };
+
+    // Còn hạn thì vẫn chặn, đến tận phút cuối.
+    clock.advance(7 * 86400_000 - 60_000);
+    const before = await login(admin);
+    for (const email of ['owner@example.com', 'admin@example.com']) await invite(before, owner, email, 'STAFF').expect(403);
+
+    clock.advance(61_000);
+    for (const email of ['owner@example.com', 'admin@example.com']) await invite(before, owner, email, 'STAFF').expect(201);
+    for (const token of expired) await http.post('/v1/auth/invites/preview').send({ token }).expect(400);
+    const pending = (await http.get('/v1/manage/members').set(as(before, owner)).expect(200)).body.invites;
+    expect(pending.map((i: { email: string; role: string }) => [i.email, i.role]).sort()).toEqual([
+      ['admin@example.com', 'STAFF'],
+      ['owner@example.com', 'STAFF'],
+    ]);
+  });
+
   it('OWNER cuối cùng không bị gỡ, không bị hạ vai trò; còn OWNER khác thì được', async () => {
     const owner = await registerShop(http);
     const second = await registerShop(http, 'Khác');

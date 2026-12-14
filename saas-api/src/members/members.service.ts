@@ -118,9 +118,10 @@ export class MembersService {
       );
       if (member.rowCount) throw new ApiError(HttpStatus.CONFLICT, 'ALREADY_MEMBER', 'Email này đã là thành viên của cửa hàng');
       // Cùng quy tắc với thu hồi: ADMIN không thu hồi được lời mời OWNER hoặc ADMIN còn lại cùng email (S220).
+      // Lời mời đã hết hạn không còn hiệu lực nên không chặn (S222).
       const old = await c.query(
-        'SELECT role FROM merchant_invites WHERE merchant_id = $1 AND email = $2 AND accepted_at IS NULL AND revoked_at IS NULL',
-        [a.merchantId, b.email],
+        'SELECT role FROM merchant_invites WHERE merchant_id = $1 AND email = $2 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > $3',
+        [a.merchantId, b.email, now],
       );
       if (a.role !== 'OWNER' && old.rows.some((r: { role: Role }) => r.role !== 'STAFF')) {
         throw forbidden('Quản lý (ADMIN) chỉ thu hồi được lời mời Nhân viên (STAFF). Nhờ chủ cửa hàng xử lý.');
