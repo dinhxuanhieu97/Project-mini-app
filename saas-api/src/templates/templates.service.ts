@@ -14,7 +14,7 @@ const previewId = (template: number, n: number) => `00000000-0000-4000-8000-${St
 const PREVIEW_DATE = '2026-01-01T00:00:00.000Z';
 const IMAGE_DIR = join(__dirname, 'images');
 /** Đổi bộ ảnh thì đổi giá trị này, để trình duyệt không giữ ảnh cũ trong thời gian cache. */
-const IMAGE_VERSION = '?v=photo';
+const IMAGE_VERSION = '?v=photo3';
 
 
 @Injectable()

@@ -1,0 +1,70 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-15",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Linh kiện cho góc lắp ráp",
+      "source": "https://www.pexels.com/photo/close-up-of-electronics-circuit-board-components-40342987/"
+    },
+    {
+      "file": "1.jpg",
+      "use": "Danh mục Bo mạch",
+      "source": "https://www.pexels.com/photo/close-up-of-computer-motherboard-18372332/",
+      "author": "Julio Ricco"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Danh mục Cảm biến",
+      "source": "https://www.pexels.com/photo/arduino-sensor-module-on-wood-slice-35686440/",
+      "author": "tanhatamannasyed"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Danh mục Đèn LED",
+      "source": "https://www.pexels.com/photo/close-up-of-an-electronics-breadboard-circuit-32894960/",
+      "author": "bmonster-lab"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Danh mục Linh kiện rời",
+      "source": "https://www.pexels.com/photo/resistor-and-steel-wire-6586771/",
+      "author": "Zacharias Korsalka"
+    },
+    {
+      "file": "5.jpg",
+      "use": "Bo mạch thử kèm dây nối",
+      "source": "https://www.pexels.com/photo/close-up-of-breadboard-and-microcontroller-on-desk-32633641/"
+    },
+    {
+      "file": "6.jpg",
+      "use": "Mô-đun cảm biến chuyển động",
+      "source": "https://www.pexels.com/photo/macro-shot-of-electronic-sensor-module-on-yellow-background-35686441/",
+      "author": "tanhatamannasyed"
+    },
+    {
+      "file": "7.jpg",
+      "use": "Đèn LED chân cắm",
+      "source": "https://www.pexels.com/photo/close-up-of-electronic-breadboard-with-wiring-35048338/",
+      "author": "sukru-celik"
+    },
+    {
+      "file": "8.jpg",
+      "use": "Bo mạch điều khiển",
+      "source": "https://www.pexels.com/photo/close-up-shot-of-circuit-board-components-7097230/",
+      "author": "optlasers"
+    },
+    {
+      "file": "9.jpg",
+      "use": "Tụ điện phân",
+      "source": "https://www.pexels.com/photo/grayscale-photo-of-circuit-board-6477203/",
+      "author": "sejio402"
+    },
+    {
+      "file": "10.jpg",
+      "use": "Bộ dây nối mạch thử",
+      "source": "https://www.pexels.com/photo/close-up-of-electronic-breadboard-with-wiring-35048338/"
+    }
+  ]
+}

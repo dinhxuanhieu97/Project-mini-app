@@ -7,6 +7,8 @@ import type { AppConfigInput, BuiltinIcon, ContentKind, Link, SystemPage } from 
 
 /** Đích bắt buộc khai: nhãn hứa gì thì nút mở đúng thứ đó (S159). `chat_oa` là chat với Zalo OA của shop. */
 type Action = [label: string, icon: BuiltinIcon, to: SystemPage | 'chat_oa'];
+type HomeBlockId = 'header' | 'banner' | 'actions' | 'categories' | 'services' | 'products' | 'promotions';
+type Promotion = { title: string; label: string; highlight: string; ctaLabel: string; note?: string };
 type Item = { title: string; price: number; originalPrice?: number; category?: string };
 
 export interface TemplateDef {
@@ -23,7 +25,12 @@ export interface TemplateDef {
   items: Item[];
   actions: Action[];
   banner: string;
-  promotion: { title: string; label: string; highlight: string };
+  promotions: Promotion[];
+  homeOrder?: readonly HomeBlockId[];
+  categoryGrid?: 'grid' | 'scroll';
+  categoryTitle?: string;
+  itemTitle?: string;
+  productGrid?: 'grid-2' | 'scroll';
 }
 
 export const TEMPLATES: readonly TemplateDef[] = [
@@ -40,7 +47,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     ],
     actions: [['Đặt lịch', 'calendar', 'services'], ['Ưu đãi', 'percent', 'promotions'], ['Giới thiệu', 'leaf', 'about'], ['Tư vấn', 'message', 'chat_oa']],
     banner: 'Giảm 20% cho lần đặt đầu',
-    promotion: { title: 'Gói thư giãn đôi', label: 'Ưu đãi', highlight: '25%' },
+    promotions: [{ title: 'Gói thư giãn đôi', label: 'Ưu đãi', highlight: '25%', ctaLabel: 'Xem ngay' }],
   },
   {
     slug: 'thoi-trang', name: 'Nắng Boutique', industry: 'Thời trang',
@@ -55,7 +62,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     ],
     actions: [['Sản phẩm', 'grid', 'products'], ['Ưu đãi', 'percent', 'promotions'], ['Đơn hàng', 'clipboard', 'orders'], ['Tư vấn', 'message', 'chat_oa']],
     banner: 'Bộ sưu tập cuối năm',
-    promotion: { title: 'Mua 2 giảm thêm', label: 'Chỉ tuần này', highlight: '10%' },
+    promotions: [{ title: 'Mua 2 giảm thêm', label: 'Chỉ tuần này', highlight: '10%', ctaLabel: 'Xem ngay' }],
   },
   {
     slug: 'fnb', name: 'Bếp Góc Phố', industry: 'F&B',
@@ -70,7 +77,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     ],
     actions: [['Thực đơn', 'grid', 'products'], ['Ưu đãi', 'gift', 'promotions'], ['Đơn hàng', 'clipboard', 'orders'], ['Nhắn quán', 'message', 'chat_oa']],
     banner: 'Combo trưa từ 59K',
-    promotion: { title: 'Miễn phí giao hàng', label: 'Đơn từ 150K', highlight: '0đ' },
+    promotions: [{ title: 'Miễn phí giao hàng', label: 'Đơn từ 150K', highlight: '0đ', ctaLabel: 'Xem ngay' }],
   },
   {
     slug: 'sieu-thi-mini', name: 'Chợ Xanh Mini', industry: 'Siêu thị',
@@ -85,7 +92,55 @@ export const TEMPLATES: readonly TemplateDef[] = [
     ],
     actions: [['Sản phẩm', 'grid', 'products'], ['Ưu đãi', 'percent', 'promotions'], ['Đơn hàng', 'clipboard', 'orders'], ['Hỗ trợ', 'headset', 'chat_oa']],
     banner: 'Rau củ giảm đến 30%',
-    promotion: { title: 'Voucher đi chợ', label: 'Thành viên mới', highlight: '20K' },
+    promotions: [{ title: 'Voucher đi chợ', label: 'Thành viên mới', highlight: '20K', ctaLabel: 'Xem ngay' }],
+  },
+  {
+    slug: 'the-thao', name: 'Sport 247', industry: 'Bán lẻ',
+    summary: 'Bán đồ thể thao theo từng môn, có ưu đãi và đặt giao tận nơi.',
+    color: '#2e6b1f', background: '#f1f7e8', tagline: 'Đồ tập và dụng cụ thể thao', search: 'Tìm vợt, giày, bóng',
+    sells: 'products',
+    categories: ['Bóng đá', 'Cầu lông', 'Pickleball', 'Tennis', 'Tập gym', 'Giày', 'Quần áo', 'Phụ kiện'],
+    items: [
+      { title: 'Vợt pickleball', price: 490000, originalPrice: 700000, category: 'Pickleball' },
+      { title: 'Vợt cầu lông', price: 590000, originalPrice: 890000, category: 'Cầu lông' },
+      { title: 'Bóng đá số 5', price: 220000, category: 'Bóng đá' },
+      { title: 'Giày chạy bộ', price: 650000, category: 'Giày' },
+      { title: 'Tạ tay 5kg', price: 240000, category: 'Tập gym' },
+      { title: 'Áo thun tập', price: 180000, category: 'Quần áo' },
+    ],
+    actions: [],
+    banner: 'Săn giá tốt đồ thể thao',
+    promotions: [
+      { title: 'Vợt pickleball giá tốt', label: 'Giảm đến', highlight: '30%', ctaLabel: 'Xem hàng', note: 'Áp dụng cho vợt pickleball trong danh sách' },
+      { title: 'Vợt cầu lông', label: 'Giảm', highlight: '300K', ctaLabel: 'Xem hàng', note: 'Áp dụng cho vợt cầu lông trong danh sách' },
+    ],
+    homeOrder: ['header', 'banner', 'categories', 'promotions', 'products'],
+    categoryGrid: 'grid',
+    categoryTitle: 'Danh mục thể thao',
+    itemTitle: 'Gợi ý cho bạn',
+  },
+  {
+    slug: 'linh-kien-dien-tu', name: 'Bảng Mạch 68', industry: 'Bán lẻ',
+    summary: 'Bán bo mạch, cảm biến, đèn LED và linh kiện điện tử theo từng nhóm.',
+    color: '#174689', background: '#edf4fc', tagline: 'Linh kiện cho mạch bạn làm', search: 'Tìm bo mạch, cảm biến, đèn LED',
+    sells: 'products',
+    categories: ['Bo mạch', 'Cảm biến', 'Đèn LED', 'Linh kiện rời'],
+    items: [
+      { title: 'Bo mạch thử kèm dây nối', price: 59000, originalPrice: 79000, category: 'Bo mạch' },
+      { title: 'Mô-đun cảm biến chuyển động', price: 39000, originalPrice: 49000, category: 'Cảm biến' },
+      { title: 'Đèn LED chân cắm', price: 8000, category: 'Đèn LED' },
+      { title: 'Bo mạch điều khiển', price: 149000, category: 'Bo mạch' },
+      { title: 'Tụ điện phân', price: 9000, category: 'Linh kiện rời' },
+      { title: 'Bộ dây nối mạch thử', price: 25000, category: 'Linh kiện rời' },
+    ],
+    actions: [],
+    banner: 'Linh kiện cho góc lắp ráp',
+    promotions: [],
+    homeOrder: ['header', 'banner', 'categories', 'products'],
+    categoryGrid: 'grid',
+    categoryTitle: 'Danh mục linh kiện',
+    productGrid: 'scroll',
+    itemTitle: 'Linh kiện giá tốt',
   },
 ];
 
@@ -93,6 +148,23 @@ export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === s
 
 export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput {
   const services = t.sells === 'services';
+  type HomeBlock = AppConfigInput['pages']['home']['blocks'][number];
+  const blocks: Partial<Record<HomeBlockId, HomeBlock>> = {
+    header: { id: 'header', type: 'header', variant: 'h1', props: { title: shopName, subtitle: t.tagline, searchPlaceholder: t.search } },
+    banner: { id: 'banner', type: 'banner', variant: '16:9', props: {} },
+    actions: t.actions.length ? {
+      id: 'actions', type: 'quick_actions', variant: 'icon-circle',
+      props: { columns: 4, items: t.actions.map(([label, icon, to]) => ({ label, icon, link: to === 'chat_oa' ? { kind: to } : { kind: 'page', page: to } })) },
+    } : undefined,
+    categories: t.categories.length ? {
+      id: 'categories', type: 'category_grid', variant: t.categoryGrid ?? 'scroll',
+      props: { title: t.categoryTitle ?? 'Danh mục' },
+    } : undefined,
+    services: { id: 'services', type: 'service_grid', variant: 'grid-2', props: { title: t.itemTitle ?? 'Dịch vụ nổi bật', source: { kind: 'latest', limit: Math.max(4, t.items.length) } } },
+    products: { id: 'products', type: 'product_grid', variant: t.productGrid ?? 'grid-2', props: { title: t.itemTitle ?? 'Sản phẩm bán chạy', source: { kind: 'latest', limit: Math.max(4, t.items.length) } } },
+    promotions: { id: 'promotions', type: 'promotion', variant: 'cards', props: { title: 'Ưu đãi', limit: 3 } },
+  };
+  const order = t.homeOrder ?? ['header', 'banner', 'actions', 'categories', t.sells, 'promotions'];
   return {
     schemaVersion: 1,
     theme: { primaryColor: t.color, radius: 14 },
@@ -107,19 +179,7 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
     pages: {
       home: {
         background: { kind: 'color', color: t.background },
-        blocks: [
-          { id: 'header', type: 'header', variant: 'h1', props: { title: shopName, subtitle: t.tagline, searchPlaceholder: t.search } },
-          { id: 'banner', type: 'banner', variant: '16:9', props: {} },
-          {
-            id: 'actions', type: 'quick_actions', variant: 'icon-circle',
-            props: { columns: 4, items: t.actions.map(([label, icon, to]) => ({ label, icon, link: to === 'chat_oa' ? { kind: to } : { kind: 'page' as const, page: to } })) },
-          },
-          ...(t.categories.length ? [{ id: 'categories', type: 'category_grid' as const, variant: 'scroll', props: { title: 'Danh mục' } }] : []),
-          services
-            ? { id: 'services', type: 'service_grid', variant: 'grid-2', props: { title: 'Dịch vụ nổi bật', source: { kind: 'latest', limit: 4 } } }
-            : { id: 'products', type: 'product_grid', variant: 'grid-2', props: { title: 'Sản phẩm bán chạy', source: { kind: 'latest', limit: 4 } } },
-          { id: 'promotions', type: 'promotion', variant: 'cards', props: { title: 'Ưu đãi', limit: 3 } },
-        ],
+        blocks: order.flatMap((id) => blocks[id] ?? []),
       },
     },
   };
@@ -153,12 +213,12 @@ export function templateContent(t: TemplateDef): TemplateEntry[] {
       sortOrder: i,
       ...(item.category ? { category: item.category } : {}),
     })),
-    {
-      kind: 'promotion',
-      title: t.promotion.title,
-      data: { label: t.promotion.label, highlight: t.promotion.highlight, ctaLabel: 'Xem ngay', link: main },
-      sortOrder: 0,
-    },
+    ...t.promotions.map(({ title, ...data }, sortOrder) => ({
+      kind: 'promotion' as const,
+      title,
+      data: { ...data, link: main },
+      sortOrder,
+    })),
   ];
   return out.map((e, image) => ({ ...e, image }));
 }
