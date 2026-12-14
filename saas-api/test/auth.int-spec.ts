@@ -60,6 +60,12 @@ describe('Đăng nhập chủ shop', () => {
   });
 
   describe('Đăng nhập', () => {
+    it('me trả hạn mức cửa hàng: số shop đang làm chủ và mức gói (S226)', async () => {
+      const s = await registerShop(http, 'Luna', 'quota@example.com');
+      const r = await http.get('/v1/auth/me').set(s.h).expect(200);
+      expect(r.body.shops).toEqual({ owned: 1, limit: 1 });
+    });
+
     it('đúng mật khẩu → token + danh sách shop', async () => {
       await registerShop(http, 'Luna', 'l@example.com');
       const r = await http.post('/v1/auth/login').send({ email: 'L@EXAMPLE.com', password: PW }).expect(200);

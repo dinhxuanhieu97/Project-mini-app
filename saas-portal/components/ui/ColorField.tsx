@@ -1,6 +1,9 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { colorPending, parseColor } from '../../lib/color';
+
+/** Báo cho trang cha biết ô màu nào đang chờ bấm OK (S225). Ngoài Builder thì không làm gì. */
+export const ColorPendingContext = createContext<(key: string, pending: boolean) => void>(() => undefined);
 
 /**
  * Chọn màu bằng bảng màu hoặc gõ mã, bấm OK mới áp dụng.
@@ -16,6 +19,10 @@ export function ColorField({ label, value = '', onChange, children }: { label: s
   const input = useRef<HTMLInputElement>(null);
   const parsed = parseColor(text);
   const pending = colorPending(text, value);
+  const report = useContext(ColorPendingContext);
+  const key = useId();
+  useEffect(() => report(key, pending), [report, key, pending]);
+  useEffect(() => () => report(key, false), [report, key]);
   const message = !pending ? '' : parsed ? 'Bấm OK để dùng màu này.' : 'Mã màu chưa đúng. Ví dụ: #2242E2.';
   // Trong form: chặn lưu khi còn màu chưa xác nhận, để không lưu nhầm màu cũ.
   useEffect(() => input.current?.setCustomValidity(message), [message]);
