@@ -91,6 +91,11 @@ export function startCart(raw: string | null, preview: boolean, ref: NewRef = ne
   return preview ? emptyCart(ref) : parseCart(raw, ref);
 }
 
+/** Ghi giỏ xuống máy. Bản xem thử không ghi, để giỏ xem thử không lẫn vào bản công khai (S209). */
+export function saveCart(s: { set(key: string, value: unknown): void }, key: string, cart: Cart, preview: boolean): void {
+  if (!preview) s.set(key, cart);
+}
+
 /** Dữ liệu lưu hỏng hoặc kiểu cũ thì coi như giỏ trống. */
 export function parseCart(raw: string | null, ref: NewRef = newRef): Cart {
   try {
