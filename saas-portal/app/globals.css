@@ -279,8 +279,18 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 /* Khung xem trước luôn hiện trọn dưới thanh đầu trang, ở mọi vị trí cuộn (S166). Lề âm cho khung lấn xuống
    cạnh chân trang (chữ chân trang nằm bên trái) để khung cao hơn; nếu không, cuối trang sẽ đẩy khung lên. */
 .phone, .preview { position: sticky; top: var(--sticky-top); display: flex; flex-direction: column; gap: 8px; height: calc(100vh - var(--sticky-top) - var(--sticky-bottom)); height: calc(100dvh - var(--sticky-top) - var(--sticky-bottom)); min-height: 360px; max-height: 940px; margin-bottom: -72px; }
-.preview__bar { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
-.preview__bar .tabs { flex: 1 1 auto; white-space: nowrap; }
+/* Chọn bản xem trước (trái) và việc làm với bản đó (phải). Đủ chỗ thì một hàng, hẹp thì hai hàng cùng rộng. */
+.preview__bar { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.preview__bar > * { flex: 1 1 auto; }
+.preview__bar > * > .btn { padding-inline: var(--space-3); border-radius: 12px; font-size: var(--font-small); text-align: center; white-space: nowrap; }
+.preview__links { display: flex; gap: var(--space-2); }
+.preview__links > .btn { display: grid; place-items: center; flex: 1 1 auto; }
+.preview__bar > .phone-preview > .btn { width: 100%; }
+.view-switch { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--primary-line); border-radius: 12px; background: var(--surface); }
+.shell .view-switch button { flex: 1 1 auto; min-height: 36px; padding: 0 var(--space-2); border: 0; border-radius: 9px; background: none; color: var(--muted); font: inherit; font-size: var(--font-small); white-space: nowrap; cursor: pointer; }
+.shell .view-switch button:hover { background: var(--hover-wash); color: var(--text); }
+.shell .view-switch button[aria-pressed='true'] { background: var(--primary-tint); color: var(--primary); font-weight: 600; }
+@media (pointer: coarse) { .shell .view-switch button { min-height: 44px; } }
 .preview .phone { position: static; flex: 1; height: auto; min-height: 0; max-height: none; margin-bottom: 0; }
 .preview .phone__scroll [data-block-id] { cursor: default; }
 .preview iframe, .preview__empty { border: 1px solid var(--border); border-radius: 18px; background: #e2e8f0; }
