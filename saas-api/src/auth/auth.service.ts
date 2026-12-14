@@ -8,6 +8,7 @@ import { ApiError, badRequest } from '../common/errors';
 import type { IpLimiter } from '../common/ip-limiter';
 import { DbService } from '../db/db.service';
 import { ShopsService } from '../templates/shops.service';
+import { shopQuota } from '../templates/shop-quota';
 import { AUTH_OPTIONS, RATE_LIMITS } from '../tokens';
 import { limiter, tooManyRequests, type RateLimits } from '../common/rate-limits';
 import { MembersService } from '../members/members.service';
@@ -294,7 +295,8 @@ export class AuthService {
         'SELECT id, email, name, email_verified_at IS NOT NULL AS "emailVerified", totp_enabled_at IS NOT NULL AS "twoFactorEnabled", is_platform_admin() AS "isPlatformAdmin" FROM users WHERE id = $1',
         [userId],
       );
-      return { user: u.rows[0], merchants: await this.listMerchants(c, userId) };
+      // Hạn mức để trang tạo cửa hàng báo trước, không chờ tới lỗi SHOP_LIMIT (S226).
+      return { user: u.rows[0], merchants: await this.listMerchants(c, userId), shops: await shopQuota(c, userId) };
     });
   }
 

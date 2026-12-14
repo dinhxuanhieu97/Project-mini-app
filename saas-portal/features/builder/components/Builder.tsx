@@ -20,6 +20,9 @@ import { Preview } from './Preview';
 import { useBlockData } from './useBlockData';
 import { NavEditor, ThemeEditor } from './Settings';
 import { ReloadBlockData } from './ShopLogoField';
+import { ColorPendingContext } from '../../../components/ui/ColorField';
+import { draftBlock, publishBlock } from '../lib/publish-gate';
+import { ResendVerify } from './ResendVerify';
 
 interface Draft {
   revision: number;
@@ -29,7 +32,11 @@ interface Draft {
 const TABS = { blocks: 'Khối trang chủ', theme: 'Màu sắc', nav: 'Điều hướng', history: 'Lịch sử' } as const;
 
 export function Builder() {
-  const { shop, canEdit } = useShop();
+  const { shop, canEdit, emailVerified } = useShop();
+  // Ô màu đang chờ bấm OK, theo mã ô. Màu chưa áp dụng không nằm trong bản nháp nên phải chặn lưu và xuất bản (S225).
+  const [pendingColor, setPendingColor] = useState<Record<string, boolean>>({});
+  const reportColor = useCallback((key: string, on: boolean) => setPendingColor((p) => (!!p[key] === on ? p : { ...p, [key]: on })), []);
+  const pendingColors = Object.values(pendingColor).filter(Boolean).length;
   const base = `/api/proxy/manage/apps/${shop.appId}`;
   const m = shop.id;
   const [saved, setSaved] = useState<Draft>();
@@ -115,11 +122,15 @@ export function Builder() {
 
   const save = () =>
     run(async () => {
+      const blocked = draftBlock(pendingColors);
+      if (blocked) throw new Error(blocked);
       await saveDraft();
       return 'Đã lưu nháp. Khách chưa thấy cho đến khi bạn xuất bản.';
     });
   const publish = () =>
     run(async () => {
+      const blocked = publishBlock({ pendingColors, emailVerified });
+      if (blocked) throw new Error(blocked);
       let r: { version: number };
       try {
         await saveDraft();
@@ -183,10 +194,13 @@ export function Builder() {
 
   if (!config || !checked) return error ? <LoadError error={error} /> : <p>Đang tải…</p>;
   const blocked = !canEdit || busy;
+  const draftGate = draftBlock(pendingColors);
+  const publishGate = publishBlock({ pendingColors, emailVerified });
   const errorCount = Object.keys(checked.blockErrors).length;
 
   return (
     <ReloadBlockData.Provider value={reloadData}>
+    <ColorPendingContext.Provider value={reportColor}>
     <div className="builder">
       <div className="stack">
         <div className="toolbar">
@@ -203,13 +217,18 @@ export function Builder() {
           <button type="button" className="btn btn--link" disabled={!dirty || busy} onClick={() => edit(saved!.config)}>
             Bỏ thay đổi
           </button>
-          <button type="button" className="btn btn--ghost" disabled={blocked || !dirty || !checked.ok} onClick={save}>
+          <button type="button" className="btn btn--ghost" disabled={blocked || !dirty || !checked.ok || !!draftGate} onClick={save}>
             Lưu nháp
           </button>
-          <button type="button" className="btn" disabled={blocked || !checked.ok} onClick={() => setConfirming(true)}>
+          <button type="button" className="btn" disabled={blocked || !checked.ok || !!publishGate} onClick={() => setConfirming(true)}>
             {dirty ? 'Lưu và xuất bản' : 'Xuất bản'}
           </button>
         </div>
+        {publishGate && (
+          <div className="alert alert--warn" role="status">
+            {publishGate} {!emailVerified && <ResendVerify />}
+          </div>
+        )}
         <PublishWarning version={releases.find((r) => r.published)?.version ?? 0} />
         {confirming && (
           <PublishConfirm
@@ -281,6 +300,7 @@ export function Builder() {
         }}
       />
     </div>
+    </ColorPendingContext.Provider>
     </ReloadBlockData.Provider>
   );
 }

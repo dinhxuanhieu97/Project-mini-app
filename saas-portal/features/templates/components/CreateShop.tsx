@@ -8,22 +8,31 @@ import { ErrorBox } from '../../../components/ui/ui';
 import { PhonePreview } from './TemplatePhone';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { LegalNotice } from '../../../components/ui/LegalPage';
+import { shopLimitMessage, type ShopQuota } from '../lib/shop-limit';
 
 export function CreateShop({ template }: { template: TemplateView }) {
   /** undefined = đang kiểm tra đã đăng nhập chưa. */
   const [signedIn, setSignedIn] = useState<boolean>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
+  const [quota, setQuota] = useState<ShopQuota>();
+  const limitMessage = shopLimitMessage(quota);
 
   useEffect(() => {
     // Không dùng api(): khách chưa đăng nhập vẫn phải ở lại trang này.
     fetch('/api/proxy/auth/me')
-      .then((r) => setSignedIn(r.ok))
+      .then(async (r) => {
+        if (!r.ok) return setSignedIn(false);
+        const me = (await r.json()) as { shops?: ShopQuota };
+        setQuota(me.shops);
+        setSignedIn(true);
+      })
       .catch(() => setSignedIn(false));
   }, []);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (limitMessage) return;
     setBusy(true);
     setError(undefined);
     const fields = { ...Object.fromEntries(new FormData(e.currentTarget)), templateSlug: template.slug };
@@ -58,7 +67,12 @@ export function CreateShop({ template }: { template: TemplateView }) {
           <Link href="/mau">Đổi mẫu</Link>
         </div>
       </div>
-      {signedIn && <p className="muted g-note">Tạo cửa hàng mới từ mẫu này. Cửa hàng hiện tại giữ nguyên.</p>}
+      {signedIn && !limitMessage && <p className="muted g-note">Tạo cửa hàng mới từ mẫu này. Cửa hàng hiện tại giữ nguyên.</p>}
+      {limitMessage && (
+        <div className="alert alert--warn" role="status">
+          {limitMessage} <Link href="/">Về cửa hàng hiện có</Link>
+        </div>
+      )}
       <ErrorBox error={error} />
       <label className="field">
         <span>Tên cửa hàng</span>
@@ -80,7 +94,7 @@ export function CreateShop({ template }: { template: TemplateView }) {
           </label>
         </>
       )}
-      <button className="btn" disabled={busy}>
+      <button className="btn" disabled={busy || !!limitMessage}>
         {busy ? 'Đang tạo cửa hàng…' : 'Tạo cửa hàng'}
       </button>
       <LegalNotice action="tạo cửa hàng" />
