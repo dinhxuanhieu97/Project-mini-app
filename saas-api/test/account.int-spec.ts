@@ -1,5 +1,6 @@
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { AccountService } from '../src/auth/account.service';
 import { CapturingMailSender } from '../src/alerts/mail-sender';
 import { TEST_DB_ADMIN_URL, TEST_PLATFORM_SMTP, TestClock, createTestApp, registerShop as reg, resetDb } from './helpers';
 import { Client } from 'pg';
@@ -30,6 +31,8 @@ describe('Tài khoản: đặt lại mật khẩu, xác minh email', () => {
     if (!m) throw new Error(`không thấy liên kết ${path} trong thư:\n${text}`);
     return m[1]!;
   };
+  /** Thư quên mật khẩu gửi nền (S89): chờ gửi xong rồi mới đọc. */
+  const mailDone = () => app.get(AccountService).idle();
   const lastMail = () => mailer.sent.at(-1)!;
   const registerShop = (h: typeof http, shop: string, email: string) => reg(h, shop, email, undefined, { verified: false });
   async function adminQuery(sql: string, params: unknown[] = []) {
@@ -115,6 +118,7 @@ describe('Tài khoản: đặt lại mật khẩu, xác minh email', () => {
     it('gửi liên kết; đặt mật khẩu mới: mật khẩu cũ hết dùng, mọi phiên cũ bị thu hồi, email coi như đã xác minh, có thư báo đã đổi', async () => {
       const s = await registerShop(http, 'Luna', 'l@example.com');
       await http.post('/v1/auth/password/forgot').send({ email: ' L@Example.com ' }).expect(202);
+      await mailDone();
       expect(lastMail().message.subject).toMatch(/Đặt lại mật khẩu/);
       expect(lastMail().message.text).toMatch(/30 phút/);
       const token = linkToken(lastMail().message.text, '/reset-password');
@@ -137,6 +141,7 @@ describe('Tài khoản: đặt lại mật khẩu, xác minh email', () => {
       mailer.sent.length = 0;
       const a = await http.post('/v1/auth/password/forgot').send({ email: 'khong-co@example.com' }).expect(202);
       const b = await http.post('/v1/auth/password/forgot').send({ email: 'l@example.com' }).expect(202);
+      await mailDone();
       expect(a.body).toEqual(b.body);
       expect(mailer.sent.map((m) => m.message.to[0])).toEqual(['l@example.com']);
     });
@@ -144,12 +149,15 @@ describe('Tài khoản: đặt lại mật khẩu, xác minh email', () => {
     it('liên kết hết hạn sau 30 phút; yêu cầu liên kết mới thì liên kết cũ hết dùng', async () => {
       await registerShop(http, 'Luna', 'l@example.com');
       await http.post('/v1/auth/password/forgot').send({ email: 'l@example.com' }).expect(202);
+      await mailDone();
       const first = linkToken(lastMail().message.text, '/reset-password');
       clock.advance(31 * 60_000);
       await http.post('/v1/auth/password/reset').send({ token: first, password: NEW_PW }).expect(400);
       await http.post('/v1/auth/password/forgot').send({ email: 'l@example.com' }).expect(202);
+      await mailDone();
       const second = linkToken(lastMail().message.text, '/reset-password');
       await http.post('/v1/auth/password/forgot').send({ email: 'l@example.com' }).expect(202);
+      await mailDone();
       const third = linkToken(lastMail().message.text, '/reset-password');
       await http.post('/v1/auth/password/reset').send({ token: second, password: NEW_PW }).expect(400);
       await http.post('/v1/auth/password/reset').send({ token: third, password: NEW_PW }).expect(200);
@@ -164,6 +172,7 @@ describe('Tài khoản: đặt lại mật khẩu, xác minh email', () => {
     it('mật khẩu mới quá ngắn → 400, liên kết vẫn còn dùng được', async () => {
       await registerShop(http, 'Luna', 'l@example.com');
       await http.post('/v1/auth/password/forgot').send({ email: 'l@example.com' }).expect(202);
+      await mailDone();
       const token = linkToken(lastMail().message.text, '/reset-password');
       await http.post('/v1/auth/password/reset').send({ token, password: '123' }).expect(400);
       await http.post('/v1/auth/password/reset').send({ token, password: NEW_PW }).expect(200);
@@ -175,6 +184,7 @@ describe('Tài khoản: đặt lại mật khẩu, xác minh email', () => {
         await http.post('/v1/auth/login').set('x-forwarded-for', `203.0.113.${i}`).send({ email: 'l@example.com', password: 'sai-mat-khau' }).expect(401);
       }
       await http.post('/v1/auth/password/forgot').send({ email: 'l@example.com' }).expect(202);
+      await mailDone();
       await http.post('/v1/auth/password/reset').send({ token: linkToken(lastMail().message.text, '/reset-password'), password: NEW_PW }).expect(200);
       await http.post('/v1/auth/login').send({ email: 'l@example.com', password: NEW_PW }).expect(200);
     });
@@ -182,24 +192,50 @@ describe('Tài khoản: đặt lại mật khẩu, xác minh email', () => {
     it('giới hạn thư: tối đa 3 thư mỗi email mỗi giờ (kể cả email không có tài khoản)', async () => {
       await registerShop(http, 'Luna', 'l@example.com');
       for (let i = 0; i < 2; i++) await http.post('/v1/auth/password/forgot').set('x-forwarded-for', `198.51.100.${i}`).send({ email: 'l@example.com' }).expect(202);
+      await mailDone();
       // Thư xác minh lúc đăng ký không tính vào giới hạn yêu cầu.
       await http.post('/v1/auth/password/forgot').set('x-forwarded-for', '198.51.100.3').send({ email: 'l@example.com' }).expect(202);
+      await mailDone();
       const r = await http.post('/v1/auth/password/forgot').set('x-forwarded-for', '198.51.100.4').send({ email: 'l@example.com' }).expect(429);
       expect(r.body.message).toMatch(/thư rác/);
       for (let i = 0; i < 3; i++) await http.post('/v1/auth/password/forgot').set('x-forwarded-for', '198.51.100.5').send({ email: 'khong-co@example.com' }).expect(202);
+      await mailDone();
       await http.post('/v1/auth/password/forgot').set('x-forwarded-for', '198.51.100.6').send({ email: 'khong-co@example.com' }).expect(429);
     });
 
     it('giới hạn thư theo IP: một IP không rải được thư tới nhiều email', async () => {
       for (let i = 0; i < 5; i++) await http.post('/v1/auth/password/forgot').set('x-forwarded-for', '198.51.100.50').send({ email: `n${i}@example.com` }).expect(202);
+      await mailDone();
       await http.post('/v1/auth/password/forgot').set('x-forwarded-for', '198.51.100.50').send({ email: 'n9@example.com' }).expect(429);
     });
 
-    it('gửi thư lỗi → 502 để người dùng thử lại', async () => {
+    it('S89: gửi thư lỗi thì email có tài khoản và không có tài khoản vẫn trả giống nhau', async () => {
       await registerShop(http, 'Luna', 'l@example.com');
       mailer.failWith = 'SMTP hỏng';
-      const r = await http.post('/v1/auth/password/forgot').send({ email: 'l@example.com' }).expect(502);
-      expect(r.body.code).toBe('MAIL_FAILED');
+      const a = await http.post('/v1/auth/password/forgot').send({ email: 'l@example.com' });
+      const b = await http.post('/v1/auth/password/forgot').send({ email: 'khong-co@example.com' });
+      expect([a.status, a.body]).toEqual([202, { ok: true }]);
+      expect([b.status, b.body]).toEqual([a.status, a.body]);
+      await mailDone();
+      expect(mailer.sent.filter((m) => /Đặt lại/.test(m.message.subject))).toHaveLength(0);
+    });
+
+    it('S89: trả lời ngay, không chờ máy chủ thư nên thời gian không lộ email có tài khoản', async () => {
+      await registerShop(http, 'Luna', 'l@example.com');
+      let release!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      const send = jest.spyOn(mailer, 'send').mockImplementation(() => gate);
+      try {
+        const r = await Promise.race([
+          http.post('/v1/auth/password/forgot').send({ email: 'l@example.com' }).then((x) => x.status),
+          new Promise((r) => setTimeout(() => r('còn chờ máy chủ thư'), 2000)),
+        ]);
+        expect(r).toBe(202);
+      } finally {
+        release();
+        await mailDone();
+        send.mockRestore();
+      }
     });
   });
 });

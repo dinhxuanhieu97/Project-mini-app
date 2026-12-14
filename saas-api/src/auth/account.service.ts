@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
@@ -82,11 +82,13 @@ export function accountMessage(kind: Kind | 'password_changed', link: string | n
 
 /** Quên/đặt lại mật khẩu và xác minh email (T2). Gửi bằng SMTP của nền tảng. */
 @Injectable()
-export class AccountService {
+export class AccountService implements OnModuleDestroy {
   private readonly log = new Logger('AccountService');
   private readonly mailIp: IpLimiter;
   private readonly mailEmail: IpLimiter;
   private readonly tokenIp: IpLimiter;
+  /** Việc gửi thư quên mật khẩu đang chạy nền. */
+  private readonly background = new Set<Promise<void>>();
 
   constructor(
     private readonly db: DbService,
@@ -99,6 +101,15 @@ export class AccountService {
       tooManyRequests('Đã gửi nhiều thư tới email này. Kiểm tra hộp thư (cả mục thư rác) hoặc thử lại sau 1 giờ.'),
     );
     this.tokenIp = limiter(limits.tokenPerIp, 3600, limits);
+  }
+
+  onModuleDestroy(): Promise<void> {
+    return this.idle();
+  }
+
+  /** Chờ các thư đang gửi nền xong (khi tắt máy chủ và trong test). */
+  async idle(): Promise<void> {
+    await Promise.all(this.background);
   }
 
   private now() {
@@ -143,20 +154,25 @@ export class AccountService {
     await this.issue(userId, email, 'verify_email').catch(() => undefined);
   }
 
-  /** Luôn trả cùng một kết quả dù email có tài khoản hay không. */
+  /**
+   * Luôn trả cùng một kết quả, cùng thời gian, dù email có tài khoản hay không và dù gửi thư được hay không (S89).
+   * Vì vậy tra tài khoản, tạo mã và gửi thư đều chạy nền; lỗi chỉ ghi log, người dùng yêu cầu lại nếu không thấy thư.
+   */
   async forgot(body: unknown, ip: string) {
     const { email } = parse(ForgotBody, body);
     if (!this.alerts.platformSmtp) throw mailUnavailable();
     this.mailIp.hit(ip);
     this.mailEmail.hit(email);
-    // Luôn chạy một thao tác tốn thời gian tương đương để che thời gian phản hồi.
-    // Nếu không làm vậy, attacker đo response time là biết email có tài khoản hay không (S89).
-    const [u] = await Promise.all([
-      this.db.pool.query('SELECT id, email FROM users WHERE email = $1', [email]).then((r) => r.rows[0]),
-      hashPassword('__timing_safe_dummy__').catch(() => undefined),
-    ]);
-    if (u) await this.issue(u.id, u.email, 'reset_password');
+    const job = this.sendReset(email)
+      .catch((e) => this.log.error(`Quên mật khẩu: chưa gửi được thư: ${e instanceof Error ? e.message : e}`))
+      .finally(() => this.background.delete(job));
+    this.background.add(job);
     return { ok: true };
+  }
+
+  private async sendReset(email: string): Promise<void> {
+    const u = (await this.db.pool.query('SELECT id, email FROM users WHERE email = $1', [email])).rows[0];
+    if (u) await this.issue(u.id, u.email, 'reset_password');
   }
 
   /** Chủ của một mã, tra trước khi mở transaction để khóa tài khoản trước rồi mới khóa mã. */
