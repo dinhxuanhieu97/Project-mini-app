@@ -23,12 +23,12 @@ export function RescheduleBooking({
   /** Danh sách cần biết để hỏi trước khi đóng biểu mẫu đang sửa dở. */
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  // Giữ giờ lúc mở form: danh sách tự tải lại, nhưng đổi đè lên thay đổi của người khác phải bị từ chối.
-  const [previous] = useState(booking.startsAt);
+  // Giữ giờ và nhân viên lúc mở form: danh sách tự tải lại, nhưng đổi đè lên thay đổi của người khác phải bị từ chối.
+  const [previous] = useState({ startsAt: booking.startsAt, staffId: booking.staffId });
   const [range] = useState(() => shopDateRange(new Date()));
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
-  const now = vnParts(previous);
+  const now = vnParts(previous.startsAt);
   const active = staff.filter((s) => s.active);
   const unsaved = useFormUnsaved();
   useEffect(() => {

@@ -34,7 +34,7 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
   const [data, setData] = useState<AccountData>();
   const [key, setKey] = useState<string>();
   const [error, setError] = useState<unknown>();
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<string>();
   const [busy, setBusy] = useState(false);
   const unsaved = useFormUnsaved();
 
@@ -51,7 +51,7 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
     const rotate = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'rotate';
     setBusy(true);
     setError(undefined);
-    setSaved(false);
+    setSaved(undefined);
     try {
       if (rotate) {
         const r = await api<{ webhookKey: string }>(`${BASE}/account/webhook-key`, { method: 'POST', json: { password: value('password') }, merchantId });
@@ -62,9 +62,14 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
           json: { bankCode: value('bankCode'), accountNumber: value('accountNumber'), accountName: value('accountName'), password: value('password') },
           merchantId,
         });
+        const old = data?.account?.accountNumber;
         setData(r);
         if (r.webhookKey) setKey(r.webhookKey);
-        setSaved(true);
+        setSaved(
+          old && old !== r.account?.accountNumber
+            ? `Đã lưu tài khoản nhận tiền. Khách đặt đơn trước đó có thể vẫn chuyển vào tài khoản cũ ${old}. Hãy giữ tài khoản cũ trên SePay đến khi các đơn đó xong.`
+            : 'Đã lưu tài khoản nhận tiền.',
+        );
         unsaved.clear();
       }
     } catch (err) {
@@ -93,7 +98,7 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
           {!a && ' Khi chưa cài, Mini App chỉ có trả tiền khi nhận hàng.'}
           {!isOwner && ' Chỉ chủ cửa hàng được thay đổi.'}
         </p>
-        <form key={a?.updatedAt ?? 'new'} className="stack" onSubmit={submit} aria-busy={busy} onChange={(e) => { setSaved(false); unsaved.onChange(e); }}>
+        <form key={a?.updatedAt ?? 'new'} className="stack" onSubmit={submit} aria-busy={busy} onChange={(e) => { setSaved(undefined); unsaved.onChange(e); }}>
           {input('bankCode', 'Mã ngân hàng', { defaultValue: a?.bankCode, placeholder: 'Ví dụ MBBank, Vietcombank, ACB', maxLength: 20 })}
           {input('accountNumber', 'Số tài khoản', { defaultValue: a?.accountNumber, maxLength: 30, autoComplete: 'off' })}
           {input('accountName', 'Tên chủ tài khoản', { defaultValue: a?.accountName, maxLength: 120 })}
@@ -112,7 +117,7 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
             </div>
           )}
         </form>
-        <StatusNotice onDismiss={() => setSaved(false)}>{saved ? 'Đã lưu tài khoản nhận tiền.' : undefined}</StatusNotice>
+        <StatusNotice onDismiss={() => setSaved(undefined)}>{saved}</StatusNotice>
       </section>
       {a && (
         <section className="card stack">

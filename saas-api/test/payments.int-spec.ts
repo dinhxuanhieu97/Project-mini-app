@@ -2,7 +2,8 @@ import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { BankTransaction, ManageOrder, OrderReceipt } from '@saas/schema';
 import { randomUUID } from 'node:crypto';
-import { addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop } from './helpers';
+import { Client } from 'pg';
+import { TEST_DB_ADMIN_URL, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop } from './helpers';
 
 // Số tài khoản giả, chỉ dùng trong test.
 const ACCOUNT = '0000011111';
@@ -109,6 +110,153 @@ describe('Chuyển khoản tự đối soát', () => {
     await hook(s, s.key, { content }).expect(200);
     expect((await transactions(s)).map((t: any) => t.review)).toEqual(['ORDER_CLOSED', 'OTHER_ACCOUNT', 'UNMATCHED']);
     expect(await receipt(s, o.clientRef)).toMatchObject({ paymentStatus: 'unpaid', paidAmount: 0 });
+  });
+
+  it('đơn trả khi nhận mà khách chuyển khoản đúng mã thì vẫn ghi nhận, để shop không thu lần hai', async () => {
+    const s = await bankShop();
+    const o = await order(s, 5000, 'cod');
+    const content = o.res.body.code.replace('-', '');
+    expect(o.res.body.transfer).toBeUndefined();
+    await hook(s, s.key, { content, transferAmount: 2000 }).expect(200);
+    expect(await receipt(s, o.clientRef)).toMatchObject({ paymentMethod: 'cod', paymentStatus: 'partial', paidAmount: 2000 });
+    await hook(s, s.key, { content, transferAmount: 3000 }).expect(200);
+    expect(await receipt(s, o.clientRef)).toMatchObject({ paymentMethod: 'cod', paymentStatus: 'paid', paidAmount: 5000, status: 'new' });
+    expect((await transactions(s)).map((t: any) => [t.orderCode, t.review])).toEqual([[o.res.body.code, undefined], [o.res.body.code, undefined]]);
+  });
+
+  describe('shop đổi tài khoản nhận tiền', () => {
+    const SECOND = '0000033333';
+    const THIRD = '0000044444';
+
+    it('đơn đặt trước lúc đổi: QR mở lại theo tài khoản mới, tiền vào tài khoản nào cũng được ghi nhận', async () => {
+      const s = await bankShop();
+      const o = await order(s, 5000);
+      const content = o.res.body.transfer.content;
+      await save(s, { accountNumber: SECOND }).expect(200);
+      const second = await order(s, 7000);
+      await save(s, { accountNumber: THIRD }).expect(200);
+      expect((await receipt(s, o.clientRef)).transfer.accountNumber).toBe(THIRD);
+
+      await hook(s, s.key, { content, transferAmount: 2000 }).expect(200);
+      await hook(s, s.key, { content, transferAmount: 3000, accountNumber: THIRD }).expect(200);
+      await hook(s, s.key, { content: second.res.body.transfer.content, transferAmount: 7000, accountNumber: SECOND }).expect(200);
+      expect(await receipt(s, o.clientRef)).toMatchObject({ paymentStatus: 'paid', paidAmount: 5000 });
+      expect(await receipt(s, second.clientRef)).toMatchObject({ paymentStatus: 'paid', paidAmount: 7000 });
+      expect((await transactions(s)).map((t: any) => t.review)).toEqual([undefined, undefined, undefined]);
+    });
+
+    it('đơn đặt sau lúc đổi, hoặc nội dung không có mã đơn, vào tài khoản cũ thì cần kiểm tra', async () => {
+      const s = await bankShop();
+      await save(s, { accountNumber: SECOND }).expect(200);
+      const o = await order(s, 5000);
+      await hook(s, s.key, { content: o.res.body.transfer.content, transferAmount: 5000 }).expect(200);
+      await hook(s, s.key, { content: 'tien nha', transferAmount: 5000 }).expect(200);
+      expect(await receipt(s, o.clientRef)).toMatchObject({ paymentStatus: 'unpaid', paidAmount: 0 });
+      expect((await transactions(s)).map((t: any) => [t.orderCode, t.review])).toEqual([[undefined, 'OTHER_ACCOUNT'], [undefined, 'OTHER_ACCOUNT']]);
+    });
+
+    it('đổi đi rồi đổi lại, hoặc chỉ sửa tên, không làm mất tiền của đơn nào', async () => {
+      const s = await bankShop();
+      await save(s, { accountNumber: SECOND }).expect(200);
+      const o = await order(s, 5000);
+      await save(s).expect(200);
+      await save(s, { accountName: 'SHOP MOI' }).expect(200);
+      await hook(s, s.key, { content: o.res.body.transfer.content, transferAmount: 1000, accountNumber: SECOND }).expect(200);
+      await hook(s, s.key, { content: o.res.body.transfer.content, transferAmount: 4000 }).expect(200);
+      expect(await receipt(s, o.clientRef)).toMatchObject({ paymentStatus: 'paid', paidAmount: 5000 });
+    });
+
+    it('đặt đơn đúng lúc shop đổi: tài khoản khách vừa thấy luôn nhận được tiền', async () => {
+      const s = await bankShop();
+      for (const accountNumber of [SECOND, THIRD, ACCOUNT, SECOND]) {
+        const [o] = await Promise.all([order(s, 1000), save(s, { accountNumber }).expect(200)]);
+        const t = o.res.body.transfer;
+        await hook(s, s.key, { content: t.content, transferAmount: 1000, accountNumber: t.accountNumber }).expect(200);
+        expect((await receipt(s, o.clientRef)).paymentStatus).toBe('paid');
+      }
+    });
+
+    it('shop quay lại tài khoản cũ khi đơn còn mở: khách mở lại thấy QR đó, nên tiền vào đó được ghi nhận dù shop lại đổi tiếp', async () => {
+      const s = await bankShop();
+      await save(s, { accountNumber: SECOND }).expect(200);
+      const o = await order(s, 5000);
+      expect(o.res.body.transfer.accountNumber).toBe(SECOND);
+      await save(s).expect(200);
+      const seen = (await receipt(s, o.clientRef)).transfer;
+      expect(seen.accountNumber).toBe(ACCOUNT);
+      await save(s, { accountNumber: THIRD }).expect(200);
+      await hook(s, s.key, { content: seen.content, transferAmount: 5000, accountNumber: seen.accountNumber }).expect(200);
+      expect(await receipt(s, o.clientRef)).toMatchObject({ paymentStatus: 'paid', paidAmount: 5000 });
+    });
+
+    describe('đặt đơn và đổi tài khoản chen nhau', () => {
+      let gate: Client;
+      beforeEach(async () => {
+        gate = new Client({ connectionString: TEST_DB_ADMIN_URL });
+        await gate.connect();
+        await gate.query('BEGIN');
+      });
+      afterEach(async () => gate.end());
+      /** Chờ đến khi có đúng `n` kết nối đang đợi khóa trong DB test. */
+      async function waiting(n: number) {
+        for (let i = 0; i < 400; i++) {
+          const r = await gate.query("SELECT count(DISTINCT pid)::int AS n FROM pg_locks WHERE NOT granted AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database())");
+          if (r.rows[0].n === n) return;
+          await new Promise((done) => setTimeout(done, 10));
+        }
+        throw new Error(`Không thấy ${n} kết nối đợi khóa`);
+      }
+
+      it('đổi xong trước khi đơn giữ khóa: đơn nhận QR mới, tiền vào tài khoản cũ cần kiểm tra', async () => {
+        const s = await bankShop();
+        await gate.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`order:${s.merchantId}:0912345678`]);
+        const placing = order(s, 5000);
+        await waiting(1);
+        await save(s, { accountNumber: SECOND }).expect(200);
+        await gate.query('COMMIT');
+        const o = await placing;
+        const { content, accountNumber } = o.res.body.transfer;
+        expect(accountNumber).toBe(SECOND);
+        await hook(s, s.key, { content, transferAmount: 5000 }).expect(200);
+        expect(await receipt(s, o.clientRef)).toMatchObject({ paymentStatus: 'unpaid', paidAmount: 0 });
+        expect((await transactions(s)).map((t: any) => t.review)).toEqual(['OTHER_ACCOUNT']);
+      });
+
+      it('đơn giữ khóa trước: việc đổi phải chờ, tiền vào tài khoản khách vừa thấy được ghi nhận', async () => {
+        const s = await bankShop();
+        await gate.query('LOCK TABLE order_items IN SHARE MODE');
+        const placing = order(s, 5000);
+        await waiting(1);
+        const saving = save(s, { accountNumber: SECOND }).then((r) => r);
+        await waiting(2);
+        await gate.query('COMMIT');
+        const o = await placing;
+        expect((await saving).status).toBe(200);
+        const { content, accountNumber } = o.res.body.transfer;
+        expect(accountNumber).toBe(ACCOUNT);
+        await hook(s, s.key, { content, transferAmount: 5000 }).expect(200);
+        expect(await receipt(s, o.clientRef)).toMatchObject({ paymentStatus: 'paid', paidAmount: 5000 });
+      });
+    });
+
+    it('chéo tenant: tài khoản cũ của shop này không có tác dụng ở shop kia', async () => {
+      const a = await bankShop();
+      const b = await openShop();
+      const bKey = (await save(b, { accountNumber: SECOND }).expect(200)).body.webhookKey;
+      const o = await order(b, 5000);
+      await save(a, { accountNumber: THIRD }).expect(200);
+      await hook(b, bKey, { content: o.res.body.transfer.content, transferAmount: 5000 }).expect(200);
+      expect((await transactions(b)).map((t: any) => t.review)).toEqual(['OTHER_ACCOUNT']);
+      const c = await appRoleClient();
+      try {
+        expect((await c.query('SELECT * FROM payment_account_history')).rows).toEqual([]);
+        await c.query(`SELECT set_config('app.merchant_id', $1, false)`, [b.merchantId]);
+        expect((await c.query('SELECT * FROM payment_account_history')).rows).toEqual([]);
+        await expect(c.query('DELETE FROM payment_account_history')).rejects.toThrow(/permission denied/);
+      } finally {
+        await c.end();
+      }
+    });
   });
 
   it('webhook sai khóa bị từ chối; đổi khóa thì khóa cũ hết tác dụng', async () => {

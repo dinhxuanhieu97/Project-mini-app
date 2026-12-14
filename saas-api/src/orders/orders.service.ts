@@ -149,16 +149,18 @@ export class OrdersService {
       }
 
       if (order.paymentMethod === 'bank') {
-        const ready = total > 0 && (await c.query('SELECT 1 FROM payment_accounts')).rowCount;
+        // FOR SHARE: shop đổi tài khoản phải chờ đơn này xong, nên tài khoản khách vừa thấy luôn còn nhận được tiền.
+        const ready = total > 0 && (await c.query('SELECT 1 FROM payment_accounts FOR SHARE')).rowCount;
         if (!ready) {
           throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_UNAVAILABLE', 'Cửa hàng chưa nhận chuyển khoản cho đơn này. Chọn trả tiền khi nhận hàng rồi đặt lại.');
         }
       }
 
       const id = uuidv7();
+      // clock_timestamp, không dùng now(): now() là lúc mở transaction, có thể trước khi shop đổi tài khoản mà đơn phải chờ khóa.
       await c.query(
-        `INSERT INTO orders (id, merchant_id, code, client_ref, customer_name, customer_phone, customer_address, note, total, payment_method)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        `INSERT INTO orders (id, merchant_id, code, client_ref, customer_name, customer_phone, customer_address, note, total, payment_method, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, clock_timestamp())`,
         [id, merchantId, newOrderCode(), order.clientRef, order.customer.name, order.customer.phone, order.customer.address, order.note || null, total, order.paymentMethod],
       );
       for (const [n, l] of lines.entries()) {

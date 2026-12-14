@@ -104,6 +104,7 @@ const manageView = (r: any): ManageBooking => ({
   id: r.id,
   ...receipt(r),
   source: r.source,
+  ...(r.staff_id ? { staffId: r.staff_id } : {}),
   customer: { name: r.customer_name, ...(r.customer_phone ? { phone: r.customer_phone } : {}) },
   ...(r.note ? { note: r.note } : {}),
 });
@@ -315,7 +316,9 @@ export class BookingsService {
       const moved = start.getTime() !== current.getTime();
       // Gửi lại đúng yêu cầu đã áp dụng (mất mạng giữa chừng) thì trả lịch hiện tại.
       if (!moved && (!d.staffId || d.staffId === found.staff_id)) return manageView(found);
-      if (new Date(d.previousStartsAt).getTime() !== current.getTime()) throw conflict('BOOKING_CHANGED', 'Lịch này vừa được người khác đổi. Xem giờ mới rồi thử lại.');
+      if (new Date(d.previousStartsAt).getTime() !== current.getTime() || d.previousStaffId !== found.staff_id) {
+        throw conflict('BOOKING_CHANGED', 'Lịch này vừa được người khác đổi. Đóng phần đổi giờ, xem lại lịch rồi thử lại.');
+      }
       const now = this.now();
       if (moved) assertShopWindow(start, now);
 

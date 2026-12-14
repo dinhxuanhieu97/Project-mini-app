@@ -123,6 +123,12 @@ function List({ merchantId, staff }: { merchantId: string; staff: BookingSetting
     else setFilter('open');
   }
 
+  // Tải lại ngay: người dùng có thể đóng form vì vừa được báo lịch đã bị người khác đổi.
+  function onMoveClosed() {
+    setMoving(undefined);
+    void load();
+  }
+
   function onMoved(b: ManageBooking) {
     setMoving(undefined);
     setNotice(rescheduledNotice(b));
@@ -204,7 +210,7 @@ function List({ merchantId, staff }: { merchantId: string; staff: BookingSetting
                   </p>
                 </div>
                 {moving === b.id && canReschedule(b) ? (
-                  <RescheduleBooking merchantId={merchantId} booking={b} staff={staff} onDone={onMoved} onCancel={() => setMoving(undefined)} onDirtyChange={setMoveDirty} />
+                  <RescheduleBooking merchantId={merchantId} booking={b} staff={staff} onDone={onMoved} onCancel={onMoveClosed} onDirtyChange={setMoveDirty} />
                 ) : asking?.id === b.id ? (
                   <div className="actions">
                     <span>{confirmQuestion(b, asking.next)}</span>
