@@ -80,18 +80,21 @@ export class PublicContentController {
   ) {}
 
   @Get('content')
-  list(@Query('merchantId') merchantId: unknown) {
-    return this.content.publicContent(assertUuid(merchantId, 'merchantId'));
+  list(@Query('merchantId') merchantId: unknown, @Query('preview') preview: unknown, @Res({ passthrough: true }) res: Response) {
+    if (preview !== undefined) res.set('Cache-Control', 'no-store');
+    return this.content.publicContent(assertUuid(merchantId, 'merchantId'), preview);
   }
 
   @Get('posts/:id')
-  post(@Query('merchantId') merchantId: unknown, @Param('id') id: string) {
-    return this.content.publicPost(assertUuid(merchantId, 'merchantId'), assertUuid(id, 'id'));
+  post(@Query('merchantId') merchantId: unknown, @Param('id') id: string, @Query('preview') preview: unknown, @Res({ passthrough: true }) res: Response) {
+    if (preview !== undefined) res.set('Cache-Control', 'no-store');
+    return this.content.publicPost(assertUuid(merchantId, 'merchantId'), assertUuid(id, 'id'), preview);
   }
 
   @Get('products/:id')
-  product(@Query('merchantId') merchantId: unknown, @Param('id') id: string) {
-    return this.content.publicProduct(assertUuid(merchantId, 'merchantId'), assertUuid(id, 'id'));
+  product(@Query('merchantId') merchantId: unknown, @Param('id') id: string, @Query('preview') preview: unknown, @Res({ passthrough: true }) res: Response) {
+    if (preview !== undefined) res.set('Cache-Control', 'no-store');
+    return this.content.publicProduct(assertUuid(merchantId, 'merchantId'), assertUuid(id, 'id'), preview);
   }
 
   @Get('media/:merchantId/:mediaId')

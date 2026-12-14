@@ -1,3 +1,4 @@
+import { PreviewAccessService } from '../apps/preview-access.service';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { CONTENT_DATA, CONTENT_KINDS, ContentInput, type ConfigIssue, type ContentKind, type PublicContent, type PublicPost, type PublicProduct, type ShopProfile } from '@saas/schema';
 import type { PoolClient } from 'pg';
@@ -94,6 +95,7 @@ export class ContentService {
     private readonly db: DbService,
     private readonly media: MediaService,
     private readonly entitlements: EntitlementsService,
+    private readonly previewAccess: PreviewAccessService,
   ) {}
 
   private view(merchantId: string, r: any) {
@@ -170,10 +172,15 @@ export class ContentService {
       });
   }
 
-  /** Nội dung đang hiển thị của shop đã xuất bản và đang hoạt động. */
-  publicContent(merchantId: string): Promise<PublicContent> {
+  private async assertReadable(c: PoolClient, merchantId: string, preview: unknown) {
+    if (preview === undefined) await assertLive(c, merchantId);
+    else await this.previewAccess.readDraft(c, merchantId, preview);
+  }
+
+  /** Nội dung đang hiển thị của shop hoạt động, từ bản công khai hoặc mã xem thử. */
+  publicContent(merchantId: string, preview?: unknown): Promise<PublicContent> {
     return this.db.withMerchant(merchantId, async (c) => {
-      await assertLive(c, merchantId);
+      await this.assertReadable(c, merchantId, preview);
 
       const of = async (kind: ContentKind, order = 'sort_order, created_at, id') => {
         const r = await c.query(
@@ -221,9 +228,9 @@ export class ContentService {
     });
   }
 
-  publicPost(merchantId: string, id: string): Promise<PublicPost> {
+  publicPost(merchantId: string, id: string, preview?: unknown): Promise<PublicPost> {
     return this.db.withMerchant(merchantId, async (c) => {
-      await assertLive(c, merchantId);
+      await this.assertReadable(c, merchantId, preview);
       const r = await c.query(`SELECT title, data, image_id FROM content_items i WHERE id = $1 AND kind = 'post' AND ${SHOWN}`, [id]);
       const row = r.rows[0];
       if (!row) throw notFound('Bài viết không còn hiển thị');
@@ -231,9 +238,9 @@ export class ContentService {
     });
   }
 
-  publicProduct(merchantId: string, id: string): Promise<PublicProduct> {
+  publicProduct(merchantId: string, id: string, preview?: unknown): Promise<PublicProduct> {
     return this.db.withMerchant(merchantId, async (c) => {
-      await assertLive(c, merchantId);
+      await this.assertReadable(c, merchantId, preview);
       const r = await c.query(
         `SELECT title, data, image_id, parent_id FROM content_items i WHERE id = $1 AND kind = 'product' AND ${SHOWN}`,
         [id],

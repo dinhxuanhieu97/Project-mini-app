@@ -1,9 +1,8 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { DbService } from '../db/db.service';
-import { ApiError, notFound } from '../common/errors';
-import { AUTH_OPTIONS, RUNTIME_VERSION } from '../tokens';
-import type { AuthOptions } from '../auth/auth.service';
-import { verifyPreviewToken } from '../apps/preview-token';
+import { notFound } from '../common/errors';
+import { RUNTIME_VERSION } from '../tokens';
+import { PreviewAccessService } from '../apps/preview-access.service';
 
 /**
  * Mini App gọi khi khởi động. Chỉ trả bản ĐÃ PHÁT HÀNH; bản nháp chỉ trả khi kèm mã xem thử còn hạn
@@ -15,7 +14,7 @@ export class LaunchService {
   constructor(
     private readonly db: DbService,
     @Inject(RUNTIME_VERSION) private readonly runtimeVersion: number,
-    @Inject(AUTH_OPTIONS) private readonly auth: AuthOptions,
+    private readonly previewAccess: PreviewAccessService,
   ) {}
 
   async published(merchantId: string) {
@@ -40,20 +39,7 @@ export class LaunchService {
   }
 
   async draft(merchantId: string, token: unknown) {
-    const appId = verifyPreviewToken(this.auth.jwtSecret, token, merchantId, this.auth.now?.() ?? new Date());
-    if (!appId) throw new ApiError(HttpStatus.UNAUTHORIZED, 'PREVIEW_EXPIRED', 'Mã xem thử đã hết hạn. Tạo lại mã trong Portal.');
-    const row = await this.db.withMerchant(merchantId, async (c) => {
-      const r = await c.query(
-        `SELECT m.id AS merchant_id, m.name, a.id AS app_id, d.config
-         FROM merchants m
-         JOIN apps a ON a.merchant_id = m.id AND a.id = $2
-         JOIN app_drafts d ON d.app_id = a.id
-         WHERE m.id = $1 AND m.status = 'active'`,
-        [merchantId, appId],
-      );
-      return r.rows[0];
-    });
-    if (!row) throw notFound('Cửa hàng không tồn tại');
+    const row = await this.db.withMerchant(merchantId, (c) => this.previewAccess.readDraft(c, merchantId, token));
     return {
       merchant: { id: row.merchant_id, name: row.name },
       app: { id: row.app_id, releaseVersion: 0 },

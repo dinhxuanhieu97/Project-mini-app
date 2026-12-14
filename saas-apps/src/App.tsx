@@ -1,6 +1,6 @@
 import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, ServiceDetail, accountMenu, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
 import type { Link, OrderReceipt, SystemPage } from '@saas/schema';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookingPlaced, BookingScreen, MyBookings, ServicesScreen } from './BookingScreens';
 import { CartScreen } from './CartScreen';
 import { CheckoutScreen } from './CheckoutScreen';
@@ -55,6 +55,7 @@ export function App() {
   const merchantId = useMemo(() => merchantIdFrom(window.location.search) ?? merchantIdFrom(`?merchantId=${import.meta.env.VITE_MERCHANT_ID ?? ''}`), []);
   const preview = useMemo(() => previewFrom(window.location.search), []);
   const [result, setResult] = useState<LaunchResult | null>(null);
+  const onPreviewExpired = useCallback(() => setResult({ ok: false, reason: 'preview_expired' }), []);
   const [data, setData] = useState<BlockData>();
   const oaId = data?.profile?.zaloOaId;
   const [contentLoading, setContentLoading] = useState(true);
@@ -87,9 +88,10 @@ export function App() {
       setResult(r);
       // Giao diện hiện ngay; nội dung đến sau và thay khung chờ.
       if (r.ok) {
-        void loadContent(API_URL, r.launch.merchant.id).then((d) => {
+        void loadContent(API_URL, r.launch.merchant.id, fetch, preview).then((d) => {
           if (cancelled) return;
-          setData(d);
+          if (d === 'preview_expired') onPreviewExpired();
+          else setData(d);
           setContentLoading(false);
         });
       }
@@ -97,7 +99,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [merchantId, preview, attempt]);
+  }, [merchantId, preview, attempt, onPreviewExpired]);
 
   // Đổi trang thì cuộn về đầu.
   useEffect(() => {
@@ -142,7 +144,11 @@ export function App() {
 
   /** Chỉ tải lại nội dung (giá, hàng còn bán), giữ nguyên màn hình đang mở. */
   const refreshContent = () => {
-    if (result?.ok) void loadContent(API_URL, result.launch.merchant.id).then((d) => d && setData(d));
+    if (!result?.ok) return;
+    void loadContent(API_URL, result.launch.merchant.id, fetch, preview).then((data) => {
+      if (data === 'preview_expired') onPreviewExpired();
+      else if (data) setData(data);
+    });
   };
 
   const placed = (ref: string, receipt: OrderReceipt) => {
@@ -151,10 +157,20 @@ export function App() {
     setNav({ stack: [...INITIAL_NAV.stack, { page: 'ordered', ref, receipt }] });
   };
 
+  const blockPreviewPlacement = () => {
+    if (!result?.ok || !result.launch.preview) return false;
+    showToast('Đang xem thử nên chưa đặt được. Xuất bản để khách đặt hàng.');
+    return true;
+  };
+
+  const book = (serviceId: string) => {
+    if (!blockPreviewPlacement()) setNav((n) => go(n, { page: 'booking', serviceId }));
+  };
+
   const ctx: BlockContext = {
     data,
     onAddToCart: (id) => addProduct(id),
-    onBook: (serviceId) => setNav((n) => go(n, { page: 'booking', serviceId })),
+    onBook: book,
     onNavigate: (link) => {
       // Nút trỏ về đúng trang đang mở thì không chồng thêm một lớp vào lịch sử.
       if (link.kind === 'page' && link.page === view.page) return;
@@ -250,7 +266,6 @@ export function App() {
       else openPage(target);
     },
   });
-  const book = (serviceId: string) => setNav((n) => go(n, { page: 'booking', serviceId }));
   const service = view.page === 'service' ? data?.services?.find((s) => s.id === view.id) : undefined;
   return (
     <div className="rt-frame blk-root" style={themeVars(config.theme)}>
@@ -295,6 +310,7 @@ export function App() {
           onBrowse={browse}
           onOrders={openOrders}
           onCheckout={() => {
+            if (blockPreviewPlacement()) return;
             refreshContent();
             setNav((n) => go(n, { page: 'checkout' }));
           }}
@@ -344,7 +360,7 @@ export function App() {
       ) : view.page === 'privacy' ? (
         <PrivacyScreen shopName={merchant.name} />
       ) : view.page === 'post' ? (
-        <PostScreen apiUrl={API_URL} merchantId={merchant.id} postId={view.id} onNews={() => setNav(tab('news'))} />
+        <PostScreen apiUrl={API_URL} merchantId={merchant.id} postId={view.id} preview={preview} onPreviewExpired={onPreviewExpired} onNews={() => setNav(tab('news'))} />
       ) : view.page === 'booking' ? (
         <BookingScreen
           key={view.serviceId}
@@ -371,6 +387,8 @@ export function App() {
           apiUrl={API_URL}
           merchantId={merchant.id}
           productId={view.id}
+          preview={preview}
+          onPreviewExpired={onPreviewExpired}
           data={data}
           onOpen={openProduct}
           onBrowse={browse}

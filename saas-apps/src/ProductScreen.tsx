@@ -6,6 +6,8 @@ interface Props {
   apiUrl: string;
   merchantId: string;
   productId: string;
+  preview: string | null;
+  onPreviewExpired: () => void;
   data?: BlockData;
   onOpen: (id: string) => void;
   onBrowse: () => void;
@@ -13,7 +15,7 @@ interface Props {
   onAsk: () => void;
 }
 
-export function ProductScreen({ apiUrl, merchantId, productId, data, onOpen, onBrowse, onAdd, onAsk }: Props) {
+export function ProductScreen({ apiUrl, merchantId, productId, preview, onPreviewExpired, data, onOpen, onBrowse, onAdd, onAsk }: Props) {
   const [result, setResult] = useState<ProductResult>();
   const [attempt, setAttempt] = useState(0);
   const [variantId, setVariantId] = useState<string | null>(null);
@@ -22,13 +24,15 @@ export function ProductScreen({ apiUrl, merchantId, productId, data, onOpen, onB
     let cancelled = false;
     setResult(undefined);
     setVariantId(null);
-    void loadProduct(apiUrl, merchantId, productId).then((r) => {
-      if (!cancelled) setResult(r);
+    void loadProduct(apiUrl, merchantId, productId, fetch, preview).then((r) => {
+      if (cancelled) return;
+      if (!r.ok && r.reason === 'preview_expired') onPreviewExpired();
+      else setResult(r);
     });
     return () => {
       cancelled = true;
     };
-  }, [apiUrl, merchantId, productId, attempt]);
+  }, [apiUrl, merchantId, productId, preview, onPreviewExpired, attempt]);
 
   if (!result) {
     return (

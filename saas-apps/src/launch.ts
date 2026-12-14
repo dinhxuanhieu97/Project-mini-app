@@ -26,10 +26,18 @@ export function merchantIdFrom(search: string): string | null {
   return UUID.test(id) ? id.toLowerCase() : null;
 }
 
-/** Mã xem thử bản nháp từ query (?preview=). Chỉ chấp nhận ký tự của token; chuỗi lạ coi như không có. */
+/** null là không có tham số, chuỗi rỗng là đã yêu cầu xem thử nhưng mã sai. */
 export function previewFrom(search: string): string | null {
-  const t = new URLSearchParams(search).get('preview')?.trim() ?? '';
-  return /^[A-Za-z0-9_-]{1,200}\.[A-Za-z0-9_-]{1,200}$/.test(t) ? t : null;
+  const values = new URLSearchParams(search).getAll('preview');
+  if (!values.length) return null;
+  const code = values[0]!;
+  return values.length === 1 && /^[A-Za-z0-9_-]{1,200}\.[A-Za-z0-9_-]{1,200}$/.test(code) ? code : '';
+}
+
+export function publicReadUrl(apiUrl: string, path: string, merchantId: string, preview: string | null): string {
+  const query = new URLSearchParams({ merchantId });
+  if (preview !== null) query.set('preview', preview);
+  return `${apiUrl.replace(/\/$/, '')}/v1/public/${path}?${query}`;
 }
 
 /**
@@ -38,10 +46,11 @@ export function previewFrom(search: string): string | null {
  * khối nằm ngoài khả năng đã được thẩm định.
  */
 export async function loadLaunch(apiUrl: string, merchantId: string | null, fetchFn: typeof fetch = fetch, preview: string | null = null): Promise<LaunchResult> {
+  if (preview === '') return { ok: false, reason: 'preview_expired' };
   if (!merchantId) return { ok: false, reason: 'missing_merchant' };
   let res: Response;
   try {
-    res = await fetchFn(`${apiUrl.replace(/\/$/, '')}/v1/public/miniapp-launch?merchantId=${encodeURIComponent(merchantId)}${preview ? `&preview=${encodeURIComponent(preview)}` : ''}`, {
+    res = await fetchFn(publicReadUrl(apiUrl, 'miniapp-launch', merchantId, preview), {
       headers: { accept: 'application/json' },
     });
   } catch (e) {
