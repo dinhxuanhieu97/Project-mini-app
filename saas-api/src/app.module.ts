@@ -1,3 +1,4 @@
+import { PreviewAccessService } from './apps/preview-access.service';
 import './common/zod-vi';
 import { Controller, DynamicModule, Get, Module } from '@nestjs/common';
 import { AlertDispatcher } from './alerts/alert-dispatcher';
@@ -131,6 +132,7 @@ export class AppModule {
         MediaService,
         AppsService,
         LaunchService,
+        PreviewAccessService,
         ProfileService,
         SetupService,
         TemplatesService,

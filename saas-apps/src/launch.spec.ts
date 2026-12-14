@@ -69,9 +69,17 @@ describe('loadLaunch', () => {
 
 describe('xem thử bản nháp', () => {
   const TOKEN = 'eyJtIjoiYSJ9.abc_DEF-123';
-  it('previewFrom chỉ nhận token đúng dạng', () => {
+  it('phân biệt vắng mã xem thử với mã rỗng hoặc sai dạng', () => {
+    expect(previewFrom('')).toBeNull();
     expect(previewFrom(`?merchantId=${MID}&preview=${TOKEN}`)).toBe(TOKEN);
-    for (const bad of ['', '?preview=', '?preview=abc', '?preview=a.b.c', '?preview=a%20b.c', `?preview=${'a'.repeat(300)}.b`]) expect(previewFrom(bad)).toBeNull();
+    for (const bad of ['?preview=', '?preview=abc', '?preview=a.b.c', '?preview=a%20b.c', `?preview=${'a'.repeat(300)}.b`]) {
+      expect(previewFrom(bad)).toBe('');
+    }
+  });
+  it('mã sai dạng hiện màn hết hạn mà không tải bản công khai', async () => {
+    const f = jest.fn(fakeFetch(200, okBody(defaultAppConfig('Luna Spa'))));
+    expect(await loadLaunch('http://api', MID, f, previewFrom('?preview=abc'))).toEqual({ ok: false, reason: 'preview_expired' });
+    expect(f).not.toHaveBeenCalled();
   });
   it('gửi preview lên API, đánh dấu launch.preview', async () => {
     const f = jest.fn(fakeFetch(200, { ...okBody(defaultAppConfig('Luna Spa')), preview: true }));

@@ -1,3 +1,5 @@
+import { loadPost } from './post';
+import { loadProduct } from './product';
 import { loadContent } from './content';
 
 const ID = '0190a5f2-0000-7000-8000-000000000001';
@@ -24,5 +26,18 @@ describe('loadContent', () => {
       throw new TypeError('offline');
     }) as unknown as typeof fetch;
     expect(await loadContent('http://api', ID, boom)).toBeUndefined();
+  });
+});
+
+describe('đọc nội dung khi xem thử', () => {
+  it.each([
+    ['content', (fetchFn: typeof fetch) => loadContent('http://api/', ID, fetchFn, 'abc.def'), 'preview_expired'],
+    [`posts/${ID}`, (fetchFn: typeof fetch) => loadPost('http://api/', ID, ID, fetchFn, 'abc.def'), { ok: false, reason: 'preview_expired' }],
+    [`products/${ID}`, (fetchFn: typeof fetch) => loadProduct('http://api/', ID, ID, fetchFn, 'abc.def'), { ok: false, reason: 'preview_expired' }],
+  ] as const)('gửi mã cho %s và báo mã hết hạn khi API từ chối', async (path, load, error) => {
+    const fetchFn = jest.fn(fake(401, { code: 'PREVIEW_EXPIRED' }));
+    expect(await load(fetchFn)).toEqual(error);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledWith(`http://api/v1/public/${path}?merchantId=${ID}&preview=abc.def`, expect.anything());
   });
 });

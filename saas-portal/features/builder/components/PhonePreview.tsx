@@ -106,7 +106,7 @@ export function PhonePreview({ runtimeUrl, unsaved }: { runtimeUrl: string; unsa
           {isLocalUrl(runtimeUrl) && (
             <p className="muted">Địa chỉ Mini App đang là {new URL(runtimeUrl).host}, điện thoại không mở được. Dùng địa chỉ máy tính trong cùng Wi‑Fi (ví dụ http://192.168.x.x:5173) hoặc địa chỉ công khai.</p>
           )}
-          <p className="muted">Cửa hàng chưa xuất bản thì danh mục, sản phẩm, tin chưa hiện trong bản xem thử. Mở bằng Zalo thật cần kết nối Zalo OA.</p>
+          <p className="muted">Bản xem thử hiện nội dung đang bật của cửa hàng. Mở bằng Zalo thật cần kết nối Zalo OA.</p>
         </div>
       )}
     </div>

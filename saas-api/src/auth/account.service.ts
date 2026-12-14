@@ -1,5 +1,6 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
+import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import type { AlertOptions } from '../alerts/alerts.service';
 import { ApiError, badRequest } from '../common/errors';
@@ -9,6 +10,7 @@ import { DbService } from '../db/db.service';
 import { ALERT_OPTIONS, AUTH_OPTIONS, RATE_LIMITS } from '../tokens';
 import type { AuthOptions } from './auth.service';
 import { PASSWORD_RULE, hashPassword } from './password';
+import { lockUser } from './user-lock';
 
 /** Liên kết đặt lại mật khẩu sống 30 phút; liên kết xác minh email sống 3 ngày. */
 export const RESET_TTL_MINUTES = 30;
@@ -115,6 +117,8 @@ export class AccountService {
     const now = this.now();
     const ttlMs = kind === 'reset_password' ? RESET_TTL_MINUTES * 60_000 : VERIFY_TTL_HOURS * 3600_000;
     await this.db.withContext({ userId }, async (c) => {
+      // Hai yêu cầu cùng lúc phải lần lượt: yêu cầu sau hủy được mã của yêu cầu trước (S213).
+      await lockUser(c, userId);
       await c.query('UPDATE account_tokens SET used_at = $3 WHERE user_id = $1 AND kind = $2 AND used_at IS NULL', [userId, kind, now]);
       await c.query('INSERT INTO account_tokens (user_id, kind, token_hash, email, expires_at) VALUES ($1, $2, $3, $4, $5)', [
         userId,
@@ -155,30 +159,45 @@ export class AccountService {
     return { ok: true };
   }
 
+  /** Chủ của một mã, tra trước khi mở transaction để khóa tài khoản trước rồi mới khóa mã. */
+  private async tokenOwner(token: string, kind: Kind): Promise<string | undefined> {
+    const r = await this.db.pool.query('SELECT user_id FROM account_tokens WHERE token_hash = $1 AND kind = $2', [sha256(token), kind]);
+    return r.rows[0]?.user_id;
+  }
+
+  /** Đọc lại mã dưới khóa tài khoản; false nếu đã dùng, hết hạn hoặc email đã đổi. */
+  private async usableToken(c: PoolClient, token: string, kind: Kind, currentEmail: string, now: Date): Promise<boolean> {
+    const t = (await c.query('SELECT email, expires_at, used_at FROM account_tokens WHERE token_hash = $1 AND kind = $2', [sha256(token), kind])).rows[0];
+    return !!t && !t.used_at && new Date(t.expires_at) > now && t.email === currentEmail;
+  }
+
   /** Đặt mật khẩu mới: mở khóa, coi email đã xác minh (vừa nhận được thư), thu hồi mọi phiên đăng nhập. */
   async reset(body: unknown, ip: string) {
     this.tokenIp.hit(ip);
     const b = parse(ResetBody, body);
     const passwordHash = await hashPassword(b.password);
     const now = this.now();
-    const email = await this.db.withContext({}, async (c) => {
-      const t = (
-        await c.query(
-          `SELECT t.id, t.user_id, t.email, t.expires_at, t.used_at, u.email AS current_email
-           FROM account_tokens t JOIN users u ON u.id = t.user_id
-           WHERE t.token_hash = $1 AND t.kind = 'reset_password' FOR UPDATE OF t`,
-          [sha256(b.token)],
-        )
-      ).rows[0];
-      if (!t || t.used_at || new Date(t.expires_at) <= now || t.email !== t.current_email) return null;
+    const userId = await this.tokenOwner(b.token, 'reset_password');
+    if (!userId) throw invalidLink('đặt lại mật khẩu');
+    const email = await this.db.withContext({ userId }, async (c) => {
+      const u = await lockUser(c, userId);
+      if (!u || !(await this.usableToken(c, b.token, 'reset_password', u.email, now))) return null;
+      if (!u.email_verified_at) {
+        // 2FA bật khi chưa ai chứng minh sở hữu email này (S211): chủ hộp thư vừa chứng minh, gỡ 2FA cũ để vào được.
+        await c.query('UPDATE users SET totp_secret_enc = NULL, totp_pending_enc = NULL, totp_enabled_at = NULL, totp_last_step = NULL WHERE id = $1', [userId]);
+        await c.query('DELETE FROM recovery_codes WHERE user_id = $1', [userId]);
+        if (u.totp_enabled_at) {
+          await c.query("INSERT INTO security_events (user_id, action, ip) VALUES ($1, 'totp_disabled', $2)", [userId, ip.slice(0, 64)]);
+        }
+      }
       await c.query(
         `UPDATE users SET password_hash = $2, failed_logins = 0, locked_until = NULL, email_verified_at = coalesce(email_verified_at, $3)
          WHERE id = $1`,
-        [t.user_id, passwordHash, now],
+        [userId, passwordHash, now],
       );
-      await c.query("UPDATE account_tokens SET used_at = $2 WHERE user_id = $1 AND kind = 'reset_password' AND used_at IS NULL", [t.user_id, now]);
-      await c.query('UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [t.user_id]);
-      return t.email as string;
+      await c.query("UPDATE account_tokens SET used_at = $2 WHERE user_id = $1 AND kind = 'reset_password' AND used_at IS NULL", [userId, now]);
+      await c.query('UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
+      return u.email;
     });
     if (!email) throw invalidLink('đặt lại mật khẩu');
     // Báo cho chủ tài khoản; lỗi gửi không làm hỏng việc đổi mật khẩu.
@@ -192,19 +211,14 @@ export class AccountService {
     this.tokenIp.hit(ip);
     const { token } = parse(VerifyBody, body);
     const now = this.now();
-    const email = await this.db.withContext({}, async (c) => {
-      const t = (
-        await c.query(
-          `SELECT t.user_id, t.email, t.expires_at, t.used_at, u.email AS current_email
-           FROM account_tokens t JOIN users u ON u.id = t.user_id
-           WHERE t.token_hash = $1 AND t.kind = 'verify_email' FOR UPDATE OF t`,
-          [sha256(token)],
-        )
-      ).rows[0];
-      if (!t || t.used_at || new Date(t.expires_at) <= now || t.email !== t.current_email) return null;
-      await c.query("UPDATE account_tokens SET used_at = $2 WHERE user_id = $1 AND kind = 'verify_email' AND used_at IS NULL", [t.user_id, now]);
-      await c.query('UPDATE users SET email_verified_at = coalesce(email_verified_at, $2) WHERE id = $1', [t.user_id, now]);
-      return t.email as string;
+    const userId = await this.tokenOwner(token, 'verify_email');
+    if (!userId) throw invalidLink('xác minh email');
+    const email = await this.db.withContext({ userId }, async (c) => {
+      const u = await lockUser(c, userId);
+      if (!u || !(await this.usableToken(c, token, 'verify_email', u.email, now))) return null;
+      await c.query("UPDATE account_tokens SET used_at = $2 WHERE user_id = $1 AND kind = 'verify_email' AND used_at IS NULL", [userId, now]);
+      await c.query('UPDATE users SET email_verified_at = coalesce(email_verified_at, $2) WHERE id = $1', [userId, now]);
+      return u.email;
     });
     if (!email) throw invalidLink('xác minh email');
     return { email, verified: true };

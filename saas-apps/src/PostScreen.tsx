@@ -3,20 +3,22 @@ import { useEffect, useState } from 'react';
 import { loadPost, type PostResult } from './post';
 import { POST_COPY } from './shop-copy';
 
-export function PostScreen({ apiUrl, merchantId, postId, onNews }: { apiUrl: string; merchantId: string; postId: string; onNews: () => void }) {
+export function PostScreen({ apiUrl, merchantId, postId, preview, onPreviewExpired, onNews }: { apiUrl: string; merchantId: string; postId: string; preview: string | null; onPreviewExpired: () => void; onNews: () => void }) {
   const [result, setResult] = useState<PostResult>();
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     setResult(undefined);
-    void loadPost(apiUrl, merchantId, postId).then((r) => {
-      if (!cancelled) setResult(r);
+    void loadPost(apiUrl, merchantId, postId, fetch, preview).then((r) => {
+      if (cancelled) return;
+      if (!r.ok && r.reason === 'preview_expired') onPreviewExpired();
+      else setResult(r);
     });
     return () => {
       cancelled = true;
     };
-  }, [apiUrl, merchantId, postId, attempt]);
+  }, [apiUrl, merchantId, postId, preview, onPreviewExpired, attempt]);
 
   if (!result) {
     return (
