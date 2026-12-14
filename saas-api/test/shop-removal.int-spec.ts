@@ -1,9 +1,13 @@
+import { Logger } from '@nestjs/common';
 import request from 'supertest';
+import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Client } from 'pg';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { CapturingMailSender } from '../src/alerts/mail-sender';
+import { MediaService } from '../src/content/media.service';
+import { DbService } from '../src/db/db.service';
 import { ShopPurgeService } from '../src/templates/shop-purge.service';
 import { MEDIA_OPTIONS } from '../src/tokens';
 import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, setMerchantStatus, type Shop, limitShops, setPlan, unlimitedShops } from './helpers';
@@ -213,7 +217,10 @@ describe('Xóa và khôi phục cửa hàng', () => {
       // Đổi tài khoản một lần để bảng lịch sử cũng có dữ liệu cần xóa.
       await http.put('/v1/manage/payments/account').set(shop.h).send({ bankCode: 'MBBank', accountNumber: '0000022222', accountName: 'X', password: s.password }).expect(200);
       await admin(async (c) => {
-        await c.query(`INSERT INTO wallets (merchant_id, topup_code, balance) VALUES ($1, 'NAP0123456789', 5000) ON CONFLICT (merchant_id) DO NOTHING`, [shop.merchantId]);
+        await c.query(`INSERT INTO wallets (merchant_id, topup_code, balance) VALUES ($1, $2, 5000) ON CONFLICT (merchant_id) DO NOTHING`, [
+          shop.merchantId,
+          `NAP${randomBytes(5).toString('hex').toUpperCase()}`,
+        ]);
         await c.query(`INSERT INTO credit_ledger (merchant_id, delta, balance_after, kind, ref, note) VALUES ($1, 5000, 5000, 'adjust', 'test', 'test')`, [shop.merchantId]);
       });
       return shop;
@@ -268,6 +275,60 @@ describe('Xóa và khôi phục cửa hàng', () => {
       expect((await rows(recent.merchantId)).merchant_members).toBe(1);
       expect((await rows(live.merchantId)).apps).toBe(1);
       expect(await purgeJob()).toBe(0);
+    });
+
+    describe('dọn thư mục ảnh lỗi (S219)', () => {
+      const failOnce = () => jest.spyOn(app.get(MediaService), 'discard').mockRejectedValueOnce(new Error('EIO: lỗi ổ đĩa giả lập'));
+      const filesRemovedAt = (id: string) => admin(async (c) => (await c.query('SELECT files_removed_at FROM merchants WHERE id = $1', [id])).rows[0].files_removed_at);
+      beforeEach(() => void jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined));
+      afterEach(() => jest.restoreAllMocks());
+
+      it('tác vụ nền dọn lỗi thì lượt sau thử lại, kể cả sau khi khởi động lại; dọn xong thì thôi', async () => {
+        const s = await fullShop();
+        await removeNow(s, false).expect(200);
+        await age(s.merchantId, 31);
+        const discard = failOnce();
+        expect(await purgeJob()).toBe(1);
+        expect(existsSync(mediaDir(s.merchantId))).toBe(true);
+
+        // Đối tượng mới không nhớ gì từ lượt trước, như sau khi khởi động lại máy chủ.
+        expect(await new ShopPurgeService(app.get(DbService), app.get(MediaService)).run()).toBe(0);
+        expect(existsSync(mediaDir(s.merchantId))).toBe(false);
+        expect(await filesRemovedAt(s.merchantId)).not.toBeNull();
+
+        discard.mockClear();
+        await purgeJob();
+        expect(discard).not.toHaveBeenCalled();
+      });
+
+      it('chủ tự xóa hẳn mà dọn lỗi: vẫn báo xong, tác vụ nền dọn nốt, không đụng cửa hàng khác', async () => {
+        const s = await fullShop();
+        const live = await fullShop();
+        const hidden = await fullShop();
+        await removeNow(hidden, false).expect(200);
+        failOnce();
+        await removeNow(s, true).expect(200);
+        expect(existsSync(mediaDir(s.merchantId))).toBe(true);
+        expect(await filesRemovedAt(s.merchantId)).toBeNull();
+
+        expect(await purgeJob()).toBe(0);
+        expect(existsSync(mediaDir(s.merchantId))).toBe(false);
+        expect(existsSync(mediaDir(live.merchantId))).toBe(true);
+        expect(existsSync(mediaDir(hidden.merchantId))).toBe(true);
+      });
+
+      it('role ứng dụng không đánh dấu được cửa hàng chưa xóa hẳn', async () => {
+        const s = await registerShop(http);
+        const c = await appRoleClient();
+        try {
+          await c.query('SELECT mark_shop_files_removed($1)', [s.merchantId]);
+          await c.query(`SELECT set_config('app.merchant_id', $1, false)`, [s.merchantId]);
+          await expect(c.query('UPDATE merchants SET files_removed_at = now()')).rejects.toThrow(/permission denied/);
+        } finally {
+          await c.end();
+        }
+        expect(await filesRemovedAt(s.merchantId)).toBeNull();
+      });
     });
 
     it('xóa hẳn cửa hàng trong mục đã xóa: đúng chủ, đúng tên, đúng mật khẩu', async () => {

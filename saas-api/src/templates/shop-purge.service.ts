@@ -38,12 +38,23 @@ export class ShopPurgeService implements OnApplicationBootstrap, OnModuleDestroy
 
   private async sweep(): Promise<number> {
     const r = await this.db.pool.query<{ id: string }>('SELECT purge_expired_shops($1) AS id', [BATCH]);
-    for (const { id } of r.rows) await this.discardFiles(id);
+    // Quét cả cửa hàng lần trước dọn ảnh lỗi: trạng thái nằm trong DB nên khởi động lại vẫn thử tiếp.
+    const pending = await this.db.pool.query<{ id: string }>('SELECT pending_shop_files($1) AS id', [BATCH]);
+    // Cửa hàng vừa xóa hẳn luôn được dọn, kể cả khi các cửa hàng cũ dọn lỗi mãi chiếm hết hạn mức của lượt.
+    for (const id of new Set([...r.rows, ...pending.rows].map((x) => x.id))) await this.discardFiles(id);
     return r.rows.length;
   }
 
-  /** Chỉ gọi sau khi giao dịch xóa dữ liệu đã ghi xong. Xóa file lỗi thì ghi log để dọn tay. */
+  /**
+   * Chỉ gọi sau khi giao dịch xóa dữ liệu đã ghi xong. Xóa xong mới đánh dấu;
+   * lỗi thì ghi log và để tác vụ nền thử lại ở lượt sau.
+   */
   async discardFiles(merchantId: string): Promise<void> {
-    await this.media.discard(merchantId).catch((e) => this.log.error(`Chưa xóa được thư mục ảnh của cửa hàng ${merchantId}`, String(e)));
+    try {
+      await this.media.discard(merchantId);
+      await this.db.pool.query('SELECT mark_shop_files_removed($1)', [merchantId]);
+    } catch (e) {
+      this.log.error(`Chưa xóa được thư mục ảnh của cửa hàng ${merchantId}, sẽ thử lại`, String(e));
+    }
   }
 }
