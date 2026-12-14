@@ -25,7 +25,9 @@ jobs:
           POSTGRES_DB: postgres
         ports:
           - 5432:5432
+        # DB test để trong RAM: ổ đĩa máy CI có lúc nghẽn làm bước dọn DB trước test quá 5 giây (S228).
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd="pg_isready -U postgres"
           --health-interval=5s
           --health-timeout=5s
@@ -49,6 +51,14 @@ jobs:
 
       - name: Cài dependency
         run: pnpm install --frozen-lockfile
+
+      # Lần sau test quá giờ thì đọc log ở bước "Stop containers": có dòng chờ khóa là kẹt khóa, chỉ có "duration" là máy chậm.
+      - name: Ghi log câu lệnh chậm và chờ khóa của Postgres
+        run: |
+          docker exec ${{ job.services.postgres.id }} psql -U postgres -v ON_ERROR_STOP=1 \
+            -c "ALTER SYSTEM SET log_lock_waits = on" \
+            -c "ALTER SYSTEM SET log_min_duration_statement = '2s'" \
+            -c "SELECT pg_reload_conf()"
 
       - name: Tạo role + DB dev/test, chạy migration
         run: pnpm db:setup
