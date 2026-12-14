@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, HttpStatus, Inject, Injectable, SetMetadata, createParamDecorator } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ApiError, assertUuid } from '../common/errors';
+import { ApiError, assertUuid, emailNotVerified } from '../common/errors';
 import { AUTH_OPTIONS } from '../tokens';
 import { AuthOptions, AuthService, Role } from './auth.service';
 import { verifyJwt } from './jwt';
@@ -26,9 +26,6 @@ export const BuilderWrite = () => SetMetadata(BUILDER_WRITE, true);
 const VERIFIED_EMAIL = 'verifiedEmail';
 /** Thao tác cần người làm đã xác minh email (S87): phát hành, quay lại bản cũ. */
 export const VerifiedEmail = () => SetMetadata(VERIFIED_EMAIL, true);
-
-export const emailNotVerified = (action: string) =>
-  new ApiError(HttpStatus.FORBIDDEN, 'EMAIL_NOT_VERIFIED', `Xác minh email trước khi ${action}. Mở thư xác minh hoặc bấm "Gửi lại thư xác minh" ở đầu trang.`);
 
 const unauthenticated = () => new ApiError(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Vui lòng đăng nhập');
 
