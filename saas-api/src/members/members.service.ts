@@ -117,6 +117,14 @@ export class MembersService {
         [a.merchantId, b.email],
       );
       if (member.rowCount) throw new ApiError(HttpStatus.CONFLICT, 'ALREADY_MEMBER', 'Email này đã là thành viên của cửa hàng');
+      // Cùng quy tắc với thu hồi: ADMIN không thu hồi được lời mời OWNER hoặc ADMIN còn lại cùng email (S220).
+      const old = await c.query(
+        'SELECT role FROM merchant_invites WHERE merchant_id = $1 AND email = $2 AND accepted_at IS NULL AND revoked_at IS NULL',
+        [a.merchantId, b.email],
+      );
+      if (a.role !== 'OWNER' && old.rows.some((r: { role: Role }) => r.role !== 'STAFF')) {
+        throw forbidden('Quản lý (ADMIN) chỉ thu hồi được lời mời Nhân viên (STAFF). Nhờ chủ cửa hàng xử lý.');
+      }
       await c.query(
         'UPDATE merchant_invites SET revoked_at = $3 WHERE merchant_id = $1 AND email = $2 AND accepted_at IS NULL AND revoked_at IS NULL',
         [a.merchantId, b.email, now],
@@ -167,6 +175,8 @@ export class MembersService {
     const { role } = parse(RoleBody, body);
     return this.db.withContext({ merchantId: a.merchantId, userId: a.userId }, async (c) => {
       const rows = await this.lockMembers(c, a.merchantId!);
+      // Quyền đọc từ dòng đã khóa, không từ lúc xác thực: có thể đã bị hạ hoặc gỡ trong lúc chờ khóa (S221).
+      if (rows.find((r) => r.user_id === a.userId)?.role !== 'OWNER') throw forbidden('Chỉ chủ cửa hàng (OWNER) đổi được vai trò');
       const target = rows.find((r) => r.user_id === userId);
       if (!target) throw new ApiError(HttpStatus.NOT_FOUND, 'MEMBER_NOT_FOUND', 'Không tìm thấy thành viên');
       if (target.role === role) return { userId, role };
@@ -181,9 +191,12 @@ export class MembersService {
   remove(a: AuthContext, userId: string, ip: string) {
     return this.db.withContext({ merchantId: a.merchantId, userId: a.userId }, async (c) => {
       const rows = await this.lockMembers(c, a.merchantId!);
+      // Quyền đọc từ dòng đã khóa, không từ lúc xác thực (S221). Không còn là thành viên thì không thao tác được.
+      const actor = rows.find((r) => r.user_id === a.userId);
+      if (!actor) throw forbidden('Bạn không còn là thành viên của cửa hàng này');
       const target = rows.find((r) => r.user_id === userId);
       if (!target) throw new ApiError(HttpStatus.NOT_FOUND, 'MEMBER_NOT_FOUND', 'Không tìm thấy thành viên');
-      const allowed = userId === a.userId || a.role === 'OWNER' || (a.role === 'ADMIN' && target.role === 'STAFF');
+      const allowed = userId === a.userId || actor.role === 'OWNER' || (actor.role === 'ADMIN' && target.role === 'STAFF');
       if (!allowed) throw forbidden('Vai trò của bạn không gỡ được thành viên này');
       if (target.role === 'OWNER' && rows.filter((r) => r.role === 'OWNER').length === 1) throw lastOwner();
       await c.query('DELETE FROM merchant_members WHERE merchant_id = $1 AND user_id = $2', [a.merchantId, userId]);
