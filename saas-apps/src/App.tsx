@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookingPlaced, BookingScreen, MyBookings, ServicesScreen } from './BookingScreens';
 import { CartScreen } from './CartScreen';
 import { CheckoutScreen } from './CheckoutScreen';
-import { addToCart, cartCount, emptyCart, parseRefs, rememberOrder, setQuantity, startCart, store, type Cart } from './cart';
+import { addToCart, cartCount, emptyCart, parseRefs, rememberOrder, saveCart, setQuantity, startCart, store, type Cart } from './cart';
 import { loadContent } from './content';
 import { loadLaunch, merchantIdFrom, previewFrom, type LaunchResult } from './launch';
 import { INITIAL_NAV, back, current, go, openLink, tab } from './navigation';
@@ -122,7 +122,7 @@ export function App() {
   useEffect(() => store.set(bookingsKey, bookingRefs), [bookingsKey, bookingRefs]);
   const [bookingNote, setBookingNote] = useState('');
   useEffect(() => {
-    if (preview === null) store.set(cartKey, cart);
+    saveCart(store, cartKey, cart, preview !== null);
   }, [cartKey, cart, preview]);
   useEffect(() => store.set(ordersKey, orderRefs), [ordersKey, orderRefs]);
 

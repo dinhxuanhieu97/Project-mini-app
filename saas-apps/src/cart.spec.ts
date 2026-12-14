@@ -1,5 +1,5 @@
 import { MAX_QUANTITY } from '@saas/schema';
-import { addToCart, cartCount, emptyCart, lineKey, parseCart, parseRefs, priceCart, rememberOrder, setQuantity, startCart } from './cart';
+import { addToCart, cartCount, emptyCart, lineKey, parseCart, parseRefs, priceCart, rememberOrder, saveCart, setQuantity, startCart } from './cart';
 
 let n = 0;
 const ref = () => `ref-${++n}`;
@@ -87,5 +87,47 @@ describe('giỏ khi xem thử (S209)', () => {
 
   it('bản xem thử không đọc giỏ đã lưu của bản công khai', () => {
     expect(startCart(saved, true).lines).toEqual([]);
+  });
+
+  describe('bản xem thử không ghi giỏ công khai (S210)', () => {
+    const shelf = () => {
+      const data = new Map<string, string>();
+      const calls: string[] = [];
+      return {
+        calls,
+        data,
+        get: (k: string) => data.get(k) ?? null,
+        set: (k: string, v: unknown) => {
+          calls.push(k);
+          data.set(k, JSON.stringify(v));
+        },
+      };
+    };
+
+    it('thêm món trong xem thử rồi lưu: không ghi gì, giỏ đã lưu của bản công khai còn nguyên', () => {
+      const s = shelf();
+      const pub = addToCart(emptyCart(ref), A, ref).cart;
+      saveCart(s, 'saas.cart.m', pub, false);
+      const saved = s.data.get('saas.cart.m');
+      s.calls.length = 0;
+
+      // Xem thử: đọc giỏ đã lưu nhưng bắt đầu trống, mọi thay đổi chỉ nằm trong bộ nhớ.
+      let preview = startCart(s.get('saas.cart.m'), true, ref);
+      expect(preview.lines).toEqual([]);
+      preview = addToCart(preview, { id: 'b', name: 'Kem' }, ref).cart;
+      preview = setQuantity(preview, 'a', 7, ref);
+      saveCart(s, 'saas.cart.m', preview, true);
+
+      expect(s.calls).toEqual([]);
+      expect(s.data.get('saas.cart.m')).toBe(saved);
+    });
+
+    it('mở bản công khai sau xem thử: giỏ là giỏ đã lưu, không có món của xem thử', () => {
+      const s = shelf();
+      saveCart(s, 'saas.cart.m', addToCart(emptyCart(ref), A, ref).cart, false);
+      saveCart(s, 'saas.cart.m', addToCart(emptyCart(ref), { id: 'b', name: 'Kem' }, ref).cart, true);
+      const pub = startCart(s.get('saas.cart.m'), false, ref);
+      expect(pub.lines).toEqual([{ productId: 'a', name: 'Serum', quantity: 1 }]);
+    });
   });
 });
