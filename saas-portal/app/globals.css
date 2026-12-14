@@ -25,7 +25,7 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); 
 .auth { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
 .auth__gallery { text-align: center; }
 .auth__forgot { align-self: flex-end; font-size: 14px; margin-top: -4px; }
-.auth .btn { text-align: center; text-decoration: none; }
+.auth .btn { display: flex; align-items: center; justify-content: center; min-height: 44px; text-align: center; text-decoration: none; }
 .verify-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .verify-banner .btn { padding: 4px 10px; }
 .muted { color: var(--muted); margin: 0 0 8px; }
@@ -726,7 +726,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .btn--ghost:not(:disabled):hover { background: var(--primary-tint); border-color: var(--primary); color: var(--primary); }
 .btn--danger:not(:disabled):hover { background: var(--danger-hover); border-color: var(--danger-hover); }
 .btn--danger:not(:disabled):focus-visible { outline-color: var(--danger); }
-.btn--link:not(:disabled):hover { text-decoration: underline; }
+.btn--link:not(:disabled):hover { background: none; text-decoration: underline; }
 .btn--link:not(:disabled):active { opacity: 0.75; }
 .shell :is(input, select, textarea):not(:disabled):hover { border-color: var(--primary); }
 .shell :is(input, select, textarea):not(:disabled):focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--focus-ring); }
