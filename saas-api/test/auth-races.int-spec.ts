@@ -1,6 +1,7 @@
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Client } from 'pg';
+import { AccountService } from '../src/auth/account.service';
 import { CapturingMailSender } from '../src/alerts/mail-sender';
 import { totpNow } from '../src/auth/totp';
 import { TEST_DB_ADMIN_URL, TestClock, createTestApp, registerShop, resetDb, type Shop } from './helpers';
@@ -71,6 +72,7 @@ describe('Đăng nhập, phiên và liên kết khi chạy đồng thời', () =
 
   async function resetToken(email: string) {
     await http.post('/v1/auth/password/forgot').send({ email }).expect(202);
+    await app.get(AccountService).idle();
     return mailer.sent.at(-1)!.message.text.match(/reset-password\?token=([\w-]+)/)![1]!;
   }
 
@@ -167,6 +169,7 @@ describe('Đăng nhập, phiên và liên kết khi chạy đồng thời', () =
     await blocked(2);
     await openGate();
     expect([(await a).status, (await b).status]).toEqual([202, 202]);
+    await app.get(AccountService).idle();
     const live = await db.query(`SELECT 1 FROM account_tokens WHERE user_id = $1 AND kind = 'reset_password' AND used_at IS NULL`, [s.userId]);
     expect(live.rowCount).toBe(1);
   });
@@ -181,6 +184,7 @@ describe('Đăng nhập, phiên và liên kết khi chạy đồng thời', () =
     await blocked(2);
     await openGate();
     await forgot;
+    await app.get(AccountService).idle();
     // Yêu cầu liên kết mới đến trước nên liên kết cũ hết hiệu lực: chỉ liên kết mới nhất dùng được.
     expect((await reset).status).toBe(400);
     const live = await db.query(`SELECT 1 FROM account_tokens WHERE user_id = $1 AND kind = 'reset_password' AND used_at IS NULL`, [s.userId]);

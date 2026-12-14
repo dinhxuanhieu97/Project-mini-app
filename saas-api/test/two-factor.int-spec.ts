@@ -1,5 +1,6 @@
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { AccountService } from '../src/auth/account.service';
 import { CapturingMailSender } from '../src/alerts/mail-sender';
 import { totpNow } from '../src/auth/totp';
 import { Client } from 'pg';
@@ -129,6 +130,7 @@ describe('Xác thực 2 lớp', () => {
     const unverified = () => registerShop(http, 'Luna', undefined, undefined, { verified: false });
     async function resetPassword(email: string) {
       await http.post('/v1/auth/password/forgot').send({ email }).expect(202);
+      await app.get(AccountService).idle();
       const token = mailer.sent.at(-1)!.message.text.match(/reset-password\?token=([\w-]+)/)![1]!;
       await http.post('/v1/auth/password/reset').send({ token, password: NEW_PW }).expect(200);
     }

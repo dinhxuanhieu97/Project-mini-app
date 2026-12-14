@@ -10,10 +10,12 @@ export default function ForgotPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [sentTo, setSentTo] = useState<string>();
+  const [email, setEmail] = useState('');
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const email = String(new FormData(e.currentTarget).get('email') ?? '').trim();
+    setEmail(email);
     setBusy(true);
     setError(undefined);
     try {
@@ -32,15 +34,20 @@ export default function ForgotPasswordPage() {
         <ProductBrand />
         <h1>Quên mật khẩu</h1>
         {sentTo ? (
-          <div className="alert alert--ok" role="status">
-            Nếu {sentTo} có tài khoản, thư đặt lại mật khẩu đã được gửi tới đó. Kiểm tra hộp thư, cả mục thư rác. Liên kết dùng được 30 phút.
-          </div>
+          <>
+            <div className="alert alert--ok" role="status">
+              Nếu {sentTo} có tài khoản, thư đặt lại mật khẩu sẽ tới trong vài phút. Kiểm tra hộp thư, cả mục thư rác. Liên kết dùng được 30 phút.
+            </div>
+            <button type="button" className="btn btn--ghost" onClick={() => setSentTo(undefined)}>
+              Chưa nhận được thư? Gửi lại
+            </button>
+          </>
         ) : (
           <>
             <p className="muted">Nhập email đăng nhập. Chúng tôi gửi liên kết để bạn đặt mật khẩu mới.</p>
             <label className="field">
               <span>Email</span>
-              <input name="email" type="email" required autoComplete="email" disabled={busy} />
+              <input name="email" type="email" required autoComplete="email" defaultValue={email} disabled={busy} />
             </label>
             <ErrorBox error={error} />
             <button className="btn" disabled={busy}>
