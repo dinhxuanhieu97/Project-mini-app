@@ -12,7 +12,7 @@ describe('trang giới thiệu', () => {
   });
 
   it('mọi ảnh đều có trong public/shots', () => {
-    const files = landings.flatMap(({ shot }) => (shot.kind === 'phone' ? [`phone-${shot.name}.jpg`] : [`${shot.name}-wide.jpg`, `${shot.name}-narrow.jpg`]));
+    const files = landings.flatMap(({ shot }) => (shot.kind === 'phone' ? [`phone-${shot.name}.webp`] : [`${shot.name}-wide.jpg`, `${shot.name}-narrow.jpg`]));
     expect(files.filter((f) => !existsSync(join(shots, f)))).toEqual([]);
   });
 
