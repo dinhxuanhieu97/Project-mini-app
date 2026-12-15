@@ -2,9 +2,10 @@
 import type { TemplateView } from '@saas/schema';
 import { useState } from 'react';
 import { filterTemplates, industries } from '../lib/templates';
-import { TemplateCard } from './TemplateCard';
+import { TemplateCard, type PickAction } from './TemplateCard';
 
-export function Gallery({ templates }: { templates: TemplateView[] }) {
+/** Danh sách mẫu có tìm kiếm và lọc ngành. Dùng chung cho Kho mẫu và bước chọn mẫu mới của cửa hàng đang có (`pick`). */
+export function Gallery({ templates, pick }: { templates: TemplateView[]; pick?: (t: TemplateView) => PickAction }) {
   const [query, setQuery] = useState('');
   const [industry, setIndustry] = useState<string | null>(null);
   const shown = filterTemplates(templates, query, industry);
@@ -24,7 +25,7 @@ export function Gallery({ templates }: { templates: TemplateView[] }) {
       {shown.length ? (
         <div className="g-grid">
           {shown.map((t) => (
-            <TemplateCard key={t.slug} template={t} />
+            <TemplateCard key={t.slug} template={t} pick={pick?.(t)} />
           ))}
         </div>
       ) : (

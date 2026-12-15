@@ -46,6 +46,33 @@ describe('Đổi mẫu cho cửa hàng đang có', () => {
     expect(await launch(s)).toEqual(live);
   });
 
+  it('nhập dữ liệu từ mẫu: thêm hàng mẫu ở trạng thái ẩn, hàng cũ giữ nguyên, khách không thấy', async () => {
+    const s = await registerShop(http, 'Quán Cô Ba');
+    await product(s);
+    await publishDraft(http, s.appId, s.h);
+    const before = await draft(s);
+    const [items, live] = [(await http.get('/v1/manage/content/product').set(s.h)).body, await launch(s)];
+
+    const after = (await http.post(`${base(s)}/template`).set(s.h).send({ revision: before.revision, templateSlug: 'fnb', importSample: true }).expect(200)).body;
+    expect(after).toMatchObject({ templateId: 'fnb', restorable: true });
+
+    const now = (await http.get('/v1/manage/content/product').set(s.h).expect(200)).body as { title: string; visible: boolean }[];
+    expect(now.length).toBeGreaterThan(items.length);
+    expect(now.filter((p) => items.some((o: { id: string }) => o.id === (p as unknown as { id: string }).id))).toHaveLength(items.length);
+    const added = now.filter((p) => !items.some((o: { id: string }) => o.id === (p as unknown as { id: string }).id));
+    expect(added.every((p) => p.visible === false)).toBe(true);
+    expect(await launch(s)).toEqual(live);
+  });
+
+  it('không tick nhập dữ liệu: kho giữ nguyên; importSample sai kiểu bị từ chối', async () => {
+    const s = await registerShop(http);
+    const before = await draft(s);
+    const items = (await http.get('/v1/manage/content/product').set(s.h)).body;
+    await http.post(`${base(s)}/template`).set(s.h).send({ revision: before.revision, templateSlug: 'fnb', importSample: 'yes' }).expect(400);
+    await switchTo(s, before.revision, 'fnb').expect(200);
+    expect((await http.get('/v1/manage/content/product').set(s.h)).body).toEqual(items);
+  });
+
   it('quay lại đúng giao diện trước lần đổi đầu tiên, rồi không còn gì để quay lại', async () => {
     const s = await registerShop(http);
     const before = await draft(s);
