@@ -1,5 +1,5 @@
 import type { SetupStatus } from '@saas/schema';
-import { nextStep, publishWarning, setupProgress, setupSteps } from './setup';
+import { nextStep, publishWarning, sampleReminder, setupProgress, setupSteps } from './setup';
 
 const status = (patch: Partial<SetupStatus> = {}): SetupStatus => ({
   services: 0, products: 0, sampleLeft: 0, published: false, bookingEnabled: false, bankAccount: false, emailEnabled: false, hidden: false, ...patch,
@@ -53,5 +53,11 @@ describe('Các bước bắt đầu', () => {
   it('không nhắc khi đã xuất bản hoặc không còn mục mẫu', () => {
     expect(publishWarning(status({ services: 4, sampleLeft: 3, published: true }))).toBeNull();
     expect(publishWarning(status({ services: 4 }))).toBeNull();
+  });
+
+  it('sau khi đổi mẫu: nhắc hàng mẫu còn lại, trừ khi lời nhắc xuất bản đã nói rồi', () => {
+    expect(sampleReminder(status({ products: 4, sampleLeft: 2, published: true }))).toMatchObject({ href: '/content/product', label: 'Sửa sản phẩm' });
+    expect(sampleReminder(status({ products: 4, sampleLeft: 2 }))).toBeNull();
+    expect(sampleReminder(status({ products: 4, published: true }))).toBeNull();
   });
 });

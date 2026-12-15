@@ -20,6 +20,10 @@ export interface TemplateView {
 export const NewShopInput = z.object({ shopName: ShortText.min(1, 'Nhập tên cửa hàng'), templateSlug: TemplateSlug }).strict();
 export type NewShopInput = z.infer<typeof NewShopInput>;
 
+/** Đổi mẫu cho cửa hàng đang có (S169). `revision` là bản nháp người dùng đang nhìn thấy. */
+export const SwitchTemplateInput = z.object({ revision: z.number().int(), templateSlug: TemplateSlug }).strict();
+export type SwitchTemplateInput = z.infer<typeof SwitchTemplateInput>;
+
 /** Số mục nội dung còn dùng ảnh mẫu cũ, và số mục vừa được đổi ảnh. */
 export interface SampleImagesStatus {
   outdated: number;

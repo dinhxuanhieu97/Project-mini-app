@@ -357,6 +357,27 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .phone__scroll { flex: 1; overflow-y: auto; background: var(--blk-surface); }
 .phone__scroll [data-block-id] { cursor: pointer; }
 .phone__empty { padding: 24px; text-align: center; color: var(--muted); }
+/* Đổi mẫu cho cửa hàng đang có (S169). Hẹp: tiêu đề, điện thoại, phần đổi/giữ. Rộng: điện thoại ở cột phải. */
+.switcher { display: grid; grid-template: "head view" auto "facts view" 1fr / minmax(0, 1fr) 390px; gap: 24px; align-items: start; }
+.switcher__head { grid-area: head; }
+.switcher__facts { grid-area: facts; display: grid; gap: 12px; }
+.switcher__facts p { margin: 0; }
+.switcher__view { grid-area: view; display: flex; flex-direction: column; gap: 8px; position: sticky; top: var(--sticky-top); height: calc(100dvh - var(--sticky-top) - var(--sticky-bottom)); min-height: 360px; max-height: 940px; }
+.switcher__view .phone { position: static; flex: 1; height: auto; min-height: 0; max-height: none; margin-bottom: 0; }
+.switcher__view .phone__scroll [data-block-id] { cursor: default; }
+.switcher__back { justify-self: start; align-self: flex-start; padding-left: 0; }
+.switcher h1:focus, .stack > h1:focus { outline: none; }
+.stack:has(> .switcher__grid) { max-width: none; }
+.switcher__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 16px; }
+.switcher__card { position: relative; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.switcher__card:hover { border-color: var(--primary); }
+.switcher__card:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.switcher__pick { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; }
+.switcher__shot { height: 260px; padding: 12px 12px 0; overflow: hidden; background: var(--bg); }
+.switcher__name { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.switched p { margin: 8px 0 0; }
+.switched .actions { margin-top: 12px; }
+@media (max-width: 1100px) { .switcher { grid-template: "head" auto "view" auto "facts" auto / minmax(0, 1fr); } .switcher__view { position: static; width: 100%; max-width: 390px; justify-self: center; } }
 @media (max-width: 1100px) { .builder { grid-template-columns: minmax(0, 1fr); } .phone { position: static; margin-bottom: 0; } .builder > .phone { width: 100%; max-width: 390px; justify-self: center; } }
 .thumb { display: flex; flex-direction: column; align-items: center; }
 
