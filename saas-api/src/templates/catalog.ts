@@ -272,12 +272,12 @@ export const TEMPLATES: readonly TemplateDef[] = [
     sells: 'products',
     categories: ['Căn hộ', 'Chung cư', 'Nhà có sân', 'Căn thông tầng'],
     items: [
-      { title: 'Căn hộ ban công rộng', price: 30000000, category: 'Căn hộ', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
-      { title: 'Chung cư có sân chung', price: 25000000, category: 'Chung cư', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
-      { title: 'Nhà có sân nhìn ra vườn', price: 45000000, category: 'Nhà có sân', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
-      { title: 'Căn hộ góc nhiều ánh sáng', price: 35000000, category: 'Căn hộ', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
-      { title: 'Căn thông tầng trần cao', price: 40000000, category: 'Căn thông tầng', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
-      { title: 'Chung cư có ban công', price: 28000000, category: 'Chung cư', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
+      { title: 'Căn hộ ban công rộng', price: 7500000, category: 'Căn hộ', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
+      { title: 'Chung cư có sân chung', price: 5000000, category: 'Chung cư', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
+      { title: 'Nhà có sân nhìn ra vườn', price: 9500000, category: 'Nhà có sân', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
+      { title: 'Căn hộ góc nhiều ánh sáng', price: 8000000, category: 'Căn hộ', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
+      { title: 'Căn thông tầng trần cao', price: 9000000, category: 'Căn thông tầng', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
+      { title: 'Chung cư có ban công', price: 7000000, category: 'Chung cư', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
     ],
     actions: [
       ['Dự án', 'grid', 'products'],
@@ -301,12 +301,12 @@ export const TEMPLATES: readonly TemplateDef[] = [
     cta: {
       variant: 'banner', title: 'Đăng ký tư vấn', subtitle: 'Nhắn để trao đổi nhu cầu và hẹn xem nhà.',
       buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
-      style: { background: '#f8ebd4', titleColor: '#1f3a5f' },
+      style: { titleColor: '#f8ebd4' },
     },
     headerVariant: 'h2',
     actionColumns: 3,
     homeOrder: ['header', 'banner', 'actions', 'products', 'promotions', 'benefits', 'cta'],
-    itemTitle: 'Dự án nổi bật',
+    itemTitle: 'Giá giữ chỗ minh họa',
     productGrid: 'grid-3',
   },
 ];
