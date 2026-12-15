@@ -7,9 +7,9 @@ import type { AppConfigInput, BuiltinIcon, ContentKind, Link, SystemPage } from 
 
 /** Đích bắt buộc khai: nhãn hứa gì thì nút mở đúng thứ đó (S159). `chat_oa` là chat với Zalo OA của shop. */
 type Action = [label: string, icon: BuiltinIcon, to: SystemPage | 'chat_oa'];
-type HomeBlockId = 'header' | 'banner' | 'actions' | 'categories' | 'services' | 'products' | 'promotions';
+type HomeBlockId = 'header' | 'banner' | 'actions' | 'categories' | 'services' | 'products' | 'promotions' | 'cta';
 type Promotion = { title: string; label: string; highlight: string; ctaLabel: string; note?: string };
-type Item = { title: string; price: number; originalPrice?: number; category?: string };
+type Item = { title: string; price: number; originalPrice?: number; category?: string; unit?: string; description?: string };
 
 export interface TemplateDef {
   slug: string;
@@ -28,6 +28,7 @@ export interface TemplateDef {
   promotions: Promotion[];
   headerVariant?: 'h1' | 'h2';
   actionVariant?: 'icon-circle' | 'card-horizontal';
+  cta?: { title: string; subtitle: string; buttonLabel: string; link: Link };
   homeOrder?: readonly HomeBlockId[];
   categoryGrid?: 'grid' | 'scroll';
   categoryTitle?: string;
@@ -237,6 +238,30 @@ export const TEMPLATES: readonly TemplateDef[] = [
     categoryTitle: 'Chọn theo nhu cầu',
     itemTitle: 'Đồ dùng mỗi ngày',
   },
+  {
+    slug: 'an-cu', name: 'An Cư Nhà Đất', industry: 'Bất động sản',
+    summary: 'Giới thiệu tin thuê nhà theo loại hình và nhận liên hệ xem nhà qua Zalo.',
+    color: '#9a6f2b', background: '#fbf6ec', tagline: 'Tìm chỗ ở theo nhu cầu', search: 'Tìm căn hộ, nhà phố, đất nền',
+    sells: 'products',
+    categories: ['Biệt thự', 'Căn hộ', 'Nhà phố', 'Đất nền', 'Cho thuê'],
+    items: [
+      { title: 'Biệt thự sân vườn cho thuê', price: 26000000, category: 'Biệt thự', unit: 'Thuê theo tháng', description: 'Giá minh họa, thay bằng giá thật của bạn. Giá tính theo tháng.' },
+      { title: 'Căn hộ 2 phòng ngủ gần công viên', price: 12500000, category: 'Căn hộ', unit: 'Thuê theo tháng', description: 'Giá minh họa, thay bằng giá thật của bạn. Giá tính theo tháng.' },
+      { title: 'Nhà phố có sân trước cho thuê', price: 18500000, category: 'Nhà phố', unit: 'Thuê theo tháng', description: 'Giá minh họa, thay bằng giá thật của bạn. Giá tính theo tháng.' },
+      { title: 'Đất trống ven khu dân cư cho thuê', price: 6500000, category: 'Đất nền', unit: 'Thuê theo tháng', description: 'Giá minh họa, thay bằng giá thật của bạn. Giá tính theo tháng.' },
+      { title: 'Căn hộ nhỏ có bếp riêng cho thuê', price: 7500000, category: 'Cho thuê', unit: 'Thuê theo tháng', description: 'Giá minh họa, thay bằng giá thật của bạn. Giá tính theo tháng.' },
+      { title: 'Căn hộ có phòng khách rộng', price: 15500000, category: 'Căn hộ', unit: 'Thuê theo tháng', description: 'Giá minh họa, thay bằng giá thật của bạn. Giá tính theo tháng.' },
+    ],
+    actions: [],
+    banner: 'Tìm nơi bạn muốn ở',
+    promotions: [],
+    cta: { title: 'Hẹn xem nhà', subtitle: 'Nhắn để trao đổi thời gian xem', buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' } },
+    homeOrder: ['header', 'banner', 'categories', 'products', 'cta'],
+    categoryGrid: 'grid',
+    categoryTitle: 'Chọn loại nhà đất',
+    itemTitle: 'Tin đăng mới',
+    productGrid: 'scroll',
+  },
 ];
 
 export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === slug);
@@ -257,6 +282,7 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
     } : undefined,
     services: { id: 'services', type: 'service_grid', variant: 'grid-2', props: { title: t.itemTitle ?? 'Dịch vụ nổi bật', source: { kind: 'latest', limit: Math.max(4, t.items.length) } } },
     products: { id: 'products', type: 'product_grid', variant: t.productGrid ?? 'grid-2', props: { title: t.itemTitle ?? 'Sản phẩm bán chạy', source: { kind: 'latest', limit: Math.max(4, t.items.length) } } },
+    cta: t.cta ? { id: 'cta', type: 'cta', variant: 'card', props: t.cta } : undefined,
     promotions: { id: 'promotions', type: 'promotion', variant: 'cards', props: { title: 'Ưu đãi', limit: 3 } },
   };
   const order = t.homeOrder ?? ['header', 'banner', 'actions', 'categories', t.sells, 'promotions'];
@@ -302,6 +328,8 @@ export function templateContent(t: TemplateDef): TemplateEntry[] {
       title: item.title,
       data: {
         price: item.price,
+        ...(item.unit ? { unit: item.unit } : {}),
+        ...(item.description ? { description: item.description } : {}),
         ...(item.originalPrice ? { originalPrice: item.originalPrice } : {}),
         ...(t.sells === 'services' ? { durationMin: 60 } : {}),
       },
