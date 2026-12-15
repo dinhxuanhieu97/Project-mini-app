@@ -2,11 +2,15 @@
  * Trang sản phẩm, giải pháp và ngành. Chỉ ghi điều sản phẩm đang làm được
  * (saas-docs/01-product.md, 02-rules.md, mẫu ở saas-api/src/templates/catalog.ts).
  */
+import { moreLandings } from './pages-more';
+
+type TemplateSlug = 'spa' | 'thoi-trang' | 'fnb' | 'sieu-thi-mini' | 'the-thao' | 'linh-kien-dien-tu' | 'gao-dong-que' | 'tiem-som-mai';
+
 export type Shot =
   /** Ảnh trang quản trị: có bản rộng và bản hẹp cho điện thoại. */
   | { kind: 'screen'; name: 'builder' | 'bookings' | 'products'; alt: string }
   /** Ảnh Mini App mẫu, hiện trong khung điện thoại. */
-  | { kind: 'phone'; name: 'spa' | 'thoi-trang' | 'fnb' | 'sieu-thi-mini'; alt: string };
+  | { kind: 'phone'; name: TemplateSlug; alt: string };
 
 export type Block = { title: string; body: string };
 
@@ -14,6 +18,8 @@ export type Landing = {
   path: string;
   group: 'san-pham' | 'giai-phap' | 'nganh';
   menu: string;
+  /** Câu ngắn dưới tên mục trong menu thả xuống. */
+  hint: string;
   title: string;
   lead: string;
   description: string;
@@ -26,7 +32,7 @@ export type Landing = {
   steps: Block[];
   faq: { q: string; a: string }[];
   /** Mẫu trong Kho mẫu của Portal (trang ngành). */
-  template?: 'spa' | 'thoi-trang' | 'fnb' | 'sieu-thi-mini';
+  template?: TemplateSlug;
 };
 
 const ZALO_FAQ = {
@@ -34,11 +40,12 @@ const ZALO_FAQ = {
   a: 'Bản chạy trong Zalo đang hoàn thiện. Hiện bạn dựng và xem thử trên web, nhận đơn và lịch thật khi bản Zalo phát hành.',
 };
 
-export const landings: Landing[] = [
+const base: Landing[] = [
   {
     path: '/trinh-dung',
     group: 'san-pham',
     menu: 'Trình dựng kéo thả',
+    hint: 'Sắp khối, đổi màu, xem trước',
     title: 'Dựng giao diện cửa hàng bằng kéo thả',
     lead: 'Sắp xếp các khối, đổi màu và logo, nhìn bản xem trước bên cạnh rồi mới xuất bản.',
     description: 'Trình dựng kéo thả cho Mini App: thêm khối, đổi màu, xem trước, lưu nháp và xuất bản.',
@@ -68,6 +75,7 @@ export const landings: Landing[] = [
     path: '/quan-tri',
     group: 'san-pham',
     menu: 'Trang quản trị',
+    hint: 'Đơn, lịch, hàng hóa một chỗ',
     title: 'Một trang quản trị cho đơn, lịch và nội dung',
     lead: 'Xử lý đơn và lịch hẹn, cập nhật hàng hóa, phân việc cho nhân viên trên máy tính hoặc điện thoại.',
     description: 'Trang quản trị cửa hàng: đơn hàng, lịch hẹn, sản phẩm, thanh toán, thông báo và thành viên.',
@@ -97,6 +105,7 @@ export const landings: Landing[] = [
     path: '/giai-phap/ban-hang',
     group: 'giai-phap',
     menu: 'Bán hàng',
+    hint: 'Giỏ hàng, nhận đơn, trả tiền',
     title: 'Nhận đơn hàng gọn, không sót',
     lead: 'Khách xem hàng, bỏ vào giỏ và đặt đơn. Cửa hàng nhận đơn có đủ món, giá, địa chỉ.',
     description: 'Bán hàng trên Mini App: danh mục, sản phẩm, giỏ hàng, COD hoặc chuyển khoản VietQR.',
@@ -132,6 +141,7 @@ export const landings: Landing[] = [
     path: '/giai-phap/dat-lich',
     group: 'giai-phap',
     menu: 'Đặt lịch hẹn',
+    hint: 'Khách chọn giờ còn trống',
     title: 'Khách tự đặt lịch vào giờ còn trống',
     lead: 'Giờ hiện cho khách được tính theo giờ mở cửa, thời lượng dịch vụ, nhân viên và số khách cùng lúc.',
     description: 'Đặt lịch hẹn trên Mini App: giờ trống thật, chọn nhân viên, đổi giờ và thư nhắc cho cửa hàng.',
@@ -167,6 +177,7 @@ export const landings: Landing[] = [
     path: '/nganh/spa',
     group: 'nganh',
     menu: 'Spa và salon',
+    hint: 'Dịch vụ và đặt lịch',
     title: 'Mini App cho spa và salon',
     lead: 'Giới thiệu dịch vụ có ảnh và giá, nhận đặt lịch theo giờ, đăng ưu đãi cho khách quen.',
     description: 'Mini App cho spa, salon: danh sách dịch vụ, đặt lịch theo giờ trống và ưu đãi.',
@@ -196,6 +207,7 @@ export const landings: Landing[] = [
     path: '/nganh/thoi-trang',
     group: 'nganh',
     menu: 'Thời trang',
+    hint: 'Cỡ, màu, bộ sưu tập',
     title: 'Mini App cho cửa hàng thời trang',
     lead: 'Trưng bày sản phẩm theo danh mục, có cỡ và màu, nhận đơn giao tận nơi.',
     description: 'Mini App cho shop thời trang: danh mục, biến thể cỡ màu, giỏ hàng và chuyển khoản.',
@@ -225,6 +237,7 @@ export const landings: Landing[] = [
     path: '/nganh/fnb',
     group: 'nganh',
     menu: 'Quán ăn, đồ uống',
+    hint: 'Thực đơn và đặt món',
     title: 'Mini App cho quán ăn và đồ uống',
     lead: 'Thực đơn có ảnh, khách tự chọn món và đặt đơn, quán được báo ngay.',
     description: 'Mini App cho quán ăn: thực đơn có ảnh, giỏ hàng, đặt đơn và báo đơn mới.',
@@ -254,6 +267,7 @@ export const landings: Landing[] = [
     path: '/nganh/sieu-thi-mini',
     group: 'nganh',
     menu: 'Siêu thị mini',
+    hint: 'Nhiều mặt hàng, giao tận nhà',
     title: 'Mini App cho siêu thị mini',
     lead: 'Nhiều mặt hàng chia theo danh mục, khách đặt giao tận nhà, trả khi nhận hoặc chuyển khoản.',
     description: 'Mini App cho siêu thị mini: danh mục hàng thiết yếu, nhập CSV, giỏ hàng và đặt giao.',
@@ -280,6 +294,9 @@ export const landings: Landing[] = [
     ],
   },
 ];
+
+/** Trang thêm đứng sau trang gốc cùng nhóm. */
+export const landings: Landing[] = [...base, ...moreLandings];
 
 export const byPath = (path: string) => {
   const page = landings.find((l) => l.path === path);

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Cards, Steps } from '../components/Cards';
 import { Cta } from '../components/Cta';
 import { FaqList } from '../components/FaqList';
 import { faq } from '../content/faq';
@@ -31,41 +32,23 @@ export default function Home() {
       </section>
 
       <section className="band">
-        <div className="wrap cards cards--3">
-          {highlights.map((h) => (
-            <article key={h.title} className="card">
-              <h2 className="card__title">{h.title}</h2>
-              <p>{h.body}</p>
-            </article>
-          ))}
+        <div className="wrap">
+          <h2 className="sr-only">Vì sao nên dùng</h2>
+          <Cards items={highlights} columns={3} />
         </div>
       </section>
 
       <section id="tinh-nang" className="section">
         <div className="wrap">
           <h2>Đủ việc hằng ngày của một cửa hàng nhỏ</h2>
-          <div className="cards cards--3">
-            {features.map((f) => (
-              <article key={f.title} className="card">
-                <h3 className="card__title">{f.title}</h3>
-                <p>{f.body}</p>
-              </article>
-            ))}
-          </div>
+          <Cards items={features} columns={3} />
         </div>
       </section>
 
       <section className="section band">
         <div className="wrap">
           <h2>Bốn bước để có cửa hàng</h2>
-          <ol className="steps">
-            {steps.map((s) => (
-              <li key={s.title}>
-                <h3>{s.title}</h3>
-                <p>{s.body}</p>
-              </li>
-            ))}
-          </ol>
+          <Steps items={steps} />
         </div>
       </section>
 

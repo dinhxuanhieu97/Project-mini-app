@@ -17,6 +17,16 @@ export function Header() {
     setGroup(null);
   }, [path]);
 
+  // Ngăn kéo mở thì khóa cuộn trang phía sau (chỉ có ngăn kéo ở màn hẹp).
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open && !group) return;
     const onKey = (e: KeyboardEvent) => {
@@ -44,7 +54,8 @@ export function Header() {
 
   const link = (n: NavLink) => (
     <a key={n.href} href={n.href} aria-current={n.href === path ? 'page' : undefined} onClick={() => (setOpen(false), setGroup(null))}>
-      {n.label}
+      <span>{n.label}</span>
+      {n.hint && <small>{n.hint}</small>}
     </a>
   );
 
@@ -64,15 +75,25 @@ export function Header() {
         <button ref={toggle} type="button" className="top__toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
           Menu
         </button>
+        <div className={open ? 'top__backdrop top__backdrop--open' : 'top__backdrop'} onClick={() => setOpen(false)} aria-hidden="true" />
         <nav id="menu" className={open ? 'top__nav top__nav--open' : 'top__nav'} aria-label="Điều hướng chính">
+          <Link href="/" className="brand top__drawer-brand">
+            <span className="brand__mark" aria-hidden="true">
+              M
+            </span>
+            {site.name}
+          </Link>
+          <button type="button" className="top__close" aria-label="Đóng menu" onClick={() => (setOpen(false), toggle.current?.focus())}>
+            <span aria-hidden="true" />
+          </button>
           {nav.map((item, i) =>
             'links' in item ? (
-              <div key={item.label} className="top__item">
+              <div key={item.label} className="top__item" style={{ '--i': i } as React.CSSProperties}>
                 <button type="button" className="top__group" aria-expanded={group === item.label} aria-controls={`menu-${i}`} onClick={() => setGroup((g) => (g === item.label ? null : item.label))}>
                   {item.label}
                 </button>
                 <p className="top__heading">{item.label}</p>
-                <div id={`menu-${i}`} className={group === item.label ? 'top__sub top__sub--open' : 'top__sub'}>
+                <div id={`menu-${i}`} className={`top__sub${item.links.length > 5 ? ' top__sub--wide' : ''}${group === item.label ? ' top__sub--open' : ''}`}>
                   {item.links.map(link)}
                 </div>
               </div>
