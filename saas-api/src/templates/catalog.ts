@@ -3,12 +3,12 @@
  * theo thứ tự nội dung của mẫu; nguồn và giấy phép ghi ở credits.json cùng thư mục.
  * Không dùng ảnh, logo hay tên mẫu lấy từ nền tảng cạnh tranh.
  */
-import type { AppConfigInput, BuiltinIcon, ContentKind, Link, SystemPage } from '@saas/schema';
+import type { AppConfigInput, BlockProps, BuiltinIcon, ContentKind, Link, SystemPage } from '@saas/schema';
 
 /** Đích bắt buộc khai: nhãn hứa gì thì nút mở đúng thứ đó (S159). `chat_oa` là chat với Zalo OA của shop. */
 type Action = [label: string, icon: BuiltinIcon, to: SystemPage | 'chat_oa'];
-type HomeBlockId = 'header' | 'banner' | 'actions' | 'categories' | 'services' | 'products' | 'promotions' | 'cta';
-type Promotion = { title: string; label: string; highlight: string; ctaLabel: string; note?: string };
+type HomeBlockId = 'header' | 'banner' | 'actions' | 'categories' | 'services' | 'products' | 'promotions' | 'benefits' | 'cta';
+type Promotion = { title: string; label: string; highlight: string; ctaLabel: string; note?: string; link?: Link };
 type Item = { title: string; price: number; originalPrice?: number; category?: string; unit?: string; description?: string };
 
 export interface TemplateDef {
@@ -28,12 +28,15 @@ export interface TemplateDef {
   promotions: Promotion[];
   headerVariant?: 'h1' | 'h2';
   actionVariant?: 'icon-circle' | 'card-horizontal';
-  cta?: { title: string; subtitle: string; buttonLabel: string; link: Link };
+  actionColumns?: 3 | 4;
+  promotionTitle?: string;
+  benefits?: BlockProps<'benefits'>['items'];
+  cta?: BlockProps<'cta'> & { variant?: 'card' | 'banner' };
   homeOrder?: readonly HomeBlockId[];
   categoryGrid?: 'grid' | 'scroll';
   categoryTitle?: string;
   itemTitle?: string;
-  productGrid?: 'grid-2' | 'scroll';
+  productGrid?: 'grid-2' | 'grid-3' | 'scroll';
 }
 
 export const TEMPLATES: readonly TemplateDef[] = [
@@ -262,6 +265,50 @@ export const TEMPLATES: readonly TemplateDef[] = [
     itemTitle: 'Tin đăng mới',
     productGrid: 'scroll',
   },
+  {
+    slug: 'dat-lanh', name: 'Hiên Nhà Mới', industry: 'Bất động sản',
+    summary: 'Giới thiệu dự án, mức giữ chỗ minh họa và nhận tư vấn qua Zalo.',
+    color: '#1f3a5f', background: '#eef2f8', tagline: 'Tìm nhà theo nhu cầu', search: 'Tìm căn hộ, nhà có sân',
+    sells: 'products',
+    categories: ['Căn hộ', 'Chung cư', 'Nhà có sân', 'Căn thông tầng'],
+    items: [
+      { title: 'Căn hộ ban công rộng', price: 30000000, category: 'Căn hộ', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
+      { title: 'Chung cư có sân chung', price: 25000000, category: 'Chung cư', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
+      { title: 'Nhà có sân nhìn ra vườn', price: 45000000, category: 'Nhà có sân', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
+      { title: 'Căn hộ góc nhiều ánh sáng', price: 35000000, category: 'Căn hộ', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
+      { title: 'Căn thông tầng trần cao', price: 40000000, category: 'Căn thông tầng', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
+      { title: 'Chung cư có ban công', price: 28000000, category: 'Chung cư', unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Đây là mức giữ chỗ minh họa.' },
+    ],
+    actions: [
+      ['Dự án', 'grid', 'products'],
+      ['Hướng dẫn', 'clipboard', 'promotions'],
+      ['Tư vấn Zalo', 'chat', 'chat_oa'],
+      ['Giới thiệu', 'home', 'about'],
+      ['Đơn của tôi', 'bag', 'orders'],
+      ['Cá nhân', 'user', 'account'],
+    ],
+    banner: 'Khám phá dự án nhà ở',
+    promotions: [
+      { title: 'Xem thông tin dự án', label: 'Tìm nhà', highlight: 'Theo loại nhà', note: 'Xem ảnh và giá minh họa', ctaLabel: 'Xem dự án' },
+      { title: 'Trao đổi trước khi giữ chỗ', label: 'Tư vấn', highlight: 'Hẹn xem nhà', note: 'Hỏi thêm qua Zalo', ctaLabel: 'Chat Zalo', link: { kind: 'chat_oa' } },
+    ],
+    promotionTitle: 'Hướng dẫn xem nhà',
+    benefits: [
+      { title: 'Chọn loại nhà', icon: 'grid' },
+      { title: 'Xem giá giữ chỗ', icon: 'tag' },
+      { title: 'Nhắn hỏi thêm', icon: 'message' },
+    ],
+    cta: {
+      variant: 'banner', title: 'Đăng ký tư vấn', subtitle: 'Nhắn để trao đổi nhu cầu và hẹn xem nhà.',
+      buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
+      style: { background: '#f8ebd4', titleColor: '#1f3a5f' },
+    },
+    headerVariant: 'h2',
+    actionColumns: 3,
+    homeOrder: ['header', 'banner', 'actions', 'products', 'promotions', 'benefits', 'cta'],
+    itemTitle: 'Dự án nổi bật',
+    productGrid: 'grid-3',
+  },
 ];
 
 export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === slug);
@@ -269,12 +316,13 @@ export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === s
 export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput {
   const services = t.sells === 'services';
   type HomeBlock = AppConfigInput['pages']['home']['blocks'][number];
+  const { variant: ctaVariant = 'card', ...ctaProps } = t.cta ?? {};
   const blocks: Partial<Record<HomeBlockId, HomeBlock>> = {
     header: { id: 'header', type: 'header', variant: t.headerVariant ?? 'h1', props: { title: shopName, subtitle: t.tagline, searchPlaceholder: t.search } },
     banner: { id: 'banner', type: 'banner', variant: '16:9', props: {} },
     actions: t.actions.length ? {
       id: 'actions', type: 'quick_actions', variant: t.actionVariant ?? 'icon-circle',
-      props: { columns: 4, items: t.actions.map(([label, icon, to]) => ({ label, icon, link: to === 'chat_oa' ? { kind: to } : { kind: 'page', page: to } })) },
+      props: { columns: t.actionColumns ?? 4, items: t.actions.map(([label, icon, to]) => ({ label, icon, link: to === 'chat_oa' ? { kind: to } : { kind: 'page', page: to } })) },
     } : undefined,
     categories: t.categories.length ? {
       id: 'categories', type: 'category_grid', variant: t.categoryGrid ?? 'scroll',
@@ -282,8 +330,9 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
     } : undefined,
     services: { id: 'services', type: 'service_grid', variant: 'grid-2', props: { title: t.itemTitle ?? 'Dịch vụ nổi bật', source: { kind: 'latest', limit: Math.max(4, t.items.length) } } },
     products: { id: 'products', type: 'product_grid', variant: t.productGrid ?? 'grid-2', props: { title: t.itemTitle ?? 'Sản phẩm bán chạy', source: { kind: 'latest', limit: Math.max(4, t.items.length) } } },
-    cta: t.cta ? { id: 'cta', type: 'cta', variant: 'card', props: t.cta } : undefined,
-    promotions: { id: 'promotions', type: 'promotion', variant: 'cards', props: { title: 'Ưu đãi', limit: 3 } },
+    cta: t.cta ? { id: 'cta', type: 'cta', variant: ctaVariant, props: ctaProps } : undefined,
+    benefits: t.benefits ? { id: 'benefits', type: 'benefits', variant: 'row', props: { items: t.benefits } } : undefined,
+    promotions: { id: 'promotions', type: 'promotion', variant: 'cards', props: { title: t.promotionTitle ?? 'Ưu đãi', limit: 3 } },
   };
   const order = t.homeOrder ?? ['header', 'banner', 'actions', 'categories', t.sells, 'promotions'];
   return {
@@ -336,10 +385,10 @@ export function templateContent(t: TemplateDef): TemplateEntry[] {
       sortOrder: i,
       ...(item.category ? { category: item.category } : {}),
     })),
-    ...t.promotions.map(({ title, ...data }, sortOrder) => ({
+    ...t.promotions.map(({ title, link = main, ...data }, sortOrder) => ({
       kind: 'promotion' as const,
       title,
-      data: { ...data, link: main },
+      data: { ...data, link },
       sortOrder,
     })),
   ];
