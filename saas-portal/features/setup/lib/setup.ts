@@ -76,6 +76,13 @@ export function publishWarning(s: SetupStatus) {
   };
 }
 
+/** Nhắc sau khi đổi mẫu (S169): hàng mẫu cũ vẫn còn. Chưa xuất bản lần nào thì `publishWarning` đã nhắc rồi. */
+export function sampleReminder(s: SetupStatus) {
+  if (!s.published || s.sampleLeft === 0) return null;
+  const { action } = setupSteps(s, true)[0]!;
+  return action && 'href' in action ? { text: `Còn ${s.sampleLeft} mục hàng mẫu chưa sửa từ lúc tạo cửa hàng.`, href: action.href, label: action.label } : null;
+}
+
 /** Bước mở sẵn: bước chưa xong đầu tiên mà người này làm được. */
 export const nextStep = (steps: SetupStep[]) => steps.find((s) => !s.optional && !s.done && s.action)?.id ?? null;
 

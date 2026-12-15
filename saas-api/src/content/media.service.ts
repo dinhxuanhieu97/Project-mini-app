@@ -177,7 +177,7 @@ function inUseSql(id: string): string {
   return `(
     EXISTS (SELECT 1 FROM content_items WHERE image_id = ${id} OR position(${id}::text IN data::text) > 0)
     OR EXISTS (SELECT 1 FROM shop_profiles WHERE position(${id}::text IN data::text) > 0)
-    OR EXISTS (SELECT 1 FROM app_drafts WHERE position(${id}::text IN config::text) > 0)
+    OR EXISTS (SELECT 1 FROM app_drafts WHERE position(${id}::text IN config::text || coalesce(undo_config::text, '')) > 0)
     OR EXISTS (SELECT 1 FROM app_releases WHERE position(${id}::text IN config::text) > 0)
   )`;
 }

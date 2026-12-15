@@ -44,6 +44,8 @@ import { ShopsService } from './templates/shops.service';
 import { ShopRemovalService } from './templates/shop-removal.service';
 import { ShopPurgeService } from './templates/shop-purge.service';
 import { TemplatesService } from './templates/templates.service';
+import { DraftTemplateController } from './templates/draft-template.controller';
+import { DraftTemplateService } from './templates/draft-template.service';
 import { PlatformController } from './platform/platform.controller';
 import { PlatformAdminGuard } from './platform/platform-admin.guard';
 import { PlatformService } from './platform/platform.service';
@@ -104,7 +106,7 @@ export class AppModule {
   static forRoot(opts: AppOptions): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, AppsController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, PaymentsController, PublicPaymentsController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
+      controllers: [HealthController, AuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, PaymentsController, PublicPaymentsController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
       providers: [
         { provide: DbService, useFactory: () => new DbService(opts.databaseUrl) },
         { provide: RUNTIME_VERSION, useValue: opts.runtimeVersion },
@@ -137,6 +139,7 @@ export class AppModule {
         SetupService,
         TemplatesService,
         ShopsService,
+        DraftTemplateService,
         ShopRemovalService,
         ShopPurgeService,
         SampleImagesService,

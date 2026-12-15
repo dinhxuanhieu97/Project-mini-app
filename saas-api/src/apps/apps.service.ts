@@ -14,6 +14,10 @@ export interface DraftView {
   revision: number;
   config: AppConfig;
   updatedAt: string;
+  /** Mẫu đang dùng; null = cửa hàng không tạo từ mẫu. */
+  templateId: string | null;
+  /** Còn giữ giao diện trước khi đổi mẫu để quay lại (S169). */
+  restorable: boolean;
 }
 export interface ReleaseView {
   id: string;
@@ -55,14 +59,7 @@ export class AppsService {
   }
 
   getDraft(merchantId: string, appId: string): Promise<DraftView> {
-    return this.db.withMerchant(merchantId, async (c) => {
-      const r = await c.query(
-        'SELECT app_id, revision, config, updated_at FROM app_drafts WHERE app_id = $1',
-        [appId],
-      );
-      if (!r.rows[0]) throw notFound('Không tìm thấy ứng dụng');
-      return toDraft(r.rows[0]);
-    });
+    return this.db.withMerchant(merchantId, (c) => readDraft(c, appId));
   }
 
   /** Lưu nháp với khóa lạc quan: revision gửi lên phải khớp, nếu không trả 409. */
@@ -75,11 +72,18 @@ export class AppsService {
     return this.db.withMerchant(merchantId, async (c) => {
       const r = await c.query(
         `UPDATE app_drafts SET config = $3, revision = revision + 1, updated_at = now()
-         WHERE app_id = $1 AND revision = $2
-         RETURNING app_id, revision, config, updated_at`,
+         WHERE app_id = $1 AND revision = $2`,
         [appId, b.revision, v.config],
       );
-      if (r.rows[0]) return toDraft(r.rows[0]);
+      if (r.rowCount) {
+        // Bấm Hoàn tác về đúng giao diện trước khi đổi mẫu cũng là quay lại mẫu cũ.
+        const back = await c.query('SELECT undo_template_id FROM app_drafts WHERE app_id = $1 AND undo_config = config', [appId]);
+        if (back.rows[0]) {
+          await c.query('UPDATE apps SET template_id = $2 WHERE id = $1', [appId, back.rows[0].undo_template_id]);
+          await forgetUndo(c, appId);
+        }
+        return readDraft(c, appId);
+      }
       const exists = await c.query('SELECT revision FROM app_drafts WHERE app_id = $1', [appId]);
       if (!exists.rows[0]) throw notFound('Không tìm thấy ứng dụng');
       throw new ApiError(HttpStatus.CONFLICT, 'REVISION_CONFLICT', 'Bản nháp đã được sửa ở nơi khác, hãy tải lại', undefined);
@@ -111,6 +115,8 @@ export class AppsService {
         [id, appId, merchantId, next.rows[0].v, v.config, this.runtimeVersion],
       );
       await c.query('UPDATE apps SET published_release_id = $1 WHERE id = $2', [id, appId]);
+      // Đã cho khách xem giao diện mới: không còn chờ quay lại giao diện trước khi đổi mẫu.
+      await forgetUndo(c, appId);
       return toRelease(ins.rows[0], true);
     });
   }
@@ -165,9 +171,26 @@ export class AppsService {
   }
 }
 
-function toDraft(row: any): DraftView {
-  return { appId: row.app_id, revision: row.revision, config: row.config, updatedAt: new Date(row.updated_at).toISOString() };
+/** Bản nháp hiện tại. Gọi trong transaction của shop (RLS che app của shop khác → 404). */
+export async function readDraft(c: PoolClient, appId: string): Promise<DraftView> {
+  const r = await c.query(
+    `SELECT d.revision, d.config, d.updated_at, d.undo_config IS NOT NULL AS restorable, a.template_id
+     FROM app_drafts d JOIN apps a ON a.id = d.app_id WHERE d.app_id = $1`,
+    [appId],
+  );
+  const row = r.rows[0];
+  if (!row) throw notFound('Không tìm thấy ứng dụng');
+  return {
+    appId,
+    revision: row.revision,
+    config: row.config,
+    updatedAt: new Date(row.updated_at).toISOString(),
+    templateId: row.template_id,
+    restorable: row.restorable,
+  };
 }
+export const forgetUndo = (c: PoolClient, appId: string) =>
+  c.query('UPDATE app_drafts SET undo_config = NULL, undo_template_id = NULL WHERE app_id = $1 AND undo_config IS NOT NULL', [appId]);
 function toRelease(row: any, published: boolean): ReleaseView {
   return {
     id: row.id,

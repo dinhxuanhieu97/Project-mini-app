@@ -1,6 +1,6 @@
 'use client';
 import type { BlockData } from '@saas/blocks';
-import type { AppConfig } from '@saas/schema';
+import type { AppConfig, TemplateView } from '@saas/schema';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AUTOSAVE_MS, saveStatus, shouldAutosave } from '../lib/autosave';
 import { canRedo, canUndo, commit, redo, replacePresent, startHistory, undo, type History as UndoHistory } from '../lib/history';
@@ -17,6 +17,8 @@ import { NavBlock } from './NavBlock';
 import { CatalogOptions } from './fields';
 import { History, type Release } from './History';
 import { Preview } from './Preview';
+import { SwitchTemplate } from './SwitchTemplate';
+import { SwitchedNotice } from './SwitchedNotice';
 import { useBlockData } from './useBlockData';
 import { NavEditor, ThemeEditor } from './Settings';
 import { ReloadBlockData } from './ShopLogoField';
@@ -27,12 +29,15 @@ import { ResendVerify } from './ResendVerify';
 interface Draft {
   revision: number;
   config: AppConfig;
+  templateId: string | null;
+  /** Còn giao diện trước khi đổi mẫu để quay lại. */
+  restorable: boolean;
 }
 
 const TABS = { blocks: 'Khối trang chủ', theme: 'Màu sắc', nav: 'Điều hướng', history: 'Lịch sử' } as const;
 
 export function Builder() {
-  const { shop, canEdit, emailVerified } = useShop();
+  const { shop, canEdit, isManager, emailVerified } = useShop();
   // Ô màu đang chờ bấm OK, theo mã ô. Màu chưa áp dụng không nằm trong bản nháp nên phải chặn lưu và xuất bản (S225).
   const [pendingColor, setPendingColor] = useState<Record<string, boolean>>({});
   const reportColor = useCallback((key: string, on: boolean) => setPendingColor((p) => (!!p[key] === on ? p : { ...p, [key]: on })), []);
@@ -62,6 +67,8 @@ export function Builder() {
   const [error, setError] = useState<unknown>();
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [switchedTo, setSwitchedTo] = useState<string>();
 
   const loadDraft = useCallback(async () => {
     const d = await api<Draft>(`${base}/draft`, { merchantId: m });
@@ -140,6 +147,7 @@ export function Builder() {
         if (isRevisionConflict(e)) setConfirming(false);
         throw e;
       }
+      setSaved((s) => s && { ...s, restorable: false });
       await loadReleases();
       setConfirming(false);
       return `Đã xuất bản phiên bản ${r.version}.`;
@@ -149,6 +157,44 @@ export function Builder() {
       await api(`${base}/releases/${version}/rollback`, { method: 'POST', merchantId: m });
       await loadReleases();
       return `Khách đang thấy phiên bản ${version}. Bản nháp giữ nguyên.`;
+    });
+
+  /** Đổi mẫu và quay lại đều ghi bản nháp ngay trên máy chủ; nút Hoàn tác vẫn lùi được bước này. */
+  async function writeTemplate(path: string, json: object) {
+    const d = await api<Draft>(`${base}/draft/${path}`, { method: 'POST', merchantId: m, json: { revision: savedRef.current!.revision, ...json } });
+    savedRef.current = d;
+    setSaved(d);
+    setSelected(null);
+    edit(d.config);
+  }
+  const openSwitch = () =>
+    run(async () => {
+      const blocked = draftBlock(pendingColors);
+      if (blocked) throw new Error(blocked);
+      await saveDraft();
+      setConfirming(false);
+      setSwitching(true);
+      return '';
+    });
+  const switchTemplate = (t: TemplateView) =>
+    run(async () => {
+      try {
+        await writeTemplate('template', { templateSlug: t.slug });
+      } catch (e) {
+        // Nút "Tải bản mới nhất" nằm ở trang Giao diện.
+        if (isRevisionConflict(e)) setSwitching(false);
+        throw e;
+      }
+      setSwitchedTo(t.name);
+      setSwitching(false);
+      window.scrollTo({ top: 0 });
+      return '';
+    });
+  const restoreTemplate = () =>
+    run(async () => {
+      await inflight.current?.catch(() => undefined);
+      await writeTemplate('template/restore', {});
+      return 'Đã quay lại giao diện cũ. Khách không thấy gì thay đổi.';
     });
 
   const conflict = isRevisionConflict(error);
@@ -198,6 +244,23 @@ export function Builder() {
   const publishGate = publishBlock({ pendingColors, emailVerified });
   const errorCount = Object.keys(checked.blockErrors).length;
 
+  if (switching) {
+    return (
+      <SwitchTemplate
+        base={base}
+        merchantId={m}
+        shopName={shop.name}
+        data={data}
+        current={config}
+        currentTemplate={saved?.templateId ?? null}
+        busy={busy}
+        error={error}
+        onUse={switchTemplate}
+        onClose={() => (setSwitching(false), setError(undefined))}
+      />
+    );
+  }
+
   return (
     <ReloadBlockData.Provider value={reloadData}>
     <ColorPendingContext.Provider value={reportColor}>
@@ -217,6 +280,11 @@ export function Builder() {
           <button type="button" className="btn btn--link" disabled={!dirty || busy} onClick={() => edit(saved!.config)}>
             Bỏ thay đổi
           </button>
+          {isManager && (
+            <button type="button" className="btn btn--ghost" disabled={blocked || !checked.ok || !!draftGate} onClick={openSwitch}>
+              Đổi mẫu
+            </button>
+          )}
           <button type="button" className="btn btn--ghost" disabled={blocked || !dirty || !checked.ok || !!draftGate} onClick={save}>
             Lưu nháp
           </button>
@@ -229,6 +297,7 @@ export function Builder() {
             {publishGate} {!emailVerified && <ResendVerify />}
           </div>
         )}
+        {isManager && saved?.restorable && <SwitchedNotice merchantId={m} templateName={switchedTo} disabled={blocked} onRestore={restoreTemplate} />}
         <PublishWarning version={releases.find((r) => r.published)?.version ?? 0} />
         {confirming && (
           <PublishConfirm
