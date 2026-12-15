@@ -13,6 +13,4 @@ export const portal = {
   login: `${PORTAL}/login`,
   templates: `${PORTAL}/mau`,
   template: (slug: string) => `${PORTAL}/mau/${slug}`,
-  terms: `${PORTAL}/dieu-khoan`,
-  privacy: `${PORTAL}/chinh-sach-du-lieu`,
 };

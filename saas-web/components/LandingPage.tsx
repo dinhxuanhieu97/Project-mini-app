@@ -42,7 +42,7 @@ export function LandingPage({ page }: { page: Landing }) {
       <section className="section band">
         <div className="wrap">
           <h2>{page.featuresTitle}</h2>
-          <Cards items={page.features} columns={page.features.length === 4 ? 4 : 3} />
+          <Cards items={page.features} columns={page.features.length === 4 ? 4 : 3} icon="check" />
         </div>
       </section>
 

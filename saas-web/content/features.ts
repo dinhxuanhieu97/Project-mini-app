@@ -1,17 +1,22 @@
+import type { IconName } from '../components/Icon';
+import type { Block } from './pages';
+
+type WithIcon = Block & { icon: IconName };
+
 /** Chỉ ghi điều sản phẩm đang làm được (saas-docs/01-product.md, 02-rules.md). */
-export const highlights = [
-  { title: 'Tiền vào thẳng tài khoản của bạn', body: 'Khách quét VietQR đã điền sẵn số tiền và mã đơn. Kết nối SePay để đơn tự chuyển sang “đã thanh toán”. Nền tảng không giữ tiền của khách.' },
-  { title: 'Đặt lịch có giờ trống thật', body: 'Khách chỉ chọn được giờ còn chỗ, tính theo thời lượng dịch vụ, nhân viên và số khách cùng lúc.' },
-  { title: 'Bắt đầu với gói miễn phí', body: 'Cần thêm dung lượng hay chi nhánh thì mua đúng phần đó, mỗi lần dùng 12 tháng.' },
+export const highlights: WithIcon[] = [
+  { icon: 'bank', title: 'Tiền vào thẳng tài khoản của bạn', body: 'Khách quét VietQR đã điền sẵn số tiền và mã đơn. Kết nối SePay để đơn tự chuyển sang “đã thanh toán”. Nền tảng không giữ tiền của khách.' },
+  { icon: 'calendar', title: 'Đặt lịch có giờ trống thật', body: 'Khách chỉ chọn được giờ còn chỗ, tính theo thời lượng dịch vụ, nhân viên và số khách cùng lúc.' },
+  { icon: 'wallet', title: 'Bắt đầu với gói miễn phí', body: 'Cần thêm dung lượng hay chi nhánh thì mua đúng phần đó, mỗi lần dùng 12 tháng.' },
 ];
 
-export const features = [
-  { title: 'Trình dựng kéo thả', body: 'Sắp xếp các khối, đổi màu và logo, xem trước trên điện thoại rồi mới xuất bản.' },
-  { title: 'Bán hàng', body: 'Danh mục, sản phẩm, giỏ hàng. Máy chủ tính giá. Khách trả khi nhận hàng hoặc chuyển khoản.' },
-  { title: 'Đặt lịch hẹn', body: 'Ngày giờ mở cửa, nhân viên, đổi giờ, thêm lịch cho khách gọi điện, thư nhắc gửi cho cửa hàng.' },
-  { title: 'Báo đơn và lịch mới', body: 'Trang quản trị báo ngay khi đang mở; bật thêm email để không bỏ sót.' },
-  { title: 'Nội dung dễ cập nhật', body: 'Banner, ưu đãi, tin tức, chi nhánh. Nhập nhiều sản phẩm một lần bằng file CSV (tối đa 500 dòng).' },
-  { title: 'Làm việc cùng nhân viên', body: 'Mời thành viên, phân quyền chủ, quản lý, nhân viên. Bật xác thực hai lớp khi cần.' },
+export const features: WithIcon[] = [
+  { icon: 'palette', title: 'Trình dựng kéo thả', body: 'Sắp xếp các khối, đổi màu và logo, xem trước trên điện thoại rồi mới xuất bản.' },
+  { icon: 'receipt', title: 'Bán hàng', body: 'Danh mục, sản phẩm, giỏ hàng. Máy chủ tính giá. Khách trả khi nhận hàng hoặc chuyển khoản.' },
+  { icon: 'calendar', title: 'Đặt lịch hẹn', body: 'Ngày giờ mở cửa, nhân viên, đổi giờ, thêm lịch cho khách gọi điện, thư nhắc gửi cho cửa hàng.' },
+  { icon: 'bell', title: 'Báo đơn và lịch mới', body: 'Trang quản trị báo ngay khi đang mở; bật thêm email để không bỏ sót.' },
+  { icon: 'box', title: 'Nội dung dễ cập nhật', body: 'Banner, ưu đãi, tin tức, chi nhánh. Nhập nhiều sản phẩm một lần bằng file CSV (tối đa 500 dòng).' },
+  { icon: 'users', title: 'Làm việc cùng nhân viên', body: 'Mời thành viên, phân quyền chủ, quản lý, nhân viên. Bật xác thực hai lớp khi cần.' },
 ];
 
 export const steps = [
