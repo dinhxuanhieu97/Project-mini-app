@@ -57,6 +57,10 @@ export function Header() {
           </span>
           {site.name}
         </Link>
+        {/* Màn hẹp: đăng nhập nằm ngoài menu để không phải mở Menu mới thấy. */}
+        <a className="top__login" href={portal.login}>
+          Đăng nhập
+        </a>
         <button ref={toggle} type="button" className="top__toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
           Menu
         </button>
@@ -76,7 +80,9 @@ export function Header() {
               link(item)
             ),
           )}
-          <a href={portal.login}>Đăng nhập</a>
+          <a className="top__login-wide" href={portal.login}>
+            Đăng nhập
+          </a>
           <a className="btn" href={portal.register}>
             Tạo cửa hàng
           </a>
