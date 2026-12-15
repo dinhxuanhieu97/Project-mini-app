@@ -1,6 +1,7 @@
 'use client';
 import type { BlockData } from '@saas/blocks';
-import type { AppConfig, TemplateView } from '@saas/schema';
+import type { AppConfig } from '@saas/schema';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AUTOSAVE_MS, saveStatus, shouldAutosave } from '../lib/autosave';
 import { canRedo, canUndo, commit, redo, replacePresent, startHistory, undo, type History as UndoHistory } from '../lib/history';
@@ -17,7 +18,6 @@ import { NavBlock } from './NavBlock';
 import { CatalogOptions } from './fields';
 import { History, type Release } from './History';
 import { Preview } from './Preview';
-import { SwitchTemplate } from './SwitchTemplate';
 import { SwitchedNotice } from './SwitchedNotice';
 import { useBlockData } from './useBlockData';
 import { NavEditor, ThemeEditor } from './Settings';
@@ -67,8 +67,7 @@ export function Builder() {
   const [error, setError] = useState<unknown>();
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const [switching, setSwitching] = useState(false);
-  const [switchedTo, setSwitchedTo] = useState<string>();
+  const router = useRouter();
 
   const loadDraft = useCallback(async () => {
     const d = await api<Draft>(`${base}/draft`, { merchantId: m });
@@ -167,27 +166,14 @@ export function Builder() {
     setSelected(null);
     edit(d.config);
   }
+  /** Lưu bản đang sửa rồi sang Kho mẫu để chọn mẫu mới; trang đó đọc lại bản nháp đã lưu. */
   const openSwitch = () =>
     run(async () => {
       const blocked = draftBlock(pendingColors);
       if (blocked) throw new Error(blocked);
       await saveDraft();
       setConfirming(false);
-      setSwitching(true);
-      return '';
-    });
-  const switchTemplate = (t: TemplateView) =>
-    run(async () => {
-      try {
-        await writeTemplate('template', { templateSlug: t.slug });
-      } catch (e) {
-        // Nút "Tải bản mới nhất" nằm ở trang Giao diện.
-        if (isRevisionConflict(e)) setSwitching(false);
-        throw e;
-      }
-      setSwitchedTo(t.name);
-      setSwitching(false);
-      window.scrollTo({ top: 0 });
+      router.push('/mau?doi=1');
       return '';
     });
   const restoreTemplate = () =>
@@ -244,23 +230,6 @@ export function Builder() {
   const publishGate = publishBlock({ pendingColors, emailVerified });
   const errorCount = Object.keys(checked.blockErrors).length;
 
-  if (switching) {
-    return (
-      <SwitchTemplate
-        base={base}
-        merchantId={m}
-        shopName={shop.name}
-        data={data}
-        current={config}
-        currentTemplate={saved?.templateId ?? null}
-        busy={busy}
-        error={error}
-        onUse={switchTemplate}
-        onClose={() => (setSwitching(false), setError(undefined))}
-      />
-    );
-  }
-
   return (
     <ReloadBlockData.Provider value={reloadData}>
     <ColorPendingContext.Provider value={reportColor}>
@@ -297,7 +266,7 @@ export function Builder() {
             {publishGate} {!emailVerified && <ResendVerify />}
           </div>
         )}
-        {isManager && saved?.restorable && <SwitchedNotice merchantId={m} templateName={switchedTo} disabled={blocked} onRestore={restoreTemplate} />}
+        {isManager && saved?.restorable && <SwitchedNotice merchantId={m} disabled={blocked} onRestore={restoreTemplate} />}
         <PublishWarning version={releases.find((r) => r.published)?.version ?? 0} />
         {confirming && (
           <PublishConfirm

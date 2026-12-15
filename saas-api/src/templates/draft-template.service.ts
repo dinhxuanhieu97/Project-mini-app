@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg';
 import { forgetUndo, readDraft, type DraftView } from '../apps/apps.service';
 import { ApiError, badRequest } from '../common/errors';
 import { DbService } from '../db/db.service';
+import { EntitlementsService, type LimitKey } from '../entitlements/entitlements.service';
 import { applyTemplate, type ContentCounts } from './apply-template';
 import { TemplatesService } from './templates.service';
 
@@ -13,6 +14,7 @@ export class DraftTemplateService {
   constructor(
     private readonly db: DbService,
     private readonly templates: TemplatesService,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   /** Giao diện của shop nếu dùng mẫu này. Không ghi gì. */
@@ -24,10 +26,16 @@ export class DraftTemplateService {
   switch(merchantId: string, appId: string, body: unknown): Promise<DraftView> {
     const r = SwitchTemplateInput.safeParse(body);
     if (!r.success) throw badRequest('Dữ liệu không hợp lệ', r.error.issues.map((i) => ({ path: i.path.filter((p): p is string | number => typeof p !== 'symbol'), message: i.message })));
-    const { revision, templateSlug } = r.data;
+    const { revision, templateSlug, importSample } = r.data;
     this.templates.get(templateSlug);
+    const written: string[] = [];
     return this.db.withMerchant(merchantId, async (c) => {
       const draft = await this.lock(c, appId, revision);
+      // Hàng mẫu thêm ở trạng thái ẩn, nên không đổi hàng khách đang thấy và không làm lệch phần ghép giao diện bên dưới.
+      if (importSample) {
+        for (const [kind, n] of Object.entries(this.templates.contentCounts(templateSlug))) await this.entitlements.assertRoom(c, `items.${kind}` as LimitKey, n);
+        written.push(...(await this.templates.copyInto(c, merchantId, templateSlug, { hidden: true, checkRoom: true })));
+      }
       // Đổi nhiều mẫu liên tiếp vẫn quay về giao diện trước lần đổi đầu.
       await c.query(
         `UPDATE app_drafts SET
@@ -39,6 +47,9 @@ export class DraftTemplateService {
       );
       await c.query('UPDATE apps SET template_id = $2 WHERE id = $1', [appId, templateSlug]);
       return readDraft(c, appId);
+    }).catch(async (e) => {
+      await this.templates.discardImages(merchantId, written).catch(() => undefined);
+      throw e;
     });
   }
 

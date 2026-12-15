@@ -6,7 +6,7 @@ import { api } from '../../../lib/client';
 import { sampleReminder } from '../../setup/lib/setup';
 
 /** Hiện từ lúc đổi mẫu tới khi xuất bản hoặc quay lại (còn cả khi tải lại trang). */
-export function SwitchedNotice({ merchantId, templateName, disabled, onRestore }: { merchantId: string; templateName?: string; disabled: boolean; onRestore: () => void }) {
+export function SwitchedNotice({ merchantId, disabled, onRestore }: { merchantId: string; disabled: boolean; onRestore: () => void }) {
   const [asking, setAsking] = useState(false);
   const [status, setStatus] = useState<SetupStatus>();
 
@@ -18,7 +18,7 @@ export function SwitchedNotice({ merchantId, templateName, disabled, onRestore }
   const samples = status && sampleReminder(status);
   return (
     <section className="card switched" aria-labelledby="switched-title">
-      <strong id="switched-title">{templateName ? `Đã đổi sang mẫu ${templateName}` : 'Bạn đã đổi mẫu'}. Khách chưa thấy.</strong>
+      <strong id="switched-title">Bạn đã đổi mẫu. Khách chưa thấy.</strong>
       {samples && (
         <p className="muted">
           {samples.text} <Link href={samples.href}>{samples.label}</Link>
