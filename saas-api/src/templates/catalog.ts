@@ -281,11 +281,8 @@ export const TEMPLATES: readonly TemplateDef[] = [
     ],
     actions: [
       ['Dự án', 'grid', 'products'],
-      ['Hướng dẫn', 'clipboard', 'promotions'],
       ['Tư vấn Zalo', 'chat', 'chat_oa'],
       ['Giới thiệu', 'home', 'about'],
-      ['Đơn của tôi', 'bag', 'orders'],
-      ['Cá nhân', 'user', 'account'],
     ],
     banner: 'Khám phá dự án nhà ở',
     promotions: [
