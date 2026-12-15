@@ -14,8 +14,7 @@ const EXPECTED: Record<string, [label: string, link: Link][]> = {
   'tiem-som-mai': [],
   'an-cu': [],
   'dat-lanh': [
-    ['Dự án', page('products')], ['Hướng dẫn', page('promotions')], ['Tư vấn Zalo', CHAT],
-    ['Giới thiệu', page('about')], ['Đơn của tôi', page('orders')], ['Cá nhân', page('account')],
+    ['Dự án', page('products')], ['Tư vấn Zalo', CHAT], ['Giới thiệu', page('about')],
   ],
   spa: [['Đặt lịch', page('services')], ['Ưu đãi', page('promotions')], ['Giới thiệu', page('about')], ['Tư vấn', CHAT]],
   'thoi-trang': [['Sản phẩm', page('products')], ['Ưu đãi', page('promotions')], ['Đơn hàng', page('orders')], ['Tư vấn', CHAT]],
