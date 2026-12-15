@@ -4,7 +4,7 @@ export function Shot({ shot }: { shot: ShotData }) {
   if (shot.kind === 'phone') {
     return (
       <figure className="phone">
-        <img src={`/shots/phone-${shot.name}.jpg`} alt={shot.alt} width={343} height={695} />
+        <img src={`/shots/phone-${shot.name}.webp`} alt={shot.alt} width={343} height={695} />
       </figure>
     );
   }

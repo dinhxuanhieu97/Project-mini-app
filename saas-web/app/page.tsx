@@ -2,18 +2,23 @@ import Link from 'next/link';
 import { Cards, Steps } from '../components/Cards';
 import { Cta } from '../components/Cta';
 import { FaqList } from '../components/FaqList';
+import { HeroDeck } from '../components/HeroDeck';
 import { faq } from '../content/faq';
 import { features, highlights, industries, steps } from '../content/features';
+import { inGroup } from '../content/pages';
 import { freeLimits } from '../content/pricing';
 import { portal } from '../content/site';
+
+const deck = inGroup('nganh').map((l) => ({ href: l.path, name: l.menu, image: `/shots/phone-${l.shot.name}.webp`, alt: l.shot.alt }));
 
 export default function Home() {
   return (
     <>
       <section className="hero">
-        <div className="wrap hero__row">
+        <div className="wrap hero__row hero__row--deck">
           <div>
-            <h1>Mini App bán hàng và đặt lịch cho cửa hàng của bạn</h1>
+            <p className="eyebrow">Nền tảng kinh doanh và tiếp thị cho Hộ kinh doanh và doanh nghiệp</p>
+            <h1>Tạo Mini App bán hàng và đặt lịch cho cửa hàng của bạn</h1>
             <p className="lead">Dựng giao diện bằng kéo thả, nhận đơn và lịch hẹn trên một trang quản trị. Không cần lập trình.</p>
             <div className="actions">
               <a className="btn" href={portal.register}>
@@ -25,9 +30,7 @@ export default function Home() {
             </div>
             <p className="note">Bản chạy trong Zalo đang hoàn thiện. Hiện bạn dựng và xem thử trên web, nhận đơn thật khi bản Zalo phát hành.</p>
           </div>
-          <figure className="phone">
-            <img src="/demo-mini-app.jpg" alt="Trang chủ Mini App của một cửa hàng spa mẫu" width={420} height={860} />
-          </figure>
+          <HeroDeck items={deck} />
         </div>
       </section>
 

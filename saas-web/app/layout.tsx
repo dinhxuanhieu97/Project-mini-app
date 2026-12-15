@@ -6,11 +6,19 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
+import { JsonLd } from '../components/JsonLd';
 import { site } from '../content/site';
 
+const description = 'Tạo Mini App bán hàng và đặt lịch bằng kéo thả, không cần lập trình. Quản lý đơn và lịch hẹn trên một trang quản trị.';
+
 export const metadata: Metadata = {
-  title: { default: `${site.name}: Mini App bán hàng và đặt lịch`, template: `%s | ${site.name}` },
-  description: 'Dựng Mini App bán hàng và đặt lịch bằng kéo thả, quản lý đơn và lịch hẹn trên một trang quản trị.',
+  metadataBase: new URL(site.url),
+  title: { default: `Tạo Mini App bán hàng và đặt lịch | ${site.name}`, template: `%s | ${site.name}` },
+  description,
+  // Mỗi trang tự trỏ về chính nó.
+  alternates: { canonical: './' },
+  openGraph: { type: 'website', locale: 'vi_VN', siteName: site.name, title: `Tạo Mini App bán hàng và đặt lịch | ${site.name}`, description, url: './' },
+  twitter: { card: 'summary', title: `Tạo Mini App bán hàng và đặt lịch | ${site.name}`, description },
   robots: site.indexable ? undefined : { index: false, follow: false },
 };
 
@@ -18,6 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi">
       <body>
+        <JsonLd data={{ '@context': 'https://schema.org', '@graph': [{ '@type': 'Organization', name: site.name, url: site.url }, { '@type': 'WebSite', name: site.name, url: site.url, inLanguage: 'vi' }] }} />
         <a className="skip" href="#noi-dung">
           Bỏ qua menu
         </a>

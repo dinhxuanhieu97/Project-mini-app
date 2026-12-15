@@ -18,6 +18,7 @@ const PATHS = {
   check: 'M5 12.500l4.500 4.500L19 7.500',
   arrow: 'M5 12h14M13 6l6 6-6 6',
   cloud: 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.500 4.300 4.300 0 0 1 17.500 18z',
+  next: 'M9 6l6 6-6 6',
 } as const;
 
 export type IconName = keyof typeof PATHS;

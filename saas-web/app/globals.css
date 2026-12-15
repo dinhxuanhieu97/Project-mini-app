@@ -82,6 +82,7 @@ img { max-width: 100%; height: auto; }
 
 .hero { padding: 72px 0; background: radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 46%), linear-gradient(180deg, var(--primary-soft), #fff); }
 .hero__row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; align-items: center; }
+.eyebrow { margin: 0 0 12px; color: var(--primary); font-size: 0.875rem; font-weight: 700; line-height: 1.5; text-wrap: balance; }
 .lead { font-size: 1.125rem; color: var(--muted); margin: 0 0 24px; }
 .note { font-size: 0.875rem; color: var(--muted); margin-top: 16px; }
 .phone { margin: 0 auto; width: min(300px, 100%); border: 10px solid #101828; border-radius: 36px; overflow: hidden; line-height: 0; box-shadow: 0 28px 64px color-mix(in srgb, var(--text) 24%, transparent); }
@@ -233,3 +234,41 @@ section.band:not(.section) { padding: 40px 0; }
   .hero { padding: 40px 0; }
   .screen { max-width: 360px; margin-inline: auto; }
 }
+
+/* Chồng điện thoại mẫu ở đầu trang chủ. Cỡ máy tính theo bề rộng của .deck (cqw) nên tự vừa mọi màn. */
+.hero { overflow-x: clip; }
+.hero__row--deck { grid-template-columns: 1fr 1.15fr; }
+.hero__row--deck > * { min-width: 0; }
+.deck { container-type: inline-size; text-align: center; }
+.deck__view { position: relative; max-width: 700px; margin: 0 auto; }
+/* --x1, --x2: độ lệch của mẫu kề và mẫu ngoài cùng, theo bề rộng máy. */
+.deck__stage { --w: min(36cqw, 248px); --x1: 52%; --x2: 94%; position: relative; height: calc((var(--w) - 20px) * 695 / 343 + 20px); touch-action: pan-y; user-select: none; }
+.deck__card { position: absolute; top: 0; left: 50%; width: var(--w); height: 100%; margin: 0 0 0 calc(var(--w) / -2); background: #101828; transform-origin: 50% 90%; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease, z-index 0.3s step-start; }
+.deck__card::after { content: ""; position: absolute; inset: 0; background: var(--navy); opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
+.deck__card--front { z-index: 4; }
+.deck__card--left1 { z-index: 3; transform: translateX(calc(var(--x1) * -1)) rotate(-3deg) scale(0.88); }
+.deck__card--right1 { z-index: 3; transform: translateX(var(--x1)) rotate(3deg) scale(0.88); }
+.deck__card--left2 { z-index: 2; transform: translateX(calc(var(--x2) * -1)) rotate(-6deg) scale(0.74); }
+.deck__card--right2 { z-index: 2; transform: translateX(var(--x2)) rotate(6deg) scale(0.74); }
+.deck__card--left1::after, .deck__card--right1::after { opacity: 0.14; }
+.deck__card--left2::after, .deck__card--right2::after { opacity: 0.3; }
+.deck__card:hover::after { opacity: 0; }
+.deck__card--back { z-index: 1; opacity: 0; transform: scale(0.6); pointer-events: none; }
+.deck__arrow { position: absolute; top: 50%; z-index: 5; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--text); box-shadow: var(--shadow); cursor: pointer; }
+.deck__arrow:hover { border-color: var(--primary); color: var(--primary); }
+.deck__arrow--prev { left: 0; }
+.deck__arrow--prev svg { transform: scaleX(-1); }
+.deck__arrow--next { right: 0; }
+.deck__caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 12px; margin: 16px 0 0; }
+.deck__caption a { display: inline-flex; align-items: center; min-height: 44px; }
+.deck__dots { display: flex; justify-content: center; }
+/* Chấm nhỏ nhưng vùng bấm 32×44px. */
+.deck__dot { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.deck__dot::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--muted) 45%, #fff); transition: width 0.3s ease, background 0.3s ease; }
+.deck__dot:hover::before { background: var(--muted); }
+.deck__dot[aria-current]::before { width: 24px; background: var(--primary); }
+/* Điện thoại: máy giữa to hơn, các máy bên xếp sát lại. */
+@container (max-width: 520px) { .deck__stage { --w: min(54cqw, 230px); --x1: 30%; --x2: 52%; } }
+@media (min-width: 1024px) { .hero:has(.deck) { padding: 56px 0; } }
+@media (max-width: 1023px) { .hero__row--deck { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .deck__card, .deck__card::after, .deck__dot::before { transition: none; } }
