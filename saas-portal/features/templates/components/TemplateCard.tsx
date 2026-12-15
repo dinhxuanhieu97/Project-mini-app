@@ -1,4 +1,5 @@
 import type { TemplateView } from '@saas/schema';
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { PhonePreview } from './TemplatePhone';
 
@@ -11,40 +12,42 @@ export interface PickAction {
 }
 
 export function TemplateCard({ template: t, pick }: { template: TemplateView; pick?: PickAction }) {
+  // Nền thẻ lấy từ màu của chính mẫu (HexColor đã kiểm ở schema), không có ảnh nền riêng.
+  const tone = { '--tc': t.config.theme.primaryColor, '--tb': t.config.theme.backgroundColor } as CSSProperties;
   return (
-    <article className="g-card">
-      <div className="g-shot">
-        <PhonePreview template={t} width={230} fit="host" />
+    <article className="g-card" style={tone}>
+      <div className="g-media">
+        <div className="g-shot">
+          <span className="g-badge">{t.industry}</span>
+          <div className="g-device">
+            <PhonePreview template={t} width={230} fit="host" />
+          </div>
+        </div>
         {pick ? (
           <button type="button" className="g-cover" onClick={pick.onPick} aria-label={`${pick.label}: ${t.name}`} tabIndex={-1} />
         ) : (
           <Link className="g-cover" href={`/mau/${t.slug}`} aria-label={`Xem trước ${t.name}`} tabIndex={-1} />
         )}
-        {/* Chỉ hiện khi rê chuột hoặc đang chọn bằng bàn phím; trên cảm ứng, mô tả nằm ở trang Xem trước. */}
-        <div className="g-about">
-          <span className="g-ind">{t.industry}</span>
-          <h2>{t.name}</h2>
+        {/* Máy có chuột: hai nút hiện khi rê chuột hoặc chọn bằng bàn phím. Màn cảm ứng: luôn thấy, nằm dưới ảnh. */}
+        <div className="g-actions">
           <p className="g-sum">{t.summary}</p>
-        </div>
-      </div>
-      <div className="g-meta">
-        <div className="g-btns">
           {pick ? (
             <button type="button" className="btn" onClick={pick.onPick} aria-label={`${pick.label}: ${t.name}${pick.current ? ' (đang dùng)' : ''}`}>
               {pick.current ? 'Đang dùng' : pick.label}
             </button>
           ) : (
             <>
-              <Link className="btn btn--ghost" href={`/mau/${t.slug}`} aria-label={`Xem trước ${t.name}`}>
-                Xem trước
-              </Link>
               <Link className="btn" href={`/mau/${t.slug}/tao`} aria-label={`Dùng mẫu ${t.name}`}>
                 Dùng mẫu
+              </Link>
+              <Link className="btn btn--ghost" href={`/mau/${t.slug}`} aria-label={`Xem trước ${t.name}`}>
+                Xem trước
               </Link>
             </>
           )}
         </div>
       </div>
+      <h2 className="g-name">{t.name}</h2>
     </article>
   );
 }
