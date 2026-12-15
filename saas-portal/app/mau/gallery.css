@@ -15,22 +15,16 @@
 .g-chip:hover { background: rgb(15 23 42 / .1); }
 .g-chip[aria-pressed='true'] { background: var(--primary); color: #fff; }
 .g-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
-.g-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-.g-shot { position: relative; height: 400px; overflow: hidden; background: #eef2f7; padding: 20px 20px 0; }
-.g-cover { position: absolute; inset: 0; }
+  background:
+.g-device { position: relative; z-index: 1; width: min(100%, 236px); margin: 0 auto; padding: 16px 6px 8px; border-radius: 30px; background: #0b1220; box-shadow: 0 18px 36px rgb(15 23 42 / .32), inset 0 0 0 1.5px #475569; }
+.g-device::before { content: ''; position: absolute; top: 6px; left: 50%; width: 44px; height: 6px; margin-left: -22px; border-radius: 3px; background: #1e293b; }
 .g-phone { margin: 0 auto; overflow: hidden; text-align: left; }
+.g-device .g-phone { border-radius: 22px; }
 .g-phone .phone__frame { width: 375px; height: 760px; background: #fff; }
 .g-phone .phone__scroll { scrollbar-width: none; }
 .g-phone .phone__scroll [data-block-id] { cursor: default; }
-.g-meta { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; border-top: 1px solid var(--border); }
-.g-about { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px; display: flex; flex-direction: column; gap: 6px; background: rgb(255 255 255 / .96); border-top: 1px solid var(--border); pointer-events: none; opacity: 0; transform: translateY(8px); transition: opacity .15s, transform .15s; }
-.g-about h2 { margin: 0; font-size: 15px; }
 .g-ind { font-size: 12px; color: var(--muted); font-weight: 600; }
 .g-sum { margin: 0; color: var(--muted); font-size: 13px; }
-@media (hover: hover) { .g-card:hover .g-about { opacity: 1; transform: none; } }
-.g-card:has(:focus-visible) .g-about { opacity: 1; transform: none; }
-.g-btns { display: flex; gap: 8px; margin-top: auto; }
-.g-btns .btn { flex: 1; white-space: nowrap; }
 .g-page a.g-back { align-self: flex-start; padding: 0; }
 .g-detail { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 48px; align-items: start; }
 .g-big { width: max-content; max-width: 100%; margin: 0 auto; border: 1px solid var(--border); border-radius: 24px; overflow: hidden; background: #fff; }
@@ -53,7 +47,7 @@
 .g-empty { padding: 48px 0; text-align: center; color: var(--muted); display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .g-skel { background: #e2e8f0; border-radius: 8px; animation: g-pulse 1.4s ease-in-out infinite; }
 @keyframes g-pulse { 50% { opacity: .5; } }
-@media (prefers-reduced-motion: reduce) { .g-skel { animation: none; } .g-about { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .g-skel { animation: none; } }
 @media (max-width: 1000px) {
   .g-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .g-detail { grid-template-columns: minmax(0, 1fr); }
@@ -67,8 +61,7 @@
   .g-filters { position: static; }
   .g-filters input.g-search { width: 100%; }
   .g-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .g-shot { height: 230px; padding: 10px 10px 0; }
-  .g-btns { flex-direction: column; }
+  .g-device { padding: 12px 4px 6px; border-radius: 22px; }
   .g-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .g-detail { gap: 20px; }
 }
@@ -76,4 +69,3 @@
 .g-page--shell .g-wrap { max-width: none; margin: 0; padding: 0; }
 .g-page--shell .g-filters { top: calc(var(--sticky-top, 0px)); }
 .g-switch { display: flex; align-items: center; gap: 8px; }
-button.g-cover { border: 0; background: none; padding: 0; cursor: pointer; }
