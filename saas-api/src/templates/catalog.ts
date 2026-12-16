@@ -9,7 +9,7 @@ import type { AppConfigInput, BlockProps, BuiltinIcon, ContentKind, Link, System
 type Action = [label: string, icon: BuiltinIcon, to: SystemPage | 'chat_oa'];
 type HomeBlockId = 'header' | 'banner' | 'actions' | 'categories' | 'services' | 'products' | 'promotions' | 'benefits' | 'news' | 'cta';
 type Promotion = { title: string; label: string; highlight: string; ctaLabel: string; note?: string; link?: Link };
-type Item = { title: string; price: number; originalPrice?: number; category?: string; unit?: string; description?: string };
+type Item = { title: string; price: number; originalPrice?: number; category?: string; unit?: string; description?: string; durationMin?: number };
 
 export interface TemplateDef {
   slug: string;
@@ -38,6 +38,7 @@ export interface TemplateDef {
   itemTitle?: string;
   productGrid?: 'grid-2' | 'grid-3' | 'scroll' | 'feature';
   productLimit?: number;
+  newsTitle?: string;
   news?: { title: string; tag: string; body: string; publishedAt: string }[];
 }
 
@@ -352,6 +353,33 @@ export const TEMPLATES: readonly TemplateDef[] = [
     categoryGrid: 'image-cards',
     categoryTitle: 'Loại hình căn hộ',
   },
+  {
+    slug: 'phong-kham-tam-duc', name: 'Phòng khám Tâm Đức', industry: 'Y tế',
+    summary: 'Giới thiệu dịch vụ khám gia đình, đặt lịch theo giờ và nhận câu hỏi qua Zalo.',
+    color: '#3b3a8f', background: '#f3f3fb', tagline: 'Khám sức khỏe cho cả nhà', search: 'Tìm dịch vụ khám',
+    sells: 'services', categories: [],
+    items: [
+      { title: 'Khám tổng quát', price: 200000, durationMin: 30 },
+      { title: 'Khám nhi', price: 200000, durationMin: 30 },
+      { title: 'Tư vấn dinh dưỡng', price: 250000, durationMin: 45 },
+      { title: 'Kiểm tra sức khỏe định kỳ', price: 350000, durationMin: 45 },
+    ],
+    actions: [
+      ['Đặt lịch khám', 'calendar', 'services'],
+      ['Xem lịch hẹn', 'clipboard', 'orders'],
+      ['Hỏi phòng khám', 'message', 'chat_oa'],
+    ],
+    banner: 'Khám sức khỏe cho cả nhà',
+    promotions: [],
+    actionVariant: 'icon-square',
+    actionColumns: 3,
+    homeOrder: ['header', 'banner', 'actions', 'services', 'cta'],
+    itemTitle: 'Dịch vụ khám · Giá minh họa',
+    cta: {
+      title: 'Bạn cần hỏi trước khi đến?', subtitle: 'Nhắn phòng khám để hỏi về thời gian và dịch vụ.',
+      buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
+    },
+  },
 ];
 
 export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === slug);
@@ -373,7 +401,7 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
     } : undefined,
     services: { id: 'services', type: 'service_grid', variant: 'grid-2', props: { title: t.itemTitle ?? 'Dịch vụ nổi bật', source: { kind: 'latest', limit: Math.max(4, t.items.length) } } },
     products: { id: 'products', type: 'product_grid', variant: t.productGrid ?? 'grid-2', props: { title: t.itemTitle ?? 'Sản phẩm bán chạy', source: { kind: 'latest', limit: t.productLimit ?? Math.max(4, t.items.length) } } },
-    news: t.news?.length ? { id: 'news', type: 'news', variant: 'cards', props: { title: 'Tin tức dự án' } } : undefined,
+    news: t.news?.length ? { id: 'news', type: 'news', variant: 'cards', props: { title: t.newsTitle ?? 'Tin tức dự án' } } : undefined,
     cta: t.cta ? { id: 'cta', type: 'cta', variant: ctaVariant, props: ctaProps } : undefined,
     benefits: t.benefits ? { id: 'benefits', type: 'benefits', variant: 'row', props: { items: t.benefits } } : undefined,
     promotions: { id: 'promotions', type: 'promotion', variant: 'cards', props: { title: t.promotionTitle ?? 'Ưu đãi', limit: 3 } },
@@ -424,7 +452,7 @@ export function templateContent(t: TemplateDef): TemplateEntry[] {
         ...(item.unit ? { unit: item.unit } : {}),
         ...(item.description ? { description: item.description } : {}),
         ...(item.originalPrice ? { originalPrice: item.originalPrice } : {}),
-        ...(t.sells === 'services' ? { durationMin: 60 } : {}),
+        ...(t.sells === 'services' ? { durationMin: item.durationMin ?? 60 } : {}),
       },
       sortOrder: i,
       ...(item.category ? { category: item.category } : {}),
