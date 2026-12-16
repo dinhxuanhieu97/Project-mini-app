@@ -413,6 +413,53 @@ export const TEMPLATES: readonly TemplateDef[] = [
       buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
     },
   },
+  {
+    slug: 'da-khoa-la-non', name: 'Đa khoa Lá Non', industry: 'Y tế',
+    summary: 'Giới thiệu dịch vụ khám, nhận lịch hẹn và hướng dẫn khách chuẩn bị trước khi đến.',
+    color: '#0f766e', background: '#eef7f5', tagline: 'Chọn giờ khám phù hợp với bạn', search: 'Tìm dịch vụ khám',
+    sells: 'services', categories: [],
+    items: [
+      { title: 'Khám tổng quát', price: 200000, durationMin: 30 },
+      { title: 'Khám răng', price: 220000, durationMin: 30 },
+      { title: 'Khám mắt', price: 230000, durationMin: 30 },
+      { title: 'Tư vấn dinh dưỡng', price: 250000, durationMin: 45 },
+      { title: 'Tư vấn xét nghiệm', price: 240000, durationMin: 30 },
+      { title: 'Vật lý trị liệu', price: 320000, durationMin: 45 },
+    ],
+    actions: [
+      ['Đặt lịch khám', 'calendar', 'services'],
+      ['Tin sức khỏe', 'clipboard', 'news'],
+      ['Nhắn tư vấn', 'message', 'chat_oa'],
+    ],
+    banner: 'Chọn giờ khám phù hợp với bạn',
+    promotions: [],
+    headerVariant: 'h2',
+    actionVariant: 'icon-circle',
+    actionColumns: 3,
+    homeOrder: ['header', 'banner', 'actions', 'services', 'news', 'benefits', 'cta'],
+    itemTitle: 'Dịch vụ khám · Giá minh họa',
+    newsTitle: 'Tin sức khỏe',
+    news: [
+      {
+        title: 'Giấy tờ cần mang khi đi khám', tag: 'Chuẩn bị đi khám', publishedAt: '2026-12-16',
+        body: 'Trước khi đi, hãy xem lại tin nhắn xác nhận lịch hẹn và mang giấy tờ tùy thân. Nếu phòng khám đã nhắc mang giấy tờ cụ thể, hãy để sẵn cùng nhau để tiện làm thủ tục tại quầy.',
+      },
+      {
+        title: 'Đến trước giờ hẹn bao lâu?', tag: 'Chuẩn bị đi khám', publishedAt: '2026-12-16',
+        body: 'Xem giờ hẹn và địa chỉ trong tin nhắn xác nhận. Hãy tính thêm thời gian gửi xe và làm thủ tục. Nếu chưa rõ nên đến sớm bao lâu hoặc có thể đến muộn, hãy nhắn phòng khám để hỏi trước.',
+      },
+    ],
+    benefits: [
+      { title: 'Chọn dịch vụ', icon: 'clipboard' },
+      { title: 'Chọn giờ', icon: 'calendar' },
+      { title: 'Đến khám', icon: 'pin' },
+    ],
+    cta: {
+      variant: 'banner',
+      title: 'Bạn muốn hỏi trước khi đến?', subtitle: 'Nhắn phòng khám để hỏi giờ khám và dịch vụ.',
+      buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
+    },
+  },
 ];
 
 export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === slug);
