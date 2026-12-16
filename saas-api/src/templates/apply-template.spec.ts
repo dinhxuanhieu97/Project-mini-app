@@ -105,6 +105,88 @@ describe('applyTemplate', () => {
     expect(find(after, 'quick_actions').props.items).toEqual(find(tpl('song-xanh'), 'quick_actions').props.items);
   });
 
+  describe('chữ theo ngành của mẫu (S284)', () => {
+    const CTA = { title: 'Bạn cần hỏi thêm?', subtitle: 'Nhắn cửa hàng để được tư vấn.', buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' } };
+    const benefits = { id: 'benefits', type: 'benefits', variant: 'row', hidden: false, props: { items: [{ title: 'Chọn dịch vụ' }, { title: 'Đến khám' }] } };
+    /** Mẫu phòng khám có thêm khối ba bước, như Đa khoa Lá Non. */
+    const clinic = () => {
+      const t = tpl('phong-kham-nang-am');
+      return withBlocks(t, [...t.pages.home.blocks, benefits]);
+    };
+
+    it.each([
+      ['bán hàng sang dịch vụ', () => tpl('sieu-thi-mini'), clinic, GOODS],
+      ['dịch vụ sang bán hàng', () => tpl('spa'), () => tpl('dat-lanh'), SERVICES],
+      ['tạp hóa sang nhà đất, cùng loại hàng', () => tpl('sieu-thi-mini'), () => tpl('dat-lanh'), GOODS],
+      ['hàng đang ẩn hết', () => tpl('sieu-thi-mini'), clinic, { ...counts({}), product: { total: 2, visible: 0 } }],
+    ] as const)('%s: bỏ khối ba bước, lời mời dùng chữ chung và giữ kiểu của mẫu', (_label, shop, template, shopCounts) => {
+      const target = template();
+      expect(types(target)).toContain('benefits');
+      const after = applyTemplate(shop(), target, shopCounts, 'X');
+      expect(types(after)).not.toContain('benefits');
+      const { style, ...text } = find(after, 'cta').props;
+      expect(text).toEqual(CTA);
+      expect(style).toEqual(find(target, 'cta').props.style);
+      expect(find(after, 'cta').variant).toBe(find(target, 'cta').variant);
+      expect(valid(after)).toEqual(after);
+    });
+
+    it('mọi mẫu: shop đã có hàng không nhận lời mời hay khối ba bước viết cho ngành khác', () => {
+      for (const t of TEMPLATES) {
+        for (const c of [GOODS, SERVICES]) {
+          const after = applyTemplate(valid(defaultAppConfig('Tiệm')), tpl(t.slug), c, 'Tiệm');
+          expect(types(after)).not.toContain('benefits');
+          if (types(after).includes('cta')) expect(find(after, 'cta').props).toMatchObject(CTA);
+        }
+      }
+    });
+
+    const labels = (c: AppConfig) => (find(c, 'quick_actions').props.items as { label: string }[]).map((i) => i.label);
+
+    it.each([
+      ['tạp hóa sang nhà đất', 'dat-lanh', GOODS, ['Sản phẩm', 'Tư vấn', 'Đơn hàng']],
+      ['tạp hóa có bài viết sang nhà đất', 'song-xanh', { ...GOODS, post: { total: 1, visible: 1 } }, ['Sản phẩm', 'Tin tức', 'Tư vấn']],
+      ['tạp hóa sang quán ăn', 'fnb', GOODS, ['Sản phẩm', 'Ưu đãi', 'Đơn hàng', 'Tư vấn']],
+      ['tiệm dịch vụ sang phòng khám', 'phong-kham-tam-duc', SERVICES, ['Dịch vụ', 'Lịch hẹn', 'Tư vấn']],
+      ['tiệm dịch vụ chưa có ưu đãi', 'phong-kham-nang-am', counts({ service: 2 }), ['Dịch vụ', 'Tư vấn', 'Lịch hẹn']],
+    ] as const)('lối tắt thêm mới dùng nhãn chung: %s (S285)', (_label, slug, shopCounts, expected) => {
+      const after = applyTemplate(valid(defaultAppConfig('Tiệm')), tpl(slug), shopCounts, 'Tiệm');
+      expect(labels(after)).toEqual(expected);
+      expect(valid(after)).toEqual(after);
+    });
+
+    it('mọi mẫu: khối thêm mới không mang chữ nào của mẫu vào shop đã có hàng (S285)', () => {
+      const all = { ...GOODS, service: { total: 1, visible: 1 }, post: { total: 1, visible: 1 } };
+      const allowed = ['Tiệm', 'Sản phẩm', 'Dịch vụ', 'Danh mục', 'Ưu đãi', 'Tin tức', 'Giỏ hàng', 'Đơn hàng', 'Lịch hẹn', 'Tư vấn', ...Object.values(CTA).filter((v) => typeof v === 'string')];
+      const base = valid(defaultAppConfig('Tiệm'));
+      const header = withBlocks(base, [find(base, 'header')]);
+      for (const t of TEMPLATES) {
+        for (const c of [GOODS, SERVICES, all]) {
+          for (const b of applyTemplate(header, tpl(t.slug), c, 'Tiệm').pages.home.blocks.slice(1)) {
+            const items = (b.props.items ?? []) as Record<string, unknown>[];
+            for (const text of [b.props, ...items].flatMap((p) => [p.title, p.subtitle, p.label, p.buttonLabel]).filter(Boolean)) expect(allowed).toContain(text);
+          }
+        }
+      }
+    });
+
+    it('khối shop đã có: giữ nguyên chữ của shop', () => {
+      const base = tpl('sieu-thi-mini');
+      const own = [
+        { ...benefits, props: { items: [{ title: 'Giao trong ngày' }] } },
+        { id: 'cta', type: 'cta', variant: 'card', hidden: false, props: { title: 'Đặt sữa tươi', buttonLabel: 'Xem sữa', link: { kind: 'page', page: 'products' } } },
+      ];
+      const after = applyTemplate(withBlocks(base, [...base.pages.home.blocks, ...own]), clinic(), GOODS, 'X');
+      expect(find(after, 'benefits').props).toEqual(own[0]!.props);
+      expect(find(after, 'cta')).toMatchObject({ variant: 'banner', props: own[1]!.props });
+    });
+
+    it('shop chưa có hàng: nhận nguyên chữ của mẫu', () => {
+      const after = applyTemplate(valid(defaultAppConfig('Tiệm')), clinic(), counts({}), 'Tiệm');
+      for (const type of ['benefits', 'cta']) expect(find(after, type)).toEqual(find(clinic(), type));
+    });
+  });
+
   it('nội dung đang ẩn: vẫn nhận ra loại hàng nhưng không thêm khối trống', () => {
     const base = tpl('spa');
     const before = withBlocks(base, [find(base, 'header')]);
