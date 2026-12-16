@@ -380,6 +380,39 @@ export const TEMPLATES: readonly TemplateDef[] = [
       buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
     },
   },
+  {
+    slug: 'phong-kham-nang-am', name: 'Phòng khám Nắng Ấm', industry: 'Y tế',
+    summary: 'Giới thiệu dịch vụ khám và gói khám, nhận lịch hẹn và tư vấn qua Zalo.',
+    color: '#9c2f4f', background: '#fdf2f4', tagline: 'Chọn lịch khám cho cả nhà', search: 'Tìm dịch vụ khám',
+    sells: 'services', categories: [],
+    items: [
+      { title: 'Khám phụ khoa', price: 300000, durationMin: 30 },
+      { title: 'Khám da liễu', price: 250000, durationMin: 30 },
+      { title: 'Khám răng', price: 200000, durationMin: 30 },
+      { title: 'Khám gia đình', price: 350000, durationMin: 45 },
+    ],
+    actions: [
+      ['Đặt lịch', 'calendar', 'services'],
+      ['Gói ưu đãi', 'percent', 'promotions'],
+      ['Nhắn tư vấn', 'message', 'chat_oa'],
+    ],
+    banner: 'Chọn lịch khám cho cả nhà',
+    promotions: [
+      { title: 'Gói khám sức khỏe định kỳ', label: 'Gói khám', highlight: 'Khám định kỳ', ctaLabel: 'Xem dịch vụ' },
+      { title: 'Gói đo huyết áp và tư vấn', label: 'Gói khám', highlight: 'Đo huyết áp và tư vấn', ctaLabel: 'Xem dịch vụ' },
+    ],
+    headerVariant: 'h1',
+    actionVariant: 'icon-circle',
+    actionColumns: 3,
+    homeOrder: ['header', 'actions', 'banner', 'promotions', 'services', 'cta'],
+    promotionTitle: 'Gói ưu đãi',
+    itemTitle: 'Dịch vụ khám · Giá minh họa',
+    cta: {
+      variant: 'banner',
+      title: 'Bạn muốn hỏi trước khi đến?', subtitle: 'Nhắn phòng khám để hỏi giờ khám và dịch vụ.',
+      buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
+    },
+  },
 ];
 
 export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === slug);
