@@ -39,6 +39,14 @@ describe('Kho mẫu', () => {
     await http.get('/v1/public/templates/spa/images/-1').expect(404);
   });
 
+  it('mẫu Sông Xanh xem trước được tin dự án kèm ảnh', async () => {
+    const { body } = await http.get('/v1/public/templates/song-xanh').expect(200);
+    expect(body.content.news.map((post: { title: string }) => post.title)).toEqual([
+      'Dạo quanh không gian xanh', 'Chuẩn bị khi đi xem căn hộ',
+    ]);
+    for (const post of body.content.news) await http.get(pathOf(post.imageUrl)).expect(200);
+  });
+
   it.each([...TEMPLATES])('mẫu $slug: đủ ảnh chụp, đúng JPEG, nhẹ và có ghi nguồn', async (t) => {
     const credits = JSON.parse(readFileSync(join(__dirname, '../src/templates/images', t.slug, 'credits.json'), 'utf8'));
     const entries = templateContent(t);

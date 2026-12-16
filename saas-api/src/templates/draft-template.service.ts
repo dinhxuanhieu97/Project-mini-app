@@ -82,7 +82,7 @@ export class DraftTemplateService {
       const row = rows.find((r) => r.kind === kind);
       return { total: row?.total ?? 0, visible: row?.visible ?? 0 };
     };
-    const counts: ContentCounts = { product: of('product'), service: of('service'), category: of('category'), banner: of('banner'), promotion: of('promotion') };
+    const counts: ContentCounts = { product: of('product'), service: of('service'), category: of('category'), banner: of('banner'), promotion: of('promotion'), post: of('post') };
     const { name } = (await c.query('SELECT name FROM merchants')).rows[0];
     const merged = validateAppConfig(applyTemplate(current.config, this.templates.view(slug).config, counts, name));
     if (!merged.ok) throw new Error(`Ghép mẫu ${slug} ra cấu hình sai: ${JSON.stringify(merged.issues)}`);

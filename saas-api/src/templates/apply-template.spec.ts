@@ -9,7 +9,7 @@ const valid = (c: unknown): AppConfig => {
 };
 const tpl = (slug: string) => valid(templateConfig(findTemplate(slug)!, findTemplate(slug)!.name));
 const counts = (c: Partial<Record<keyof ContentCounts, number>>): ContentCounts =>
-  Object.fromEntries((['product', 'service', 'category', 'banner', 'promotion'] as const).map((k) => [k, { total: c[k] ?? 0, visible: c[k] ?? 0 }])) as ContentCounts;
+  Object.fromEntries((['product', 'service', 'category', 'banner', 'promotion', 'post'] as const).map((k) => [k, { total: c[k] ?? 0, visible: c[k] ?? 0 }])) as ContentCounts;
 const GOODS = counts({ product: 6, category: 4, banner: 1, promotion: 1 });
 const SERVICES = counts({ service: 4, banner: 1, promotion: 1 });
 const types = (c: AppConfig) => c.pages.home.blocks.map((b) => b.type);
@@ -84,6 +84,25 @@ describe('applyTemplate', () => {
     expect(types(after)).not.toContain('category_grid');
     expect(types(after)).not.toContain('promotion');
     expect((find(after, 'quick_actions').props.items as { label: string }[]).map((i) => i.label)).not.toContain('Ưu đãi');
+  });
+
+  it.each([
+    ['không có bài', { total: 0, visible: 0 }, false],
+    ['chỉ có bài ẩn', { total: 2, visible: 0 }, false],
+    ['có bài đang hiện', { total: 2, visible: 1 }, true],
+  ] as const)('shop có hàng và %s: kiểm khối và lối tắt Tin tức', (_label, post, showNews) => {
+    const before = valid(defaultAppConfig('Tiệm'));
+    const shopCounts = { ...GOODS, post };
+    const after = applyTemplate(before, tpl('song-xanh'), shopCounts, 'Tiệm');
+    expect(types(after).includes('news')).toBe(showNews);
+    const items = find(after, 'quick_actions').props.items as { link: { page?: string } }[];
+    expect(items.some(({ link }) => link.page === 'news')).toBe(showNews);
+  });
+
+  it('shop trống nhận khối và lối tắt Tin tức của mẫu', () => {
+    const after = applyTemplate(valid(defaultAppConfig('Tiệm')), tpl('song-xanh'), counts({}), 'Tiệm');
+    expect(types(after)).toContain('news');
+    expect(find(after, 'quick_actions').props.items).toEqual(find(tpl('song-xanh'), 'quick_actions').props.items);
   });
 
   it('nội dung đang ẩn: vẫn nhận ra loại hàng nhưng không thêm khối trống', () => {

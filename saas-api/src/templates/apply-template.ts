@@ -4,7 +4,7 @@
  */
 import { BLOCK_DEFINITIONS, isBlockType, type AppConfig, type RawBlock } from '@saas/schema';
 
-export type ContentCounts = Record<'product' | 'service' | 'category' | 'banner' | 'promotion', { total: number; visible: number }>;
+export type ContentCounts = Record<'product' | 'service' | 'category' | 'banner' | 'promotion' | 'post', { total: number; visible: number }>;
 
 const MAX_BLOCKS = 50;
 type Goods = 'product_grid' | 'service_grid';
@@ -17,6 +17,7 @@ const NEEDS: Record<string, keyof ContentCounts> = {
   category_grid: 'category',
   banner: 'banner',
   promotion: 'promotion',
+  news: 'post',
 };
 /** Tiêu đề mẫu viết cho hàng của mẫu ("Danh mục linh kiện"), nên khối thêm mới dùng chữ chung. */
 const PLAIN_TITLE: Record<string, string> = { product_grid: 'Sản phẩm', service_grid: 'Dịch vụ', category_grid: 'Danh mục', promotion: 'Ưu đãi' };
@@ -76,7 +77,10 @@ export function applyTemplate(current: AppConfig, template: AppConfig, counts: C
     else if (PLAIN_TITLE[type] && !empty) props.title = PLAIN_TITLE[type];
     if (type === 'quick_actions' && !empty) {
       // Không thêm nút dẫn tới trang trống.
-      const items = (props.items as { link: { kind: string; page?: string } }[]).filter((i) => i.link.page !== 'promotions' || counts.promotion.visible);
+      const items = (props.items as { link: { kind: string; page?: string } }[]).filter(({ link }) => (
+        (link.page !== 'promotions' || counts.promotion.visible) &&
+        (link.page !== 'news' || counts.post.visible)
+      ));
       if (!items.length) return null;
       props.items = items;
     }

@@ -13,6 +13,10 @@ const EXPECTED: Record<string, [label: string, link: Link][]> = {
   'tiem-la-lanh': [['Xem sản phẩm', page('products')], ['Mở giỏ hàng', page('cart')], ['Xem đơn hàng', page('orders')], ['Xem thông tin', page('about')]],
   'tiem-som-mai': [],
   'an-cu': [],
+  'song-xanh': [
+    ['Giới thiệu', page('about')], ['Xem căn hộ', page('products')], ['Tin dự án', page('news')],
+    ['Hẹn xem nhà', CHAT], ['Hỏi về giữ chỗ', CHAT],
+  ],
   'dat-lanh': [
     ['Dự án', page('products')], ['Tư vấn Zalo', CHAT], ['Giới thiệu', page('about')],
   ],
