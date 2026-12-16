@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Client } from 'pg';
 import request from 'supertest';
-import { TEST_DB_ADMIN_URL, addMember, createTestApp, publishDraft, registerShop, resetDb, type Shop } from './helpers';
+import { TEST_DB_ADMIN_URL, addMember, createTestApp, publishDraft, registerShop, resetDb, unlimitedShops, type Shop } from './helpers';
 
 /** S169: đổi mẫu chỉ đụng bản nháp giao diện, quay lại được, và không chạm cửa hàng khác. */
 describe('Đổi mẫu cho cửa hàng đang có', () => {
@@ -44,6 +44,30 @@ describe('Đổi mẫu cho cửa hàng đang có', () => {
     expect(await draft(s)).toEqual(after);
     expect((await http.get('/v1/manage/content/product').set(s.h)).body).toEqual(items);
     expect(await launch(s)).toEqual(live);
+  });
+
+  it('chữ theo ngành (S284): shop đang bán không nhận lời của mẫu; shop tạo mới từ mẫu nhận đủ', async () => {
+    type Block = { type: string; props: Record<string, unknown> };
+    const blocks = (d: { config: { pages: { home: { blocks: Block[] } } } }) => d.config.pages.home.blocks;
+    const plain = { title: 'Bạn cần hỏi thêm?', subtitle: 'Nhắn cửa hàng để được tư vấn.' };
+
+    const goods = await registerShop(http, 'Tạp hóa Cô Ba');
+    await product(goods);
+    const clinic = (await switchTo(goods, (await draft(goods)).revision, 'phong-kham-nang-am').expect(200)).body;
+    expect(blocks(clinic).find((b) => b.type === 'cta')!.props).toMatchObject(plain);
+    expect(JSON.stringify(clinic.config)).not.toContain('phòng khám');
+
+    const services = await registerShop(http, 'Tiệm gội');
+    await http.post('/v1/manage/content/service').set(services.h).send({ title: 'Gội đầu', data: { price: 80000, durationMin: 45 } }).expect(201);
+    const house = (await switchTo(services, (await draft(services)).revision, 'dat-lanh').expect(200)).body;
+    expect(blocks(house).map((b) => b.type)).not.toContain('benefits');
+    expect(blocks(house).find((b) => b.type === 'cta')!.props).toMatchObject(plain);
+
+    await unlimitedShops(goods.userId);
+    const created = (await http.post('/v1/manage/shops').set(goods.h).send({ shopName: 'Nhà đẹp', templateSlug: 'dat-lanh' }).expect(201)).body;
+    const fresh = blocks((await http.get(`/v1/manage/apps/${created.appId}/draft`).set({ ...goods.h, 'x-merchant-id': created.id }).expect(200)).body);
+    const source = (await http.get('/v1/public/templates/dat-lanh').expect(200)).body.config.pages.home.blocks as Block[];
+    for (const type of ['benefits', 'cta']) expect(fresh.find((b) => b.type === type)).toEqual(source.find((b) => b.type === type));
   });
 
   it('nhập dữ liệu từ mẫu: thêm hàng mẫu ở trạng thái ẩn, hàng cũ giữ nguyên, khách không thấy', async () => {

@@ -2,7 +2,7 @@
  * Đổi mẫu cho cửa hàng đang có (S169): lấy màu, nền, thứ tự và kiểu khối của mẫu; giữ chữ, ảnh, nút, menu của shop.
  * Mã thuần. Xem thử và đổi thật cùng dùng hàm này nên luôn ra một kết quả.
  */
-import { BLOCK_DEFINITIONS, isBlockType, type AppConfig, type RawBlock } from '@saas/schema';
+import { BLOCK_DEFINITIONS, isBlockType, type AppConfig, type BuiltinIcon, type Link, type RawBlock } from '@saas/schema';
 
 export type ContentCounts = Record<'product' | 'service' | 'category' | 'banner' | 'promotion' | 'post', { total: number; visible: number }>;
 
@@ -20,7 +20,24 @@ const NEEDS: Record<string, keyof ContentCounts> = {
   news: 'post',
 };
 /** Tiêu đề mẫu viết cho hàng của mẫu ("Danh mục linh kiện"), nên khối thêm mới dùng chữ chung. */
-const PLAIN_TITLE: Record<string, string> = { product_grid: 'Sản phẩm', service_grid: 'Dịch vụ', category_grid: 'Danh mục', promotion: 'Ưu đãi' };
+const PLAIN_TITLE: Record<string, string> = { product_grid: 'Sản phẩm', service_grid: 'Dịch vụ', category_grid: 'Danh mục', promotion: 'Ưu đãi', news: 'Tin tức' };
+/** Lời mời của mẫu viết riêng cho ngành của mẫu ("Nhắn phòng khám để hỏi giờ khám"), nên khối thêm mới dùng lời hợp mọi ngành (S284). */
+const PLAIN_CTA = { title: 'Bạn cần hỏi thêm?', subtitle: 'Nhắn cửa hàng để được tư vấn.', buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' } };
+/**
+ * Nhãn lối tắt theo trang mở ra, thay nhãn theo ngành của mẫu ("Dự án", "Thực đơn") (S285).
+ * Trang không có ở đây thì không thêm nút: Giới thiệu của shop có thể chưa viết gì (S276).
+ */
+const PLAIN_ACTION: Record<string, [label: string, icon: BuiltinIcon]> = {
+  products: ['Sản phẩm', 'grid'],
+  services: ['Dịch vụ', 'calendar'],
+  promotions: ['Ưu đãi', 'percent'],
+  news: ['Tin tức', 'news'],
+  cart: ['Giỏ hàng', 'bag'],
+  orders: ['Đơn hàng', 'clipboard'],
+  chat_oa: ['Tư vấn', 'message'],
+};
+/** Hàng lối tắt có ít nhất 3 cột; ít nút hơn thì lệch một bên. */
+const MIN_ACTIONS = 3;
 
 export function applyTemplate(current: AppConfig, template: AppConfig, counts: ContentCounts, shopName: string): AppConfig {
   const empty = !counts.product.total && !counts.service.total;
@@ -68,22 +85,31 @@ export function applyTemplate(current: AppConfig, template: AppConfig, counts: C
     pages: { home: { background: template.pages.home.background, blocks: result } },
   };
 
+  /** Mỗi đích một nút, không dẫn tới trang trống; thiếu nút thì bù trang Đơn hàng hoặc Lịch hẹn, trang này luôn dùng được. */
+  function plainActions(items: { link: Link }[]) {
+    const targets = new Set(items.map(({ link }) => (link.kind === 'page' ? link.page : link.kind)));
+    if (!counts.promotion.visible) targets.delete('promotions');
+    if (!counts.post.visible) targets.delete('news');
+    const usable = [...targets].filter((to) => PLAIN_ACTION[to]);
+    if (usable.length < MIN_ACTIONS && !usable.includes('orders')) usable.push('orders');
+    return usable.map((to) => {
+      const [label, icon] = PLAIN_ACTION[to]!;
+      const link = to === 'chat_oa' ? { kind: to } : { kind: 'page', page: to };
+      return { label: to === 'orders' && goods === 'service_grid' ? 'Lịch hẹn' : label, icon, link, hidden: false };
+    });
+  }
+
   function newBlock(slot: RawBlock, type: string): RawBlock | null {
     const need = NEEDS[type];
     if (!empty && need && !counts[need].visible) return null;
     if (!empty && type === 'quick_actions' && !sameKind) return null;
+    // Cả khối là chữ theo ngành của mẫu, không có chữ chung thay được. So loại hàng là chưa đủ: mẫu nhà đất cũng bán "sản phẩm" (S284).
+    if (!empty && type === 'benefits') return null;
     let props: Record<string, unknown> = structuredClone(slot.props);
     if (type === 'header') props = empty ? { ...props, title: shopName } : { title: shopName };
     else if (PLAIN_TITLE[type] && !empty) props.title = PLAIN_TITLE[type];
-    if (type === 'quick_actions' && !empty) {
-      // Không thêm nút dẫn tới trang trống.
-      const items = (props.items as { link: { kind: string; page?: string } }[]).filter(({ link }) => (
-        (link.page !== 'promotions' || counts.promotion.visible) &&
-        (link.page !== 'news' || counts.post.visible)
-      ));
-      if (!items.length) return null;
-      props.items = items;
-    }
+    if (type === 'cta' && !empty) props = { ...PLAIN_CTA, ...(props.style ? { style: props.style } : {}) };
+    if (type === 'quick_actions' && !empty) props.items = plainActions(props.items as { link: Link }[]);
     // Lưới sản phẩm và lưới dịch vụ dùng chung `title`, `source`; phần riêng của loại kia phải bỏ.
     if (type !== slot.type) props = { title: props.title, source: props.source };
     const variant = hasVariant(type, slot.variant) ? slot.variant : 'grid-2';
