@@ -56,7 +56,7 @@ export class TemplatesService {
       banners: titled('banner'),
       services: named('service'),
       promotions: titled('promotion'),
-      news: [],
+      news: titled('post'),
       categories: named('category'),
       products: of('product').map(({ entry, ...x }) => ({
         ...x,

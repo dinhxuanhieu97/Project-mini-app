@@ -7,7 +7,7 @@ import type { AppConfigInput, BlockProps, BuiltinIcon, ContentKind, Link, System
 
 /** Đích bắt buộc khai: nhãn hứa gì thì nút mở đúng thứ đó (S159). `chat_oa` là chat với Zalo OA của shop. */
 type Action = [label: string, icon: BuiltinIcon, to: SystemPage | 'chat_oa'];
-type HomeBlockId = 'header' | 'banner' | 'actions' | 'categories' | 'services' | 'products' | 'promotions' | 'benefits' | 'cta';
+type HomeBlockId = 'header' | 'banner' | 'actions' | 'categories' | 'services' | 'products' | 'promotions' | 'benefits' | 'news' | 'cta';
 type Promotion = { title: string; label: string; highlight: string; ctaLabel: string; note?: string; link?: Link };
 type Item = { title: string; price: number; originalPrice?: number; category?: string; unit?: string; description?: string };
 
@@ -27,16 +27,18 @@ export interface TemplateDef {
   banner: string;
   promotions: Promotion[];
   headerVariant?: 'h1' | 'h2';
-  actionVariant?: 'icon-circle' | 'card-horizontal';
+  actionVariant?: 'icon-square' | 'icon-circle' | 'card-horizontal';
   actionColumns?: 3 | 4;
   promotionTitle?: string;
   benefits?: BlockProps<'benefits'>['items'];
   cta?: BlockProps<'cta'> & { variant?: 'card' | 'banner' };
   homeOrder?: readonly HomeBlockId[];
-  categoryGrid?: 'grid' | 'scroll';
+  categoryGrid?: 'grid' | 'scroll' | 'image-cards';
   categoryTitle?: string;
   itemTitle?: string;
-  productGrid?: 'grid-2' | 'grid-3' | 'scroll';
+  productGrid?: 'grid-2' | 'grid-3' | 'scroll' | 'feature';
+  productLimit?: number;
+  news?: { title: string; tag: string; body: string; publishedAt: string }[];
 }
 
 export const TEMPLATES: readonly TemplateDef[] = [
@@ -306,6 +308,50 @@ export const TEMPLATES: readonly TemplateDef[] = [
     itemTitle: 'Giá giữ chỗ minh họa',
     productGrid: 'grid-3',
   },
+  {
+    slug: 'song-xanh', name: 'Sông Xanh Residence', industry: 'Bất động sản',
+    summary: 'Giới thiệu căn hộ ven sông, mức giữ chỗ minh họa và nhận tư vấn qua Zalo.',
+    color: '#14506b', background: '#eaf4f7', tagline: 'Căn hộ ven sông', search: 'Tìm theo loại căn hộ',
+    sells: 'products',
+    categories: ['Căn ven sông', 'Studio', 'Căn thông tầng', 'Căn có sân'],
+    items: [
+      { title: 'Căn hộ có phòng khách nhìn ra sông', category: 'Căn ven sông', price: 18000000, unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Số tiền hiển thị là mức giữ chỗ minh họa.' },
+      { title: 'Studio có bếp và bàn ăn', category: 'Studio', price: 8500000, unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Số tiền hiển thị là mức giữ chỗ minh họa.' },
+      { title: 'Căn thông tầng có cầu thang xoắn', category: 'Căn thông tầng', price: 21000000, unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Số tiền hiển thị là mức giữ chỗ minh họa.' },
+      { title: 'Căn tầng trệt mở ra sân xanh', category: 'Căn có sân', price: 15000000, unit: 'Giữ chỗ', description: 'Giá minh họa, thay bằng giá thật của bạn. Số tiền hiển thị là mức giữ chỗ minh họa.' },
+    ],
+    actions: [
+      ['Giới thiệu', 'home', 'about'],
+      ['Xem căn hộ', 'grid', 'products'],
+      ['Tin dự án', 'news', 'news'],
+      ['Hẹn xem nhà', 'calendar', 'chat_oa'],
+      ['Hỏi về giữ chỗ', 'chat', 'chat_oa'],
+    ],
+    banner: 'Sống bên bờ sông. Khám phá các loại căn',
+    promotions: [],
+    news: [
+      {
+        title: 'Dạo quanh không gian xanh', tag: 'Không gian sống', publishedAt: '2026-12-16',
+        body: 'Khi đi xem nhà, hãy đi thử từ sảnh đến sân chung. Bạn có thể để ý bóng mát, chỗ ngồi và lối đi. Hình ảnh dùng để minh họa.',
+      },
+      {
+        title: 'Chuẩn bị khi đi xem căn hộ', tag: 'Hướng dẫn', publishedAt: '2026-12-16',
+        body: 'Ghi trước những điều bạn muốn xem, như ánh sáng, ban công và cách bố trí bếp. Nhắn qua Zalo để trao đổi về loại căn và thời gian xem nhà.',
+      },
+    ],
+    cta: {
+      title: 'Nhận thông tin dự án', subtitle: 'Nhắn qua Zalo để hỏi về loại căn và hẹn xem nhà.',
+      buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
+    },
+    actionVariant: 'icon-square',
+    actionColumns: 3,
+    homeOrder: ['header', 'banner', 'actions', 'products', 'categories', 'news', 'cta'],
+    productGrid: 'feature',
+    productLimit: 1,
+    itemTitle: 'Căn hộ nổi bật',
+    categoryGrid: 'image-cards',
+    categoryTitle: 'Loại hình căn hộ',
+  },
 ];
 
 export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === slug);
@@ -326,7 +372,8 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
       props: { title: t.categoryTitle ?? 'Danh mục' },
     } : undefined,
     services: { id: 'services', type: 'service_grid', variant: 'grid-2', props: { title: t.itemTitle ?? 'Dịch vụ nổi bật', source: { kind: 'latest', limit: Math.max(4, t.items.length) } } },
-    products: { id: 'products', type: 'product_grid', variant: t.productGrid ?? 'grid-2', props: { title: t.itemTitle ?? 'Sản phẩm bán chạy', source: { kind: 'latest', limit: Math.max(4, t.items.length) } } },
+    products: { id: 'products', type: 'product_grid', variant: t.productGrid ?? 'grid-2', props: { title: t.itemTitle ?? 'Sản phẩm bán chạy', source: { kind: 'latest', limit: t.productLimit ?? Math.max(4, t.items.length) } } },
+    news: t.news?.length ? { id: 'news', type: 'news', variant: 'cards', props: { title: 'Tin tức dự án' } } : undefined,
     cta: t.cta ? { id: 'cta', type: 'cta', variant: ctaVariant, props: ctaProps } : undefined,
     benefits: t.benefits ? { id: 'benefits', type: 'benefits', variant: 'row', props: { items: t.benefits } } : undefined,
     promotions: { id: 'promotions', type: 'promotion', variant: 'cards', props: { title: t.promotionTitle ?? 'Ưu đãi', limit: 3 } },
@@ -381,6 +428,12 @@ export function templateContent(t: TemplateDef): TemplateEntry[] {
       },
       sortOrder: i,
       ...(item.category ? { category: item.category } : {}),
+    })),
+    ...(t.news ?? []).map(({ title, ...data }, sortOrder) => ({
+      kind: 'post' as const,
+      title,
+      data,
+      sortOrder,
     })),
     ...t.promotions.map(({ title, link = main, ...data }, sortOrder) => ({
       kind: 'promotion' as const,
