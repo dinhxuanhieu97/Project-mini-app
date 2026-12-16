@@ -1,0 +1,43 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-16",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner trang chủ",
+      "source": "https://www.pexels.com/photo/6899545/"
+    },
+    {
+      "file": "1.jpg",
+      "use": "Khám phụ khoa",
+      "source": "https://www.pexels.com/photo/8534221/"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Khám da liễu",
+      "source": "https://www.pexels.com/photo/7691110/"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Khám răng",
+      "source": "https://www.pexels.com/photo/5355920/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Khám gia đình",
+      "source": "https://www.pexels.com/photo/7578800/"
+    },
+    {
+      "file": "5.jpg",
+      "use": "Gói khám sức khỏe định kỳ",
+      "source": "https://www.pexels.com/photo/4989141/"
+    },
+    {
+      "file": "6.jpg",
+      "use": "Gói đo huyết áp và tư vấn",
+      "source": "https://www.pexels.com/photo/5215000/",
+      "edit": "Đã xóa nhãn đỏ trên vòng bít đo huyết áp ở Chặng A vòng 2."
+    }
+  ]
+}

@@ -6,6 +6,9 @@ const CHAT: Link = { kind: 'chat_oa' };
 
 /** Nhãn nói gì thì nút mở đúng thứ đó (S159). Thêm hay đổi nút thì khai đích ở đây. */
 const EXPECTED: Record<string, [label: string, link: Link][]> = {
+  'phong-kham-nang-am': [
+    ['Đặt lịch', page('services')], ['Gói ưu đãi', page('promotions')], ['Nhắn tư vấn', CHAT],
+  ],
   'phong-kham-tam-duc': [
     ['Đặt lịch khám', page('services')], ['Xem lịch hẹn', page('orders')],
     ['Hỏi phòng khám', CHAT],
@@ -51,4 +54,18 @@ it('khối tin tức dùng tiêu đề riêng khi có và giữ tiêu đề cũ 
   const title = (t: typeof template) => templateConfig(t, 'Shop').pages.home.blocks.find((block) => block.type === 'news')?.props.title;
   expect(title(template)).toBe('Tin tức dự án');
   expect(title({ ...template, newsTitle: 'Tin sức khỏe' })).toBe('Tin sức khỏe');
+});
+
+
+it('Nắng Ấm dùng đúng thứ tự khối và hai gói dẫn tới dịch vụ', () => {
+  const template = findTemplate('phong-kham-nang-am')!;
+  const blocks = templateConfig(template, 'Shop').pages.home.blocks;
+  expect(blocks.map(({ id }) => id)).toEqual(['header', 'actions', 'banner', 'promotions', 'services', 'cta']);
+  expect(blocks[1]).toMatchObject({ variant: 'icon-circle', props: { columns: 3 } });
+  expect(blocks[5]?.variant).toBe('banner');
+  const promotions = templateContent(template).filter(({ kind }) => kind === 'promotion');
+  expect(promotions.map(({ title, image, data }) => [title, image, data.ctaLabel, data.link])).toEqual([
+    ['Gói khám sức khỏe định kỳ', 5, 'Xem dịch vụ', page('services')],
+    ['Gói đo huyết áp và tư vấn', 6, 'Xem dịch vụ', page('services')],
+  ]);
 });
