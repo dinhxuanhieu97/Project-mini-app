@@ -1,11 +1,15 @@
 import type { Link } from '@saas/schema';
-import { TEMPLATES, templateConfig } from './catalog';
+import { TEMPLATES, findTemplate, templateConfig, templateContent } from './catalog';
 
 const page = (p: Extract<Link, { kind: 'page' }>['page']): Link => ({ kind: 'page', page: p });
 const CHAT: Link = { kind: 'chat_oa' };
 
 /** Nhãn nói gì thì nút mở đúng thứ đó (S159). Thêm hay đổi nút thì khai đích ở đây. */
 const EXPECTED: Record<string, [label: string, link: Link][]> = {
+  'phong-kham-tam-duc': [
+    ['Đặt lịch khám', page('services')], ['Xem lịch hẹn', page('orders')],
+    ['Hỏi phòng khám', CHAT],
+  ],
   'the-thao': [],
   'linh-kien-dien-tu': [],
   'vai-va-pho': [],
@@ -33,4 +37,18 @@ describe('templateConfig – nút thao tác nhanh', () => {
     if (EXPECTED[slug]?.length === 0) expect(block).toBeUndefined();
     expect(items.map((i) => [i.label, i.link])).toEqual(EXPECTED[slug]);
   });
+});
+
+it('mẫu phòng khám có thời lượng theo dịch vụ và giữ mặc định 60 phút cho Spa', () => {
+  const durations = (slug: string) => templateContent(findTemplate(slug)!)
+    .filter((entry) => entry.kind === 'service').map((entry) => entry.data.durationMin);
+  expect(durations('phong-kham-tam-duc')).toEqual([30, 30, 45, 45]);
+  expect(durations('spa')).toEqual([60, 60, 60, 60]);
+});
+
+it('khối tin tức dùng tiêu đề riêng khi có và giữ tiêu đề cũ khi thiếu', () => {
+  const template = findTemplate('song-xanh')!;
+  const title = (t: typeof template) => templateConfig(t, 'Shop').pages.home.blocks.find((block) => block.type === 'news')?.props.title;
+  expect(title(template)).toBe('Tin tức dự án');
+  expect(title({ ...template, newsTitle: 'Tin sức khỏe' })).toBe('Tin sức khỏe');
 });

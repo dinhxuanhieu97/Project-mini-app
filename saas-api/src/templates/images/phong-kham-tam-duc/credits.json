@@ -1,0 +1,32 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-16",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner trang chủ",
+      "source": "https://www.pexels.com/photo/8459996/"
+    },
+    {
+      "file": "1.jpg",
+      "use": "Khám tổng quát",
+      "source": "https://www.pexels.com/photo/5327659/"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Khám nhi",
+      "source": "https://www.pexels.com/photo/9551731/"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Tư vấn dinh dưỡng",
+      "source": "https://www.pexels.com/photo/8992835/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Kiểm tra sức khỏe định kỳ",
+      "source": "https://www.pexels.com/photo/7108338/"
+    }
+  ]
+}
