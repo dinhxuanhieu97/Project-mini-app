@@ -86,7 +86,7 @@ export default function LoginPage() {
         >
           {mode === 'login' ? 'Chưa có tài khoản? Đăng ký' : 'Đã có tài khoản? Đăng nhập'}
         </button>
-        <Link className="auth__gallery" href="/mau">
+        <Link className="auth__gallery" href="/kho-mau">
           Xem Kho mẫu
         </Link>
       </form>

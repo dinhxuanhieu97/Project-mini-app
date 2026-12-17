@@ -1,21 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 
-/** Nút ở đầu Kho mẫu. Cookie phiên chỉ gửi cho /api nên phải hỏi từ trình duyệt. */
-export function GalleryNav() {
-  /** undefined = đang hỏi: chưa hiện nút để khỏi nhấp nháy. */
-  const [signedIn, setSignedIn] = useState<boolean>();
-
-  useEffect(() => {
-    // Không dùng api(): khách chưa đăng nhập vẫn phải ở lại Kho mẫu.
-    fetch('/api/proxy/auth/me')
-      .then((r) => setSignedIn(r.ok))
-      .catch(() => setSignedIn(false));
-  }, []);
-
-  if (signedIn === undefined) return null;
+/** Nút ở đầu Kho mẫu. `GalleryFrame` đã hỏi phiên một lần (`useSignedIn`) nên truyền kết quả xuống, không hỏi lại (S288). */
+export function GalleryNav({ signedIn }: { signedIn: boolean }) {
   if (signedIn) {
     return (
       <Link className="btn" href="/">

@@ -7,6 +7,13 @@ const config = {
   outputFileTracingRoot: join(import.meta.dirname, '..'),
   transpilePackages: ['@saas/schema', '@saas/blocks'],
   poweredByHeader: false,
+  // Kho mẫu đổi địa chỉ từ /mau sang /kho-mau: giữ link cũ (email, trang giới thiệu, đã lưu) còn dùng được. Query như ?doi=1 được giữ nguyên.
+  async redirects() {
+    return [
+      { source: '/mau', destination: '/kho-mau', permanent: true },
+      { source: '/mau/:path*', destination: '/kho-mau/:path*', permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

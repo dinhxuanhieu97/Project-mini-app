@@ -17,7 +17,7 @@ interface Draft {
 }
 
 /**
- * Đổi mẫu cho cửa hàng đang có (S169), nằm trong Kho mẫu (`/mau?doi=1`): chọn mẫu → xem thử bằng hàng của shop → dùng.
+ * Đổi mẫu cho cửa hàng đang có (S169), nằm trong Kho mẫu (`/kho-mau?doi=1`): chọn mẫu → xem thử bằng hàng của shop → dùng.
  * Chưa bấm "Dùng giao diện này" thì chưa ghi gì. Danh sách mẫu dùng chung với Kho mẫu.
  */
 export function SwitchTemplate({ templates }: { templates: TemplateView[] }) {
