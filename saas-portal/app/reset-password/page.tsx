@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { InputIcon } from '../../components/ui/InputIcon';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ProductBrand } from '../../components/ui/ProductBrand';
 import { ErrorBox } from '../../components/ui/ui';
@@ -69,12 +70,16 @@ export default function ResetPasswordPage() {
           <>
             <label className="field">
               <span>Mật khẩu mới</span>
-              <PasswordInput name="password" required minLength={10} maxLength={200} autoComplete="new-password" disabled={busy} />
+              <InputIcon icon="password">
+                <PasswordInput name="password" required minLength={10} maxLength={200} autoComplete="new-password" disabled={busy} />
+              </InputIcon>
               <small className="muted">Tối thiểu 10 ký tự.</small>
             </label>
             <label className="field">
               <span>Nhập lại mật khẩu mới</span>
-              <PasswordInput name="confirm" required minLength={10} maxLength={200} autoComplete="new-password" disabled={busy} aria-invalid={mismatch} />
+              <InputIcon icon="password">
+                <PasswordInput name="confirm" required minLength={10} maxLength={200} autoComplete="new-password" disabled={busy} aria-invalid={mismatch} />
+              </InputIcon>
               {mismatch && <small className="field-error">Hai mật khẩu chưa khớp.</small>}
             </label>
             <ErrorBox error={error} />

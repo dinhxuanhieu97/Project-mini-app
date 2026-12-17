@@ -16,6 +16,8 @@ export interface ConfigForCheck {
   platformSmtp: unknown;
   platformBank: unknown;
   rawMailLog?: string;
+  /** Biến môi trường gốc, để bắt lỗi đặt thiếu một nửa cặp khóa Google/Facebook. */
+  rawOauth?: Record<string, string | undefined>;
 }
 
 /** Giá trị mặc định chỉ dành cho local (trùng .env.example); thấy ở production là quên đặt. */
@@ -55,6 +57,9 @@ export function checkConfig(c: ConfigForCheck): { errors: string[]; warnings: st
   if (c.jwtSecret === c.secretKey) errors.push('JWT_SECRET và SECRET_KEY phải khác nhau');
   for (const [name, url] of [['DATABASE_URL', c.databaseUrl], ['DATABASE_ADMIN_URL', c.databaseAdminUrl]] as const) {
     if (!/^postgres(ql)?:\/\//.test(url)) errors.push(`${name} phải là URL postgres://`);
+  }
+  for (const [id, secret] of [['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], ['FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET']] as const) {
+    if (!!c.rawOauth?.[id] !== !!c.rawOauth?.[secret]) errors.push(`${id} và ${secret} phải đặt cùng nhau (hoặc bỏ trống cả hai)`);
   }
   if (!c.isProd) return { errors, warnings };
 

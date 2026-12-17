@@ -111,7 +111,7 @@ export const TERMS: LegalDoc = {
 export const PRIVACY: LegalDoc = {
   title: 'Chính sách dữ liệu cá nhân',
   version: '0.1',
-  updated: '13/12/2026',
+  updated: '16/12/2026',
   draft: true,
   intro:
     'Chính sách này giải thích dữ liệu cá nhân nào được thu khi bạn mua hàng hoặc đặt lịch trong Mini App của một cửa hàng, dữ liệu đó được dùng và lưu thế nào, và quyền của bạn theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Chính sách cũng áp dụng cho dữ liệu tài khoản của chủ cửa hàng và nhân viên trên Portal.',
@@ -131,6 +131,7 @@ export const PRIVACY: LegalDoc = {
         '- Khi chuyển khoản: thông báo giao dịch từ ngân hàng của cửa hàng (số tiền, nội dung chuyển khoản, thời gian) để đối chiếu đơn.',
         '- Trên điện thoại của bạn: giỏ hàng và mã các đơn, lịch đã đặt được lưu trong bộ nhớ của Mini App để bạn xem lại. Xóa dữ liệu Mini App trong Zalo là mất phần này.',
         '- Với chủ cửa hàng và nhân viên dùng Portal: email, tên, mật khẩu (chỉ lưu dạng đã mã hóa một chiều), thông tin xác thực 2 lớp, trình duyệt dùng để đăng nhập, địa chỉ IP trong nhật ký bảo mật.',
+        '- Khi chủ cửa hàng hoặc nhân viên chọn đăng nhập bằng Google hoặc Facebook: tên, email và mã tài khoản do Google hoặc Facebook cung cấp, chỉ dùng để đăng nhập. Nền tảng không nhận mật khẩu Google, Facebook và không đăng bài thay bạn. Gỡ kết nối ở trang Cài đặt của Portal thì mã này bị xóa.',
         'Mini App hiện không lấy số điện thoại, tên hay ảnh từ tài khoản Zalo của bạn. Bạn tự nhập thông tin khi đặt hàng hoặc đặt lịch.',
       ],
     },

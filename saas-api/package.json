@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node --watch-path=src --watch-path=../saas-shared/schema/src -r ts-node/register src/main.ts",
+    "dev": "node --env-file-if-exists=../.env --watch-path=src --watch-path=../saas-shared/schema/src -r ts-node/register src/main.ts",
     "db:setup": "ts-node scripts/db-setup.ts",
     "migrate": "ts-node src/db/migrate-cli.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",

@@ -1,4 +1,4 @@
-import { allowedPath, clientIp, createRefresher, forward, sameOrigin, type Tokens } from './bff';
+import { allowedPath, clientIp, cookieAges, createRefresher, forward, sameOrigin, type Tokens, withoutTokens } from './bff';
 
 const T: Tokens = { accessToken: 'new-access', refreshToken: 'new-refresh', expiresIn: 900 };
 const res = (status: number, body: unknown = {}) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -98,5 +98,16 @@ describe('forward', () => {
     const r = await forward(deps(jest.fn().mockRejectedValue(new TypeError('down')), jest.fn()), { method: 'GET', path: 'auth/me', accessToken: 'x' });
     expect(r.status).toBe(502);
     expect(r.clear).toBeUndefined();
+  });
+});
+
+describe('Ghi nhớ tài khoản (S279)', () => {
+  it('có ghi nhớ: cookie sống theo hạn API trả; không ghi nhớ: cookie mất khi đóng trình duyệt', () => {
+    expect(cookieAges({ ...T, remember: true, refreshExpiresIn: 604800 })).toEqual({ access: 900, refresh: 604800 });
+    expect(cookieAges({ ...T, remember: false, refreshExpiresIn: 43200 })).toEqual({});
+  });
+
+  it('trình duyệt không nhận token nào', () => {
+    expect(withoutTokens({ ...T, refreshExpiresIn: 1, sessionId: 's', remember: true, user: { id: 'u' } })).toEqual({ user: { id: 'u' } });
   });
 });

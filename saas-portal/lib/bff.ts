@@ -8,6 +8,24 @@ export interface Tokens {
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
+  /** Hạn của phiên (giây) do API quyết, theo "Ghi nhớ tài khoản". */
+  refreshExpiresIn?: number;
+  remember?: boolean;
+}
+
+/**
+ * Hạn cookie phiên (giây). Không ghi nhớ thì `undefined`: cookie mất khi đóng trình duyệt; API cũng chỉ giữ phiên đó vài giờ,
+ * vì có trình duyệt mở lại thẻ cũ kèm cookie cũ.
+ */
+export function cookieAges(t: Tokens): { access?: number; refresh?: number } {
+  if (t.remember === false) return {};
+  return { access: t.expiresIn, refresh: t.refreshExpiresIn ?? 7 * 24 * 3600 };
+}
+
+/** Phần trả về trình duyệt: bỏ mọi token và mã phiên. */
+export function withoutTokens(body: Record<string, unknown>): Record<string, unknown> {
+  const { accessToken: _a, refreshToken: _r, expiresIn: _e, refreshExpiresIn: _x, sessionId: _s, remember: _m, ...safe } = body;
+  return safe;
 }
 
 export class UpstreamError extends Error {}
@@ -57,6 +75,8 @@ const AUTH_PATHS = new Set([
   'auth/2fa/disable',
   'auth/2fa/recovery-codes',
   'auth/invites/accept',
+  'auth/identities',
+  'auth/identities/remove',
 ]);
 
 /** Trình duyệt chỉ được đi tới Manage API, /auth/me và gửi lại thư xác minh. Đăng nhập/làm mới do máy chủ Portal tự gọi. */

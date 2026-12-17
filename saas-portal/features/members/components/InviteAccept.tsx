@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { InputIcon } from '../../../components/ui/InputIcon';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ProductBrand } from '../../../components/ui/ProductBrand';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
@@ -137,12 +138,16 @@ export function InviteAccept() {
           <form className="stack" onSubmit={login}>
             <label className="field">
               <span>Mật khẩu của {preview.email}</span>
-              <PasswordInput name="password" required autoComplete="current-password" />
+              <InputIcon icon="password">
+                <PasswordInput name="password" required autoComplete="current-password" />
+              </InputIcon>
             </label>
             {needOtp && (
               <label className="field">
                 <span>Mã 6 số trong ứng dụng xác thực (hoặc mã dự phòng)</span>
-                <input name="otp" autoComplete="one-time-code" maxLength={9} required autoFocus />
+                <InputIcon icon="otp">
+                  <input name="otp" autoComplete="one-time-code" maxLength={9} required autoFocus />
+                </InputIcon>
               </label>
             )}
             <button className="btn" disabled={busy}>
@@ -151,6 +156,9 @@ export function InviteAccept() {
             <Link className="auth__forgot" href="/forgot-password">
               Quên mật khẩu?
             </Link>
+            <p className="muted">
+              Bạn vẫn vào bằng Google hoặc Facebook? <Link href="/login">Đăng nhập</Link> trước, rồi mở lại liên kết trong thư mời.
+            </p>
           </form>
         )}
 
@@ -158,11 +166,15 @@ export function InviteAccept() {
           <form className="stack" onSubmit={register}>
             <label className="field">
               <span>Tên của bạn</span>
-              <input name="name" required maxLength={120} autoComplete="name" />
+              <InputIcon icon="user">
+                <input name="name" required maxLength={120} autoComplete="name" />
+              </InputIcon>
             </label>
             <label className="field">
               <span>Mật khẩu (tối thiểu 10 ký tự)</span>
-              <PasswordInput name="password" required minLength={10} autoComplete="new-password" />
+              <InputIcon icon="password">
+                <PasswordInput name="password" required minLength={10} autoComplete="new-password" />
+              </InputIcon>
             </label>
             <button className="btn" disabled={busy}>
               {busy ? 'Đang tạo…' : 'Tạo tài khoản và nhận lời mời'}

@@ -70,6 +70,13 @@ Workflow Deploy chỉ chép ảnh, nên làm tay một lần **sau khi** deploy 
 3. Trên máy chủ, trong `~/saas-miniapp`: `./set-smtp.sh smtp-relay.brevo.com 587 <SMTP login> no-reply@<tên miền>`, dán SMTP key khi được hỏi (không hiện). Script ghi `.env` (quyền 600) và chạy lại `saas-api`.
 4. Thử: `docker compose -f compose.yml -f compose.shared.yml exec saas-api node dist/scripts/test-mail.js <email của bạn>`.
 
+## Đăng nhập Google, Facebook
+
+1. Tạo ứng dụng ở Google Cloud Console và Meta for Developers (chủ dự án tự làm, không gửi khóa qua chat). Đường quay về: `<PORTAL_URL>/api/auth/oauth/callback/google` và `<PORTAL_URL>/api/auth/oauth/callback/facebook`.
+2. Workflow Deploy chỉ chép ảnh: chép `compose.yml` và `set-oauth.sh` mới vào `~/saas-miniapp/`.
+3. Trên máy chủ, trong `~/saas-miniapp`: `./set-oauth.sh google` (hoặc `facebook`), dán Client ID rồi Client secret khi được hỏi (secret không hiện). Script ghi `.env` (quyền 600) và chạy lại `saas-api`.
+4. Mở trang đăng nhập: nhà cung cấp đủ khóa thì hiện nút. Bỏ trống thì nút ẩn, mọi thứ khác chạy như cũ.
+
 ## Lần đầu
 
 1. Trỏ DNS ba tên miền (Portal, API, runtime) về máy chủ.

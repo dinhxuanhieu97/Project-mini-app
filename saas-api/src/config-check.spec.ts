@@ -45,6 +45,11 @@ describe('checkConfig', () => {
     );
   });
 
+  it('khóa Google, Facebook phải đủ cặp, kể cả ở local', () => {
+    expect(checkConfig({ ...prod, isProd: false, rawOauth: { GOOGLE_CLIENT_ID: 'a' } }).errors).toEqual(['GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET phải đặt cùng nhau (hoặc bỏ trống cả hai)']);
+    expect(checkConfig({ ...prod, rawOauth: { FACEBOOK_APP_ID: 'a', FACEBOOK_APP_SECRET: 'b', GOOGLE_CLIENT_ID: '' } }).errors).toEqual([]);
+  });
+
   it('thiếu SMTP, ngân hàng: chỉ cảnh báo', () => {
     const r = checkConfig({ ...prod, platformSmtp: null, platformBank: null, rawMailLog: '1' });
     expect(r.errors).toEqual([]);

@@ -202,6 +202,11 @@ export class AccountService implements OnModuleDestroy {
         // 2FA bật khi chưa ai chứng minh sở hữu email này (S211): chủ hộp thư vừa chứng minh, gỡ 2FA cũ để vào được.
         await c.query('UPDATE users SET totp_secret_enc = NULL, totp_pending_enc = NULL, totp_enabled_at = NULL, totp_last_step = NULL WHERE id = $1', [userId]);
         await c.query('DELETE FROM recovery_codes WHERE user_id = $1', [userId]);
+        // Cùng lý do: Google/Facebook được nối lúc email chưa ai xác minh có thể là của người khai hộ email này (S279).
+        const dropped = await c.query('DELETE FROM user_identities WHERE user_id = $1', [userId]);
+        if (dropped.rowCount) {
+          await c.query("INSERT INTO security_events (user_id, action, ip) VALUES ($1, 'identity_unlinked', $2)", [userId, ip.slice(0, 64)]);
+        }
         if (u.totp_enabled_at) {
           await c.query("INSERT INTO security_events (user_id, action, ip) VALUES ($1, 'totp_disabled', $2)", [userId, ip.slice(0, 64)]);
         }

@@ -1,4 +1,5 @@
 export const RUNTIME_VERSION = Symbol('RUNTIME_VERSION');
+export const OAUTH_OPTIONS = Symbol('OAUTH_OPTIONS');
 export const AUTH_OPTIONS = Symbol('AUTH_OPTIONS');
 export const MEDIA_OPTIONS = Symbol('MEDIA_OPTIONS');
 export const ORDER_OPTIONS = Symbol('ORDER_OPTIONS');

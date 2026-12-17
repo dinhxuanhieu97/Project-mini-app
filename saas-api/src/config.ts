@@ -21,6 +21,9 @@ function env(name: string, localDefault: string): string {
   return localDefault;
 }
 
+/** Đăng nhập Google/Facebook: đủ cả hai biến thì bật. Đặt thiếu một nửa thì checkConfig báo lỗi. */
+const oauth = (id: string, secret: string) => (process.env[id] && process.env[secret] ? { clientId: process.env[id], clientSecret: process.env[secret] } : undefined);
+
 export const config = {
   isProd,
   port: Number(env('PORT', '4100')),
@@ -33,6 +36,10 @@ export const config = {
   secretKey: env('SECRET_KEY', 'local-dev-only-secret-box-key-not-for-production'),
   alertIntervalMs: Number(env('ALERT_INTERVAL_MS', '10000')),
   portalUrl: env('PORTAL_URL', 'http://localhost:3200'),
+  oauthProviders: {
+    google: oauth('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'),
+    facebook: oauth('FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET'),
+  },
   // Chỉ local: MAIL_LOG=1 thì in thư ra màn hình thay vì gửi.
   mailLog: !isProd && process.env.MAIL_LOG === '1',
   // SMTP của nền tảng cho thư hệ thống (nhắc gia hạn). Không đặt host = tắt; MAIL_LOG=1 thì in ra màn hình.
@@ -72,7 +79,7 @@ export const config = {
     .filter(Boolean),
 };
 
-const checked = checkConfig({ ...config, rawMailLog: process.env.MAIL_LOG });
+const checked = checkConfig({ ...config, rawMailLog: process.env.MAIL_LOG, rawOauth: process.env });
 for (const w of checked.warnings) console.warn(`Cấu hình: ${w}`);
 // Thiếu biến thì các lỗi suy ra từ giá trị rỗng của chính biến đó chỉ là nhiễu: báo phần thiếu trước.
 if (missing.length) checked.errors.unshift(...missing.map((n) => `Thiếu biến môi trường ${n}`));

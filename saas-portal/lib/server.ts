@@ -1,13 +1,14 @@
 /** Phần phụ thuộc Next: đọc/ghi cookie phiên. Chỉ chạy ở máy chủ. */
 import { NextResponse, type NextRequest } from 'next/server';
-import { clientIp, createRefresher, forward, sameOrigin, type ForwardInput, type ForwardResult, type Tokens } from './bff';
+import { clientIp, cookieAges, createRefresher, forward, sameOrigin, type ForwardInput, type ForwardResult, type Tokens, withoutTokens } from './bff';
 
 export const API_URL = (process.env.API_URL ?? 'http://localhost:4100').replace(/\/$/, '');
 const ACCESS = 'saas_at';
 const REFRESH = 'saas_rt';
 const refresh = createRefresher(API_URL);
 
-const cookie = (maxAge: number) => ({
+/** `maxAge` bỏ trống = cookie mất khi đóng trình duyệt. */
+const cookie = (maxAge?: number) => ({
   httpOnly: true,
   sameSite: 'strict' as const,
   secure: process.env.NODE_ENV === 'production',
@@ -16,13 +17,36 @@ const cookie = (maxAge: number) => ({
 });
 
 export function setSession(res: NextResponse, t: Tokens) {
-  res.cookies.set(ACCESS, t.accessToken, cookie(t.expiresIn));
-  res.cookies.set(REFRESH, t.refreshToken, cookie(30 * 24 * 3600));
+  const age = cookieAges(t);
+  res.cookies.set(ACCESS, t.accessToken, cookie(age.access));
+  res.cookies.set(REFRESH, t.refreshToken, cookie(age.refresh));
 }
 
 export function clearSession(res: NextResponse) {
   res.cookies.set(ACCESS, '', cookie(0));
   res.cookies.set(REFRESH, '', cookie(0));
+}
+
+/** Gọi API không cần phiên, kèm IP trình duyệt (API giới hạn theo IP). Trả null khi không gọi được. */
+export async function postApi(req: NextRequest, path: string, body: string): Promise<{ status: number; ok: boolean; body: Record<string, unknown> } | null> {
+  const headers: Record<string, string> = { 'content-type': 'application/json', 'user-agent': req.headers.get('user-agent') ?? 'portal' };
+  const ip = clientIpOf(req);
+  if (ip) headers['x-forwarded-for'] = ip;
+  try {
+    const r = await fetch(`${API_URL}/v1/${path}`, { method: 'POST', headers, body, cache: 'no-store' });
+    return { status: r.status, ok: r.ok, body: await r.json().catch(() => ({})) };
+  } catch {
+    return null;
+  }
+}
+
+export const upstreamDown = () => fail(502, 'UPSTREAM', 'Máy chủ đang gặp sự cố, vui lòng thử lại');
+
+/** Đăng nhập xong: token vào cookie, trình duyệt chỉ nhận phần còn lại. */
+export function signedIn(body: Record<string, unknown>, status: number): NextResponse {
+  const res = NextResponse.json(withoutTokens(body), { status });
+  setSession(res, body as unknown as Tokens);
+  return res;
 }
 
 export const fail = (status: number, code: string, message: string) => NextResponse.json({ code, message }, { status });
