@@ -43,4 +43,5 @@ export function templateFacts({ config, content }: TemplateView) {
 }
 
 /** Sau khi đăng nhập chỉ quay lại trang tạo cửa hàng của một mẫu; mọi địa chỉ khác về Tổng quan. */
-export const afterLogin = (next: string | null) => (next && /^\/mau\/[a-z0-9-]{1,40}\/tao$/.test(next) ? next : '/');
+/** Chỉ đi tiếp tới trang tạo shop từ mẫu của chính Portal. Giữ cả `/mau/...` cũ vì link đã gửi hoặc đã lưu vẫn còn dùng; Next tự chuyển sang `/kho-mau/...` (xem `next.config.mjs`). */
+export const afterLogin = (next: string | null) => (next && /^\/(?:kho-mau|mau)\/[a-z0-9-]{1,40}\/tao$/.test(next) ? next : '/');

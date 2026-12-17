@@ -65,7 +65,7 @@ export function CreateShop({ template }: { template: TemplateView }) {
           <br />
           <strong>{template.name}</strong>
           <br />
-          <Link href="/mau">Đổi mẫu</Link>
+          <Link href="/kho-mau">Đổi mẫu</Link>
         </div>
       </div>
       {signedIn && !limitMessage && <p className="muted g-note">Tạo cửa hàng mới từ mẫu này. Cửa hàng hiện tại giữ nguyên.</p>}
@@ -108,7 +108,7 @@ export function CreateShop({ template }: { template: TemplateView }) {
       </button>
       <LegalNotice action="tạo cửa hàng" />
       {!signedIn && (
-        <Link className="btn btn--link" href={`/login?tiep=/mau/${template.slug}/tao`}>
+        <Link className="btn btn--link" href={`/login?tiep=/kho-mau/${template.slug}/tao`}>
           Đã có tài khoản? Đăng nhập
         </Link>
       )}

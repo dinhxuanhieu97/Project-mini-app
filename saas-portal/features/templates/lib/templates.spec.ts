@@ -41,7 +41,9 @@ describe('Kho mẫu', () => {
   });
 
   it('chỉ quay lại trang tạo cửa hàng của mẫu sau khi đăng nhập', () => {
+    expect(afterLogin('/kho-mau/spa/tao')).toBe('/kho-mau/spa/tao');
+    // Link cũ (email, trang đã lưu) vẫn đi tiếp tới đúng mẫu; Next chuyển /mau/* sang /kho-mau/*.
     expect(afterLogin('/mau/spa/tao')).toBe('/mau/spa/tao');
-    for (const bad of [null, '', '//evil.test', 'https://evil.test/mau/spa/tao', '/mau/spa/tao?x=1', '/mau/../tao', '/orders']) expect(afterLogin(bad)).toBe('/');
+    for (const bad of [null, '', '//evil.test', 'https://evil.test/kho-mau/spa/tao', '/kho-mau/spa/tao?x=1', '/kho-mau/../tao', '/mau/spa/tao?x=1', '/mau/../tao', '/orders']) expect(afterLogin(bad)).toBe('/');
   });
 });

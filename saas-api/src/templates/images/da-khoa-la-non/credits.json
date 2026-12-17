@@ -1,0 +1,54 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-16",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner trang chủ",
+      "source": "https://www.pexels.com/photo/31377751/"
+    },
+    {
+      "file": "1.jpg",
+      "use": "Khám tổng quát",
+      "source": "https://www.pexels.com/photo/16204178/",
+      "edit": "Đã xóa chữ khắc trên vành kim loại của ống nghe."
+    },
+    {
+      "file": "2.jpg",
+      "use": "Khám răng",
+      "source": "https://www.pexels.com/photo/6809652/",
+      "edit": "Đã xóa logo dập trên khớp tay vịn ghế nha."
+    },
+    {
+      "file": "3.jpg",
+      "use": "Khám mắt",
+      "source": "https://www.pexels.com/photo/33857832/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Tư vấn dinh dưỡng",
+      "source": "https://www.pexels.com/photo/30615722/"
+    },
+    {
+      "file": "5.jpg",
+      "use": "Tư vấn xét nghiệm",
+      "source": "https://www.pexels.com/photo/4033300/"
+    },
+    {
+      "file": "6.jpg",
+      "use": "Vật lý trị liệu",
+      "source": "https://www.pexels.com/photo/6628473/"
+    },
+    {
+      "file": "7.jpg",
+      "use": "Giấy tờ cần mang khi đi khám",
+      "source": "https://www.pexels.com/photo/5951359/"
+    },
+    {
+      "file": "8.jpg",
+      "use": "Đến trước giờ hẹn bao lâu?",
+      "source": "https://www.pexels.com/photo/7657883/"
+    }
+  ]
+}

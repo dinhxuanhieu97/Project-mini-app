@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Link } from '@saas/schema';
 import { TEMPLATES, findTemplate, templateConfig, templateContent } from './catalog';
 
@@ -6,6 +8,9 @@ const CHAT: Link = { kind: 'chat_oa' };
 
 /** Nhãn nói gì thì nút mở đúng thứ đó (S159). Thêm hay đổi nút thì khai đích ở đây. */
 const EXPECTED: Record<string, [label: string, link: Link][]> = {
+  'da-khoa-la-non': [
+    ['Đặt lịch khám', page('services')], ['Tin sức khỏe', page('news')], ['Nhắn tư vấn', CHAT],
+  ],
   'phong-kham-nang-am': [
     ['Đặt lịch', page('services')], ['Gói ưu đãi', page('promotions')], ['Nhắn tư vấn', CHAT],
   ],
@@ -68,4 +73,40 @@ it('Nắng Ấm dùng đúng thứ tự khối và hai gói dẫn tới dịch v
     ['Gói khám sức khỏe định kỳ', 5, 'Xem dịch vụ', page('services')],
     ['Gói đo huyết áp và tư vấn', 6, 'Xem dịch vụ', page('services')],
   ]);
+});
+
+it('Lá Non giữ thứ tự khối và gắn hai bài chuẩn bị đi khám với ảnh đã duyệt', () => {
+  const template = findTemplate('da-khoa-la-non')!;
+  const blocks = templateConfig(template, 'Shop').pages.home.blocks;
+  expect(blocks.map(({ id }) => id)).toEqual(['header', 'banner', 'actions', 'services', 'news', 'benefits', 'cta']);
+  expect(blocks[0]?.variant).toBe('h2');
+  expect(blocks[2]).toMatchObject({ variant: 'icon-circle', props: { columns: 3 } });
+  expect(blocks[4]?.props.title).toBe('Tin sức khỏe');
+  expect(blocks[6]?.variant).toBe('banner');
+  expect(templateContent(template).map(({ kind, title, image }) => [kind, title, image])).toEqual([
+    ['banner', 'Chọn giờ khám phù hợp với bạn', 0],
+    ['service', 'Khám tổng quát', 1],
+    ['service', 'Khám răng', 2],
+    ['service', 'Khám mắt', 3],
+    ['service', 'Tư vấn dinh dưỡng', 4],
+    ['service', 'Tư vấn xét nghiệm', 5],
+    ['service', 'Vật lý trị liệu', 6],
+    ['post', 'Giấy tờ cần mang khi đi khám', 7],
+    ['post', 'Đến trước giờ hẹn bao lâu?', 8],
+  ]);
+});
+
+describe.each(TEMPLATES.map((t) => [t.slug, t] as const))('ảnh mẫu %s', (slug, template) => {
+  const dir = join(__dirname, 'images', slug);
+  const images = templateContent(template).map(({ image }) => image);
+
+  it('mỗi mục nội dung có đúng một file ảnh', () => {
+    expect(new Set(images).size).toBe(images.length);
+    for (const n of images) expect(existsSync(join(dir, `${n}.jpg`))).toBe(true);
+  });
+
+  it('credits.json ghi nguồn đúng những ảnh đang dùng', () => {
+    const credits = JSON.parse(readFileSync(join(dir, 'credits.json'), 'utf8')) as { images: { file: string }[] };
+    expect(credits.images.map(({ file }) => file).sort()).toEqual(images.map((n) => `${n}.jpg`).sort());
+  });
 });

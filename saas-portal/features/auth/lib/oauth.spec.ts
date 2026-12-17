@@ -11,7 +11,7 @@ describe('đăng nhập Google, Facebook ở Portal (S279)', () => {
   it('trang mở tiếp luôn nằm trong Portal', () => {
     const ok = (body: Record<string, unknown>) => landing('login', { ok: true, body });
     expect(ok({ status: 'session', next: 'https://evil.test' })).toBe('/');
-    expect(ok({ status: 'session', next: '/mau/spa/tao' })).toBe('/mau/spa/tao');
+    expect(ok({ status: 'session', next: '/kho-mau/spa/tao' })).toBe('/kho-mau/spa/tao');
     expect(ok({ status: 'signup' })).toBe('/login/tiep-tuc');
     expect(landing('link', { ok: true, body: { status: 'linked', provider: 'google' } })).toBe('/account?noi=google');
   });

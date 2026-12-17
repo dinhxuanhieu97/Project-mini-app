@@ -7,6 +7,7 @@ import { api } from '../../lib/client';
 import { tabTitle } from '../../features/alerts/lib/alerts';
 import { FLASH_KEY, SHOP_KEY } from '../../lib/session-keys';
 import { confirmLeave, discardAll } from '../../lib/dirty';
+import { isGalleryPath, opensWithoutShop } from '../../lib/shell-paths';
 import { ArrivalBanner, useNewBookings, useNewOrders } from '../../features/alerts/components/NewOrders';
 import { NotificationBell } from '../../features/alerts/components/NotificationBell';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
@@ -64,7 +65,7 @@ const NAV_GROUPS: { title?: string; items: { href: string; label: string }[] }[]
     title: 'Giao diện',
     items: [
       { href: '/builder', label: 'Giao diện' },
-      { href: '/mau', label: 'Kho mẫu' },
+      { href: '/kho-mau', label: 'Kho mẫu' },
       { href: '/addons', label: 'Kho tiện ích' },
     ],
   },
@@ -676,9 +677,9 @@ export function Shell({ children }: { children: ReactNode }) {
             {children}
           </ShopContext.Provider>
         ) : (
-          <div className="stack">
+          <div className={isGalleryPath(path) ? 'stack stack--wide' : 'stack'}>
             <div className="alert">
-              Tài khoản chưa thuộc cửa hàng nào. <Link href="/mau">Tạo cửa hàng từ Kho mẫu</Link>, hoặc nhờ chủ cửa hàng gửi lời mời vào email của bạn.
+              Tài khoản chưa thuộc cửa hàng nào. <Link href="/kho-mau">Tạo cửa hàng từ Kho mẫu</Link>, hoặc nhờ chủ cửa hàng gửi lời mời vào email của bạn.
               {path !== '/account' && (
                 <>
                   {' '}
@@ -686,8 +687,8 @@ export function Shell({ children }: { children: ReactNode }) {
                 </>
               )}
             </div>
-            {/* Trang Cài đặt không gắn với cửa hàng: vẫn mở được để khôi phục. */}
-            {path === '/account' && children}
+            {/* Cài đặt (để khôi phục) và Kho mẫu (để tạo cửa hàng mới) không gắn với cửa hàng: vẫn mở được. */}
+            {opensWithoutShop(path) && children}
           </div>
         )}
         <footer className="shell__foot">{shopName} · Giờ Việt Nam (UTC+7)</footer>

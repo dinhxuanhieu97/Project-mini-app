@@ -126,7 +126,7 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
             {mode === 'login' ? 'Đăng ký ngay' : 'Đăng nhập'}
           </button>
         </p>
-        <Link className="auth__gallery" href="/mau">
+        <Link className="auth__gallery" href="/kho-mau">
           Xem Kho mẫu
         </Link>
       </form>
