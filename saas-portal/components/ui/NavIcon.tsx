@@ -13,7 +13,7 @@ const PATHS: Record<string, string> = {
   '/content/post': 'M5 5h14v14H5zM8 9h8M8 13h8M8 17h5',
   '/content/branch': 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11Zm0-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
   '/builder': 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',
-  '/mau': 'M4 5h16v14H4zM4 9h16M9 9v10',
+  '/kho-mau': 'M4 5h16v14H4zM4 9h16M9 9v10',
   '/addons': 'M12 5v14M5 12h14',
   '/profile': 'M4 9l1-5h14l1 5M5 9v11h14V9M4 9h16M10 20v-6h4v6',
   '/members': 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M17 14a6 6 0 0 1 4 6',

@@ -65,7 +65,7 @@ const NAV_GROUPS: { title?: string; items: { href: string; label: string }[] }[]
     title: 'Giao diện',
     items: [
       { href: '/builder', label: 'Giao diện' },
-      { href: '/mau', label: 'Kho mẫu' },
+      { href: '/kho-mau', label: 'Kho mẫu' },
       { href: '/addons', label: 'Kho tiện ích' },
     ],
   },
@@ -679,7 +679,7 @@ export function Shell({ children }: { children: ReactNode }) {
         ) : (
           <div className={isGalleryPath(path) ? 'stack stack--wide' : 'stack'}>
             <div className="alert">
-              Tài khoản chưa thuộc cửa hàng nào. <Link href="/mau">Tạo cửa hàng từ Kho mẫu</Link>, hoặc nhờ chủ cửa hàng gửi lời mời vào email của bạn.
+              Tài khoản chưa thuộc cửa hàng nào. <Link href="/kho-mau">Tạo cửa hàng từ Kho mẫu</Link>, hoặc nhờ chủ cửa hàng gửi lời mời vào email của bạn.
               {path !== '/account' && (
                 <>
                   {' '}

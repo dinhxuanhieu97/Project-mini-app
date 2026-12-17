@@ -18,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
   return (
     <>
-      <Link className="btn btn--link g-back" href="/mau">
+      <Link className="btn btn--link g-back" href="/kho-mau">
         ← Kho mẫu
       </Link>
       <div className="g-detail">
@@ -33,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             <h1>{t.name}</h1>
             <p className="g-lead">{t.summary}</p>
           </div>
-          <Link className="btn btn--big" href={`/mau/${t.slug}/tao`}>
+          <Link className="btn btn--big" href={`/kho-mau/${t.slug}/tao`}>
             Dùng mẫu này
           </Link>
           <dl className="g-facts">

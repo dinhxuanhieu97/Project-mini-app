@@ -788,3 +788,5 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 }
 @media (max-width: 640px) { .hac__stage { padding: 20px 10px 14px; } .hac__actions { flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { .hac, .hac__actions { transition: none; } .hac:hover { transform: none; } }
+/* Vùng chạm tối thiểu 44px trên màn cảm ứng và màn hẹp (S289, design_rules mục UX). */
+@media (pointer: coarse), (max-width: 640px) { .hac .hac__actions .btn { min-height: 44px; display: flex; align-items: center; justify-content: center; } }

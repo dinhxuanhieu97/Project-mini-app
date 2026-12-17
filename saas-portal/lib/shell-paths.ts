@@ -6,7 +6,7 @@ export function opensWithoutShop(path: string) {
   return path === '/account' || isGalleryPath(path);
 }
 
-/** Kho mẫu (`/mau`, `/mau/:slug`, `/mau/:slug/tao`): lưới nhiều cột, cần trọn bề ngang, không bó vào cột 760px của form. */
+/** Kho mẫu (`/kho-mau`, `/kho-mau/:slug`, `/kho-mau/:slug/tao`): lưới nhiều cột, cần trọn bề ngang, không bó vào cột 760px của form. */
 export function isGalleryPath(path: string) {
-  return path === '/mau' || path.startsWith('/mau/');
+  return path === '/kho-mau' || path.startsWith('/kho-mau/');
 }

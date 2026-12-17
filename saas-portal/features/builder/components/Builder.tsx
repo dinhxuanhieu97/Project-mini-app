@@ -173,7 +173,7 @@ export function Builder() {
       if (blocked) throw new Error(blocked);
       await saveDraft();
       setConfirming(false);
-      router.push('/mau?doi=1');
+      router.push('/kho-mau?doi=1');
       return '';
     });
   const restoreTemplate = () =>

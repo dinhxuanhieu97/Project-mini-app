@@ -13,6 +13,6 @@ const PORTAL = process.env.NEXT_PUBLIC_PORTAL_URL || 'https://portal-dashboard.d
 export const portal = {
   register: `${PORTAL}/login?che-do=dang-ky`,
   login: `${PORTAL}/login`,
-  templates: `${PORTAL}/mau`,
-  template: (slug: string) => `${PORTAL}/mau/${slug}`,
+  templates: `${PORTAL}/kho-mau`,
+  template: (slug: string) => `${PORTAL}/kho-mau/${slug}`,
 };

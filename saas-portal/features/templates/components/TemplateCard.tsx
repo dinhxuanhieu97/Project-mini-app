@@ -20,7 +20,7 @@ export function TemplateCard({ template: t, pick }: { template: TemplateView; pi
       badge={t.industry}
       backdropUrl={t.content.banners[0]?.imageUrl}
       tone={{ primary: t.config.theme.primaryColor, background: t.config.theme.backgroundColor }}
-      cover={pick ? { label: `${pick.label}: ${t.name}`, onClick: pick.onPick } : { label: `Xem trước ${t.name}`, href: `/mau/${t.slug}` }}
+      cover={pick ? { label: `${pick.label}: ${t.name}`, onClick: pick.onPick } : { label: `Xem trước ${t.name}`, href: `/kho-mau/${t.slug}` }}
       actions={
         pick ? (
           <button type="button" className="btn" onClick={pick.onPick} aria-label={`${pick.label}: ${t.name}${pick.current ? ' (đang dùng)' : ''}`}>
@@ -28,10 +28,10 @@ export function TemplateCard({ template: t, pick }: { template: TemplateView; pi
           </button>
         ) : (
           <>
-            <Link className="btn" href={`/mau/${t.slug}/tao`} aria-label={`Dùng mẫu ${t.name}`}>
+            <Link className="btn" href={`/kho-mau/${t.slug}/tao`} aria-label={`Dùng mẫu ${t.name}`}>
               Dùng mẫu
             </Link>
-            <Link className="btn btn--ghost" href={`/mau/${t.slug}`} aria-label={`Xem trước ${t.name}`}>
+            <Link className="btn btn--ghost" href={`/kho-mau/${t.slug}`} aria-label={`Xem trước ${t.name}`}>
               Xem trước
             </Link>
           </>

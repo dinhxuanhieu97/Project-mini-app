@@ -69,3 +69,9 @@
 .g-page--shell .g-wrap { max-width: none; margin: 0; padding: 0; }
 .g-page--shell .g-filters { top: calc(var(--sticky-top, 0px)); }
 .g-switch { display: flex; align-items: center; gap: 8px; }
+/* Vùng chạm tối thiểu 44px trên màn cảm ứng và màn hẹp (S289, design_rules mục UX). Nút trên thẻ mẫu nằm ở HoverActionCard (globals.css). */
+@media (pointer: coarse), (max-width: 640px) {
+  .g-chip { height: 44px; padding: 0 16px; }
+  .g-filters input.g-search { height: 44px; }
+  .g-empty .btn { min-height: 44px; }
+}
