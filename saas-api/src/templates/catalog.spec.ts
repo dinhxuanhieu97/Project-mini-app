@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Link } from '@saas/schema';
 import { TEMPLATES, findTemplate, templateConfig, templateContent } from './catalog';
 
@@ -92,4 +94,19 @@ it('Lá Non giữ thứ tự khối và gắn hai bài chuẩn bị đi khám v�
     ['post', 'Giấy tờ cần mang khi đi khám', 7],
     ['post', 'Đến trước giờ hẹn bao lâu?', 8],
   ]);
+});
+
+describe.each(TEMPLATES.map((t) => [t.slug, t] as const))('ảnh mẫu %s', (slug, template) => {
+  const dir = join(__dirname, 'images', slug);
+  const images = templateContent(template).map(({ image }) => image);
+
+  it('mỗi mục nội dung có đúng một file ảnh', () => {
+    expect(new Set(images).size).toBe(images.length);
+    for (const n of images) expect(existsSync(join(dir, `${n}.jpg`))).toBe(true);
+  });
+
+  it('credits.json ghi nguồn đúng những ảnh đang dùng', () => {
+    const credits = JSON.parse(readFileSync(join(dir, 'credits.json'), 'utf8')) as { images: { file: string }[] };
+    expect(credits.images.map(({ file }) => file).sort()).toEqual(images.map((n) => `${n}.jpg`).sort());
+  });
 });
