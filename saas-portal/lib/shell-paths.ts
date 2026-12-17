@@ -3,5 +3,10 @@
  * Cài đặt để khôi phục cửa hàng, Kho mẫu để tạo cửa hàng mới. Trang khác chỉ hiện câu báo.
  */
 export function opensWithoutShop(path: string) {
-  return path === '/account' || path === '/mau' || path.startsWith('/mau/');
+  return path === '/account' || isGalleryPath(path);
+}
+
+/** Kho mẫu (`/mau`, `/mau/:slug`, `/mau/:slug/tao`): lưới nhiều cột, cần trọn bề ngang, không bó vào cột 760px của form. */
+export function isGalleryPath(path: string) {
+  return path === '/mau' || path.startsWith('/mau/');
 }

@@ -7,7 +7,7 @@ import { api } from '../../lib/client';
 import { tabTitle } from '../../features/alerts/lib/alerts';
 import { FLASH_KEY, SHOP_KEY } from '../../lib/session-keys';
 import { confirmLeave, discardAll } from '../../lib/dirty';
-import { opensWithoutShop } from '../../lib/shell-paths';
+import { isGalleryPath, opensWithoutShop } from '../../lib/shell-paths';
 import { ArrivalBanner, useNewBookings, useNewOrders } from '../../features/alerts/components/NewOrders';
 import { NotificationBell } from '../../features/alerts/components/NotificationBell';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
@@ -677,7 +677,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {children}
           </ShopContext.Provider>
         ) : (
-          <div className="stack">
+          <div className={isGalleryPath(path) ? 'stack stack--wide' : 'stack'}>
             <div className="alert">
               Tài khoản chưa thuộc cửa hàng nào. <Link href="/mau">Tạo cửa hàng từ Kho mẫu</Link>, hoặc nhờ chủ cửa hàng gửi lời mời vào email của bạn.
               {path !== '/account' && (
