@@ -17,6 +17,9 @@ import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
 import { AccountService } from './auth/account.service';
 import { TwoFactorService } from './auth/two-factor.service';
+import { OAuthController } from './auth/oauth.controller';
+import { OAuthService } from './auth/oauth.service';
+import type { OAuthOptions } from './auth/oauth-providers';
 import { MembersController } from './members/members.controller';
 import { MembersService } from './members/members.service';
 import { AuthOptions, AuthService } from './auth/auth.service';
@@ -53,7 +56,7 @@ import { BillingController, WalletController, PublicWalletController } from './w
 import { BillingService } from './wallet/billing.service';
 import { WalletOptions, WalletService } from './wallet/wallet.service';
 import { DEFAULT_RATE_LIMITS, type RateLimits } from './common/rate-limits';
-import { RATE_LIMITS, ALERT_OPTIONS, WALLET_OPTIONS, AUTH_OPTIONS, BOOKING_LIMITS, MEDIA_OPTIONS, ORDER_OPTIONS, RUNTIME_VERSION } from './tokens';
+import { OAUTH_OPTIONS, RATE_LIMITS, ALERT_OPTIONS, WALLET_OPTIONS, AUTH_OPTIONS, BOOKING_LIMITS, MEDIA_OPTIONS, ORDER_OPTIONS, RUNTIME_VERSION } from './tokens';
 
 @Controller('health')
 class HealthController {
@@ -80,6 +83,8 @@ export interface AppOptions {
   bookings?: Partial<BookingLimits>;
   /** `secretKey` mã hóa mật khẩu SMTP trước khi lưu. Tác vụ gửi thư tắt nếu không đặt `intervalMs`. */
   alerts: Partial<AlertOptions> & { secretKey: string };
+  /** Đăng nhập Google, Facebook; nhà cung cấp không có khóa thì tắt. Redirect URI dựng từ `alerts.portalUrl`. */
+  oauth?: Omit<OAuthOptions, 'portalUrl'>;
   /** Tài khoản nền tảng nhận nạp ví; không đặt = tắt nạp. */
   wallet?: Partial<WalletOptions>;
   /** Giới hạn theo IP (T1); thiếu trường nào lấy mặc định. */
@@ -88,7 +93,8 @@ export interface AppOptions {
 
 export const DEFAULT_AUTH: Omit<AuthOptions, 'jwtSecret'> = {
   accessTtlSeconds: 15 * 60,
-  refreshTtlSeconds: 30 * 24 * 3600,
+  refreshTtlSeconds: 7 * 24 * 3600,
+  shortSessionTtlSeconds: 12 * 3600,
   // Khóa cả tài khoản chỉ là chốt chặn cuối khi bị dò từ nhiều IP; sai nhiều ở một IP đã bị chặn theo IP + email (S11).
   maxFailedLogins: 20,
   lockMinutes: 15,
@@ -106,11 +112,12 @@ export class AppModule {
   static forRoot(opts: AppOptions): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, PaymentsController, PublicPaymentsController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
+      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, PaymentsController, PublicPaymentsController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
       providers: [
         { provide: DbService, useFactory: () => new DbService(opts.databaseUrl) },
         { provide: RUNTIME_VERSION, useValue: opts.runtimeVersion },
         { provide: AUTH_OPTIONS, useValue: opts.auth },
+        { provide: OAUTH_OPTIONS, useValue: { providers: {}, ...opts.oauth, portalUrl: opts.alerts.portalUrl ?? '' } satisfies OAuthOptions },
         { provide: RATE_LIMITS, useValue: { ...DEFAULT_RATE_LIMITS, ...opts.limits } satisfies RateLimits },
         { provide: MEDIA_OPTIONS, useValue: opts.media },
         { provide: ORDER_OPTIONS, useValue: { ...DEFAULT_ORDER_LIMITS, ...opts.orders } },
@@ -147,6 +154,7 @@ export class AppModule {
         AuthService,
         AccountService,
         TwoFactorService,
+        OAuthService,
         MembersService,
         AuthGuard,
       ],

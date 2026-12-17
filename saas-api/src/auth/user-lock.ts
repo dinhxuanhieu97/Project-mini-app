@@ -3,7 +3,8 @@ import type { PoolClient } from 'pg';
 export interface LockedUser {
   id: string;
   email: string;
-  password_hash: string;
+  /** NULL: tài khoản tạo bằng Google/Facebook, chưa đặt mật khẩu. */
+  password_hash: string | null;
   locked_until: Date | null;
   email_verified_at: Date | null;
   totp_secret_enc: string | null;

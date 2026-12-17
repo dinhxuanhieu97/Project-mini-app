@@ -21,7 +21,10 @@ import { lockUser } from './user-lock';
 export interface AuthOptions {
   jwtSecret: string;
   accessTtlSeconds: number;
+  /** Hạn phiên khi người dùng chọn "Ghi nhớ tài khoản"; tính lại mỗi lần làm mới token. */
   refreshTtlSeconds: number;
+  /** Hạn phiên khi không ghi nhớ. Cookie cũng mất khi đóng trình duyệt. */
+  shortSessionTtlSeconds: number;
   maxFailedLogins: number;
   lockMinutes: number;
   now?: () => Date;
@@ -50,6 +53,8 @@ const LoginBody = z
     password: z.string().min(1).max(PASSWORD_RULE.max),
     /** Mã 2FA hoặc mã dự phòng; chỉ cần khi tài khoản đã bật 2FA. Chuỗi rỗng = chưa nhập. */
     otp: z.union([z.literal(''), OtpInput]).optional(),
+    /** "Ghi nhớ tài khoản". Không gửi = có ghi nhớ. */
+    remember: z.boolean().optional(),
   })
   .strict();
 const RefreshBody = z.object({ refreshToken: z.string().min(10).max(200) }).strict();
@@ -120,7 +125,7 @@ export class AuthService {
           passwordHash,
         ]);
         const shop = await this.shops.setUpInTx(c, userId, merchantId, b.shopName!, b.templateSlug);
-        const tokens = await this.issueSession(c, userId, uuidv7(), userAgent);
+        const tokens = await this.openSession(c, userId, true, userAgent);
         return { shop, tokens };
       });
       await this.account.afterRegister(userId, b.email);
@@ -149,7 +154,7 @@ export class AuthService {
       return await this.db.withContext({ merchantId: invite.merchant_id, userId }, async (c) => {
         await c.query('INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, $3, $4)', [userId, b.email, b.name, passwordHash]);
         const shop = await this.members.acceptInTx(c, invite, userId, ip);
-        const tokens = await this.issueSession(c, userId, uuidv7(), userAgent);
+        const tokens = await this.openSession(c, userId, true, userAgent);
         return { user: { id: userId, email: b.email, name: b.name }, merchants: [shop], ...tokens };
       });
     } catch (e) {
@@ -163,9 +168,10 @@ export class AuthService {
   /**
    * Đăng nhập. Chặn theo IP (mọi lần gọi) và theo cặp IP + email (lần sai): kẻ dò ở một nơi không khóa được chủ tài khoản ở nơi khác (S11).
    * Sai liên tiếp maxFailedLogins lần trên mọi IP thì khóa cả tài khoản lockMinutes phút; đặt lại mật khẩu thì mở khóa.
-   * Thông báo lỗi giống nhau dù email có tài khoản hay không.
+   * Thông báo lỗi giống nhau dù email có tài khoản hay không, và dù tài khoản có mật khẩu hay chỉ dùng Google/Facebook.
+   * `onLogin` chạy trong cùng transaction cấp phiên, sau khi mọi bước kiểm đã đạt (nối tài khoản ngoài, S279).
    */
-  async login(body: unknown, userAgent?: string, ip = 'unknown') {
+  async login(body: unknown, userAgent?: string, ip = 'unknown', onLogin?: (c: PoolClient, userId: string) => Promise<void>) {
     this.loginIp.hit(ip);
     const b = parse(LoginBody, body);
     const pair = `${ip}|${b.email}`;
@@ -175,7 +181,7 @@ export class AuthService {
       [b.email],
     );
     const user = found.rows[0];
-    if (!user) {
+    if (!user?.password_hash) {
       await verifyPassword(b.password, await dummyHash()); // giữ thời gian phản hồi giống nhau
       this.loginFails.count(pair);
       throw invalidCredentials();
@@ -191,11 +197,7 @@ export class AuthService {
     if (user.totp_enabled_at) {
       // Mật khẩu đúng nhưng chưa có mã: không tính là sai. Mã sai: tính như nhập sai mật khẩu (cùng bộ đếm, cùng khóa).
       if (!b.otp) throw otpRequired();
-      if (!(await this.twoFactor.consume(user.id, b.otp, ip))) {
-        this.loginFails.count(pair);
-        await this.countFailure(user.id, now);
-        throw new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_OTP', 'Mã xác thực không đúng hoặc đã dùng. Chờ mã mới trong ứng dụng rồi nhập lại.');
-      }
+      await this.useOtp(user.id, b.otp, pair, ip);
     }
     const result = await this.db.withContext({ userId: user.id }, async (c) => {
       // Mật khẩu, khóa và 2FA có thể vừa đổi trong lúc kiểm ở trên: kiểm lại dưới khóa rồi mới cấp phiên (S212).
@@ -204,7 +206,8 @@ export class AuthService {
       if (fresh.locked_until && fresh.locked_until > now) throw invalidCredentials();
       if (fresh.totp_enabled_at && fresh.totp_enabled_at.getTime() !== user.totp_enabled_at?.getTime()) throw otpRequired();
       await c.query('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1', [user.id]);
-      const tokens = await this.issueSession(c, user.id, uuidv7(), userAgent);
+      await onLogin?.(c, user.id);
+      const tokens = await this.openSession(c, user.id, b.remember ?? true, userAgent);
       return {
         user: { id: user.id, email: user.email, name: user.name },
         merchants: await this.listMerchants(c, user.id),
@@ -213,6 +216,30 @@ export class AuthService {
     });
     this.loginFails.clear(pair);
     return result;
+  }
+
+  private async useOtp(userId: string, otp: string, pair: string, ip: string): Promise<void> {
+    if (await this.twoFactor.consume(userId, otp, ip)) return;
+    this.loginFails.count(pair);
+    await this.countFailure(userId, this.now());
+    throw new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_OTP', 'Mã xác thực không đúng hoặc đã dùng. Chờ mã mới trong ứng dụng rồi nhập lại.');
+  }
+
+  /** Bước nhập mã 2FA sau khi Google/Facebook đã xác nhận danh tính: cùng bộ đếm và cùng khóa với đăng nhập bằng mật khẩu. */
+  async checkOtp(userId: string, otp: string, ip: string): Promise<void> {
+    this.loginIp.hit(ip);
+    const u = (await this.db.pool.query('SELECT email, locked_until FROM users WHERE id = $1', [userId])).rows[0];
+    if (!u) throw invalidSession();
+    const pair = `${ip}|${u.email}`;
+    this.loginFails.check(pair);
+    if (u.locked_until && new Date(u.locked_until) > this.now()) throw tooManyRequests('Tài khoản đang tạm khóa do nhập sai nhiều lần. Thử lại sau 15 phút.');
+    await this.useOtp(userId, otp, pair, ip);
+    this.loginFails.clear(pair);
+  }
+
+  /** Đăng ký bằng Google/Facebook dùng chung giới hạn với đăng ký thường. */
+  hitRegister(ip: string): void {
+    this.registerIp.hit(ip);
   }
 
   private countFailure(userId: string, now: Date) {
@@ -228,6 +255,9 @@ export class AuthService {
   /** Nhập lại mật khẩu trước thao tác nhạy cảm; sai nhiều lần thì khóa như đăng nhập. Trả 400 để không bị coi là hết phiên. */
   async confirmPassword(userId: string, password: string): Promise<void> {
     const user = (await this.db.pool.query('SELECT password_hash, locked_until FROM users WHERE id = $1', [userId])).rows[0];
+    if (user && !user.password_hash) {
+      throw new ApiError(HttpStatus.BAD_REQUEST, 'PASSWORD_NOT_SET', 'Tài khoản của bạn chưa có mật khẩu. Vào Cài đặt, mục Cách đăng nhập, bấm "Đặt mật khẩu" rồi làm lại bước này.');
+    }
     const now = this.now();
     const ok = !!user && (await verifyPassword(password, user.password_hash));
     const locked = !!user?.locked_until && new Date(user.locked_until) > now;
@@ -255,7 +285,7 @@ export class AuthService {
       const owner = (await c.query('SELECT user_id FROM auth_sessions WHERE id = $1', [sessionId])).rows[0];
       if (!owner || !(await lockUser(c, owner.user_id))) return { error: 'invalid' as const };
       const r = await c.query(
-        'SELECT id, user_id, family_id, refresh_hash, expires_at, revoked_at, replaced_by FROM auth_sessions WHERE id = $1 FOR UPDATE',
+        'SELECT id, user_id, family_id, refresh_hash, expires_at, revoked_at, replaced_by, remember FROM auth_sessions WHERE id = $1 FOR UPDATE',
         [sessionId],
       );
       const s = r.rows[0];
@@ -271,7 +301,7 @@ export class AuthService {
         return { error: 'invalid' as const };
       }
       if (new Date(s.expires_at) <= this.now()) return { error: 'invalid' as const };
-      const tokens = await this.issueSession(c, s.user_id, s.family_id, userAgent);
+      const tokens = await this.openSession(c, s.user_id, s.remember, userAgent, s.family_id);
       await c.query('UPDATE auth_sessions SET revoked_at = now(), replaced_by = $2 WHERE id = $1', [s.id, tokens.sessionId]);
       return { tokens };
     });
@@ -327,7 +357,7 @@ export class AuthService {
     });
   }
 
-  private async listMerchants(c: PoolClient, userId: string) {
+  async listMerchants(c: PoolClient, userId: string) {
     const r = await c.query(
       `SELECT m.id, m.name, mm.role, a.id AS app_id
        FROM merchant_members mm
@@ -339,21 +369,24 @@ export class AuthService {
     return r.rows.map((row) => ({ id: row.id, name: row.name, role: row.role as Role, appId: row.app_id as string | null }));
   }
 
-  private async issueSession(c: PoolClient, userId: string, familyId: string, userAgent?: string) {
+  /** Cấp phiên mới. Nơi gọi phải đang giữ khóa dòng `users` (lockUser) hoặc vừa tạo tài khoản trong cùng transaction. */
+  async openSession(c: PoolClient, userId: string, remember: boolean, userAgent?: string, familyId: string = uuidv7()) {
     const sessionId = uuidv7();
     const secret = randomBytes(32).toString('base64url');
     const now = this.now();
     const iat = Math.floor(now.getTime() / 1000);
+    const ttl = remember ? this.opts.refreshTtlSeconds : this.opts.shortSessionTtlSeconds;
     await c.query(
-      `INSERT INTO auth_sessions (id, user_id, family_id, refresh_hash, expires_at, user_agent)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `INSERT INTO auth_sessions (id, user_id, family_id, refresh_hash, expires_at, user_agent, remember)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
       [
         sessionId,
         userId,
         familyId,
         sha256(secret),
-        new Date(now.getTime() + this.opts.refreshTtlSeconds * 1000).toISOString(),
+        new Date(now.getTime() + ttl * 1000).toISOString(),
         userAgent?.slice(0, 300) ?? null,
+        remember,
       ],
     );
     return {
@@ -361,6 +394,8 @@ export class AuthService {
       accessToken: signJwt({ sub: userId, sid: sessionId, iat, exp: iat + this.opts.accessTtlSeconds }, this.opts.jwtSecret),
       refreshToken: `${sessionId}.${secret}`,
       expiresIn: this.opts.accessTtlSeconds,
+      refreshExpiresIn: ttl,
+      remember,
     };
   }
 }

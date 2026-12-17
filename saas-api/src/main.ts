@@ -38,6 +38,7 @@ async function bootstrap() {
       databaseUrl: config.databaseUrl,
       runtimeVersion: config.runtimeVersion,
       auth: { ...DEFAULT_AUTH, jwtSecret: config.jwtSecret },
+      oauth: { providers: config.oauthProviders },
       media: { ...DEFAULT_MEDIA_LIMITS, dir: config.mediaDir, publicBaseUrl: config.publicBaseUrl },
       wallet: { account: config.platformBank ? platformAccount(config.platformBank) : null, vatRate: parseVatRate(process.env.PLATFORM_VAT_RATE) },
       alerts: {

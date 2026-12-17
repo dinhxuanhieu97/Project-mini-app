@@ -1,6 +1,7 @@
 'use client';
 import type { TemplateView } from '@saas/schema';
 import Link from 'next/link';
+import { InputIcon } from '../../../components/ui/InputIcon';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiFail, api } from '../../../lib/client';
 import { FLASH_KEY, SHOP_KEY } from '../../../lib/session-keys';
@@ -76,21 +77,29 @@ export function CreateShop({ template }: { template: TemplateView }) {
       <ErrorBox error={error} />
       <label className="field">
         <span>Tên cửa hàng</span>
-        <input name="shopName" required maxLength={120} placeholder={`Ví dụ: ${template.name}`} />
+        <InputIcon icon="shop">
+          <input name="shopName" required maxLength={120} placeholder={`Ví dụ: ${template.name}`} />
+        </InputIcon>
       </label>
       {!signedIn && (
         <>
           <label className="field">
             <span>Tên của bạn</span>
-            <input name="name" required maxLength={120} autoComplete="name" />
+            <InputIcon icon="user">
+              <input name="name" required maxLength={120} autoComplete="name" />
+            </InputIcon>
           </label>
           <label className="field">
             <span>Email</span>
-            <input name="email" type="email" required autoComplete="email" />
+            <InputIcon icon="email">
+              <input name="email" type="email" required autoComplete="email" />
+            </InputIcon>
           </label>
           <label className="field">
             <span>Mật khẩu (ít nhất 10 ký tự)</span>
-            <PasswordInput name="password" required minLength={10} autoComplete="new-password" />
+            <InputIcon icon="password">
+              <PasswordInput name="password" required minLength={10} autoComplete="new-password" />
+            </InputIcon>
           </label>
         </>
       )}

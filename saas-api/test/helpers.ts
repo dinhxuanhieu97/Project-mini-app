@@ -1,4 +1,5 @@
 import type { RateLimits } from '../src/common/rate-limits';
+import type { OAuthOptions } from '../src/auth/oauth-providers';
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -39,7 +40,7 @@ export const TEST_PLATFORM_SMTP = { host: 'smtp.platform.test', port: 465 as con
 
 export const TEST_LOOSE_LIMITS: Partial<RateLimits> = { publicPerMinute: 100_000, loginPerIp: 100_000, loginFailsPerIpEmail: 100_000, registerPerIp: 100_000, mailPerIp: 100_000, mailPerEmail: 100_000, tokenPerIp: 100_000 };
 
-export async function createTestApp(opts: { runtimeVersion?: number; clock?: TestClock; quotaBytes?: number; orders?: { perIp?: number; perPhonePerHour?: number }; mailer?: MailSender; platformSmtp?: boolean; wallet?: boolean; vatRate?: number | null; alertClock?: TestClock; bookingClock?: TestClock; limits?: Partial<RateLimits> } = {}): Promise<NestExpressApplication> {
+export async function createTestApp(opts: { runtimeVersion?: number; clock?: TestClock; quotaBytes?: number; orders?: { perIp?: number; perPhonePerHour?: number }; mailer?: MailSender; platformSmtp?: boolean; wallet?: boolean; vatRate?: number | null; alertClock?: TestClock; bookingClock?: TestClock; limits?: Partial<RateLimits>; oauth?: Omit<OAuthOptions, 'portalUrl'> } = {}): Promise<NestExpressApplication> {
   await migrate(TEST_DB_ADMIN_URL);
   await syncPlatformSecrets(TEST_DB_ADMIN_URL, TEST_PLATFORM_BANK.webhookKey);
   const mod = await Test.createTestingModule({
@@ -47,6 +48,7 @@ export async function createTestApp(opts: { runtimeVersion?: number; clock?: Tes
       AppModule.forRoot({
         databaseUrl: TEST_DB_URL,
         runtimeVersion: opts.runtimeVersion ?? 1,
+        oauth: opts.oauth,
         orders: opts.orders,
         bookings: { perIp: 1000, now: opts.bookingClock?.now },
         alerts: { secretKey: 'test-only-secret-box-key-at-least-32-chars', portalUrl: 'http://portal.test', now: opts.alertClock?.now, ...(opts.mailer ? { mailer: opts.mailer } : {}), ...(opts.platformSmtp ? { platformSmtp: TEST_PLATFORM_SMTP } : {}) },

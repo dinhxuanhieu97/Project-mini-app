@@ -25,6 +25,27 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); 
 .auth { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
 .auth__gallery { text-align: center; }
 .auth__forgot { align-self: flex-end; font-size: 14px; margin-top: -4px; }
+.auth__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.auth__row .auth__forgot { align-self: center; margin-top: 0; padding: 10px 0; }
+.auth__remember { min-height: 44px; cursor: pointer; }
+.auth__remember input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.auth .product-brand { align-self: center; }
+.auth__email { overflow-wrap: anywhere; }
+.auth__or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; margin-top: 4px; }
+.auth__or::before, .auth__or::after { content: ''; flex: 1; border-top: 1px solid var(--line-strong); }
+.auth__social { display: flex; gap: 12px; }
+.btn-social { flex: 1; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 600; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; cursor: pointer; }
+.btn-social:hover:not(:disabled) { background: var(--primary-soft); border-color: var(--primary-line); }
+.btn-social:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.btn-social:disabled { opacity: 0.55; cursor: default; }
+.auth__switch { margin: 0; text-align: center; }
+.auth__switch button { font: inherit; font-weight: 700; color: var(--primary); background: none; border: 0; padding: 12px 4px; cursor: pointer; text-decoration: underline; }
+.signin-list { list-style: none; margin: 0; padding: 0; }
+.signin-list__row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line); }
+.signin-list__row:first-child { border-top: 0; }
+.signin-list__text { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.signin-list__text small { color: var(--muted); }
+.signin-list__row .btn { min-height: 44px; flex: none; }
 .auth .btn { display: flex; align-items: center; justify-content: center; min-height: 44px; text-align: center; text-decoration: none; }
 .verify-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .verify-banner .btn { padding: 4px 10px; }
@@ -553,6 +574,12 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .invoice-history { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .badge--overdue { background: #fee2e2; color: #991b1b; }
 
+/* Ô nhập có biểu tượng ở đầu (InputIcon) */
+.input-icon { position: relative; display: block; }
+.field > .input-icon { font-weight: 400; font-size: inherit; }
+.input-icon > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; z-index: 1; }
+.input-icon:focus-within > svg { color: var(--primary); }
+.field .input-icon input { width: 100%; min-height: 44px; padding-left: 40px; }
 /* Ô mật khẩu: nút hiện/ẩn nằm trong ô (PasswordInput) */
 .pw { position: relative; display: block; }
 .pw > input { width: 100%; padding-right: 42px; }

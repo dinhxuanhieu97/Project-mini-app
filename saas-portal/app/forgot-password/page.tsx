@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { InputIcon } from '../../components/ui/InputIcon';
 import { useState, type FormEvent } from 'react';
 import { ProductBrand } from '../../components/ui/ProductBrand';
 import { ErrorBox, StatusNotice } from '../../components/ui/ui';
@@ -65,7 +66,9 @@ export default function ForgotPasswordPage() {
             <p className="muted">Nhập email đăng nhập. Chúng tôi gửi liên kết để bạn đặt mật khẩu mới.</p>
             <label className="field">
               <span>Email</span>
-              <input name="email" type="email" required autoComplete="email" defaultValue={email} disabled={busy} />
+              <InputIcon icon="email">
+                <input name="email" type="email" required autoComplete="email" defaultValue={email} disabled={busy} />
+              </InputIcon>
             </label>
             <ErrorBox error={error} />
             <button className="btn" disabled={busy}>
