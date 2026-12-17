@@ -1,4 +1,4 @@
-import { opensWithoutShop } from './shell-paths';
+import { isGalleryPath, opensWithoutShop } from './shell-paths';
 
 describe('opensWithoutShop', () => {
   it('Kho mẫu và trang con mở được khi chưa có cửa hàng, để tạo cửa hàng mới', () => {
@@ -15,5 +15,12 @@ describe('opensWithoutShop', () => {
     for (const path of ['/', '/orders', '/builder', '/content/product', '/mauxyz', '/account/extra']) {
       expect(opensWithoutShop(path)).toBe(false);
     }
+  });
+});
+
+describe('isGalleryPath', () => {
+  it('chỉ Kho mẫu và trang con dùng trọn bề ngang', () => {
+    for (const path of ['/mau', '/mau/spa', '/mau/spa/tao']) expect(isGalleryPath(path)).toBe(true);
+    for (const path of ['/', '/account', '/orders', '/mauxyz']) expect(isGalleryPath(path)).toBe(false);
   });
 });
