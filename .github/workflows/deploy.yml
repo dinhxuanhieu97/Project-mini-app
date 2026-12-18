@@ -185,3 +185,24 @@ jobs:
             docker compose -f compose.yml -f compose.shared.yml up -d --no-build
           '
           echo "::error::Đã tự hoàn tác về ảnh trước đó (tag prev). Nếu migration đã chạy xa hơn bản cũ, hoàn tác bằng đổi tag KHÔNG đủ — xem mục 'Khôi phục thật' trong saas-infra/deploy/README.md."
+
+      # Chỉ chạy khi mọi bước trên đạt. Để sau bước hoàn tác và cho phép lỗi: dọn đĩa hỏng thì không được
+      # kéo theo rollback một bản đã triển khai tốt.
+      - name: Dọn ảnh SaaS cũ trên VPS (giữ `latest` và `prev`)
+        if: success()
+        continue-on-error: true
+        env:
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          STRICT=$( [ -f ~/.ssh/known_hosts ] && echo "yes" || echo "accept-new" )
+          # VPS dùng chung: chỉ lọc đúng 4 tên ảnh của SaaS, không dùng `docker image prune`.
+          ssh -o StrictHostKeyChecking="$STRICT" -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" '
+            docker images --format "{{.Repository}}:{{.Tag}}" \
+              | grep -E "^saas-(api|portal|runtime|web):" \
+              | grep -vE ":(latest|prev|<none>)$" \
+              | xargs -r docker rmi
+            df -h /
+          '

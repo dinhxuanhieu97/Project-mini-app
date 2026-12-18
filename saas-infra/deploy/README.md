@@ -38,7 +38,9 @@ Pilot chạy trên VPS `157.10.200.117` cùng PNTicket và các site khác. Cổ
 
 ## Triển khai qua GitHub Actions (tuỳ chọn, thay cho build/chép ảnh tay)
 
-Workflow `.github/workflows/deploy.yml`: build 3 ảnh trên GitHub Actions (không build trên VPS vì RAM nhỏ), chép lên VPS bằng `docker save | ssh | docker load` (đúng cách tay ở trên), gắn tag `prev`/`latest`, `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`, rồi health check; health check fail thì tự gắn lại `prev` → `latest` và chạy lại. **Không đụng `~/edge`** — sửa Caddy site vẫn làm tay như trên.
+Workflow `.github/workflows/deploy.yml`: build 4 ảnh trên GitHub Actions (không build trên VPS vì RAM nhỏ), chép lên VPS bằng `docker save | ssh | docker load` (đúng cách tay ở trên), gắn tag `prev`/`latest`, `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`, rồi health check; health check fail thì tự gắn lại `prev` → `latest` và chạy lại. **Không đụng `~/edge`** — sửa Caddy site vẫn làm tay như trên.
+
+Deploy đạt thì bước cuối gỡ các ảnh `saas-*` cũ trên VPS, chỉ giữ `latest` và `prev` (VPS dùng chung, đĩa nhỏ). Muốn quay về bản cũ hơn `prev` thì chạy lại workflow với ô `ref` là commit đó. Bước này lỗi không làm deploy bị hoàn tác.
 
 **Chỉ chạy bằng tay** (`workflow_dispatch` trên tab Actions, không tự chạy khi push/merge), và job `deploy` gắn với GitHub Environment `production` có "Required reviewers" — phải bấm Approve mới chạy tới bước SSH.
 
