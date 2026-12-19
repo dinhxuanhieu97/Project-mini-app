@@ -56,7 +56,14 @@ export async function loadLaunch(apiUrl: string, merchantId: string | null, fetc
   } catch (e) {
     return { ok: false, reason: 'network', detail: e instanceof Error ? e.message : String(e) };
   }
-  if (res.status === 401 && preview) return { ok: false, reason: 'preview_expired' };
+  if (res.status === 401 && preview) {
+    try {
+      await res.text();
+    } catch {
+      // A failed body read does not change the expired preview response.
+    }
+    return { ok: false, reason: 'preview_expired' };
+  }
   if (res.status === 404) return { ok: false, reason: 'not_published' };
   if (!res.ok) return { ok: false, reason: 'server', detail: `HTTP ${res.status}` };
 

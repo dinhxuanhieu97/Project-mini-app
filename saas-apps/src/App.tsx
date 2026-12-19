@@ -35,7 +35,7 @@ const PAGE_TITLES: Record<SystemPage, string> = {
 
 const ERRORS: Record<Exclude<LaunchResult, { ok: true }>['reason'], { title: string; body: string }> = {
   missing_merchant: { title: 'Thiếu mã cửa hàng', body: 'Mở Mini App bằng đường dẫn có ?merchantId=<mã cửa hàng>.' },
-  preview_expired: { title: 'Mã xem thử đã hết hạn', body: 'Quay lại Portal, bấm “Xem thử trên điện thoại” để tạo mã mới rồi quét lại.' },
+  preview_expired: { title: 'Mã xem thử đã hết hạn', body: 'Về trang Tổng quan, tìm thẻ “Mở cho khách trên Zalo” và bấm “Tạo mã mới” để quét lại.' },
   not_published: { title: 'Cửa hàng chưa mở', body: 'Cửa hàng chưa xuất bản Mini App, hoặc đang tạm ngưng.' },
   incompatible: { title: 'Cần cập nhật Mini App', body: 'Cấu hình của cửa hàng dùng tính năng mà phiên bản này chưa hỗ trợ.' },
   network: { title: 'Không kết nối được', body: 'Kiểm tra kết nối mạng rồi thử lại.' },

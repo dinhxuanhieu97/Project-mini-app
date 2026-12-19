@@ -117,6 +117,13 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
           </button>
         </section>
         <section className="card">
+          <h2>Mở cho khách trên Zalo</h2>
+          <p className="muted">Chưa mở cho khách trên Zalo. Bạn có thể tạo mã để xem thử bản nháp đã lưu.</p>
+          <p><strong>Bản thử trong Zalo: chưa có</strong></p>
+          <p className="muted">Cần đăng ký Mini App với Zalo trước để có bản thử trong Zalo.</p>
+          <PhonePreview key={shop.id} runtimeUrl={runtimeUrl} />
+        </section>
+        <section className="card">
           <h2>Màu và tên cửa hàng</h2>
           <p className="muted">Đổi màu thương hiệu, tên hiển thị và khẩu hiệu ở trang Giao diện.</p>
           <Link href="/builder" className="btn btn--ghost">
@@ -134,19 +141,15 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
               Khách thấy
             </button>
           </div>
-          {view === 'draft' ? (
-            <PhonePreview runtimeUrl={runtimeUrl} unsaved={false} />
-          ) : (
-            live && (
-              <div className="preview__links">
-                <button type="button" className="btn btn--ghost" onClick={() => setPreview((n) => n + 1)}>
-                  Tải lại
-                </button>
-                <a className="btn btn--ghost" href={appUrl} target="_blank" rel="noreferrer">
-                  Mở tab mới
-                </a>
-              </div>
-            )
+          {view === 'live' && live && (
+            <div className="preview__links">
+              <button type="button" className="btn btn--ghost" onClick={() => setPreview((n) => n + 1)}>
+                Tải lại
+              </button>
+              <a className="btn btn--ghost" href={appUrl} target="_blank" rel="noreferrer">
+                Mở tab mới
+              </a>
+            </div>
           )}
         </div>
         {view === 'draft' ? (
