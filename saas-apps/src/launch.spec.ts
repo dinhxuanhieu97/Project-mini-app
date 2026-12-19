@@ -91,6 +91,12 @@ describe('xem thử bản nháp', () => {
     expect(await loadLaunch('http://api', MID, fakeFetch(401, {}), TOKEN)).toEqual({ ok: false, reason: 'preview_expired' });
     expect((await loadLaunch('http://api', MID, fakeFetch(401, {}))).ok).toBe(false);
   });
+  it('đọc hết thân phản hồi 401 trước khi báo mã hết hạn', async () => {
+    const response = new Response('{"code":"PREVIEW_EXPIRED"}', { status: 401 });
+    expect(await loadLaunch('http://api', MID, async () => response, TOKEN))
+      .toEqual({ ok: false, reason: 'preview_expired' });
+    expect(response.bodyUsed).toBe(true);
+  });
   it('không có mã thì launch không bị đánh dấu preview dù API nói gì', async () => {
     const r = await loadLaunch('http://api', MID, fakeFetch(200, { ...okBody(defaultAppConfig('X')), preview: true }));
     expect(r.ok && r.launch.preview).toBeUndefined();

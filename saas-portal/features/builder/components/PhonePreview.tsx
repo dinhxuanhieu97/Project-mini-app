@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../../lib/client';
 import { isLocalUrl, previewLink, qrModel } from '../lib/qr';
 import { useShop } from '../../../components/layout/Shell';
@@ -10,56 +11,43 @@ interface PreviewToken {
   expiresAt: string;
 }
 
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+const QUIET_ZONE = 4;
+const PNG_SCALE = 8;
 
-/**
- * Quét QR để xem bản nháp ĐÃ LƯU trên điện thoại thật. Mã sống 30 phút, chỉ xem được bản nháp, không đặt đơn thay khách.
- * Xác nhận ngay trên thẻ (không dùng window.confirm).
- */
-export function PhonePreview({ runtimeUrl, unsaved }: { runtimeUrl: string; unsaved: boolean }) {
+export function PhonePreview({ runtimeUrl }: { runtimeUrl: string }) {
   const { shop, canEdit } = useShop();
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const [t, setT] = useState<PreviewToken>();
+  const [preview, setPreview] = useState<PreviewToken>();
+  const [expired, setExpired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
-  const [now, setNow] = useState(() => Date.now());
+  const [feedback, setFeedback] = useState('');
 
   useEffect(() => {
-    if (!t) return;
-    const id = setInterval(() => setNow(Date.now()), 15_000);
-    return () => clearInterval(id);
-  }, [t]);
+    if (!preview) return;
+    const remaining = new Date(preview.expiresAt).getTime() - Date.now();
+    const timer = window.setTimeout(() => {
+      setExpired(true);
+      setFeedback('');
+    }, Math.max(0, remaining));
+    return () => window.clearTimeout(timer);
+  }, [preview]);
 
-  // Bấm ra ngoài hoặc nhấn Esc thì đóng. Bấm vào bản đang chạy (iframe) không phát sự kiện ở trang này, chỉ làm cửa sổ mất focus.
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
-    const onBlur = () => document.activeElement instanceof HTMLIFrameElement && setOpen(false);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    window.addEventListener('pointerdown', onDown);
-    window.addEventListener('blur', onBlur);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('blur', onBlur);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  const link = preview ? previewLink(runtimeUrl, shop.id, preview.token) : '';
+  const qr = useMemo(() => (link && !expired ? qrModel(link) : null), [link, expired]);
 
   if (!canEdit) return null;
 
   async function create() {
     setBusy(true);
     setError(undefined);
+    setFeedback('');
     try {
-      setT(await api<PreviewToken>(`/api/proxy/manage/apps/${shop.appId}/preview-token`, { method: 'POST', merchantId: shop.id }));
-      setNow(Date.now());
+      const next = await api<PreviewToken>(`/api/proxy/manage/apps/${shop.appId}/preview-token`, {
+        method: 'POST',
+        merchantId: shop.id,
+      });
+      setExpired(new Date(next.expiresAt).getTime() <= Date.now());
+      setPreview(next);
     } catch (e) {
       setError(e);
     } finally {
@@ -67,48 +55,81 @@ export function PhonePreview({ runtimeUrl, unsaved }: { runtimeUrl: string; unsa
     }
   }
 
-  const expired = !!t && new Date(t.expiresAt).getTime() <= now;
-  const link = t ? previewLink(runtimeUrl, shop.id, t.token) : '';
-  const qr = t && !expired ? qrModel(link) : null;
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setFeedback('Đã sao chép link xem thử.');
+    } catch {
+      setFeedback('Không sao chép được. Bạn có thể mở bản xem thử rồi sao chép địa chỉ trên trình duyệt.');
+    }
+  }
+
+  function downloadQr() {
+    if (!qr) return;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = (qr.size + QUIET_ZONE * 2) * PNG_SCALE;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Không tạo được ảnh QR.');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.scale(PNG_SCALE, PNG_SCALE);
+      context.translate(QUIET_ZONE, QUIET_ZONE);
+      context.fillStyle = '#000';
+      context.fill(new Path2D(qr.path));
+
+      const download = document.createElement('a');
+      download.href = canvas.toDataURL('image/png');
+      download.download = 'ma-qr-xem-thu.png';
+      download.click();
+      setFeedback('Đã gửi ảnh QR đến mục tải xuống.');
+    } catch {
+      setFeedback('Không tải được ảnh QR. Hãy thử lại hoặc sao chép link xem thử.');
+    }
+  }
 
   return (
-    <div className="phone-preview" ref={root}>
-      <button
-        ref={button}
-        type="button"
-        className="btn btn--ghost"
-        aria-expanded={open}
-        onClick={() => {
-          setOpen(!open);
-          if (!open && !t) void create();
-        }}
-      >
-        Xem thử trên điện thoại
-      </button>
-      {open && (
-        <div className="phone-preview__card" role="group" aria-label="Xem thử trên điện thoại">
-          <ErrorBox error={error} />
-          {busy && !t && <p className="muted">Đang tạo mã…</p>}
-          {qr && (
-            <svg className="phone-preview__qr" viewBox={`-2 -2 ${qr.size + 4} ${qr.size + 4}`} role="img" aria-label="Mã QR xem thử bản nháp" shapeRendering="crispEdges">
-              <rect x={-2} y={-2} width={qr.size + 4} height={qr.size + 4} fill="#fff" />
-              <path d={qr.path} fill="#000" />
-            </svg>
-          )}
-          {t && !expired && <p>Quét bằng camera điện thoại. Mã hết hạn lúc {hhmm(t.expiresAt)}.</p>}
-          {expired && <p role="status">Mã đã hết hạn.</p>}
-          {t && (
-            <button type="button" className="btn btn--link" onClick={create} disabled={busy}>
-              {busy ? 'Đang tạo…' : 'Tạo mã mới'}
+    <div className="overview-qr">
+      <ErrorBox error={error} />
+      {qr && preview ? (
+        <>
+          <p><strong>Mã xem thử (mở bằng camera, xem trên trình duyệt)</strong></p>
+          <svg
+            className="overview-qr__image"
+            viewBox={`-${QUIET_ZONE} -${QUIET_ZONE} ${qr.size + QUIET_ZONE * 2} ${qr.size + QUIET_ZONE * 2}`}
+            role="img"
+            aria-label="Mã QR xem thử bản nháp"
+            shapeRendering="crispEdges"
+          >
+            <rect x={-QUIET_ZONE} y={-QUIET_ZONE} width={qr.size + QUIET_ZONE * 2} height={qr.size + QUIET_ZONE * 2} fill="#fff" />
+            <path d={qr.path} fill="#000" />
+          </svg>
+          <p>
+            Mã hết hạn lúc{' '}
+            {new Date(preview.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.
+          </p>
+          <div className="overview-qr__actions">
+            <a className="btn btn--ghost" href={link} target="_blank" rel="noreferrer">
+              Mở bản xem thử
+            </a>
+            <button type="button" className="btn btn--ghost" onClick={copyLink}>
+              Sao chép link xem thử
             </button>
-          )}
-          {unsaved && <p className="muted">Bạn đang có thay đổi chưa lưu. Điện thoại chỉ thấy bản đã lưu.</p>}
-          {isLocalUrl(runtimeUrl) && (
-            <p className="muted">Địa chỉ Mini App đang là {new URL(runtimeUrl).host}, điện thoại không mở được. Dùng địa chỉ máy tính trong cùng Wi‑Fi (ví dụ http://192.168.x.x:5173) hoặc địa chỉ công khai.</p>
-          )}
-          <p className="muted">Bản xem thử hiện nội dung đang bật của cửa hàng. Mở bằng Zalo thật cần kết nối Zalo OA.</p>
-        </div>
+            <button type="button" className="btn btn--ghost" onClick={downloadQr}>
+              Tải QR PNG
+            </button>
+          </div>
+          {isLocalUrl(runtimeUrl) && <p className="muted">Link này chỉ mở được trên máy đang chạy bản thử.</p>}
+        </>
+      ) : (
+        <>
+          {expired && <p role="status">Mã đã hết hạn. Tạo mã mới để tiếp tục xem thử.</p>}
+          <button type="button" className="btn" onClick={create} disabled={busy}>
+            {busy ? 'Đang tạo mã…' : expired ? 'Tạo mã mới' : 'Tạo mã xem thử'}
+          </button>
+        </>
       )}
+      {feedback && <p role="status">{feedback}</p>}
     </div>
   );
 }
