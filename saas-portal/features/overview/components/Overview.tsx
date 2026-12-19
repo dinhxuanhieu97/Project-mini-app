@@ -1,5 +1,5 @@
 'use client';
-import { PhonePreview } from '../../builder/components/PhonePreview';
+import { ZaloPreviewCard } from './ZaloPreviewCard';
 import type { AppConfig } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -116,13 +116,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
             Xuất bản bản nháp
           </button>
         </section>
-        <section className="card">
-          <h2>Mở cho khách trên Zalo</h2>
-          <p className="muted">Chưa mở cho khách trên Zalo. Bạn có thể tạo mã để xem thử bản nháp đã lưu.</p>
-          <p><strong>Bản thử trong Zalo: chưa có</strong></p>
-          <p className="muted">Cần đăng ký Mini App với Zalo trước để có bản thử trong Zalo.</p>
-          <PhonePreview key={shop.id} runtimeUrl={runtimeUrl} />
-        </section>
+        <ZaloPreviewCard runtimeUrl={runtimeUrl} />
         <section className="card">
           <h2>Màu và tên cửa hàng</h2>
           <p className="muted">Đổi màu thương hiệu, tên hiển thị và khẩu hiệu ở trang Giao diện.</p>
