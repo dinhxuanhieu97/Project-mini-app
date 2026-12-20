@@ -1,0 +1,49 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-20",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner trang chủ",
+      "source": "https://www.pexels.com/photo/19105532/",
+      "edit": "Dàn chữ lên ảnh."
+    },
+    {
+      "file": "1.jpg",
+      "use": "Sài Gòn → Đà Lạt",
+      "source": "https://www.pexels.com/photo/30979900/"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Đà Lạt → Sài Gòn",
+      "source": "https://www.pexels.com/photo/33101042/"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Sài Gòn → Nha Trang",
+      "source": "https://www.pexels.com/photo/7336586/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Nha Trang → Sài Gòn",
+      "source": "https://www.pexels.com/photo/32499988/"
+    },
+    {
+      "file": "5.jpg",
+      "use": "Nên đến điểm đón trước bao lâu?",
+      "source": "https://www.pexels.com/photo/27855577/"
+    },
+    {
+      "file": "6.jpg",
+      "use": "Chuẩn bị gì cho chuyến đi đêm?",
+      "source": "https://www.pexels.com/photo/2817468/"
+    },
+    {
+      "file": "7.jpg",
+      "use": "Đi hai chiều, giảm giá lượt về",
+      "source": "https://www.pexels.com/photo/7969108/",
+      "edit": "Cắt bỏ biển nhỏ trên tường."
+    }
+  ]
+}

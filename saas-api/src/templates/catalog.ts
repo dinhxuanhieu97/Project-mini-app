@@ -460,6 +460,51 @@ export const TEMPLATES: readonly TemplateDef[] = [
       buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
     },
   },
+  {
+    slug: 'nha-xe-duong-may', name: 'Nhà Xe Đường Mây', industry: 'Vận tải',
+    summary: 'Giới thiệu tuyến và giờ chạy, nhận đặt giữ chỗ và tư vấn qua Zalo.',
+    color: '#b4530f', background: '#fdf6ee', tagline: 'Đặt giữ chỗ trước giờ xe chạy', search: 'Tìm tuyến xe',
+    sells: 'services', categories: [],
+    items: [
+      { title: 'Sài Gòn → Đà Lạt', price: 300000, durationMin: 30 },
+      { title: 'Đà Lạt → Sài Gòn', price: 300000, durationMin: 30 },
+      { title: 'Sài Gòn → Nha Trang', price: 280000, durationMin: 30 },
+      { title: 'Nha Trang → Sài Gòn', price: 280000, durationMin: 30 },
+    ],
+    actions: [
+      ['Xem tuyến', 'grid', 'services'],
+      ['Lịch đã đặt', 'calendar', 'orders'],
+      ['Ưu đãi', 'percent', 'promotions'],
+      ['Nhắn nhà xe', 'message', 'chat_oa'],
+    ],
+    banner: 'Giữ chỗ xe khách ngay trên Zalo',
+    promotions: [
+      { title: 'Đi hai chiều, giảm giá lượt về', label: 'Giảm', highlight: '10%', ctaLabel: 'Xem tuyến', note: 'Áp dụng khi đặt cả lượt đi và lượt về' },
+    ],
+    homeOrder: ['header', 'banner', 'actions', 'services', 'promotions', 'benefits', 'news', 'cta'],
+    itemTitle: 'Xe giường nằm · Giá minh họa',
+    newsTitle: 'Lưu ý khi đi xe',
+    news: [
+      {
+        title: 'Nên đến điểm đón trước bao lâu?', tag: 'Trước chuyến đi', publishedAt: '2026-12-20',
+        body: 'Xem giờ xe chạy và điểm đón trong tin nhắn xác nhận của nhà xe. Hãy tính thêm thời gian đi đến điểm đón và gửi hành lý. Nếu có thể đến trễ, gọi nhà xe càng sớm càng tốt.',
+      },
+      {
+        title: 'Chuẩn bị gì cho chuyến đi đêm?', tag: 'Trước chuyến đi', publishedAt: '2026-12-20',
+        body: 'Mang theo áo ấm mỏng, sạc điện thoại và thuốc bạn đang dùng. Để giấy tờ, tiền và đồ có giá trị trong túi nhỏ giữ bên người, không gửi dưới hầm xe.',
+      },
+    ],
+    benefits: [
+      { title: 'Chọn tuyến', icon: 'pin' },
+      { title: 'Chọn giờ', icon: 'calendar' },
+      { title: 'Chờ nhà xe gọi', icon: 'message' },
+    ],
+    cta: {
+      variant: 'banner',
+      title: 'Chưa rõ điểm đón?', subtitle: 'Nhắn nhà xe để hỏi giờ chạy, điểm đón và chỗ còn trống.',
+      buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
+    },
+  },
 ];
 
 export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === slug);

@@ -34,6 +34,9 @@ const EXPECTED: Record<string, [label: string, link: Link][]> = {
   ],
   spa: [['Đặt lịch', page('services')], ['Ưu đãi', page('promotions')], ['Giới thiệu', page('about')], ['Tư vấn', CHAT]],
   'thoi-trang': [['Sản phẩm', page('products')], ['Ưu đãi', page('promotions')], ['Đơn hàng', page('orders')], ['Tư vấn', CHAT]],
+  'nha-xe-duong-may': [
+    ['Xem tuyến', page('services')], ['Lịch đã đặt', page('orders')], ['Ưu đãi', page('promotions')], ['Nhắn nhà xe', CHAT],
+  ],
   fnb: [['Thực đơn', page('products')], ['Ưu đãi', page('promotions')], ['Đơn hàng', page('orders')], ['Nhắn quán', CHAT]],
   'sieu-thi-mini': [['Sản phẩm', page('products')], ['Ưu đãi', page('promotions')], ['Đơn hàng', page('orders')], ['Hỗ trợ', CHAT]],
 };
