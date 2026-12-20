@@ -121,6 +121,10 @@ export class ShopRemovalService {
       if (limit !== null && owned > limit && (await this.createdSince(c, userId, merchantId, deletedAt))) {
         throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'SHOP_LIMIT', `Gói của bạn cho tối đa ${limit} cửa hàng và bạn đã tạo cửa hàng khác sau khi xóa. Xóa bớt một cửa hàng rồi khôi phục.`);
       }
+      // Đang có cửa hàng khác được xuất bản thì cửa hàng vừa lấy lại về bản nháp, không tự chiếm chỗ (S318).
+      if ((await c.query('SELECT 1 FROM other_published_shops()')).rowCount) {
+        await c.query('UPDATE apps SET published_release_id = NULL WHERE merchant_id = $1', [merchantId]);
+      }
       await this.log(c, userId, merchantId, 'shop_restored', ip);
       return { id: merchantId };
     });

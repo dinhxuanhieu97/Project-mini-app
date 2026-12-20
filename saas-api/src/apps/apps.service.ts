@@ -8,6 +8,7 @@ import { signPreviewToken } from './preview-token';
 import { DbService } from '../db/db.service';
 import { ApiError, badRequest, notFound } from '../common/errors';
 import { templateConfig, type TemplateDef } from '../templates/catalog';
+import { takePublishSlot } from './publish-slot';
 
 export interface DraftView {
   appId: string;
@@ -94,10 +95,10 @@ export class AppsService {
    * Chụp bản nháp thành bản phát hành bất biến và đặt làm bản đang chạy.
    * `revision` là bản người dùng đã xem khi xác nhận; nháp đã đổi sau đó thì trả 409, không phát hành thứ họ chưa xem.
    */
-  publish(merchantId: string, appId: string, body: unknown): Promise<ReleaseView> {
+  publish(merchantId: string, userId: string, appId: string, body: unknown): Promise<ReleaseView> {
     const revision = (body as { revision?: unknown } | null | undefined)?.revision;
     if (!Number.isInteger(revision)) throw badRequest('Chưa rõ bản nháp cần xuất bản. Hãy tải lại trang rồi thử lại');
-    return this.db.withMerchant(merchantId, async (c) => {
+    return this.db.withContext({ merchantId, userId }, async (c) => {
       const d = await c.query('SELECT revision, config FROM app_drafts WHERE app_id = $1 FOR UPDATE', [appId]);
       if (!d.rows[0]) throw notFound('Không tìm thấy ứng dụng');
       if (d.rows[0].revision !== revision) {
@@ -107,6 +108,7 @@ export class AppsService {
       if (!v.ok) {
         throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'NOT_PUBLISHABLE', 'Bản nháp chưa thể xuất bản', v.issues);
       }
+      await takePublishSlot(c, wantsReplace(body));
       const next = await c.query('SELECT coalesce(max(version), 0) + 1 AS v FROM app_releases WHERE app_id = $1', [appId]);
       const id = uuidv7();
       const ins = await c.query(
@@ -144,9 +146,9 @@ export class AppsService {
   }
 
   /** Quay lại một bản phát hành cũ (chỉ khi runtime hiện tại vẫn hỗ trợ cấu hình đó). */
-  rollback(merchantId: string, appId: string, version: number): Promise<ReleaseView> {
+  rollback(merchantId: string, userId: string, appId: string, version: number, body?: unknown): Promise<ReleaseView> {
     if (!Number.isInteger(version) || version < 1) throw badRequest('version không hợp lệ');
-    return this.db.withMerchant(merchantId, async (c) => {
+    return this.db.withContext({ merchantId, userId }, async (c) => {
       await this.lockApp(c, appId, true);
       const r = await c.query(
         'SELECT id, version, runtime_version, created_at, config FROM app_releases WHERE app_id = $1 AND version = $2',
@@ -156,6 +158,7 @@ export class AppsService {
       if (!rel) throw notFound('Không tìm thấy phiên bản');
       const v = validateAppConfig(rel.config, { runtimeVersion: this.runtimeVersion });
       if (!v.ok) throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'NOT_PUBLISHABLE', 'Phiên bản này không còn tương thích', v.issues);
+      await takePublishSlot(c, wantsReplace(body));
       await c.query('UPDATE apps SET published_release_id = $1 WHERE id = $2', [rel.id, appId]);
       return toRelease(rel, true);
     });
@@ -191,6 +194,8 @@ export async function readDraft(c: PoolClient, appId: string): Promise<DraftView
 }
 export const forgetUndo = (c: PoolClient, appId: string) =>
   c.query('UPDATE app_drafts SET undo_config = NULL, undo_template_id = NULL WHERE app_id = $1 AND undo_config IS NOT NULL', [appId]);
+const wantsReplace = (body: unknown) => (body as { replaceOtherShop?: unknown } | null | undefined)?.replaceOtherShop === true;
+
 function toRelease(row: any, published: boolean): ReleaseView {
   return {
     id: row.id,

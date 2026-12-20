@@ -4,7 +4,7 @@ import type { AppConfig } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { checkConfig } from '../../builder/lib/builder';
-import { api, ApiFail, isRevisionConflict } from '../../../lib/client';
+import { api, ApiFail, isPublishReplace, isRevisionConflict } from '../../../lib/client';
 import { Preview } from '../../builder/components/Preview';
 import { useBlockData } from '../../builder/components/useBlockData';
 import { PublishConfirm } from '../../builder/components/PublishConfirm';
@@ -33,6 +33,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
   const [busy, setBusy] = useState(false);
   const [published, setPublished] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [replaceWarning, setReplaceWarning] = useState<string>();
   const [preview, setPreview] = useState(0);
   const [view, setView] = useState<'draft' | 'live'>('draft');
   const [contentVersion, setContentVersion] = useState(0);
@@ -57,6 +58,8 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
       const msg = await action();
       setNotice(msg);
     } catch (e) {
+      // Cần đồng ý đưa cửa hàng khác về bản nháp: giữ hộp xác nhận, hiện cảnh báo trong đó.
+      if (isPublishReplace(e)) return setReplaceWarning(e.message);
       setConfirming(false);
       setError(e);
     } finally {
@@ -70,7 +73,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
       setReleases(latest);
       throw new Error(RELEASE_CHANGED);
     }
-    const r = await api<Release>(`${base}/releases`, { method: 'POST', merchantId: m, json: { revision: draft!.revision } }).catch((e) => {
+    const r = await api<Release>(`${base}/releases`, { method: 'POST', merchantId: m, json: { revision: draft!.revision, replaceOtherShop: !!replaceWarning } }).catch((e) => {
       if (isRevisionConflict(e)) throw new ApiFail(409, 'REVISION_CONFLICT', RELEASE_DRAFT_CONFLICT);
       throw e;
     });
@@ -78,6 +81,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
     setPreview((n) => n + 1);
     setView('live');
     setConfirming(false);
+    setReplaceWarning(undefined);
     setPublished(true);
     return `Đã xuất bản phiên bản ${r.version}.`;
   }
@@ -125,7 +129,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
         )}
         {published && <PublishedDialog appUrl={appUrl} onClose={() => setPublished(false)} />}
         {confirming && (
-          <PublishConfirm base={base} merchantId={m} draft={draft.config} shopName={shop.name} liveVersion={live?.version} busy={busy} onConfirm={publish} onCancel={() => setConfirming(false)} />
+          <PublishConfirm base={base} merchantId={m} draft={draft.config} shopName={shop.name} liveVersion={live?.version} busy={busy} onConfirm={publish} warning={replaceWarning} onCancel={() => { setConfirming(false); setReplaceWarning(undefined); }} />
         )}
         <section className="card">
           <h2>Bản web</h2>

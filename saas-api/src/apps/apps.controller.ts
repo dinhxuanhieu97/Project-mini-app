@@ -31,7 +31,7 @@ export class AppsController {
   @MerchantRoles('OWNER', 'ADMIN')
   @VerifiedEmail()
   publish(@Auth() a: AuthContext, @Param('appId') appId: string, @Body() body: unknown) {
-    return this.apps.publish(a.merchantId!, assertUuid(appId, 'appId'), body);
+    return this.apps.publish(a.merchantId!, a.userId, assertUuid(appId, 'appId'), body);
   }
 
   @Get('releases')
@@ -58,7 +58,7 @@ export class AppsController {
   @BuilderWrite()
   @MerchantRoles('OWNER', 'ADMIN')
   @VerifiedEmail()
-  rollback(@Auth() a: AuthContext, @Param('appId') appId: string, @Param('version', ParseIntPipe) version: number) {
-    return this.apps.rollback(a.merchantId!, assertUuid(appId, 'appId'), version);
+  rollback(@Auth() a: AuthContext, @Param('appId') appId: string, @Param('version', ParseIntPipe) version: number, @Body() body: unknown) {
+    return this.apps.rollback(a.merchantId!, a.userId, assertUuid(appId, 'appId'), version, body);
   }
 }

@@ -118,15 +118,15 @@ describe('Xóa và khôi phục cửa hàng', () => {
     expect(r.body.code).toBe('SHOP_LIMIT');
   });
 
-  it('gói Miễn phí cho 1 cửa hàng: tài khoản đang có nhiều hơn vẫn khôi phục được, trừ khi đã tạo cái khác thế vào', async () => {
+  it('gói Miễn phí cho 2 cửa hàng: tài khoản đang có nhiều hơn vẫn khôi phục được, trừ khi đã tạo cái khác thế vào', async () => {
     const s = await registerShop(http);
     const create = () => http.post('/v1/manage/shops').set(bearer(s)).send({ shopName: 'Thêm', templateSlug: 'spa' });
     const restore = () => http.post(`/v1/manage/shops/${s.merchantId}/restore`).set(bearer(s));
+    await create().expect(201);
     expect((await create().expect(422)).body.code).toBe('SHOP_LIMIT');
 
     // Tài khoản có 3 cửa hàng từ trước khi có mức này.
     await limitShops(s.userId, 3);
-    await create().expect(201);
     await create().expect(201);
     await setPlan(s.userId, 'free');
     await remove(s, s).expect(200);
