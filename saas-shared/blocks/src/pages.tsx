@@ -253,7 +253,7 @@ export function accountMenu(x: { news: boolean; promotions: boolean; branches: n
 /** Trang Cá nhân khi chưa có đăng nhập Zalo: lối vào đơn hàng, giỏ và thông tin cửa hàng. */
 export function AccountPage({ shopName, groups }: { shopName: string; groups: MenuItem[][] }) {
   return (
-    <div className="blk-detail">
+    <div className="blk-detail blk-detail--account">
       <div className="blk-detail__block blk-account">
         <span className="blk-account__avatar" aria-hidden="true">
           <Icon name="user" size={24} />
