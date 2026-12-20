@@ -5,6 +5,7 @@ import { api } from '../../../lib/client';
 import { isLocalUrl, previewLink, qrModel } from '../lib/qr';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
+import { QrCode } from '../../../components/ui/QrCode';
 
 interface PreviewToken {
   token: string;
@@ -94,16 +95,7 @@ export function PhonePreview({ runtimeUrl }: { runtimeUrl: string }) {
       {qr && preview ? (
         <>
           <p><strong>Mã xem thử (mở bằng camera, xem trên trình duyệt)</strong></p>
-          <svg
-            className="overview-qr__image"
-            viewBox={`-${QUIET_ZONE} -${QUIET_ZONE} ${qr.size + QUIET_ZONE * 2} ${qr.size + QUIET_ZONE * 2}`}
-            role="img"
-            aria-label="Mã QR xem thử bản nháp"
-            shapeRendering="crispEdges"
-          >
-            <rect x={-QUIET_ZONE} y={-QUIET_ZONE} width={qr.size + QUIET_ZONE * 2} height={qr.size + QUIET_ZONE * 2} fill="#fff" />
-            <path d={qr.path} fill="#000" />
-          </svg>
+          <QrCode className="overview-qr__image" text={link} label="Mã QR xem thử bản nháp" />
           <p>
             Mã hết hạn lúc{' '}
             {new Date(preview.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.
