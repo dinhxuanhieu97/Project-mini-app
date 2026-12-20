@@ -12,6 +12,7 @@ function renderCard(role: 'OWNER' | 'STAFF') {
     isManager: role === 'OWNER',
     userId: 'user-id',
     emailVerified: true,
+    renameShop: jest.fn(),
   });
   return renderToStaticMarkup(createElement(ZaloPreviewCard, { runtimeUrl: 'http://localhost:5173' }));
 }

@@ -1,5 +1,5 @@
 import { ShopProfile } from '@saas/schema';
-import { profileFromForm, profileToForm } from './profile';
+import { profileFromForm, profileToForm, withShopName } from './profile';
 
 describe('form thông tin cửa hàng', () => {
   it('bỏ ô trống, cắt khoảng trắng, đúng schema API', () => {
@@ -23,5 +23,13 @@ describe('form thông tin cửa hàng', () => {
     expect(ShopProfile.safeParse({ zaloOaId: '1234567890123456789' }).success).toBe(true);
     expect(ShopProfile.safeParse({ zaloOaId: 'oa.zalo.me/abc' }).success).toBe(false);
     expect(ShopProfile.safeParse({ zaloOaId: '123' }).success).toBe(false);
+  });
+});
+
+describe('Tên cửa hàng', () => {
+  it('chỉ gửi khi đã đổi và không trống', () => {
+    expect(withShopName({}, ' Tiệm Mới ', 'Cũ')).toEqual({ shopName: 'Tiệm Mới' });
+    expect(withShopName({}, 'Cũ ', 'Cũ')).toEqual({});
+    expect(withShopName({}, '  ', 'Cũ')).toEqual({});
   });
 });

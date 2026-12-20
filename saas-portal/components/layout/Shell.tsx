@@ -30,7 +30,7 @@ interface Me {
  * `canEdit`: được sửa nội dung (không phải STAFF, gói chưa hết hạn, chủ shop đã bật 2FA). `isManager`: OWNER/ADMIN, kể cả khi bị khóa.
  * `userId`: tài khoản đang đăng nhập.
  */
-const ShopContext = createContext<{ shop: ShopInfo; canEdit: boolean; isManager: boolean; userId: string; emailVerified: boolean } | null>(null);
+const ShopContext = createContext<{ shop: ShopInfo; canEdit: boolean; isManager: boolean; userId: string; emailVerified: boolean; renameShop: (name: string) => void } | null>(null);
 export function useShop() {
   const v = useContext(ShopContext);
   if (!v) throw new Error('useShop phải nằm trong Shell');
@@ -666,7 +666,7 @@ export function Shell({ children }: { children: ReactNode }) {
           // key theo shop: đổi cửa hàng thì dựng lại toàn bộ trang, không lẫn dữ liệu.
           <ShopContext.Provider
             key={shop.id}
-            value={{ shop, canEdit: shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, emailVerified: me.user.emailVerified !== false }}
+            value={{ shop, canEdit: shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, emailVerified: me.user.emailVerified !== false, renameShop: (name) => setMe({ ...me, merchants: me.merchants.map((m) => (m.id === shop.id ? { ...m, name } : m)) }) }}
           >
             {notice && (
               <div className={`alert ${notice.tone === 'error' ? 'alert--error' : ''}`} role="status">
