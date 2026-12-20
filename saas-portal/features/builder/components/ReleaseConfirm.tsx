@@ -8,10 +8,12 @@ export interface ReleaseConfirmProps {
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Máy chủ báo sẽ đưa cửa hàng khác về bản nháp: hiện cảnh báo, bấm lần nữa là đồng ý. */
+  warning?: string;
 }
 
 export function ReleaseConfirm({
-  shopName, liveVersion, targetVersion, busy, onConfirm, onCancel, disabled = false, children,
+  shopName, liveVersion, targetVersion, busy, onConfirm, onCancel, warning, disabled = false, children,
 }: ReleaseConfirmProps & { disabled?: boolean; children?: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -47,10 +49,11 @@ export function ReleaseConfirm({
           {restore && <p>Bản nháp đang sửa giữ nguyên.</p>}
         </div>
         {children && <div className="release-confirm__details stack">{children}</div>}
+        {warning && <p className="alert alert--error" role="alert">{warning}</p>}
         <div className="actions">
           <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={busy} autoFocus>Quay lại</button>
           <button type="button" className="btn" onClick={onConfirm} disabled={busy || disabled}>
-            {restore ? (busy ? 'Đang khôi phục…' : 'Khôi phục phiên bản') : (busy ? 'Đang xuất bản…' : 'Xuất bản')}
+            {restore ? (busy ? 'Đang khôi phục…' : warning ? 'Vẫn khôi phục' : 'Khôi phục phiên bản') : (busy ? 'Đang xuất bản…' : warning ? 'Vẫn xuất bản' : 'Xuất bản')}
           </button>
         </div>
       </section>

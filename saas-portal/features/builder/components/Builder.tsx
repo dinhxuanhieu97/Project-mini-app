@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AUTOSAVE_MS, saveStatus, shouldAutosave } from '../lib/autosave';
 import { canRedo, canUndo, commit, redo, replacePresent, startHistory, undo, type History as UndoHistory } from '../lib/history';
 import { checkConfig, sameConfig, withBlocks, NAV_BLOCK_ID } from '../lib/builder';
-import { api, ApiFail, isRevisionConflict } from '../../../lib/client';
+import { api, ApiFail, isPublishReplace, isRevisionConflict } from '../../../lib/client';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { categoryOptions, contentLinkOptions } from '../../../lib/forms';
 import { PublishConfirm } from './PublishConfirm';
@@ -59,6 +59,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
   const configRef = useRef<AppConfig | undefined>(undefined);
   const inflight = useRef<Promise<void> | undefined>(undefined);
   const [confirming, setConfirming] = useState(false);
+  const [replaceWarning, setReplaceWarning] = useState<string>();
   const [restoring, setRestoring] = useState<number>();
   const [published, setPublished] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -110,6 +111,8 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
     try {
       setNotice(await action());
     } catch (e) {
+      // Cần đồng ý đưa cửa hàng khác về bản nháp: giữ hộp xác nhận, hiện cảnh báo trong đó.
+      if (isPublishReplace(e)) return setReplaceWarning(e.message);
       setConfirming(false);
       setRestoring(undefined);
       setError(e);
@@ -159,7 +162,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
       let r: Release;
       try {
         await saveDraft();
-        r = await api(`${base}/releases`, { method: 'POST', merchantId: m, json: { revision: savedRef.current!.revision } });
+        r = await api(`${base}/releases`, { method: 'POST', merchantId: m, json: { revision: savedRef.current!.revision, replaceOtherShop: !!replaceWarning } });
       } catch (e) {
         // Nháp đã đổi ở nơi khác: phần so sánh trong hộp xác nhận không còn đúng, phải tải bản mới rồi xác nhận lại.
         if (isRevisionConflict(e)) throw new ApiFail(409, 'REVISION_CONFLICT', RELEASE_DRAFT_CONFLICT);
@@ -168,6 +171,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
       setSaved((s) => s && { ...s, restorable: false });
       setReleases([r, ...latest.map((release) => ({ ...release, published: false }))]);
       setConfirming(false);
+      setReplaceWarning(undefined);
       setPublished(true);
       return `Đã xuất bản phiên bản ${r.version}.`;
     });
@@ -175,7 +179,8 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
     run(async () => {
       const latest = await loadReleases();
       if (currentVersion(latest) !== liveVersion) throw new Error(RELEASE_CHANGED);
-      const restored = await api<Release>(`${base}/releases/${version}/rollback`, { method: 'POST', merchantId: m });
+      const restored = await api<Release>(`${base}/releases/${version}/rollback`, { method: 'POST', merchantId: m, json: { replaceOtherShop: !!replaceWarning } });
+      setReplaceWarning(undefined);
       setReleases(latest.map((release) => ({ ...release, published: release.version === restored.version })));
       setRestoring(undefined);
       return `Đã khôi phục phiên bản ${restored.version}. Bản nháp giữ nguyên.`;
@@ -301,13 +306,14 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
             liveVersion={liveVersion}
             busy={busy}
             onConfirm={publish}
-            onCancel={() => setConfirming(false)}
+            warning={replaceWarning}
+            onCancel={() => { setConfirming(false); setReplaceWarning(undefined); }}
           />
         )}
         {restoring !== undefined && (
           <ReleaseConfirm
             shopName={shop.name} liveVersion={liveVersion} targetVersion={restoring} busy={busy}
-            onConfirm={() => rollback(restoring)} onCancel={() => setRestoring(undefined)}
+            onConfirm={() => rollback(restoring)} warning={replaceWarning} onCancel={() => { setRestoring(undefined); setReplaceWarning(undefined); }}
           />
         )}
         <ErrorBox error={error} />
