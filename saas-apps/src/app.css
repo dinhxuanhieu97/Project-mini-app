@@ -52,7 +52,7 @@ body { background: #e2e8f0; }
 .rt-line__variant { font-size: 12px; opacity: .7; }
 .rt-line__price { font-size: 14px; font-weight: 700; color: var(--blk-primary); }
 .rt-stepper { display: flex; align-items: center; gap: 4px; }
-.blk-root .rt-stepper button { width: 30px; height: 30px; padding: 0; border: 1px solid var(--blk-border); border-radius: 8px; font-size: 18px; line-height: 1; }
+.blk-root .rt-stepper button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--blk-border); border-radius: 8px; font-size: 18px; line-height: 1; }
 .blk-root .rt-stepper button:disabled { opacity: 0.4; }
 .rt-stepper output { min-width: 32px; text-align: center; font-weight: 600; }
 .rt-warn { margin: 0 0 6px; font-size: 12px; color: var(--blk-sale); }
@@ -96,7 +96,7 @@ body { background: #e2e8f0; }
 .rt-days .rt-pick { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; min-width: 58px; }
 .rt-slots__title { margin-top: 14px !important; }
 .rt-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.rt-pick { font: inherit; font-size: 14px; min-height: 40px; padding: 6px 10px; border: 1px solid var(--blk-border); border-radius: 8px; background: var(--blk-bg); color: var(--blk-text); cursor: pointer; }
+.rt-pick { font: inherit; font-size: 14px; text-align: center; min-height: 40px; padding: 6px 10px; border: 1px solid var(--blk-border); border-radius: 8px; background: var(--blk-bg); color: var(--blk-text); cursor: pointer; }
 .rt-pick[aria-pressed='true'] { border-color: var(--blk-primary); background: var(--blk-tint-2); color: var(--blk-primary); font-weight: 600; }
 .rt-pick small { font-size: 11px; color: var(--blk-muted); }
 
