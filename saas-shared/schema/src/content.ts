@@ -30,6 +30,10 @@ export const ShopProfile = z
   .strict();
 export type ShopProfile = z.infer<typeof ShopProfile>;
 
+/** Thân `PUT /manage/profile`: hồ sơ, kèm tên cửa hàng khi đổi. Tên nằm ở `merchants`, không lưu vào hồ sơ. */
+export const ShopProfileInput = ShopProfile.extend({ shopName: z.string().trim().min(1, 'Nhập tên cửa hàng').max(120).optional() });
+export type ShopProfileInput = z.infer<typeof ShopProfileInput>;
+
 /** Trường riêng của từng loại. Liên kết dùng Link nên không trỏ được ra website ngoài. */
 export const CONTENT_DATA = {
   // Không có liên kết bản đồ: Mini App không được dẫn khách ra website ngoài (ADR-001).

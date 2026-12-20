@@ -42,6 +42,23 @@ describe('Thông tin cửa hàng và chi nhánh', () => {
     expect((await publicContent(s)).body.profile).toEqual({});
   });
 
+  it('đổi tên cửa hàng: chỉ shop đó đổi, không lọt vào hồ sơ công khai, bỏ trống bị từ chối', async () => {
+    const a = await registerShop(http, 'Shop A');
+    const b = await registerShop(http, 'Shop B');
+    const names = async (s: Shop) => (await http.get('/v1/auth/me').set(s.h).expect(200)).body.merchants.map((m: any) => m.name);
+
+    expect((await save(a, { ...PROFILE, shopName: '  Tiệm Mới  ' }).expect(200)).body).toEqual(PROFILE);
+    expect(await names(a)).toEqual(['Tiệm Mới']);
+    expect(await names(b)).toEqual(['Shop B']);
+    await publish(a);
+    expect((await publicContent(a).expect(200)).body.profile).toEqual(PROFILE);
+
+    await save(a, PROFILE).expect(200);
+    expect(await names(a)).toEqual(['Tiệm Mới']);
+    expect((await save(a, { shopName: '   ' }).expect(400)).body.issues[0].path).toEqual(['shopName']);
+    await save(a, { shopName: 'a'.repeat(121) }).expect(400);
+  });
+
   it('từ chối dữ liệu sai: thiếu địa chỉ, số điện thoại lạ, trường ngoài danh sách', async () => {
     const s = await registerShop(http);
     await branch(s, { title: 'x', data: {} }).expect(400);
