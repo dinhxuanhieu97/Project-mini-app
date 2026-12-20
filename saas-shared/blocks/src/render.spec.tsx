@@ -1,5 +1,6 @@
 import { BLOCK_DEFINITIONS, BLOCK_TYPES, RUNTIME_CAPABILITIES, defaultAppConfig, validateAppConfig, type AppConfig, type Link } from '@saas/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { nextSlideLeft } from './blocks';
 import { CatalogPage, ProductDetail } from './catalog';
 import { BlockBoundary } from './boundary';
 import { pickProducts, type BlockData } from './data';
@@ -251,6 +252,13 @@ describe('chat nổi và khối đối tác (S186)', () => {
     const html = renderToStaticMarkup(<Block block={block} ctx={{ onNavigate: () => undefined }} />);
     expect(html).toContain('>Hãng A<');
     expect(html).toContain('alt="Hãng B"');
+  });
+
+  it('hàng tự trượt: tiến một ô, không quá mép, tới cuối thì về đầu, vừa một hàng thì đứng yên', () => {
+    expect(nextSlideLeft(0, 300, 500, 96)).toBe(96);
+    expect(nextSlideLeft(192, 300, 500, 96)).toBe(200);
+    expect(nextSlideLeft(200, 300, 500, 96)).toBe(0);
+    expect(nextSlideLeft(0, 300, 300, 96)).toBe(0);
   });
 
   it('khối kêu gọi: tiêu đề, mô tả và nút', () => {
