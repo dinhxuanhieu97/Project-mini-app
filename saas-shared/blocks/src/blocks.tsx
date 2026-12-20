@@ -1,5 +1,5 @@
 import type { BlockProps, BuiltinIcon, Link, SystemPage, ShadowLevel } from '@saas/schema';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { formatCount, formatVnd, pickProducts, type BlockData, type ProductData } from './data';
 import { Icon } from './icons';
 
@@ -636,7 +636,41 @@ export function CtaBlock({ variant, props, ctx }: { variant: string; props: Bloc
   );
 }
 
+/** Vị trí trượt kế tiếp của một hàng ngang: tiến một ô, tới cuối thì quay về đầu. */
+export function nextSlideLeft(left: number, viewport: number, content: number, step: number): number {
+  const max = content - viewport;
+  if (max <= 1) return 0;
+  return left >= max - 1 ? 0 : Math.min(left + step, max);
+}
+
+/** Tự trượt một hàng ngang. Dừng khi khách chạm, rê chuột hoặc đang chọn bằng bàn phím; tắt khi máy giảm chuyển động. */
+function useAutoSlide(ref: RefObject<HTMLElement | null>, enabled: boolean, intervalMs = 2500) {
+  useEffect(() => {
+    const row = ref.current;
+    if (!enabled || !row || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let held = false;
+    const hold = () => { held = true; };
+    const release = () => { held = false; };
+    const stops = ['pointerenter', 'pointerdown', 'focusin'] as const;
+    const goes = ['pointerleave', 'pointercancel', 'focusout'] as const;
+    stops.forEach((e) => row.addEventListener(e, hold));
+    goes.forEach((e) => row.addEventListener(e, release));
+    const timer = setInterval(() => {
+      const [first, second] = row.children as unknown as HTMLElement[];
+      if (held || !first || !second) return;
+      row.scrollTo({ left: nextSlideLeft(row.scrollLeft, row.clientWidth, row.scrollWidth, second.offsetLeft - first.offsetLeft), behavior: 'smooth' });
+    }, intervalMs);
+    return () => {
+      clearInterval(timer);
+      stops.forEach((e) => row.removeEventListener(e, hold));
+      goes.forEach((e) => row.removeEventListener(e, release));
+    };
+  }, [ref, enabled, intervalMs]);
+}
+
 export function PartnersBlock({ variant, props }: { variant: string; props: BlockProps<'partners'> }) {
+  const list = useRef<HTMLUListElement>(null);
+  useAutoSlide(list, variant === 'row');
   return (
     <Section className={cls('blk-card', 'blk-partners', `blk-partners--${variant}`)} style={props.style}>
       {!props.hideTitle && !!props.title && (
@@ -644,7 +678,7 @@ export function PartnersBlock({ variant, props }: { variant: string; props: Bloc
           {props.title}
         </h2>
       )}
-      <ul className="blk-partners__list">
+      <ul ref={list} className="blk-partners__list">
         {props.items.map((item, i) => (
           <li key={i} className="blk-partners__item">
             {item.imageUrl ? <img src={item.imageUrl} alt={item.name} loading="lazy" /> : <span>{item.name}</span>}
