@@ -112,7 +112,7 @@ export function CreateShop({ template }: { template: TemplateView }) {
           Đã có tài khoản? Đăng nhập
         </Link>
       )}
-      <p className="muted g-note">Cửa hàng có sẵn nội dung mẫu. Khách chỉ thấy sau khi bạn bấm Xuất bản.</p>
+      <p className="muted g-note">Cửa hàng có sẵn nội dung mẫu. Hãy sửa nội dung mẫu trước khi xuất bản.</p>
     </form>
   );
 }

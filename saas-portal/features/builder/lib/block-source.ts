@@ -25,7 +25,7 @@ export function blockSource(type: BlockType, data: BlockData | undefined) {
   const items: { imageUrl?: string }[] | undefined = data && (data[s.list] ?? []);
   return {
     href: `/content/${s.kind}`,
-    hint: `Ảnh và nội dung của khối này thêm ở mục “${s.menu}”. Khách thấy ngay khi lưu ở đó.`,
+    hint: `Ảnh và nội dung của khối này thêm ở mục “${s.menu}”. Nếu đã xuất bản, nội dung đổi ngay trên bản web.`,
     // Chưa tải xong thì không đoán số lượng.
     status: !items ? '' : items.length ? `Đang hiện: ${items.length} ${s.noun}.` : `Chưa có ${s.noun} nào đang hiện.`,
     action: items && !items.length ? `Thêm ${s.noun}` : `Quản lý ${s.noun}`,

@@ -4,10 +4,12 @@ import type { AppConfig } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { checkConfig } from '../../builder/lib/builder';
-import { api, isRevisionConflict } from '../../../lib/client';
+import { api, ApiFail, isRevisionConflict } from '../../../lib/client';
 import { Preview } from '../../builder/components/Preview';
 import { useBlockData } from '../../builder/components/useBlockData';
 import { PublishConfirm } from '../../builder/components/PublishConfirm';
+import { PublishedDialog } from '../../builder/components/PublishedDialog';
+import { currentVersion, RELEASE_CHANGED, RELEASE_DRAFT_CONFLICT, type Release } from '../../builder/lib/releases';
 import { PublishWarning } from '../../setup/components/PublishWarning';
 import { SampleImages } from '../../templates/components/SampleImages';
 import { SetupGuide } from '../../setup/components/SetupGuide';
@@ -19,21 +21,17 @@ interface Draft {
   revision: number;
   config: AppConfig;
 }
-interface Release {
-  version: number;
-  createdAt: string;
-  published: boolean;
-}
-
 export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
   const { shop, canEdit } = useShop();
   const base = `/api/proxy/manage/apps/${shop.appId}`;
   const m = shop.id;
   const [draft, setDraft] = useState<Draft>();
   const [releases, setReleases] = useState<Release[]>([]);
+  const live = releases.find((r) => r.published);
   const [error, setError] = useState<unknown>();
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [published, setPublished] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [preview, setPreview] = useState(0);
   const [view, setView] = useState<'draft' | 'live'>('draft');
@@ -57,9 +55,9 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
     setNotice('');
     try {
       const msg = await action();
-      await load();
       setNotice(msg);
     } catch (e) {
+      setConfirming(false);
       setError(e);
     } finally {
       setBusy(false);
@@ -67,29 +65,37 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
   }
 
   async function release() {
-    const r = await api<{ version: number }>(`${base}/releases`, { method: 'POST', merchantId: m, json: { revision: draft!.revision } }).catch(async (e) => {
-      // Nháp đã đổi ở nơi khác: nạp bản mới để hộp xác nhận liệt kê lại thay đổi, người dùng phải bấm lần nữa.
-      if (isRevisionConflict(e)) await load();
+    const latest = await api<Release[]>(`${base}/releases`, { merchantId: m });
+    if (currentVersion(latest) !== live?.version) {
+      setReleases(latest);
+      throw new Error(RELEASE_CHANGED);
+    }
+    const r = await api<Release>(`${base}/releases`, { method: 'POST', merchantId: m, json: { revision: draft!.revision } }).catch((e) => {
+      if (isRevisionConflict(e)) throw new ApiFail(409, 'REVISION_CONFLICT', RELEASE_DRAFT_CONFLICT);
       throw e;
     });
+    setReleases([r, ...latest.map((release) => ({ ...release, published: false }))]);
     setPreview((n) => n + 1);
     setView('live');
     setConfirming(false);
+    setPublished(true);
     return `Đã xuất bản phiên bản ${r.version}.`;
   }
 
   const publish = () => run(release);
-  const askPublish = () => setConfirming(true);
+  const conflict = isRevisionConflict(error);
+  const askPublish = () => {
+    if (!conflict) setConfirming(true);
+  };
 
   if (!draft) return error ? <LoadError error={error} /> : <p>Đang tải…</p>;
-  const live = releases.find((r) => r.published);
   const appUrl = `${runtimeUrl}/?merchantId=${shop.id}`;
 
   return (
     <div className="overview">
       <div className="stack">
         <h1>Tổng quan</h1>
-        <SetupGuide version={live?.version ?? 0} onPublish={askPublish} unsaved={false} busy={busy} />
+        <SetupGuide version={live?.version ?? 0} onPublish={askPublish} unsaved={false} busy={busy || conflict} />
         <SampleImages
           onUpdated={() => {
             setContentVersion((n) => n + 1);
@@ -97,23 +103,39 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
           }}
         />
         <ErrorBox error={error} />
+        {conflict && (
+          <button type="button" className="btn btn--ghost" onClick={async () => {
+            setBusy(true);
+            try {
+              await load();
+              setError(undefined);
+            } catch {
+              setError(new ApiFail(409, 'REVISION_CONFLICT', 'Chưa tải được bản nháp mới nhất. Hãy kiểm tra kết nối rồi thử tải lại.'));
+            } finally {
+              setBusy(false);
+            }
+          }} disabled={busy}>
+            Tải bản nháp mới nhất
+          </button>
+        )}
         {notice && (
           <StatusNotice>
             {notice}
           </StatusNotice>
         )}
+        {published && <PublishedDialog appUrl={appUrl} onClose={() => setPublished(false)} />}
         {confirming && (
-          <PublishConfirm base={base} merchantId={m} draft={draft.config} liveVersion={live?.version ?? 0} busy={busy} onConfirm={publish} onCancel={() => setConfirming(false)} />
+          <PublishConfirm base={base} merchantId={m} draft={draft.config} shopName={shop.name} liveVersion={live?.version} busy={busy} onConfirm={publish} onCancel={() => setConfirming(false)} />
         )}
         <section className="card">
-          <h2>Xuất bản</h2>
+          <h2>Bản web</h2>
           <p className="muted">
-            {live ? `Đang chạy: phiên bản ${live.version}, ${new Date(live.createdAt).toLocaleString('vi-VN')}.` : 'Chưa xuất bản. Khách chưa mở được Mini App.'}
+            {live ? `Đang dùng phiên bản ${live.version} · ${new Date(live.createdAt).toLocaleString('vi-VN')}.` : 'Chưa xuất bản.'}
           </p>
-          <p className="muted">Giao diện cần xuất bản mới thay đổi. Banner, dịch vụ, ưu đãi, tin tức thì khách thấy ngay khi lưu.</p>
+          <p className="muted">Sửa giao diện xong, bấm Xuất bản để cập nhật bản web. Banner, dịch vụ, ưu đãi và tin tức đổi ngay khi lưu.</p>
           <PublishWarning version={live?.version ?? 0} />
-          <button type="button" className="btn" onClick={askPublish} disabled={!canEdit || busy}>
-            Xuất bản bản nháp
+          <button type="button" className="btn" onClick={askPublish} disabled={!canEdit || busy || conflict}>
+            Xuất bản
           </button>
         </section>
         <ZaloPreviewCard runtimeUrl={runtimeUrl} />
@@ -132,7 +154,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
               Bản nháp
             </button>
             <button type="button" aria-pressed={view === 'live'} onClick={() => setView('live')}>
-              Khách thấy
+              Bản web
             </button>
           </div>
           {view === 'live' && live && (
@@ -153,7 +175,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
             <iframe key={preview} src={appUrl} title="Xem trước Mini App" />
           </DeviceFrame>
         ) : (
-          <div className="preview__empty">Xuất bản để khách mở được Mini App. Bản đã lưu xem ở mục “Bản nháp”.</div>
+          <div className="preview__empty">Chưa xuất bản. Chọn “Bản nháp” để xem giao diện đã lưu.</div>
         )}
       </div>
     </div>

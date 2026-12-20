@@ -106,7 +106,7 @@ export function SetupGuide({ version, onPublish, unsaved, busy }: Props) {
                     <p>{s.why}</p>
                     {!s.done && s.action && ('publish' in s.action ? (
                       unsaved ? (
-                        <p>Lưu thay đổi ở “Giao diện cơ bản” trước rồi xuất bản.</p>
+                        <p>Lưu thay đổi ở trang Giao diện trước rồi xuất bản.</p>
                       ) : (
                         <button type="button" className={s.id === next ? 'btn' : 'btn btn--ghost'} onClick={onPublish} disabled={busy}>
                           {s.action.label}

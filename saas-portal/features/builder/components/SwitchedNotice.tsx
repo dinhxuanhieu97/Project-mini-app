@@ -18,7 +18,7 @@ export function SwitchedNotice({ merchantId, disabled, onRestore }: { merchantId
   const samples = status && sampleReminder(status);
   return (
     <section className="card switched" aria-labelledby="switched-title">
-      <strong id="switched-title">Bạn đã đổi mẫu. Khách chưa thấy.</strong>
+      <strong id="switched-title">Đã đổi mẫu trong bản nháp.</strong>
       {samples && (
         <p className="muted">
           {samples.text} <Link href={samples.href}>{samples.label}</Link>

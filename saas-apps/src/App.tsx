@@ -36,7 +36,7 @@ const PAGE_TITLES: Record<SystemPage, string> = {
 const ERRORS: Record<Exclude<LaunchResult, { ok: true }>['reason'], { title: string; body: string }> = {
   missing_merchant: { title: 'Thiếu mã cửa hàng', body: 'Mở Mini App bằng đường dẫn có ?merchantId=<mã cửa hàng>.' },
   preview_expired: { title: 'Mã xem thử đã hết hạn', body: 'Về trang Tổng quan, tìm thẻ “Mở cho khách trên Zalo” và bấm “Tạo mã mới” để quét lại.' },
-  not_published: { title: 'Cửa hàng chưa mở', body: 'Cửa hàng chưa xuất bản Mini App, hoặc đang tạm ngưng.' },
+  not_published: { title: 'Cửa hàng chưa mở', body: 'Bạn quay lại sau nhé.' },
   incompatible: { title: 'Cần cập nhật Mini App', body: 'Cấu hình của cửa hàng dùng tính năng mà phiên bản này chưa hỗ trợ.' },
   network: { title: 'Không kết nối được', body: 'Kiểm tra kết nối mạng rồi thử lại.' },
   server: { title: 'Có lỗi xảy ra', body: 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.' },
@@ -209,7 +209,7 @@ export function App() {
           <h1 className="rt-error__title">{e.title}</h1>
           <p className="rt-error__body">{e.body}</p>
           {import.meta.env.DEV && result.detail && <pre className="rt-error__detail">{result.detail}</pre>}
-          {(result.reason === 'network' || result.reason === 'server') && (
+          {(result.reason === 'network' || result.reason === 'server' || result.reason === 'not_published') && (
             <button type="button" className="blk-button" onClick={() => setAttempt((n) => n + 1)}>
               Thử lại
             </button>

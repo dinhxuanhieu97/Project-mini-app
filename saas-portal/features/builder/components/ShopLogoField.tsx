@@ -56,7 +56,7 @@ export function ShopLogoField({ legacyUrl, onUseShopLogo }: { legacyUrl?: string
         <ImagePicker
           label="Logo cửa hàng"
           url={profile.logoUrl}
-          hint="Dùng chung cho Đầu trang, trang Giới thiệu và khối OA. Đổi xong khách thấy ngay, không cần Xuất bản. Nên dùng ảnh vuông."
+          hint="Dùng chung cho Đầu trang, trang Giới thiệu và khối OA. Nếu đã xuất bản, logo đổi ngay trên bản web. Nên dùng ảnh vuông."
           onPick={(m) => void change(m?.id)}
         />
       ) : (
