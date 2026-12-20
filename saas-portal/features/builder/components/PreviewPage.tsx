@@ -18,7 +18,10 @@ export function PreviewPage({ page, data, shopName }: { page: SystemPage; data: 
         <h1>{PAGE_LABELS[page]}</h1>
       </div>
       {!canPreview(page) ? (
-        <p className="blk-note blk-page-empty">Trang này hiện theo đơn hàng của từng khách nên không xem trước được.</p>
+        // Vùng cuộn chiếm hết chỗ trống, để thanh menu luôn nằm dưới đáy.
+        <div className="phone__scroll">
+          <p className="blk-note blk-page-empty">Trang này hiện theo đơn hàng của từng khách nên không xem trước được.</p>
+        </div>
       ) : page === 'products' ? (
         <CatalogPage data={d} categoryId={categoryId} onCategory={setCategoryId} onOpen={nothing} onAdd={nothing} />
       ) : (
