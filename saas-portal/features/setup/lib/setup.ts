@@ -25,7 +25,7 @@ export function setupSteps(s: SetupStatus, isOwner: boolean): SetupStep[] {
       why: empty
         ? 'Mini App chưa có gì để khách chọn.'
         : s.sampleLeft
-          ? `Còn ${s.sampleLeft} mục mẫu chưa sửa. Tên, giá và ảnh mẫu chỉ để minh họa; khách thấy ngay khi bạn lưu.`
+          ? `Còn ${s.sampleLeft} mục mẫu chưa sửa. Tên, giá và ảnh mẫu chỉ để minh họa; nếu đã xuất bản, thay đổi hiện ngay trên bản web.`
           : 'Không còn mục mẫu nào chưa sửa.',
       done: !empty && s.sampleLeft === 0,
       action: { label: empty ? 'Thêm sản phẩm' : `Sửa ${noun}`, href: `/content/${empty ? 'product' : kind}` },
@@ -39,8 +39,8 @@ export function setupSteps(s: SetupStatus, isOwner: boolean): SetupStep[] {
     },
     {
       id: 'publish',
-      title: 'Xuất bản Mini App',
-      why: s.published ? 'Khách mở được Mini App.' : 'Khách chỉ mở được Mini App sau khi bạn xuất bản.',
+      title: 'Xuất bản',
+      why: s.published ? 'Bản web đã được xuất bản.' : 'Xuất bản để có bản web đầu tiên.',
       done: s.published,
       action: { label: 'Xuất bản', publish: true },
     },
@@ -71,7 +71,7 @@ export function publishWarning(s: SetupStatus) {
   if (s.published || s.sampleLeft === 0) return null;
   const { action } = setupSteps(s, true)[0]!;
   return {
-    text: `Còn ${s.sampleLeft} mục mẫu chưa sửa. Xuất bản xong, khách thấy cả tên, giá và ảnh minh họa của các mục này.`,
+    text: `Còn ${s.sampleLeft} mục mẫu chưa sửa. Khi xuất bản, tên, giá và ảnh minh họa của các mục này sẽ hiện trên bản web.`,
     action: action && 'href' in action ? action : null,
   };
 }

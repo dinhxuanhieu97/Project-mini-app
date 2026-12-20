@@ -6,17 +6,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AUTOSAVE_MS, saveStatus, shouldAutosave } from '../lib/autosave';
 import { canRedo, canUndo, commit, redo, replacePresent, startHistory, undo, type History as UndoHistory } from '../lib/history';
 import { checkConfig, sameConfig, withBlocks, NAV_BLOCK_ID } from '../lib/builder';
-import { api, isRevisionConflict } from '../../../lib/client';
+import { api, ApiFail, isRevisionConflict } from '../../../lib/client';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { categoryOptions, contentLinkOptions } from '../../../lib/forms';
 import { PublishConfirm } from './PublishConfirm';
+import { PublishedDialog } from './PublishedDialog';
 import { PublishWarning } from '../../setup/components/PublishWarning';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { BlockList } from './BlockList';
 import { NavBlock } from './NavBlock';
 import { CatalogOptions } from './fields';
-import { History, type Release } from './History';
+import { History } from './History';
+import { ReleaseConfirm } from './ReleaseConfirm';
+import { currentVersion, RELEASE_CHANGED, RELEASE_DRAFT_CONFLICT, type Release } from '../lib/releases';
 import { Preview } from './Preview';
 import { SwitchedNotice } from './SwitchedNotice';
 import { useBlockData } from './useBlockData';
@@ -34,9 +37,9 @@ interface Draft {
   restorable: boolean;
 }
 
-const TABS = { blocks: 'Khối trang chủ', theme: 'Màu sắc', nav: 'Điều hướng', history: 'Lịch sử' } as const;
+const TABS = { blocks: 'Khối trang chủ', theme: 'Màu sắc', nav: 'Điều hướng', history: 'Lịch sử phiên bản' } as const;
 
-export function Builder() {
+export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
   const { shop, canEdit, isManager, emailVerified } = useShop();
   // Ô màu đang chờ bấm OK, theo mã ô. Màu chưa áp dụng không nằm trong bản nháp nên phải chặn lưu và xuất bản (S225).
   const [pendingColor, setPendingColor] = useState<Record<string, boolean>>({});
@@ -56,9 +59,13 @@ export function Builder() {
   const configRef = useRef<AppConfig | undefined>(undefined);
   const inflight = useRef<Promise<void> | undefined>(undefined);
   const [confirming, setConfirming] = useState(false);
+  const [restoring, setRestoring] = useState<number>();
+  const [published, setPublished] = useState(false);
   const [saving, setSaving] = useState(false);
   const [autoFailed, setAutoFailed] = useState(false);
   const [releases, setReleases] = useState<Release[]>([]);
+  const [releasesReady, setReleasesReady] = useState(false);
+  const liveVersion = currentVersion(releases);
   const [dataVersion, setDataVersion] = useState(0);
   const data = useBlockData(shop.id, dataVersion);
   const reloadData = useCallback(() => setDataVersion((v) => v + 1), []);
@@ -74,7 +81,12 @@ export function Builder() {
     setSaved(d);
     setHist(startHistory(d.config));
   }, [base, m]);
-  const loadReleases = useCallback(() => api<Release[]>(`${base}/releases`, { merchantId: m }).then(setReleases), [base, m]);
+  const loadReleases = useCallback(async () => {
+    const latest = await api<Release[]>(`${base}/releases`, { merchantId: m });
+    setReleases(latest);
+    setReleasesReady(true);
+    return latest;
+  }, [base, m]);
 
   useEffect(() => {
     Promise.all([loadDraft(), loadReleases()]).catch(setError);
@@ -98,6 +110,8 @@ export function Builder() {
     try {
       setNotice(await action());
     } catch (e) {
+      setConfirming(false);
+      setRestoring(undefined);
       setError(e);
     } finally {
       setBusy(false);
@@ -131,31 +145,40 @@ export function Builder() {
       const blocked = draftBlock(pendingColors);
       if (blocked) throw new Error(blocked);
       await saveDraft();
-      return 'Đã lưu nháp. Khách chưa thấy cho đến khi bạn xuất bản.';
+      return 'Đã lưu nháp. Bấm Xuất bản để cập nhật bản web.';
     });
   const publish = () =>
     run(async () => {
       const blocked = publishBlock({ pendingColors, emailVerified });
       if (blocked) throw new Error(blocked);
-      let r: { version: number };
+      const latest = await loadReleases();
+      if (currentVersion(latest) !== liveVersion) {
+        setConfirming(false);
+        throw new Error(RELEASE_CHANGED);
+      }
+      let r: Release;
       try {
         await saveDraft();
         r = await api(`${base}/releases`, { method: 'POST', merchantId: m, json: { revision: savedRef.current!.revision } });
       } catch (e) {
         // Nháp đã đổi ở nơi khác: phần so sánh trong hộp xác nhận không còn đúng, phải tải bản mới rồi xác nhận lại.
-        if (isRevisionConflict(e)) setConfirming(false);
+        if (isRevisionConflict(e)) throw new ApiFail(409, 'REVISION_CONFLICT', RELEASE_DRAFT_CONFLICT);
         throw e;
       }
       setSaved((s) => s && { ...s, restorable: false });
-      await loadReleases();
+      setReleases([r, ...latest.map((release) => ({ ...release, published: false }))]);
       setConfirming(false);
+      setPublished(true);
       return `Đã xuất bản phiên bản ${r.version}.`;
     });
   const rollback = (version: number) =>
     run(async () => {
-      await api(`${base}/releases/${version}/rollback`, { method: 'POST', merchantId: m });
-      await loadReleases();
-      return `Khách đang thấy phiên bản ${version}. Bản nháp giữ nguyên.`;
+      const latest = await loadReleases();
+      if (currentVersion(latest) !== liveVersion) throw new Error(RELEASE_CHANGED);
+      const restored = await api<Release>(`${base}/releases/${version}/rollback`, { method: 'POST', merchantId: m });
+      setReleases(latest.map((release) => ({ ...release, published: release.version === restored.version })));
+      setRestoring(undefined);
+      return `Đã khôi phục phiên bản ${restored.version}. Bản nháp giữ nguyên.`;
     });
 
   /** Đổi mẫu và quay lại đều ghi bản nháp ngay trên máy chủ; nút Hoàn tác vẫn lùi được bước này. */
@@ -180,7 +203,7 @@ export function Builder() {
     run(async () => {
       await inflight.current?.catch(() => undefined);
       await writeTemplate('template/restore', {});
-      return 'Đã quay lại giao diện cũ. Khách không thấy gì thay đổi.';
+      return 'Đã quay lại giao diện cũ. Bản web vẫn như đang chạy.';
     });
 
   const conflict = isRevisionConflict(error);
@@ -189,7 +212,7 @@ export function Builder() {
   const valid = !!checked?.ok;
   useEffect(() => setAutoFailed(false), [config]);
   useEffect(() => {
-    if (saving || autoFailed || !shouldAutosave({ dirty, valid, canEdit, busy, conflict })) return;
+    if (saving || confirming || restoring !== undefined || autoFailed || !shouldAutosave({ dirty, valid, canEdit, busy, conflict })) return;
     const timer = setTimeout(async () => {
       setSaving(true);
       try {
@@ -203,11 +226,11 @@ export function Builder() {
     }, AUTOSAVE_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config, dirty, valid, canEdit, busy, conflict, saving, autoFailed]);
+  }, [config, dirty, valid, canEdit, busy, conflict, saving, autoFailed, confirming, restoring]);
 
   // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y. Đang gõ trong ô nhập thì để trình duyệt tự hoàn tác chữ.
   useEffect(() => {
-    if (!canEdit) return;
+    if (!canEdit || confirming || restoring !== undefined) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
       if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
@@ -222,7 +245,7 @@ export function Builder() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canEdit]);
+  }, [canEdit, confirming, restoring]);
 
   if (!config || !checked) return error ? <LoadError error={error} /> : <p>Đang tải…</p>;
   const blocked = !canEdit || busy;
@@ -257,7 +280,7 @@ export function Builder() {
           <button type="button" className="btn btn--ghost" disabled={blocked || !dirty || !checked.ok || !!draftGate} onClick={save}>
             Lưu nháp
           </button>
-          <button type="button" className="btn" disabled={blocked || !checked.ok || !!publishGate} onClick={() => setConfirming(true)}>
+          <button type="button" className="btn" disabled={blocked || !releasesReady || saving || conflict || !checked.ok || !!publishGate} onClick={() => setConfirming(true)}>
             {dirty ? 'Lưu và xuất bản' : 'Xuất bản'}
           </button>
         </div>
@@ -267,22 +290,30 @@ export function Builder() {
           </div>
         )}
         {isManager && saved?.restorable && <SwitchedNotice merchantId={m} disabled={blocked} onRestore={restoreTemplate} />}
-        <PublishWarning version={releases.find((r) => r.published)?.version ?? 0} />
+        <PublishWarning version={liveVersion ?? 0} />
+        {published && <PublishedDialog appUrl={`${runtimeUrl}/?merchantId=${shop.id}`} onClose={() => setPublished(false)} />}
         {confirming && (
           <PublishConfirm
             base={base}
             merchantId={m}
             draft={config}
-            liveVersion={releases.find((r) => r.published)?.version ?? 0}
+            shopName={shop.name}
+            liveVersion={liveVersion}
             busy={busy}
             onConfirm={publish}
             onCancel={() => setConfirming(false)}
           />
         )}
+        {restoring !== undefined && (
+          <ReleaseConfirm
+            shopName={shop.name} liveVersion={liveVersion} targetVersion={restoring} busy={busy}
+            onConfirm={() => rollback(restoring)} onCancel={() => setRestoring(undefined)}
+          />
+        )}
         <ErrorBox error={error} />
         {conflict && (
           <button type="button" className="btn btn--ghost" onClick={() => run(async () => (await Promise.all([loadDraft(), loadReleases()]), 'Đã tải bản nháp mới nhất.'))}>
-            {dirty ? 'Tải bản mới nhất (bỏ thay đổi của bạn)' : 'Tải bản mới nhất'}
+            {dirty ? 'Tải bản nháp mới nhất (bỏ thay đổi của bạn)' : 'Tải bản nháp mới nhất'}
           </button>
         )}
         {notice && (
@@ -323,7 +354,7 @@ export function Builder() {
         )}
         {tab === 'theme' && <ThemeEditor config={config} disabled={blocked} onChange={edit} />}
         {tab === 'nav' && <NavEditor config={config} disabled={blocked} onChange={edit} />}
-        {tab === 'history' && <History releases={releases} disabled={blocked} onRollback={rollback} />}
+        {tab === 'history' && <History releases={releases} disabled={blocked} onRollback={setRestoring} />}
       </div>
       <Preview
         config={checked.preview}

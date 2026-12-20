@@ -56,7 +56,7 @@ export function SampleImages({ onUpdated }: { onUpdated: () => void }) {
         // Xác nhận ngay trên thẻ, không dùng window.confirm (có trình duyệt nhúng tự trả lời "Hủy").
         <div role="group" aria-labelledby="sample-confirm">
           <p id="sample-confirm">
-            Thay ảnh mẫu cũ ở {outdated} mục? Khách thấy ảnh mới ngay, không cần xuất bản. Không hoàn tác được.
+            Thay ảnh mẫu cũ ở {outdated} mục? Nếu đã xuất bản, ảnh mới hiện ngay trên bản web. Không hoàn tác được.
           </p>
           <div className="actions">
             <button type="button" className="btn btn--ghost" onClick={() => setAsking(false)} disabled={busy} autoFocus>

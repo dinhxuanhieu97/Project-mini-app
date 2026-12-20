@@ -65,7 +65,7 @@ export function SwitchTemplate({ templates }: { templates: TemplateView[] }) {
       await api(`${base}/draft/template`, { method: 'POST', merchantId: m, json: { revision: draft.revision, templateSlug: t.slug, ...(importSample ? { importSample: true } : {}) } });
       sessionStorage.setItem(
         FLASH_KEY,
-        `Đã đổi sang mẫu ${t.name}.${importSample ? ' Hàng mẫu đã thêm vào kho ở trạng thái ẩn.' : ''} Khách chưa thấy gì cho đến khi bạn xuất bản.`,
+        `Đã đổi sang mẫu ${t.name}.${importSample ? ' Hàng mẫu đã thêm vào kho ở trạng thái ẩn.' : ''} Mẫu mới sẽ lên bản web khi bạn xuất bản.`,
       );
       router.push('/builder');
     } catch (e) {
@@ -128,7 +128,7 @@ export function SwitchTemplate({ templates }: { templates: TemplateView[] }) {
                 </small>
               </span>
             </label>
-            <p className="muted">Khách chưa thấy gì cho đến khi bạn xuất bản. Không ưng thì quay lại giao diện cũ được.</p>
+            <p className="muted">Mẫu mới sẽ lên bản web khi bạn xuất bản. Không ưng thì quay lại giao diện cũ được.</p>
             <ErrorBox error={error} />
             <button type="button" className="btn" disabled={busy || !next} onClick={() => use(picked)}>
               {busy ? 'Đang đổi…' : 'Dùng giao diện này'}

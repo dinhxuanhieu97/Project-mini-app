@@ -17,7 +17,7 @@ const nameOf = (b: RawBlock) => (BLOCK_META as Record<string, { label: string } 
  * Chưa có bản đang chạy thì đây là lần xuất bản đầu. Mảng rỗng = không có gì khác.
  */
 export function describePublish(live: AppConfig | null, draft: AppConfig): string[] {
-  if (!live) return ['Lần xuất bản đầu tiên: khách sẽ thấy toàn bộ giao diện hiện tại.'];
+  if (!live) return ['Lần xuất bản đầu tiên: toàn bộ giao diện hiện tại sẽ lên bản web.'];
   const out: string[] = [];
 
   for (const key of Object.keys(THEME_LABELS)) {
