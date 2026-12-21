@@ -6,10 +6,12 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY saas-shared/schema/package.json saas-shared/schema/
 COPY saas-shared/blocks/package.json saas-shared/blocks/
+COPY saas-shared/ui/package.json saas-shared/ui/
 COPY saas-portal/package.json saas-portal/
 RUN pnpm install --frozen-lockfile --filter portal...
 COPY saas-shared/schema saas-shared/schema
 COPY saas-shared/blocks saas-shared/blocks
+COPY saas-shared/ui saas-shared/ui
 COPY saas-portal saas-portal
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter portal build

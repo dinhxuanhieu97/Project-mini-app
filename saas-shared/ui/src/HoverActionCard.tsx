@@ -1,9 +1,9 @@
-import Link from 'next/link';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ElementType, ReactNode } from 'react';
 
 /**
- * Thẻ có hình lớn, nút hành động hiện khi rê chuột. Dùng cho MỌI danh sách thẻ có nút bấm (Kho mẫu, Đổi mẫu, sau này là danh sách khác);
- * không tự viết lại hiệu ứng này ở nơi khác (design_rules.md, mục Component Portal).
+ * Thẻ có hình lớn, nút hành động hiện khi rê chuột. Dùng cho MỌI danh sách thẻ có nút bấm
+ * (Kho mẫu và Đổi mẫu ở Portal, khu Mẫu theo ngành ở trang giới thiệu, sau này là danh sách khác);
+ * không tự viết lại hiệu ứng này ở nơi khác (design_rules.md, mục Component Portal). CSS: `hover-action-card.css`.
  *
  * - Máy có chuột: phủ mờ lên hình, hiện mô tả và các nút khi rê chuột hoặc khi Tab vào một nút.
  * - Màn cảm ứng: không có rê chuột nên các nút luôn hiện, nằm dưới hình (không giấu việc quan trọng sau rê chuột).
@@ -13,6 +13,8 @@ import type { CSSProperties, ReactNode } from 'react';
 export interface HoverActionCardProps {
   /** Tên hiện dưới thẻ. */
   title: string;
+  /** Thẻ tiêu đề; mặc định `h2`, dùng `h3` khi khu đặt thẻ đã có `h2`. */
+  titleAs?: 'h2' | 'h3';
   /** Mô tả ngắn, chỉ hiện trong lớp phủ khi rê chuột. */
   summary?: string;
   /** Nhãn góc trên bên trái, ví dụ tên ngành. */
@@ -23,13 +25,15 @@ export interface HoverActionCardProps {
   tone?: { primary: string; background: string };
   /** Vùng bấm phủ lên hình: có `href` thì là liên kết, không thì là nút. */
   cover: { label: string; href?: string; onClick?: () => void };
+  /** Component liên kết cho `cover.href`: Portal truyền `next/link`; mặc định `<a>` (liên kết sang app khác). */
+  linkAs?: ElementType;
   /** Các nút hành động, dùng class `btn`. */
   actions: ReactNode;
   /** Hình chính, đặt giữa phần nền. */
   children: ReactNode;
 }
 
-export function HoverActionCard({ title, summary, badge, backdropUrl, tone, cover, actions, children }: HoverActionCardProps) {
+export function HoverActionCard({ title, titleAs: Title = 'h2', summary, badge, backdropUrl, tone, cover, linkAs: LinkTag = 'a', actions, children }: HoverActionCardProps) {
   const vars = tone ? ({ '--hac-tc': tone.primary, '--hac-tb': tone.background } as CSSProperties) : undefined;
   return (
     <article className="hac" style={vars}>
@@ -40,7 +44,7 @@ export function HoverActionCard({ title, summary, badge, backdropUrl, tone, cove
           {children}
         </div>
         {cover.href ? (
-          <Link className="hac__cover" href={cover.href} aria-label={cover.label} tabIndex={-1} />
+          <LinkTag className="hac__cover" href={cover.href} aria-label={cover.label} tabIndex={-1} />
         ) : (
           <button type="button" className="hac__cover" onClick={cover.onClick} aria-label={cover.label} tabIndex={-1} />
         )}
@@ -49,7 +53,7 @@ export function HoverActionCard({ title, summary, badge, backdropUrl, tone, cove
           {actions}
         </div>
       </div>
-      <h2 className="hac__title">{title}</h2>
+      <Title className="hac__title">{title}</Title>
     </article>
   );
 }

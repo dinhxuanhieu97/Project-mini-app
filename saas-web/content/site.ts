@@ -15,4 +15,6 @@ export const portal = {
   login: `${PORTAL}/login`,
   templates: `${PORTAL}/kho-mau`,
   template: (slug: string) => `${PORTAL}/kho-mau/${slug}`,
+  /** Dùng mẫu: Portal mời đăng nhập nếu chưa đăng nhập rồi quay lại tạo cửa hàng từ mẫu. */
+  useTemplate: (slug: string) => `${PORTAL}/kho-mau/${slug}/tao`,
 };

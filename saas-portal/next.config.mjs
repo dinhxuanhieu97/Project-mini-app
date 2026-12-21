@@ -5,7 +5,7 @@ const config = {
   // Ảnh Docker chỉ chép bản chạy độc lập (infra/docker/portal.Dockerfile); gốc monorepo để lấy đủ gói dùng chung.
   output: 'standalone',
   outputFileTracingRoot: join(import.meta.dirname, '..'),
-  transpilePackages: ['@saas/schema', '@saas/blocks'],
+  transpilePackages: ['@saas/schema', '@saas/blocks', '@saas/ui'],
   poweredByHeader: false,
   // Kho mẫu đổi địa chỉ từ /mau sang /kho-mau: giữ link cũ (email, trang giới thiệu, đã lưu) còn dùng được. Query như ?doi=1 được giữ nguyên.
   async redirects() {

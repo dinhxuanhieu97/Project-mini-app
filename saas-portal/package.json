@@ -16,6 +16,7 @@
     "@fontsource/be-vietnam-pro": "^5.3.0",
     "@saas/blocks": "workspace:*",
     "@saas/schema": "workspace:*",
+    "@saas/ui": "workspace:*",
     "next": "^15.5.0",
     "qrcode-generator": "^2.0.4",
     "react": "^19.1.0",

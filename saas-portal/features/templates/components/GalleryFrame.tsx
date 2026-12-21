@@ -11,7 +11,8 @@ import { useSignedIn } from './useSignedIn';
  * Khách chưa đăng nhập: giữ trang công khai với đầu trang riêng.
  * Hỏi phiên qua `useSignedIn` (xem `lib/signed-in.ts`): khách vẫn phải ở lại Kho mẫu.
  */
-export function GalleryFrame({ children }: { children: ReactNode }) {
+/** `homeUrl`: logo ở đầu trang công khai về trang giới thiệu (S330); chưa cấu hình thì về `/kho-mau`. */
+export function GalleryFrame({ children, homeUrl }: { children: ReactNode; homeUrl: string }) {
   /** undefined = đang hỏi. */
   const signedIn = useSignedIn();
 
@@ -28,9 +29,15 @@ export function GalleryFrame({ children }: { children: ReactNode }) {
   return (
     <div className="g-page">
       <header className="g-top">
-        <Link className="g-home" href="/kho-mau">
-          <ProductBrand />
-        </Link>
+        {homeUrl.startsWith('/') ? (
+          <Link className="g-home" href={homeUrl}>
+            <ProductBrand />
+          </Link>
+        ) : (
+          <a className="g-home" href={homeUrl} aria-label="Mini App Portal, về trang chủ">
+            <ProductBrand />
+          </a>
+        )}
         <GalleryNav signedIn={signedIn} />
       </header>
       <main className="g-wrap">{children}</main>
