@@ -14,9 +14,16 @@ type Props = {
   fit?: 'host' | 'window' | 'fixed';
   /** Cho cuộn xem bên trong. Liên kết và nút trong khung không điều hướng. */
   scrollable?: boolean;
+  /** Với `fit="window"`: chừa chừng này px chiều cao cửa sổ, để cả khung điện thoại nằm gọn trong màn hình (S336). */
+  reserveHeight?: number;
 };
 
-export function PhonePreview({ template, width, fit = 'fixed', scrollable = false }: Props) {
+/** Chiều cao khung điện thoại khi chưa thu nhỏ (khớp `.g-phone .phone__frame`). */
+const DESIGN_HEIGHT = 760;
+/** Không thu nhỏ quá mức này, kẻo chữ trong khung không đọc được. */
+const MIN_WIDTH = 220;
+
+export function PhonePreview({ template, width, fit = 'fixed', scrollable = false, reserveHeight }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(width);
 
@@ -24,7 +31,10 @@ export function PhonePreview({ template, width, fit = 'fixed', scrollable = fals
     const host = ref.current?.parentElement;
     if (!host || fit === 'fixed') return;
     const measure = () => {
-      if (fit === 'window') return setW(Math.min(width, window.innerWidth - 64));
+      if (fit === 'window') {
+        const byHeight = reserveHeight === undefined ? width : Math.max(MIN_WIDTH, ((window.innerHeight - reserveHeight) * DESIGN_WIDTH) / DESIGN_HEIGHT);
+        return setW(Math.round(Math.min(width, window.innerWidth - 64, byHeight)));
+      }
       const s = getComputedStyle(host);
       setW(Math.min(width, host.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)));
     };
@@ -36,7 +46,7 @@ export function PhonePreview({ template, width, fit = 'fixed', scrollable = fals
       observer.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [fit, width]);
+  }, [fit, width, reserveHeight]);
 
   return (
     <div ref={ref} className={scrollable ? 'g-phone g-phone--scroll' : 'g-phone'} style={{ width: w }} inert={!scrollable}>

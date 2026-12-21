@@ -1,5 +1,5 @@
 import type { TemplateView } from '@saas/schema';
-import { afterLogin, filterTemplates, industries, templateFacts } from './templates';
+import { afterLogin, filterTemplates, industries, relatedTemplates, templateDemoLink, templateFacts } from './templates';
 
 const t = (name: string, industry: string, content: Partial<TemplateView['content']> = {}) =>
   ({
@@ -45,5 +45,19 @@ describe('Kho mẫu', () => {
     // Link cũ (email, trang đã lưu) vẫn đi tiếp tới đúng mẫu; Next chuyển /mau/* sang /kho-mau/*.
     expect(afterLogin('/mau/spa/tao')).toBe('/mau/spa/tao');
     for (const bad of [null, '', '//evil.test', 'https://evil.test/kho-mau/spa/tao', '/kho-mau/spa/tao?x=1', '/kho-mau/../tao', '/mau/spa/tao?x=1', '/mau/../tao', '/orders']) expect(afterLogin(bad)).toBe('/');
+  });
+});
+
+describe('xem mẫu trên điện thoại (S336)', () => {
+  it('link mở Mini App ở chế độ xem mẫu', () => {
+    expect(templateDemoLink('https://app.test/', 'spa')).toBe('https://app.test/?mau=spa');
+    expect(templateDemoLink('http://localhost:5173', 'tiem-la-lanh')).toBe('http://localhost:5173/?mau=tiem-la-lanh');
+  });
+
+  it('mẫu gợi ý: cùng ngành trước, không có chính nó, tối đa 3', () => {
+    const a = t('A', 'Y tế');
+    const list = [t('B', 'Spa'), a, t('C', 'Y tế'), t('D', 'Spa'), t('E', 'Y tế')];
+    expect(relatedTemplates(list, a).map((x) => x.name)).toEqual(['C', 'E', 'B']);
+    expect(relatedTemplates([a], a)).toEqual([]);
   });
 });

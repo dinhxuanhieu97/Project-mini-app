@@ -13,9 +13,11 @@ interface Props {
   onBrowse: () => void;
   onAdd: (productId: string, name?: string, variant?: { id: string; name: string }) => void;
   onAsk: () => void;
+  /** Xem mẫu: lấy chi tiết từ mẫu thay vì gọi máy chủ. */
+  local?: (id: string) => ProductResult;
 }
 
-export function ProductScreen({ apiUrl, merchantId, productId, preview, onPreviewExpired, data, onOpen, onBrowse, onAdd, onAsk }: Props) {
+export function ProductScreen({ apiUrl, merchantId, productId, preview, onPreviewExpired, data, onOpen, onBrowse, onAdd, onAsk, local }: Props) {
   const [result, setResult] = useState<ProductResult>();
   const [attempt, setAttempt] = useState(0);
   const [variantId, setVariantId] = useState<string | null>(null);
@@ -24,6 +26,10 @@ export function ProductScreen({ apiUrl, merchantId, productId, preview, onPrevie
     let cancelled = false;
     setResult(undefined);
     setVariantId(null);
+    if (local) {
+      setResult(local(productId));
+      return;
+    }
     void loadProduct(apiUrl, merchantId, productId, fetch, preview).then((r) => {
       if (cancelled) return;
       if (!r.ok && r.reason === 'preview_expired') onPreviewExpired();
@@ -32,7 +38,7 @@ export function ProductScreen({ apiUrl, merchantId, productId, preview, onPrevie
     return () => {
       cancelled = true;
     };
-  }, [apiUrl, merchantId, productId, preview, onPreviewExpired, attempt]);
+  }, [apiUrl, merchantId, productId, preview, onPreviewExpired, attempt, local]);
 
   if (!result) {
     return (
