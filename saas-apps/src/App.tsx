@@ -12,6 +12,8 @@ import { INITIAL_NAV, back, current, go, openLink, tab } from './navigation';
 import { EMPTY_CUSTOMER } from './order';
 import { feedbackKey, newDraft, type FeedbackDraft } from './feedback';
 import { FEEDBACK_COPY, FeedbackScreen, FeedbackSent, MyFeedbackScreen } from './FeedbackScreens';
+import { forget, lookupKey, parseSaved, remember, type SavedLookup } from './lookup';
+import { LookupScreen } from './LookupScreen';
 import { OrderPlaced, OrdersScreen } from './OrderScreens';
 import { PostScreen } from './PostScreen';
 import { PrivacyScreen } from './PrivacyScreen';
@@ -35,6 +37,7 @@ const PAGE_TITLES: Record<SystemPage, string> = {
   orders: 'Đơn hàng',
   about: 'Giới thiệu',
   feedback: 'Phản ánh',
+  lookup: 'Tra cứu hồ sơ',
 };
 
 const ERRORS: Record<Exclude<LaunchResult, { ok: true }>['reason'], { title: string; body: string }> = {
@@ -151,6 +154,18 @@ export function App() {
   const [feedbackRefs, setFeedbackRefs] = useState(() => parseRefs(store.get(fbKey)));
   useEffect(() => store.set(fbKey, feedbackRefs), [fbKey, feedbackRefs]);
   const [feedbackDraft, setFeedbackDraft] = useState<FeedbackDraft>(() => newDraft());
+  // Hồ sơ đã tra trên máy (mã, 4 số cuối, tên thủ tục) để bấm Xem lại (S345). Xem thử và xem mẫu không ghi gì vào máy.
+  const lkKey = lookupKey(merchantId ?? '');
+  const [savedLookups, setSavedLookups] = useState<SavedLookup[]>(() => {
+    try {
+      return parseSaved(JSON.parse(store.get(lkKey) ?? '[]'));
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    if (!ephemeral) store.set(lkKey, savedLookups);
+  }, [lkKey, savedLookups, ephemeral]);
   useEffect(() => {
     saveCart(store, cartKey, cart, ephemeral);
   }, [cartKey, cart, ephemeral]);
@@ -296,10 +311,12 @@ export function App() {
   const needed = needsServices ? 'dịch vụ' : needsList ? PAGE_TITLES[view.page as SystemPage].toLocaleLowerCase('vi') : 'sản phẩm';
   // Biểu mẫu phản ánh có thanh nút riêng: chỉ giữ menu dưới khi Phản ánh là một tab.
   const feedbackTab = config.navigation.items.some((i) => i.page === 'feedback');
-  const noNav = ['product', 'post', 'service', 'checkout', 'ordered', 'booking', 'booked', 'privacy', 'feedback-sent'].includes(view.page) || (view.page === 'feedback' && !feedbackTab);
+  const lookupTab = config.navigation.items.some((i) => i.page === 'lookup');
+  const noNav = ['product', 'post', 'service', 'checkout', 'ordered', 'booking', 'booked', 'privacy', 'feedback-sent'].includes(view.page) || (view.page === 'feedback' && !feedbackTab) || (view.page === 'lookup' && !lookupTab);
   const openMyFeedback = () => setNav((n) => go(n, { page: 'feedback-mine' }));
   const openFeedback = () => setNav((n) => go(n, { page: 'feedback' }));
   const showsFeedback = feedbackRefs.length > 0 || feedbackTab;
+  const showsLookup = lookupTab || savedLookups.length > 0 || JSON.stringify(config.pages.home).includes('"page":"lookup"');
   const openPrivacy = () => setNav((n) => go(n, { page: 'privacy' }));
   const services = () => setNav(tab('services'));
   const openPage = (page: 'news' | 'promotions' | 'branches' | 'about') => setNav((n) => go(n, { page }));
@@ -311,9 +328,11 @@ export function App() {
     orders: orderRefs.length + bookingRefs.length,
     cart: count,
     ...(showsFeedback ? { feedback: feedbackRefs.length } : {}),
+    ...(showsLookup ? { lookup: savedLookups.length } : {}),
     open: (target) => {
       if (target === 'orders') openOrders();
       else if (target === 'feedback') openMyFeedback();
+      else if (target === 'lookup') setNav((n) => go(n, { page: 'lookup' }));
       else if (target === 'cart') openCart();
       else if (target === 'privacy') openPrivacy();
       else if (target === 'chat') void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg));
@@ -437,6 +456,15 @@ export function App() {
         <FeedbackSent apiUrl={API_URL} merchantId={merchant.id} feedbackRef={view.ref} receipt={view.receipt} onMine={() => setNav({ stack: [...INITIAL_NAV.stack, { page: 'feedback-mine' }] })} onAnother={() => setNav({ stack: [...INITIAL_NAV.stack, { page: 'feedback' }] })} />
       ) : view.page === 'feedback-mine' ? (
         <MyFeedbackScreen apiUrl={API_URL} merchantId={merchant.id} refs={feedbackRefs} onNew={openFeedback} />
+      ) : view.page === 'lookup' ? (
+        <LookupScreen
+          apiUrl={API_URL}
+          merchantId={merchant.id}
+          blocked={result.launch.demo ? 'demo' : result.launch.preview ? 'preview' : undefined}
+          saved={savedLookups}
+          onFound={(item) => setSavedLookups((list) => remember(list, item))}
+          onForget={(code) => setSavedLookups((list) => forget(list, code))}
+        />
       ) : view.page === 'privacy' ? (
         <PrivacyScreen shopName={merchant.name} />
       ) : view.page === 'post' ? (

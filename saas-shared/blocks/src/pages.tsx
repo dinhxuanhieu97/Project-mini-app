@@ -236,6 +236,7 @@ export const ACCOUNT_LABELS = {
   chat: 'Chat với cửa hàng',
   privacy: 'Chính sách dữ liệu',
   feedback: 'Phản ánh của tôi',
+  lookup: 'Tra cứu hồ sơ',
 } as const;
 
 export type AccountTarget = keyof typeof ACCOUNT_LABELS;
@@ -243,11 +244,12 @@ export type AccountTarget = keyof typeof ACCOUNT_LABELS;
 /**
  * Menu trang Cá nhân, dùng chung cho Mini App và khung xem trước. `branches`, `orders`, `cart` là số lượng.
  * `feedback`: số phản ánh đã gửi từ máy này; bỏ trống = cơ quan không dùng Phản ánh, không hiện mục (S337).
+ * `lookup`: số hồ sơ đã tra trên máy này; bỏ trống = cơ quan không dùng Tra cứu hồ sơ (S345).
  */
-export function accountMenu(x: { news: boolean; promotions: boolean; branches: number; orders: number; cart: number; feedback?: number; open: (target: AccountTarget) => void }): MenuItem[][] {
+export function accountMenu(x: { news: boolean; promotions: boolean; branches: number; orders: number; cart: number; feedback?: number; lookup?: number; open: (target: AccountTarget) => void }): MenuItem[][] {
   const item = (icon: MenuItem['icon'], target: AccountTarget, count?: number): MenuItem => ({ icon, label: ACCOUNT_LABELS[target], count, onClick: () => x.open(target) });
   return [
-    [item('clipboard', 'orders', x.orders), item('cart', 'cart', x.cart), ...(x.feedback !== undefined ? [item('chat', 'feedback', x.feedback)] : [])],
+    [item('clipboard', 'orders', x.orders), item('cart', 'cart', x.cart), ...(x.feedback !== undefined ? [item('chat', 'feedback', x.feedback)] : []), ...(x.lookup !== undefined ? [item('search', 'lookup', x.lookup || undefined)] : [])],
     [...(x.news ? [item('news', 'news')] : []), ...(x.promotions ? [item('percent', 'promotions')] : [])],
     [item('message', 'about'), ...(x.branches ? [item('pin', 'branches', x.branches)] : []), item('chat', 'chat')],
     [item('shield', 'privacy')],

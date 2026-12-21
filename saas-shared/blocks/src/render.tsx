@@ -114,6 +114,7 @@ const NAV_ICON: Record<SystemPage, BuiltinIcon> = {
   orders: 'clipboard',
   about: 'message',
   feedback: 'chat',
+  lookup: 'search',
 };
 
 /** Nút chat nổi, đặt ngay trên thanh menu. Nơi dùng quyết định khi nào hiện. */

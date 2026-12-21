@@ -131,3 +131,28 @@ body { background: #e2e8f0; }
 .rt-fb__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rt-fb__bar .blk-note { margin: 0; flex: 1; min-width: 0; }
 .blk-root .rt-fb__bar .blk-button { flex: none; }
+
+/* Tra cứu hồ sơ (S345) */
+.rt-status--lk-received { background: #e0e7ff; color: #3730a3; }
+.rt-status--lk-processing { background: #dbeafe; color: #1e40af; }
+.rt-status--lk-supplement { background: #fef3c7; color: #92400e; }
+.rt-status--lk-ready { background: #dcfce7; color: #166534; }
+.rt-status--lk-returned { background: #f1f5f9; color: #334155; }
+.rt-status--lk-rejected { background: #fee2e2; color: #991b1b; }
+.rt-lk__card .rt-total--row { align-items: center; gap: 12px; }
+.rt-lk__card .rt-status { flex: none; white-space: nowrap; }
+.rt-lk__code { min-width: 0; overflow-wrap: anywhere; }
+.rt-lk__procedure { margin: 8px 0 0; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.rt-lk__dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+.rt-lk__dates div { padding: 10px 12px; border-radius: 8px; background: var(--blk-surface); min-width: 0; }
+.rt-lk__dates dt { font-size: 12px; color: var(--blk-muted); }
+.rt-lk__dates dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
+.rt-lk__note--warn { background: #fffbeb; border: 1px solid #fde68a; }
+.rt-lk__inline { margin: 0 16px; }
+.rt-lk__saved { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.rt-lk__saved li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--blk-border); border-radius: 8px; }
+.rt-lk__saved-text { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 13px; }
+.rt-lk__saved-text strong { overflow-wrap: anywhere; }
+.rt-lk__saved-text span { color: var(--blk-muted); overflow-wrap: anywhere; }
+.rt-lk__saved-actions { flex: none; display: grid; justify-items: end; gap: 2px; }
+.blk-root .rt-lk__forget { min-height: 32px; font-size: 12px; color: var(--blk-muted); }

@@ -39,6 +39,8 @@ export const SYSTEM_PAGES = [
   'about',
   // S337: phản ánh, kiến nghị. Runtime v1 chưa được Zalo duyệt lần nào nên gộp vào v1 (tiền lệ miniChat).
   'feedback',
+  // S345: tra cứu hồ sơ, gộp vào v1 cùng lý do.
+  'lookup',
 ] as const;
 export const SystemPage = z.enum(SYSTEM_PAGES);
 export type SystemPage = z.infer<typeof SystemPage>;
@@ -66,7 +68,7 @@ export type Link = z.infer<typeof Link>;
 export const BUILTIN_ICONS = [
   'home', 'grid', 'chat', 'cart', 'user', 'sparkle', 'drop', 'hand', 'leaf', 'zap', 'message',
   'calendar', 'clipboard', 'gift', 'tag', 'star', 'shield', 'award', 'headset', 'pin', 'news',
-  'percent', 'bag', 'crown', 'clock', 'heart',
+  'percent', 'bag', 'crown', 'clock', 'heart', 'search',
 ] as const;
 export const BuiltinIcon = z.enum(BUILTIN_ICONS);
 export type BuiltinIcon = z.infer<typeof BuiltinIcon>;

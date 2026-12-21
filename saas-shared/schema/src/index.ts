@@ -12,3 +12,4 @@ export * from './setup';
 export * from './legal';
 
 export * from './feedback';
+export * from './dossier';

@@ -216,6 +216,8 @@ describe('Xóa và khôi phục cửa hàng', () => {
       await http.put('/v1/manage/payments/account').set(shop.h).send({ bankCode: 'MBBank', accountNumber: '0000011111', accountName: 'X', password: s.password }).expect(200);
       // Đổi tài khoản một lần để bảng lịch sử cũng có dữ liệu cần xóa.
       await http.put('/v1/manage/payments/account').set(shop.h).send({ bankCode: 'MBBank', accountNumber: '0000022222', accountName: 'X', password: s.password }).expect(200);
+      // S345: hồ sơ tra cứu cũng phải bị xóa khi xóa hẳn cửa hàng.
+      await http.post('/v1/manage/dossiers').set(shop.h).send({ code: 'HS-001', procedureName: 'Đăng ký khai sinh', receivedOn: '2026-12-21', phoneLast4: '5678' }).expect(201);
       await admin(async (c) => {
         await c.query(`INSERT INTO wallets (merchant_id, topup_code, balance) VALUES ($1, $2, 5000) ON CONFLICT (merchant_id) DO NOTHING`, [
           shop.merchantId,
