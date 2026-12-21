@@ -45,3 +45,14 @@ export function templateFacts({ config, content }: TemplateView) {
 /** Sau khi đăng nhập chỉ quay lại trang tạo cửa hàng của một mẫu; mọi địa chỉ khác về Tổng quan. */
 /** Chỉ đi tiếp tới trang tạo shop từ mẫu của chính Portal. Giữ cả `/mau/...` cũ vì link đã gửi hoặc đã lưu vẫn còn dùng; Next tự chuyển sang `/kho-mau/...` (xem `next.config.mjs`). */
 export const afterLogin = (next: string | null) => (next && /^\/(?:kho-mau|mau)\/[a-z0-9-]{1,40}\/tao$/.test(next) ? next : '/');
+
+/** Link mở mẫu bằng chính Mini App (`?mau=`, S336), để quét QR xem trên điện thoại. */
+export function templateDemoLink(runtimeUrl: string, slug: string): string {
+  return `${runtimeUrl.replace(/\/$/, '')}/?mau=${encodeURIComponent(slug)}`;
+}
+
+/** Mẫu gợi ý dưới trang chi tiết: cùng ngành trước, thiếu thì thêm mẫu ngành khác. */
+export function relatedTemplates(all: TemplateView[], t: TemplateView, count = 3): TemplateView[] {
+  const others = all.filter((x) => x.slug !== t.slug);
+  return [...others.filter((x) => x.industry === t.industry), ...others.filter((x) => x.industry !== t.industry)].slice(0, count);
+}

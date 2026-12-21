@@ -14,7 +14,16 @@ export interface TemplateView {
   config: AppConfig;
   /** Cùng hình dạng với Public API nội dung, để vẽ xem trước bằng đúng khối của Mini App. */
   content: PublicContent;
+  /**
+   * Mô tả sản phẩm và nội dung bài viết theo id, để Mini App mở trang chi tiết khi xem mẫu (`?mau=`, S336).
+   * Chỉ có khi đọc một mẫu; danh sách mẫu không gửi để nhẹ.
+   */
+  details?: TemplateDetails;
 }
+
+const DetailText = z.record(z.uuid(), z.string().max(20000));
+export const TemplateDetails = z.object({ products: DetailText.default({}), posts: DetailText.default({}) });
+export type TemplateDetails = z.infer<typeof TemplateDetails>;
 
 /** Chủ tài khoản đã đăng nhập tạo thêm cửa hàng từ mẫu. */
 export const NewShopInput = z.object({ shopName: ShortText.min(1, 'Nhập tên cửa hàng'), templateSlug: TemplateSlug }).strict();

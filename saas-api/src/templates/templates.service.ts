@@ -33,7 +33,10 @@ export class TemplatesService {
   }
 
   list(): TemplateView[] {
-    return TEMPLATES.map((t) => this.view(t.slug));
+    return TEMPLATES.map((t) => {
+      const { details: _details, ...view } = this.view(t.slug);
+      return view;
+    });
   }
 
   view(slug: string): TemplateView {
@@ -67,7 +70,10 @@ export class TemplatesService {
         ...(entry.category ? { categoryId: categoryIds.get(entry.category) } : {}),
       })),
     });
-    return { slug: t.slug, name: t.name, industry: t.industry, summary: t.summary, config: config.config, content };
+    const text = (kind: string, key: string) =>
+      Object.fromEntries(of(kind).flatMap(({ id, entry }) => (typeof entry.data[key] === 'string' ? [[id, entry.data[key] as string]] : [])));
+    const details = { products: text('product', 'description'), posts: text('post', 'body') };
+    return { slug: t.slug, name: t.name, industry: t.industry, summary: t.summary, config: config.config, content, details };
   }
 
   /** Ảnh JPEG số n của mẫu. */

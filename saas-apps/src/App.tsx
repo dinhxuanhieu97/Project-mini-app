@@ -7,6 +7,7 @@ import { CheckoutScreen } from './CheckoutScreen';
 import { addToCart, cartCount, emptyCart, parseRefs, rememberOrder, saveCart, setQuantity, startCart, store, type Cart } from './cart';
 import { loadContent } from './content';
 import { loadLaunch, merchantIdFrom, previewFrom, type LaunchResult } from './launch';
+import { DEMO_BANNER, DEMO_BLOCKED, demoPost, demoProduct, loadTemplate, templateFrom, type TemplateDemo } from './template-demo';
 import { INITIAL_NAV, back, current, go, openLink, tab } from './navigation';
 import { EMPTY_CUSTOMER } from './order';
 import { feedbackKey, newDraft, type FeedbackDraft } from './feedback';
@@ -38,6 +39,7 @@ const PAGE_TITLES: Record<SystemPage, string> = {
 
 const ERRORS: Record<Exclude<LaunchResult, { ok: true }>['reason'], { title: string; body: string }> = {
   missing_merchant: { title: 'Thiếu mã cửa hàng', body: 'Mở Mini App bằng đường dẫn có ?merchantId=<mã cửa hàng>.' },
+  template_missing: { title: 'Không tìm thấy mẫu', body: 'Mẫu này không còn trong Kho mẫu. Quay lại Kho mẫu để chọn mẫu khác.' },
   preview_expired: { title: 'Mã xem thử đã hết hạn', body: 'Về trang Tổng quan, tìm thẻ “Mở cho khách trên Zalo” và bấm “Tạo mã mới” để quét lại.' },
   not_published: { title: 'Cửa hàng chưa mở', body: 'Bạn quay lại sau nhé.' },
   incompatible: { title: 'Cần cập nhật Mini App', body: 'Cấu hình của cửa hàng dùng tính năng mà phiên bản này chưa hỗ trợ.' },
@@ -57,6 +59,11 @@ export function App() {
   // Mô hình A (ADR-001 D1b): app riêng của một shop đóng gói sẵn mã shop lúc build.
   const merchantId = useMemo(() => merchantIdFrom(window.location.search) ?? merchantIdFrom(`?merchantId=${import.meta.env.VITE_MERCHANT_ID ?? ''}`), []);
   const preview = useMemo(() => previewFrom(window.location.search), []);
+  // Xem mẫu (S336): có `?mau=` thì không mở cửa hàng nào.
+  const templateSlug = useMemo(() => templateFrom(window.location.search), []);
+  const [demo, setDemo] = useState<TemplateDemo>();
+  /** Không ghi giỏ vào bộ nhớ máy khi xem thử bản nháp hay xem mẫu. */
+  const ephemeral = preview !== null || templateSlug !== null;
   const [result, setResult] = useState<LaunchResult | null>(null);
   const onPreviewExpired = useCallback(() => setResult({ ok: false, reason: 'preview_expired' }), []);
   const [data, setData] = useState<BlockData>();
@@ -86,6 +93,18 @@ export function App() {
     setResult(null);
     setData(undefined);
     setContentLoading(true);
+    if (templateSlug !== null) {
+      void loadTemplate(API_URL, templateSlug).then(({ result: r, demo: d }) => {
+        if (cancelled) return;
+        setResult(r);
+        setDemo(d);
+        setData(d?.data);
+        setContentLoading(false);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     void loadLaunch(API_URL, merchantId, fetch, preview).then((r) => {
       if (cancelled) return;
       setResult(r);
@@ -102,7 +121,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [merchantId, preview, attempt, onPreviewExpired]);
+  }, [merchantId, preview, templateSlug, attempt, onPreviewExpired]);
 
   // Đổi trang thì cuộn về đầu.
   useEffect(() => {
@@ -114,15 +133,18 @@ export function App() {
   }, [result]);
 
   // Giỏ và các đơn đã đặt lưu riêng cho từng cửa hàng trên thiết bị.
-  const cartKey = `saas.cart.${merchantId}`;
-  const ordersKey = `saas.orders.${merchantId}`;
+  const shopKey = templateSlug !== null ? `mau-${templateSlug}` : merchantId;
+  const cartKey = `saas.cart.${shopKey}`;
+  const ordersKey = `saas.orders.${shopKey}`;
   // Bản xem thử không ghi giỏ vào bộ nhớ của bản công khai (S209).
-  const [cart, setCart] = useState<Cart>(() => startCart(store.get(cartKey), preview !== null));
+  const [cart, setCart] = useState<Cart>(() => startCart(store.get(cartKey), ephemeral));
   const [orderRefs, setOrderRefs] = useState(() => parseRefs(store.get(ordersKey)));
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER);
-  const bookingsKey = `saas.bookings.${merchantId}`;
+  const bookingsKey = `saas.bookings.${shopKey}`;
   const [bookingRefs, setBookingRefs] = useState(() => parseRefs(store.get(bookingsKey)));
-  useEffect(() => store.set(bookingsKey, bookingRefs), [bookingsKey, bookingRefs]);
+  useEffect(() => {
+    if (templateSlug === null) store.set(bookingsKey, bookingRefs);
+  }, [bookingsKey, bookingRefs, templateSlug]);
   const [bookingNote, setBookingNote] = useState('');
   // Phản ánh đã gửi (mã gửi) và bản đang soạn: soạn dở rồi mở Chính sách dữ liệu, quay lại vẫn còn chữ (S337).
   const fbKey = feedbackKey(merchantId ?? '');
@@ -130,9 +152,12 @@ export function App() {
   useEffect(() => store.set(fbKey, feedbackRefs), [fbKey, feedbackRefs]);
   const [feedbackDraft, setFeedbackDraft] = useState<FeedbackDraft>(() => newDraft());
   useEffect(() => {
-    saveCart(store, cartKey, cart, preview !== null);
-  }, [cartKey, cart, preview]);
-  useEffect(() => store.set(ordersKey, orderRefs), [ordersKey, orderRefs]);
+    saveCart(store, cartKey, cart, ephemeral);
+  }, [cartKey, cart, ephemeral]);
+  // Xem mẫu không có đơn thật nên không ghi gì vào máy.
+  useEffect(() => {
+    if (templateSlug === null) store.set(ordersKey, orderRefs);
+  }, [ordersKey, orderRefs, templateSlug]);
 
   const showToast = (message: string, cartAction?: boolean) => {
     setToast({ message, cart: cartAction });
@@ -155,7 +180,7 @@ export function App() {
 
   /** Chỉ tải lại nội dung (giá, hàng còn bán), giữ nguyên màn hình đang mở. */
   const refreshContent = () => {
-    if (!result?.ok) return;
+    if (!result?.ok || result.launch.demo) return;
     void loadContent(API_URL, result.launch.merchant.id, fetch, preview).then((data) => {
       if (data === 'preview_expired') onPreviewExpired();
       else if (data) setData(data);
@@ -169,10 +194,17 @@ export function App() {
   };
 
   const blockPreviewPlacement = () => {
-    if (!result?.ok || !result.launch.preview) return false;
+    if (!result?.ok) return false;
+    if (result.launch.demo) {
+      showToast(DEMO_BLOCKED);
+      return true;
+    }
+    if (!result.launch.preview) return false;
     showToast('Đang xem thử nên chưa đặt được. Xuất bản để khách đặt hàng.');
     return true;
   };
+  const localProduct = useMemo(() => (demo ? (id: string) => demoProduct(demo, id) : undefined), [demo]);
+  const localPost = useMemo(() => (demo ? (id: string) => demoPost(demo, id) : undefined), [demo]);
 
   const book = (serviceId: string) => {
     if (!blockPreviewPlacement()) setNav((n) => go(n, { page: 'booking', serviceId }));
@@ -296,6 +328,11 @@ export function App() {
           Bản nháp xem thử, khách chưa thấy
         </div>
       )}
+      {result.launch.demo && (
+        <div className="rt-preview" role="status">
+          {DEMO_BANNER}
+        </div>
+      )}
       {view.page !== 'home' && (
         <div className="rt-pagebar">
           <button type="button" aria-label="Quay lại" onClick={() => setNav(back)}>
@@ -403,7 +440,7 @@ export function App() {
       ) : view.page === 'privacy' ? (
         <PrivacyScreen shopName={merchant.name} />
       ) : view.page === 'post' ? (
-        <PostScreen apiUrl={API_URL} merchantId={merchant.id} postId={view.id} preview={preview} onPreviewExpired={onPreviewExpired} onNews={() => setNav(tab('news'))} />
+        <PostScreen apiUrl={API_URL} merchantId={merchant.id} postId={view.id} preview={preview} onPreviewExpired={onPreviewExpired} onNews={() => setNav(tab('news'))} local={localPost} />
       ) : view.page === 'booking' ? (
         <BookingScreen
           key={view.serviceId}
@@ -437,6 +474,7 @@ export function App() {
           onBrowse={browse}
           onAdd={addProduct}
           onAsk={() => void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg))}
+          local={localProduct}
         />
       ) : view.page === 'products' ? (
         <CatalogPage

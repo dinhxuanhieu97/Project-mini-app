@@ -311,7 +311,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .preview__bar > * { flex: 1 1 auto; }
 .preview__bar > * > .btn { padding-inline: var(--space-3); border-radius: 12px; font-size: var(--font-small); text-align: center; white-space: nowrap; }
 .overview-qr { display: grid; justify-items: start; gap: var(--space-2); }
-.overview-qr__image { display: block; width: min(100%, 220px); height: auto; border: 1px solid var(--border); }
+.overview-qr .scan-panel { justify-self: stretch; }
 .overview-qr__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .overview-qr .btn { min-height: 44px; }
 @media (max-width: 640px) {
@@ -825,6 +825,31 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .scan-guide__qr { width: min(100%, 220px); height: auto; }
 .scan-guide__card figcaption { font-size: 12px; color: #6b7280; }
 @media (max-width: 640px) { .scan-guide { grid-template-columns: minmax(0, 1fr); } }
+
+/* Ô xem trên điện thoại (S336, components/ui/ScanPanel). */
+.scan-panel { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; padding: 20px; background: #fff; border: 1px solid var(--border); border-radius: 16px; }
+.scan-panel__qr { flex: none; width: 152px; height: 152px; }
+.scan-panel__text { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.scan-panel__eyebrow { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--primary); }
+.scan-panel__title { margin: 0; font-size: 17px; line-height: 1.35; }
+.scan-panel__note { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.scan-panel .scan-panel__open { align-self: flex-start; margin-top: 4px; padding: 0; min-height: 0; background: none; border: 0; color: var(--primary); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.scan-panel__touch { display: none; }
+@media (pointer: coarse), (max-width: 640px) {
+  .scan-panel__qr, .scan-panel__desk { display: none; }
+  .scan-panel__touch { display: block; }
+  .scan-panel .scan-panel__open { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: var(--radius, 10px); background: var(--primary); color: #fff; text-decoration: none; }
+}
+
+/* Khung trưng bày điện thoại trên ảnh nền (S336, components/ui/ShowcaseStage). */
+.showcase { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 32px 20px 0; border-radius: 20px; border: 1px solid var(--border); background: linear-gradient(160deg, var(--show-tb, #eef2f7), color-mix(in srgb, var(--show-tc, #64748b) 28%, #fff)); }
+.showcase__bg { position: absolute; inset: -20px; background-size: cover; background-position: center; filter: blur(6px) saturate(1.1); opacity: .85; }
+.showcase__bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(255 255 255 / .1), rgb(255 255 255 / .35)); }
+.showcase > :not(.showcase__bg) { position: relative; z-index: 1; }
+.showcase__device { border-radius: 36px; padding: 8px; background: #111827; box-shadow: 0 24px 48px rgb(15 23 42 / .35); }
+.showcase__device .g-phone { border-radius: 28px; }
+.showcase__device .g-phone .phone__frame { border: 0; border-radius: 0; }
+.showcase__podium { width: 78%; height: 28px; margin-top: -6px; border-radius: 50%; background: radial-gradient(ellipse at center, rgb(255 255 255 / .95), rgb(226 232 240 / .9) 60%, transparent 72%); }
 
 /* S337: Phản ánh, kiến nghị */
 .badge--fb-new { background: #fef3c7; color: #92400e; }

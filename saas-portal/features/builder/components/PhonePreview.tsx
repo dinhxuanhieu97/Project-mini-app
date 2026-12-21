@@ -5,7 +5,7 @@ import { api } from '../../../lib/client';
 import { isLocalUrl, previewLink, qrModel } from '../lib/qr';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
-import { QrCode } from '../../../components/ui/QrCode';
+import { ScanPanel } from '../../../components/ui/ScanPanel';
 
 interface PreviewToken {
   token: string;
@@ -89,21 +89,20 @@ export function PhonePreview({ runtimeUrl }: { runtimeUrl: string }) {
     }
   }
 
+  const until = preview ? new Date(preview.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
   return (
     <div className="overview-qr">
       <ErrorBox error={error} />
       {qr && preview ? (
         <>
-          <p><strong>Mã xem thử (mở bằng camera, xem trên trình duyệt)</strong></p>
-          <QrCode className="overview-qr__image" text={link} label="Mã QR xem thử bản nháp" />
-          <p>
-            Mã hết hạn lúc{' '}
-            {new Date(preview.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.
-          </p>
+          <ScanPanel
+            url={link}
+            label="Mã QR xem thử bản nháp"
+            openLabel="Mở bản xem thử"
+            touchNote={`Xem bản nháp như khách sẽ thấy. Khách chưa thấy bản nháp này. Link hết hạn lúc ${until}.`}
+            note={`Mở Zalo, bấm biểu tượng QR ở đầu màn hình rồi quét mã. Khách chưa thấy bản nháp này. Mã hết hạn lúc ${until}.`}
+          />
           <div className="overview-qr__actions">
-            <a className="btn btn--ghost" href={link} target="_blank" rel="noreferrer">
-              Mở bản xem thử
-            </a>
             <button type="button" className="btn btn--ghost" onClick={copyLink}>
               Sao chép link xem thử
             </button>
