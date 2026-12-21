@@ -8,6 +8,8 @@
   --home-focus: #b5d1ff;
   position: relative;
   isolation: isolate;
+  /* Vòng trang trí xoay thò ra mép phải ở 900–1024px; `clip` không phá phần dính (sticky). */
+  overflow-x: clip;
   color: var(--home-white);
   background: var(--home-ink);
 }
