@@ -7,7 +7,7 @@ export function PrivacyScreen({ shopName }: { shopName: string }) {
       <section className="rt-section">
         <h2>{PRIVACY.title}</h2>
         <p className="blk-note">
-          Áp dụng khi bạn đặt hàng, đặt lịch hoặc gửi phản ánh tại {shopName}. Phiên bản {PRIVACY.version}, cập nhật {PRIVACY.updated}.
+          Áp dụng khi bạn đặt hàng, đặt lịch, gửi phản ánh hoặc tra cứu hồ sơ tại {shopName}. Phiên bản {PRIVACY.version}, cập nhật {PRIVACY.updated}.
         </p>
         {PRIVACY.draft && <p className="rt-warn">{LEGAL_DRAFT_NOTICE}</p>}
         <p>{PRIVACY.intro}</p>

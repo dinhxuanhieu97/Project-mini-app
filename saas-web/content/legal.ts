@@ -110,11 +110,11 @@ export const TERMS: LegalDoc = {
 
 export const PRIVACY: LegalDoc = {
   title: 'Chính sách dữ liệu cá nhân',
-  version: '0.2',
+  version: '0.3',
   updated: '21/12/2026',
   draft: true,
   intro:
-    'Chính sách này giải thích dữ liệu cá nhân nào được thu khi bạn mua hàng, đặt lịch hoặc gửi phản ánh trong Mini App của một cửa hàng hay cơ quan, dữ liệu đó được dùng và lưu thế nào, và quyền của bạn theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Chính sách cũng áp dụng cho dữ liệu tài khoản của chủ cửa hàng và nhân viên trên Portal.',
+    'Chính sách này giải thích dữ liệu cá nhân nào được thu khi bạn mua hàng, đặt lịch, gửi phản ánh hoặc tra cứu hồ sơ trong Mini App của một cửa hàng hay cơ quan, dữ liệu đó được dùng và lưu thế nào, và quyền của bạn theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Chính sách cũng áp dụng cho dữ liệu tài khoản của chủ cửa hàng và nhân viên trên Portal.',
   sections: [
     {
       heading: '1. Ai chịu trách nhiệm',
@@ -129,8 +129,9 @@ export const PRIVACY: LegalDoc = {
         '- Khi đặt hàng: họ tên, số điện thoại, địa chỉ nhận hàng, ghi chú, sản phẩm, số lượng, giá và cách thanh toán.',
         '- Khi đặt lịch: họ tên, số điện thoại, dịch vụ, nhân viên, thời gian và ghi chú.',
         '- Khi gửi phản ánh, kiến nghị: họ tên, số điện thoại, chủ đề, nội dung và ảnh bạn đính kèm (tối đa 3 ảnh).',
+        '- Hồ sơ hành chính (khi cơ quan dùng Tra cứu hồ sơ): cơ quan nhập mã biên nhận, tên thủ tục, ngày nhận, ngày hẹn trả, trạng thái, lời nhắn, 4 số cuối số điện thoại và có thể có tên người nộp. Nền tảng không lưu số điện thoại đầy đủ của hồ sơ.',
         '- Khi chuyển khoản: thông báo giao dịch từ ngân hàng của cửa hàng (số tiền, nội dung chuyển khoản, thời gian) để đối chiếu đơn.',
-        '- Trên điện thoại của bạn: giỏ hàng và mã các đơn, lịch đã đặt, phản ánh đã gửi được lưu trong bộ nhớ của Mini App để bạn xem lại. Xóa dữ liệu Mini App trong Zalo là mất phần này.',
+        '- Trên điện thoại của bạn: giỏ hàng và mã các đơn, lịch đã đặt, phản ánh đã gửi, tối đa 5 hồ sơ đã tra (mã, tên thủ tục và 4 số cuối) được lưu trong bộ nhớ của Mini App để bạn xem lại. Xóa dữ liệu Mini App trong Zalo là mất phần này.',
         '- Với chủ cửa hàng và nhân viên dùng Portal: email, tên, mật khẩu (chỉ lưu dạng đã mã hóa một chiều), thông tin xác thực 2 lớp, trình duyệt dùng để đăng nhập, địa chỉ IP trong nhật ký bảo mật.',
         '- Khi chủ cửa hàng hoặc nhân viên chọn đăng nhập bằng Google hoặc Facebook: tên, email và mã tài khoản do Google hoặc Facebook cung cấp, chỉ dùng để đăng nhập. Nền tảng không nhận mật khẩu Google, Facebook và không đăng bài thay bạn. Gỡ kết nối ở trang Cài đặt của Portal thì mã này bị xóa.',
         'Mini App hiện không lấy số điện thoại, tên hay ảnh từ tài khoản Zalo của bạn. Bạn tự nhập thông tin khi đặt hàng, đặt lịch hoặc gửi phản ánh.',
@@ -141,8 +142,9 @@ export const PRIVACY: LegalDoc = {
       body: [
         '- Để cửa hàng xác nhận, giao hàng, thực hiện lịch hẹn và liên hệ lại với bạn về đơn hoặc lịch đó.',
         '- Để cơ quan hoặc cửa hàng xem, xử lý, trả lời phản ánh của bạn và liên hệ lại khi cần làm rõ.',
+        '- Để người nộp hồ sơ tự tra trạng thái và ngày hẹn trả bằng mã biên nhận và 4 số cuối điện thoại.',
         '- Để đối chiếu tiền chuyển khoản với đơn.',
-        '- Để chống đặt đơn, đặt lịch, gửi phản ánh rác (giới hạn số lần gửi theo số điện thoại và theo địa chỉ IP).',
+        '- Để chống đặt đơn, đặt lịch, gửi phản ánh rác và chống dò mã hồ sơ (giới hạn số lần gửi, số lần tra theo số điện thoại, theo mã và theo địa chỉ IP).',
         'Dữ liệu của bạn không được dùng để quảng cáo, không bán cho bên khác, và không được chia sẻ giữa các cửa hàng trên nền tảng.',
       ],
     },
@@ -151,6 +153,7 @@ export const PRIVACY: LegalDoc = {
       body: [
         '- Chủ cửa hàng và nhân viên của chính cửa hàng đó.',
         '- Phản ánh: thành viên của cơ quan hoặc cửa hàng nhận phản ánh xem được họ tên, số điện thoại, nội dung và ảnh; chỉ chủ và quản lý được trả lời. Trạng thái và câu trả lời hiện lại trong Mini App trên máy đã gửi, không kèm họ tên và số điện thoại. Ảnh phản ánh không có đường dẫn công khai.',
+        '- Hồ sơ: thành viên của cơ quan xem được; chỉ chủ và quản lý thêm, sửa, xóa. Người tra phải nhập đúng mã biên nhận và 4 số cuối điện thoại, và chỉ thấy tên thủ tục, trạng thái, ngày nhận, ngày hẹn trả và lời nhắn; không thấy tên người nộp. Sai nhiều lần thì mã đó bị khóa tra 1 giờ.',
         '- Cửa hàng có thể bật thư báo đơn mới, lịch mới, phản ánh mới qua email của cửa hàng; thư có họ tên, sản phẩm và số điện thoại đã che bớt (thư báo phản ánh chỉ có mã phản ánh và số điện thoại đã che bớt).',
         '- Mã QR chuyển khoản được tạo bởi dịch vụ SePay (qr.sepay.vn) từ số tài khoản của cửa hàng, số tiền và mã đơn; không gửi họ tên hay số điện thoại của bạn.',
         '- Kỹ thuật viên của nền tảng chỉ truy cập khi cần sửa lỗi hoặc theo yêu cầu của bạn, của cửa hàng, hay của cơ quan nhà nước có thẩm quyền.',
@@ -162,6 +165,7 @@ export const PRIVACY: LegalDoc = {
         'Dữ liệu được lưu trên máy chủ tại [nơi đặt máy chủ]. Mỗi ngày có một bản sao lưu, giữ 14 ngày rồi tự xóa.',
         'Đơn hàng và lịch hẹn được giữ trong thời gian cửa hàng còn dùng nền tảng, để cửa hàng tra lại khi cần. Cửa hàng bị xóa thì các dữ liệu này bị xóa hẳn sau 30 ngày, hoặc ngay nếu Chủ shop chọn. Cửa hàng còn hoạt động thì chưa có chức năng tự xóa đơn cũ; [thời hạn lưu — chủ dự án quyết].',
         'Phản ánh và ảnh đính kèm được giữ như đơn hàng: trong thời gian cơ quan hoặc cửa hàng còn dùng nền tảng, bị xóa cùng cửa hàng. [Thời hạn lưu phản ánh — đề xuất 24 tháng kể từ khi có câu trả lời, chủ dự án quyết.]',
+        'Hồ sơ được giữ đến khi cơ quan xóa, hoặc bị xóa cùng cửa hàng. Cơ quan nên xóa hồ sơ đã trả kết quả khi không còn cần cho người dân tra.',
       ],
     },
     {

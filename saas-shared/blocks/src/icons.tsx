@@ -28,6 +28,7 @@ const PATHS: Record<BuiltinIcon, string> = {
   crown: 'M4 8l4 3.5L12 5l4 6.5L20 8l-1.5 10h-13zM5.5 18h13',
   clock: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7.5V12l3 2',
   heart: 'M12 19.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z',
+  search: 'M10.5 17.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.5 15.5 20.5 20.5',
 };
 
 export function Icon({ name, size = 20, className }: { name: BuiltinIcon; size?: number; className?: string }) {

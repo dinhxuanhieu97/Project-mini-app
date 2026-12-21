@@ -46,6 +46,7 @@ const NAV_GROUPS: { title?: string; items: { href: string; label: string }[] }[]
       { href: '/orders', label: 'Đơn hàng' },
       { href: '/bookings', label: 'Lịch hẹn' },
       { href: '/feedback', label: 'Phản ánh' },
+      { href: '/dossiers', label: 'Hồ sơ' },
       { href: '/payments', label: 'Thanh toán' },
       { href: '/alerts', label: 'Thông báo' },
     ],

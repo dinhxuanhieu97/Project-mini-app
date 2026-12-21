@@ -890,3 +890,50 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
   .feedback-page .order__head { align-items: flex-start; }
   .feedback__img { width: calc((100% - 16px) / 3); height: auto; aspect-ratio: 1; }
 }
+
+/* S345: Hồ sơ (tra cứu hồ sơ) */
+.badge--dos-received { background: #e0e7ff; color: #3730a3; }
+.badge--dos-processing { background: #dbeafe; color: #1e40af; }
+.badge--dos-supplement { background: #fef3c7; color: #92400e; }
+.badge--dos-ready { background: #dcfce7; color: #166534; }
+.badge--dos-returned { background: #f1f5f9; color: #334155; }
+.badge--dos-rejected { background: #fee2e2; color: #991b1b; }
+.badge--dos-late { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+.dossier-page > .head { flex-wrap: wrap; }
+.dossier-page > .head h1 { white-space: nowrap; }
+.dossier__badges { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.dossier-page .badge, .dossier__table th, .dossier__date { white-space: nowrap; }
+.dossier-page .order p { margin: 0; }
+.dossier__table { padding: 0; overflow-x: auto; }
+.dossier__table .table td { vertical-align: top; }
+.dossier__code { overflow-wrap: anywhere; min-width: 120px; max-width: 220px; }
+.dossier__cell { min-width: 0; max-width: 340px; overflow-wrap: anywhere; }
+.dossier__procedure { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.dossier__applicant { display: block; font-size: 13px; }
+.dossier__card { display: grid; gap: var(--space-2, 8px); }
+.dossier-search { display: flex; gap: 8px; max-width: 520px; }
+.dossier-search input { flex: 1; min-width: 0; }
+.dossier-form h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.dossier-form__body { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 16px; }
+.dossier-form__grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.dossier-form__hint { margin: 0; font-size: 13px; }
+.dossier-form__status { border: 0; margin: 0; padding: 0; min-width: 0; }
+.dossier-form__status legend { font-weight: 600; font-size: 13px; padding: 0; margin-bottom: 6px; }
+.dossier-form__choices { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.dossier-choice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; min-height: 44px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; cursor: pointer; }
+.dossier-choice:has(input:checked) { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.dossier-choice:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.dossier-choice input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--primary); }
+.dossier-choice span { display: grid; gap: 2px; min-width: 0; }
+.dossier-choice small { color: var(--muted); font-size: 12px; }
+.dossier-form__body:disabled .dossier-choice { cursor: default; opacity: .85; }
+.dossier-form__delete { margin-left: auto; }
+.dossier-import__file { overflow-wrap: anywhere; min-width: 0; }
+.btn.is-disabled { opacity: .6; pointer-events: none; }
+@media (min-width: 640px) {
+  .dossier-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dossier-form__choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .dossier-form__choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

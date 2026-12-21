@@ -26,6 +26,10 @@ export function PreviewPage({ page, data, shopName }: { page: SystemPage; data: 
         <div className="phone__scroll">
           <p className="blk-note blk-page-empty">Người dân chọn chủ đề, ghi nội dung, thêm ảnh nếu có rồi bấm “Gửi phản ánh”. Bật nhận và sửa chủ đề ở trang Phản ánh.</p>
         </div>
+      ) : page === 'lookup' ? (
+        <div className="phone__scroll">
+          <p className="blk-note blk-page-empty">Người dân nhập mã biên nhận và 4 số cuối điện thoại để xem hồ sơ đã xong chưa, ngày nào đến nhận. Thêm hồ sơ ở trang Hồ sơ.</p>
+        </div>
       ) : page === 'products' ? (
         <CatalogPage data={d} categoryId={categoryId} onCategory={setCategoryId} onOpen={nothing} onAdd={nothing} />
       ) : (

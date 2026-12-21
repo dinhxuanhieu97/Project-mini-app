@@ -130,7 +130,7 @@ export const ICON_LABELS: Record<BuiltinIcon, string> = {
   drop: 'Giọt nước', hand: 'Bàn tay', leaf: 'Chiếc lá', zap: 'Tia sét', message: 'Tin nhắn', calendar: 'Lịch',
   clipboard: 'Phiếu', gift: 'Quà', tag: 'Nhãn giá', star: 'Ngôi sao', shield: 'Khiên', award: 'Huy chương',
   headset: 'Tai nghe', pin: 'Ghim bản đồ', news: 'Tờ tin', percent: 'Phần trăm', bag: 'Túi mua sắm',
-  crown: 'Vương miện', clock: 'Đồng hồ', heart: 'Trái tim',
+  crown: 'Vương miện', clock: 'Đồng hồ', heart: 'Trái tim', search: 'Kính lúp',
 };
 
 export const addableTypes = (): BlockType[] => BLOCK_TYPES.filter((t) => RUNTIME_CAPABILITIES[RUNTIME_VERSION]!.blocks.includes(t));
