@@ -64,3 +64,10 @@ describe('trạng thái đã đọc', () => {
     expect(badgeText(12)).toBe('9+');
   });
 });
+
+it('chuông dẫn đến phản ánh và hiển thị đúng trạng thái', () => {
+  const item = { kind: 'feedback', id: 'feedback:3', entityId: '3', code: 'PA-234567', status: 'answered', at: '2026-12-11T01:00:00.000Z' } as const;
+  expect(buildNotices([item])).toEqual([expect.objectContaining({
+    title: 'Phản ánh PA-234567', detail: 'Đã trả lời', href: '/feedback',
+  })]);
+});

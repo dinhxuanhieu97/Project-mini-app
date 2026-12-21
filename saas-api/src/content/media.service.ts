@@ -18,6 +18,7 @@ export interface MediaOptions {
 }
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+type MediaSource = 'shop' | 'feedback';
 type ImageType = (typeof IMAGE_TYPES)[number];
 
 /** Nhận dạng theo nội dung file, không tin Content-Type do người gửi khai. SVG không được nhận. */
@@ -45,6 +46,15 @@ export class MediaService {
   }
 
   async upload(merchantId: string, body: unknown) {
+    const image = await this.storeUpload(merchantId, body, 'shop');
+    return { ...image, url: this.url(merchantId, image.id) };
+  }
+
+  uploadFeedback(merchantId: string, body: unknown, assertEnabled: (c: PoolClient) => Promise<void>) {
+    return this.storeUpload(merchantId, body, 'feedback', assertEnabled);
+  }
+
+  private async storeUpload(merchantId: string, body: unknown, source: MediaSource, beforeInsert?: (c: PoolClient) => Promise<void>) {
     if (!Buffer.isBuffer(body) || body.length === 0) throw badRequest('Gửi file ảnh trong thân request (JPEG, PNG hoặc WebP)');
     if (body.length > this.opts.maxBytes) throw new ApiError(HttpStatus.PAYLOAD_TOO_LARGE, 'FILE_TOO_LARGE', 'Ảnh quá lớn');
     const type = sniffImage(body);
@@ -54,14 +64,23 @@ export class MediaService {
       await this.db.withMerchant(merchantId, async (c) => {
         // Khóa dòng shop để hai lần tải song song không cùng lọt qua hạn mức.
         await c.query('SELECT 1 FROM merchants WHERE id = $1 FOR UPDATE', [merchantId]);
-        await this.assertRoom(c, body.length);
-        id = await this.insertInTx(c, merchantId, body, type);
+        await beforeInsert?.(c);
+        try {
+          await this.assertRoom(c, body.length);
+        } catch (error) {
+          if (source === 'feedback' && error instanceof ApiError && error.getStatus() === HttpStatus.PAYLOAD_TOO_LARGE) {
+            throw new ApiError(HttpStatus.PAYLOAD_TOO_LARGE, 'QUOTA_EXCEEDED', 'Kho ảnh đã đầy. Bạn vẫn có thể gửi phản ánh không kèm ảnh.');
+          }
+          throw error;
+        }
+        id = uuidv7();
+        await this.insertInTx(c, merchantId, body, type, source, id);
       });
     } catch (e) {
       if (id) await rm(this.path(merchantId, id), { force: true });
       throw e;
     }
-    return { id, url: this.url(merchantId, id), contentType: type, size: body.length };
+    return { id, contentType: type, size: body.length };
   }
 
   /** Báo lỗi nếu thêm `bytes` thì vượt hạn mức dung lượng. Gọi sau khi đã khóa dòng shop. */
@@ -79,9 +98,8 @@ export class MediaService {
   }
 
   /** Ghi một ảnh (dòng DB và file) trong transaction của cửa hàng. Không kiểm hạn mức. */
-  async insertInTx(c: PoolClient, merchantId: string, body: Buffer, type: ImageType): Promise<string> {
-    const id = uuidv7();
-    await c.query('INSERT INTO media (id, merchant_id, content_type, size_bytes) VALUES ($1, $2, $3, $4)', [id, merchantId, type, body.length]);
+  async insertInTx(c: PoolClient, merchantId: string, body: Buffer, type: ImageType, source: MediaSource = 'shop', id = uuidv7()): Promise<string> {
+    await c.query('INSERT INTO media (id, merchant_id, content_type, size_bytes, source) VALUES ($1, $2, $3, $4, $5)', [id, merchantId, type, body.length, source]);
     await mkdir(join(this.opts.dir, merchantId), { recursive: true });
     await writeFile(this.path(merchantId, id), body);
     return id;
@@ -96,17 +114,15 @@ export class MediaService {
     const row = await this.db.withMerchant(merchantId, async (c) => {
       const r = await c.query(
         `SELECT md.content_type FROM media md JOIN merchants m ON m.id = md.merchant_id
-         WHERE md.id = $1 AND m.status = 'active'`,
+         WHERE md.id = $1 AND md.source = 'shop' AND m.status = 'active'`,
         [mediaId],
       );
       return r.rows[0];
     });
     if (!row) throw notFound('Không tìm thấy ảnh');
-    try {
-      return { type: row.content_type, data: await readFile(this.path(merchantId, mediaId)) };
-    } catch {
-      throw notFound('Không tìm thấy ảnh');
-    }
+    const data = await this.file(merchantId, mediaId);
+    if (!data) throw notFound('Không tìm thấy ảnh');
+    return { type: row.content_type, data };
   }
 
   /** Liệt kê tất cả ảnh đã upload của một merchant, mới nhất trước. */
@@ -115,7 +131,7 @@ export class MediaService {
       const r = await c.query(
         `SELECT id, content_type, size_bytes, created_at
          FROM media
-         WHERE merchant_id = $1
+         WHERE merchant_id = $1 AND source = 'shop'
          ORDER BY created_at DESC`,
         [merchantId],
       );
@@ -179,11 +195,12 @@ function inUseSql(id: string): string {
     OR EXISTS (SELECT 1 FROM shop_profiles WHERE position(${id}::text IN data::text) > 0)
     OR EXISTS (SELECT 1 FROM app_drafts WHERE position(${id}::text IN config::text || coalesce(undo_config::text, '')) > 0)
     OR EXISTS (SELECT 1 FROM app_releases WHERE position(${id}::text IN config::text) > 0)
+    OR EXISTS (SELECT 1 FROM feedback_tickets WHERE image_ids @> ARRAY[${id}])
   )`;
 }
 
 const mediaInUse = () =>
-  new ApiError(HttpStatus.CONFLICT, 'MEDIA_IN_USE', 'Ảnh đang được dùng (sản phẩm, logo hoặc giao diện đã lưu/phát hành), gỡ ảnh khỏi những chỗ đó trước khi xóa');
+  new ApiError(HttpStatus.CONFLICT, 'MEDIA_IN_USE', 'Ảnh đang được dùng (sản phẩm, logo hoặc giao diện đã lưu/phát hành hoặc phản ánh), gỡ ảnh khỏi những chỗ đó trước khi xóa');
 
 export interface MediaListItem {
   id: string;

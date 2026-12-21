@@ -110,11 +110,11 @@ export const TERMS: LegalDoc = {
 
 export const PRIVACY: LegalDoc = {
   title: 'Chính sách dữ liệu cá nhân',
-  version: '0.1',
-  updated: '16/12/2026',
+  version: '0.2',
+  updated: '21/12/2026',
   draft: true,
   intro:
-    'Chính sách này giải thích dữ liệu cá nhân nào được thu khi bạn mua hàng hoặc đặt lịch trong Mini App của một cửa hàng, dữ liệu đó được dùng và lưu thế nào, và quyền của bạn theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Chính sách cũng áp dụng cho dữ liệu tài khoản của chủ cửa hàng và nhân viên trên Portal.',
+    'Chính sách này giải thích dữ liệu cá nhân nào được thu khi bạn mua hàng, đặt lịch hoặc gửi phản ánh trong Mini App của một cửa hàng hay cơ quan, dữ liệu đó được dùng và lưu thế nào, và quyền của bạn theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Chính sách cũng áp dụng cho dữ liệu tài khoản của chủ cửa hàng và nhân viên trên Portal.',
   sections: [
     {
       heading: '1. Ai chịu trách nhiệm',
@@ -128,19 +128,21 @@ export const PRIVACY: LegalDoc = {
       body: [
         '- Khi đặt hàng: họ tên, số điện thoại, địa chỉ nhận hàng, ghi chú, sản phẩm, số lượng, giá và cách thanh toán.',
         '- Khi đặt lịch: họ tên, số điện thoại, dịch vụ, nhân viên, thời gian và ghi chú.',
+        '- Khi gửi phản ánh, kiến nghị: họ tên, số điện thoại, chủ đề, nội dung và ảnh bạn đính kèm (tối đa 3 ảnh).',
         '- Khi chuyển khoản: thông báo giao dịch từ ngân hàng của cửa hàng (số tiền, nội dung chuyển khoản, thời gian) để đối chiếu đơn.',
-        '- Trên điện thoại của bạn: giỏ hàng và mã các đơn, lịch đã đặt được lưu trong bộ nhớ của Mini App để bạn xem lại. Xóa dữ liệu Mini App trong Zalo là mất phần này.',
+        '- Trên điện thoại của bạn: giỏ hàng và mã các đơn, lịch đã đặt, phản ánh đã gửi được lưu trong bộ nhớ của Mini App để bạn xem lại. Xóa dữ liệu Mini App trong Zalo là mất phần này.',
         '- Với chủ cửa hàng và nhân viên dùng Portal: email, tên, mật khẩu (chỉ lưu dạng đã mã hóa một chiều), thông tin xác thực 2 lớp, trình duyệt dùng để đăng nhập, địa chỉ IP trong nhật ký bảo mật.',
         '- Khi chủ cửa hàng hoặc nhân viên chọn đăng nhập bằng Google hoặc Facebook: tên, email và mã tài khoản do Google hoặc Facebook cung cấp, chỉ dùng để đăng nhập. Nền tảng không nhận mật khẩu Google, Facebook và không đăng bài thay bạn. Gỡ kết nối ở trang Cài đặt của Portal thì mã này bị xóa.',
-        'Mini App hiện không lấy số điện thoại, tên hay ảnh từ tài khoản Zalo của bạn. Bạn tự nhập thông tin khi đặt hàng hoặc đặt lịch.',
+        'Mini App hiện không lấy số điện thoại, tên hay ảnh từ tài khoản Zalo của bạn. Bạn tự nhập thông tin khi đặt hàng, đặt lịch hoặc gửi phản ánh.',
       ],
     },
     {
       heading: '3. Mục đích sử dụng',
       body: [
         '- Để cửa hàng xác nhận, giao hàng, thực hiện lịch hẹn và liên hệ lại với bạn về đơn hoặc lịch đó.',
+        '- Để cơ quan hoặc cửa hàng xem, xử lý, trả lời phản ánh của bạn và liên hệ lại khi cần làm rõ.',
         '- Để đối chiếu tiền chuyển khoản với đơn.',
-        '- Để chống đặt đơn, đặt lịch rác (giới hạn số đơn theo số điện thoại và theo địa chỉ IP).',
+        '- Để chống đặt đơn, đặt lịch, gửi phản ánh rác (giới hạn số lần gửi theo số điện thoại và theo địa chỉ IP).',
         'Dữ liệu của bạn không được dùng để quảng cáo, không bán cho bên khác, và không được chia sẻ giữa các cửa hàng trên nền tảng.',
       ],
     },
@@ -148,7 +150,8 @@ export const PRIVACY: LegalDoc = {
       heading: '4. Ai xem được dữ liệu',
       body: [
         '- Chủ cửa hàng và nhân viên của chính cửa hàng đó.',
-        '- Cửa hàng có thể bật thư báo đơn mới, lịch mới qua email của cửa hàng; thư có họ tên, sản phẩm và số điện thoại đã che bớt.',
+        '- Phản ánh: thành viên của cơ quan hoặc cửa hàng nhận phản ánh xem được họ tên, số điện thoại, nội dung và ảnh; chỉ chủ và quản lý được trả lời. Trạng thái và câu trả lời hiện lại trong Mini App trên máy đã gửi, không kèm họ tên và số điện thoại. Ảnh phản ánh không có đường dẫn công khai.',
+        '- Cửa hàng có thể bật thư báo đơn mới, lịch mới, phản ánh mới qua email của cửa hàng; thư có họ tên, sản phẩm và số điện thoại đã che bớt (thư báo phản ánh chỉ có mã phản ánh và số điện thoại đã che bớt).',
         '- Mã QR chuyển khoản được tạo bởi dịch vụ SePay (qr.sepay.vn) từ số tài khoản của cửa hàng, số tiền và mã đơn; không gửi họ tên hay số điện thoại của bạn.',
         '- Kỹ thuật viên của nền tảng chỉ truy cập khi cần sửa lỗi hoặc theo yêu cầu của bạn, của cửa hàng, hay của cơ quan nhà nước có thẩm quyền.',
       ],
@@ -158,13 +161,14 @@ export const PRIVACY: LegalDoc = {
       body: [
         'Dữ liệu được lưu trên máy chủ tại [nơi đặt máy chủ]. Mỗi ngày có một bản sao lưu, giữ 14 ngày rồi tự xóa.',
         'Đơn hàng và lịch hẹn được giữ trong thời gian cửa hàng còn dùng nền tảng, để cửa hàng tra lại khi cần. Cửa hàng bị xóa thì các dữ liệu này bị xóa hẳn sau 30 ngày, hoặc ngay nếu Chủ shop chọn. Cửa hàng còn hoạt động thì chưa có chức năng tự xóa đơn cũ; [thời hạn lưu — chủ dự án quyết].',
+        'Phản ánh và ảnh đính kèm được giữ như đơn hàng: trong thời gian cơ quan hoặc cửa hàng còn dùng nền tảng, bị xóa cùng cửa hàng. [Thời hạn lưu phản ánh — đề xuất 24 tháng kể từ khi có câu trả lời, chủ dự án quyết.]',
       ],
     },
     {
       heading: '6. Quyền của bạn',
       body: [
         'Bạn có quyền được biết, xem, sửa, yêu cầu xóa dữ liệu của mình, rút lại đồng ý, phản đối hoặc hạn chế việc xử lý, và khiếu nại theo Nghị định 13/2023/NĐ-CP.',
-        `Gửi yêu cầu cho cửa hàng (mục "Giới thiệu cửa hàng") hoặc cho nền tảng qua ${SUPPORT}, kèm số điện thoại đã dùng khi đặt và mã đơn hoặc mã lịch. Yêu cầu được trả lời trong [số ngày làm việc]. Hiện việc xóa được làm thủ công.`,
+        `Gửi yêu cầu cho cửa hàng (mục "Giới thiệu cửa hàng") hoặc cho nền tảng qua ${SUPPORT}, kèm số điện thoại đã dùng khi đặt hoặc gửi và mã đơn, mã lịch hoặc mã phản ánh. Yêu cầu được trả lời trong [số ngày làm việc]. Hiện việc xóa được làm thủ công.`,
         'Xóa dữ liệu của một đơn đang xử lý có thể làm cửa hàng không giao được hàng hoặc không giữ được lịch cho bạn.',
       ],
     },

@@ -31,6 +31,8 @@ import { ProductCsvService } from './content/product-csv.service';
 import { ContentService } from './content/content.service';
 import { MediaOptions, MediaService } from './content/media.service';
 import { DbService } from './db/db.service';
+import { FeedbackController, PublicFeedbackController } from './feedback/feedback.controller';
+import { FeedbackService, type FeedbackOptions } from './feedback/feedback.service';
 import { OrdersController, PublicOrdersController } from './orders/orders.controller';
 import { OrderOptions, OrdersService } from './orders/orders.service';
 import { PaymentsController, PublicPaymentsController } from './payments/payments.controller';
@@ -56,7 +58,7 @@ import { BillingController, WalletController, PublicWalletController } from './w
 import { BillingService } from './wallet/billing.service';
 import { WalletOptions, WalletService } from './wallet/wallet.service';
 import { DEFAULT_RATE_LIMITS, type RateLimits } from './common/rate-limits';
-import { OAUTH_OPTIONS, RATE_LIMITS, ALERT_OPTIONS, WALLET_OPTIONS, AUTH_OPTIONS, BOOKING_LIMITS, MEDIA_OPTIONS, ORDER_OPTIONS, RUNTIME_VERSION } from './tokens';
+import { OAUTH_OPTIONS, RATE_LIMITS, ALERT_OPTIONS, WALLET_OPTIONS, AUTH_OPTIONS, BOOKING_LIMITS, MEDIA_OPTIONS, ORDER_OPTIONS, FEEDBACK_OPTIONS, RUNTIME_VERSION } from './tokens';
 
 @Controller('health')
 class HealthController {
@@ -80,6 +82,7 @@ export interface AppOptions {
   auth: AuthOptions;
   media: MediaOptions;
   orders?: Partial<OrderOptions>;
+  feedback?: Partial<FeedbackOptions>;
   bookings?: Partial<BookingLimits>;
   /** `secretKey` mã hóa mật khẩu SMTP trước khi lưu. Tác vụ gửi thư tắt nếu không đặt `intervalMs`. */
   alerts: Partial<AlertOptions> & { secretKey: string };
@@ -103,6 +106,8 @@ export const DEFAULT_AUTH: Omit<AuthOptions, 'jwtSecret'> = {
 // S88: Nâng perIp lên 100/120 (từ 30/20) để CGNAT nhiều người dùng chung một IP không bị chặn nhầm.
 export const DEFAULT_ORDER_LIMITS: OrderOptions = { perIp: 100, ipWindowSeconds: 600, perPhonePerHour: 5 };
 
+export const DEFAULT_FEEDBACK_LIMITS: FeedbackOptions = { perIp: 100, uploadsPerIp: 100, ipWindowSeconds: 600, perPhonePerDay: 5 };
+
 export const DEFAULT_BOOKING_LIMITS: BookingLimits = { perIp: 60, ipWindowSeconds: 600, upcomingPerPhone: 3 };
 
 export const DEFAULT_MEDIA_LIMITS = { maxBytes: 3 * 1024 * 1024 };
@@ -112,7 +117,7 @@ export class AppModule {
   static forRoot(opts: AppOptions): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, PaymentsController, PublicPaymentsController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
+      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, FeedbackController, PublicFeedbackController, PaymentsController, PublicPaymentsController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
       providers: [
         { provide: DbService, useFactory: () => new DbService(opts.databaseUrl) },
         { provide: RUNTIME_VERSION, useValue: opts.runtimeVersion },
@@ -122,6 +127,8 @@ export class AppModule {
         { provide: MEDIA_OPTIONS, useValue: opts.media },
         { provide: ORDER_OPTIONS, useValue: { ...DEFAULT_ORDER_LIMITS, ...opts.orders } },
         OrdersService,
+        { provide: FEEDBACK_OPTIONS, useValue: { ...DEFAULT_FEEDBACK_LIMITS, ...opts.feedback } },
+        FeedbackService,
         { provide: BOOKING_LIMITS, useValue: { ...DEFAULT_BOOKING_LIMITS, ...opts.bookings } },
         BookingsService,
         PaymentsService,

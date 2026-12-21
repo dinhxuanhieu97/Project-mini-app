@@ -1,5 +1,5 @@
 'use client';
-import type { BookingSummary, OrderSummary } from '@saas/schema';
+import type { BookingSummary, FeedbackSummary, OrderSummary } from '@saas/schema';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { newArrival } from '../lib/alerts';
@@ -59,8 +59,11 @@ function useFeed<T extends { id: string; status: string }>(url: string, merchant
 const orderArrival = (o: NonNullable<OrderSummary['latest']>): Arrival => ({ tag: o.code, title: 'Đơn mới', detail: `${o.total.toLocaleString('vi-VN')}đ`, href: '/orders', action: 'Xem đơn' });
 const bookingArrival = (b: NonNullable<BookingSummary['latest']>): Arrival => ({ tag: b.code, title: 'Lịch hẹn mới', detail: `${b.serviceName}, ${bookingTime(b.startsAt)}`, href: '/bookings', action: 'Xem lịch' });
 
+const feedbackArrival = (f: NonNullable<FeedbackSummary['latest']>): Arrival => ({ tag: f.code, title: 'Phản ánh mới', detail: 'Chờ xử lý', href: '/feedback', action: 'Xem phản ánh' });
+
 export const useNewOrders = (merchantId: string | undefined) => useFeed('/api/proxy/manage/orders/summary', merchantId, orderArrival);
 export const useNewBookings = (merchantId: string | undefined) => useFeed('/api/proxy/manage/bookings/summary', merchantId, bookingArrival);
+export const useNewFeedback = (merchantId: string | undefined) => useFeed('/api/proxy/manage/feedback/summary', merchantId, feedbackArrival);
 
 function notify(a: Arrival) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || localStorage.getItem(BROWSER_NOTIFY_KEY) !== '1') return;

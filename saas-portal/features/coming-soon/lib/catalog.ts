@@ -32,12 +32,6 @@ export const COMING_SOON: ComingSoonPage[] = [
     plans: ['Cấp mã giới thiệu cho từng đối tác', 'Theo dõi đơn phát sinh từ mã', 'Đối soát và chi trả hoa hồng'],
   },
   {
-    slug: 'feedback',
-    title: 'Phản ánh của khách',
-    tagline: 'Nhận góp ý và khiếu nại từ khách ngay trong Mini App.',
-    plans: ['Khách gửi phản ánh kèm ảnh', 'Phân công người xử lý và theo dõi trạng thái', 'Báo cho khách khi đã xử lý xong'],
-  },
-  {
     slug: 'warranty',
     title: 'Bảo hành điện tử',
     tagline: 'Cấp mã bảo hành cho sản phẩm để khách tra cứu.',

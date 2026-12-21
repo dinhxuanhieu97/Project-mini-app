@@ -27,7 +27,7 @@ export class ProfileService {
     const { shopName, ...profile } = parsed.data;
     return this.db.withMerchant(merchantId, async (c) => {
       // RLS chỉ cho thấy ảnh của shop mình, nên mã ảnh của shop khác cũng bị coi là không có.
-      if (profile.logoId && !(await c.query('SELECT 1 FROM media WHERE id = $1', [profile.logoId])).rowCount) {
+      if (profile.logoId && !(await c.query("SELECT 1 FROM media WHERE id = $1 AND source = 'shop'", [profile.logoId])).rowCount) {
         throw badRequest('Thông tin cửa hàng không hợp lệ', [{ path: ['logoId'], message: 'Ảnh không tồn tại trong cửa hàng' }]);
       }
       // RLS `merchant_isolation` giới hạn ở đúng shop này; DB chỉ cho ứng dụng sửa cột `name`.

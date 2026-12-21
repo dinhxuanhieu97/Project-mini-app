@@ -39,6 +39,7 @@ export const AlertSettingsInput = z
     onPaid: z.boolean(),
     /** Lịch hẹn mới, và thư nhắc trước giờ hẹn. */
     onBooking: z.boolean().default(true),
+    onFeedback: z.boolean().optional(),
     /** Mật khẩu đăng nhập Portal: thư chứa thông tin đơn nên đổi nơi nhận phải xác nhận. */
     password: z.string().min(1, 'Nhập mật khẩu đăng nhập').max(128),
   })
@@ -56,6 +57,7 @@ export const AlertSettings = z.object({
   onNewOrder: z.boolean(),
   onPaid: z.boolean(),
   onBooking: z.boolean(),
+  onFeedback: z.boolean(),
   lastSentAt: z.iso.datetime().optional(),
   lastError: z.string().optional(),
 });

@@ -37,6 +37,8 @@ export const SYSTEM_PAGES = [
   'branches',
   'orders',
   'about',
+  // S337: phản ánh, kiến nghị. Runtime v1 chưa được Zalo duyệt lần nào nên gộp vào v1 (tiền lệ miniChat).
+  'feedback',
 ] as const;
 export const SystemPage = z.enum(SYSTEM_PAGES);
 export type SystemPage = z.infer<typeof SystemPage>;

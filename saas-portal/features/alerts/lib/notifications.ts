@@ -1,7 +1,7 @@
-import { BOOKING_STATUS_LABELS, ORDER_STATUS_LABELS, type BookingStatus, type OrderStatus } from '@saas/schema';
+import { BOOKING_STATUS_LABELS, FEEDBACK_STATUS_LABELS, ORDER_STATUS_LABELS, type BookingStatus, type FeedbackStatus, type OrderStatus } from '@saas/schema';
 
 export type NoticeHistoryItem = { id: string; entityId: string; code: string; at: string } & (
-  { kind: 'order'; status: OrderStatus } | { kind: 'booking'; status: BookingStatus }
+  { kind: 'order'; status: OrderStatus } | { kind: 'booking'; status: BookingStatus } | { kind: 'feedback'; status: FeedbackStatus }
 );
 
 export interface PortalNotice {
@@ -31,12 +31,16 @@ export function buildNotices(history: NoticeHistoryItem[], plan?: PlanReminder |
     });
   }
   for (const item of history) {
-    const isOrder = item.kind === 'order';
+    const notice = item.kind === 'feedback'
+      ? { label: 'Phản ánh', detail: FEEDBACK_STATUS_LABELS[item.status], href: '/feedback' }
+      : item.kind === 'order'
+        ? { label: 'Đơn hàng', detail: ORDER_STATUS_LABELS[item.status], href: '/orders' }
+        : { label: 'Lịch hẹn', detail: BOOKING_STATUS_LABELS[item.status], href: '/bookings' };
     items.push({
       id: item.id,
-      title: `${isOrder ? 'Đơn hàng' : 'Lịch hẹn'} ${item.code}`,
-      detail: isOrder ? ORDER_STATUS_LABELS[item.status] : BOOKING_STATUS_LABELS[item.status],
-      href: isOrder ? '/orders' : '/bookings',
+      title: `${notice.label} ${item.code}`,
+      detail: notice.detail,
+      href: notice.href,
       tone: 'info',
       at: item.at,
     });

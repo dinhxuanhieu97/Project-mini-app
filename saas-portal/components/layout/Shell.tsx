@@ -8,7 +8,7 @@ import { tabTitle } from '../../features/alerts/lib/alerts';
 import { FLASH_KEY, SHOP_KEY } from '../../lib/session-keys';
 import { confirmLeave, discardAll } from '../../lib/dirty';
 import { isGalleryPath, opensWithoutShop } from '../../lib/shell-paths';
-import { ArrivalBanner, useNewBookings, useNewOrders } from '../../features/alerts/components/NewOrders';
+import { ArrivalBanner, useNewBookings, useNewFeedback, useNewOrders } from '../../features/alerts/components/NewOrders';
 import { NotificationBell } from '../../features/alerts/components/NotificationBell';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
 import { ErrorBox, StatusNotice } from '../ui/ui';
@@ -45,6 +45,7 @@ const NAV_GROUPS: { title?: string; items: { href: string; label: string }[] }[]
     items: [
       { href: '/orders', label: 'Đơn hàng' },
       { href: '/bookings', label: 'Lịch hẹn' },
+      { href: '/feedback', label: 'Phản ánh' },
       { href: '/payments', label: 'Thanh toán' },
       { href: '/alerts', label: 'Thông báo' },
     ],
@@ -375,6 +376,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const orders = useNewOrders(shopId);
   const bookings = useNewBookings(shopId);
+  const feedback = useNewFeedback(shopId);
   // Quản trị viên nền tảng: số hóa đơn chờ xuất, tải lại khi chuyển trang (vừa ghi số xong thì giảm).
   const [invoices, setInvoices] = useState<{ pending: number; overdue: number }>();
   const isPlatformAdmin = !!me?.user.isPlatformAdmin;
@@ -385,14 +387,15 @@ export function Shell({ children }: { children: ReactNode }) {
   const waiting: Record<string, { count: number; label: string } | undefined> = {
     '/orders': { count: orders.count, label: `${orders.count} đơn chờ xác nhận` },
     '/bookings': { count: bookings.count, label: `${bookings.count} lịch hẹn chờ xác nhận` },
+    '/feedback': { count: feedback.count, label: `${feedback.count} phản ánh mới` },
     '/platform/invoices': invoices && {
       count: invoices.pending,
       label: `${invoices.pending} hóa đơn chờ xuất${invoices.overdue ? `, ${invoices.overdue} quá 1 ngày` : ''}`,
     },
   };
   useEffect(() => {
-    document.title = tabTitle(orders.count + bookings.count);
-  }, [orders.count, bookings.count, path]);
+    document.title = tabTitle(orders.count + bookings.count + feedback.count);
+  }, [orders.count, bookings.count, feedback.count, path]);
 
   async function logout() {
     if (!confirmLeave()) return;
@@ -658,7 +661,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         )}
         {me.user.emailVerified === false && <VerifyEmailBanner email={me.user.email} />}
-        {[orders, bookings].map((f) => f.arrived && <ArrivalBanner key={f.arrived.tag} arrival={f.arrived} onClose={f.dismiss} />)}
+        {[orders, bookings, feedback].map((f) => f.arrived && <ArrivalBanner key={f.arrived.tag} arrival={f.arrived} onClose={f.dismiss} />)}
         {path.startsWith('/platform/') ? (
           // Trang quản trị nền tảng không gắn với cửa hàng nào.
           me.user.isPlatformAdmin ? children : <div className="alert">Chỉ quản trị viên nền tảng xem được trang này.</div>
