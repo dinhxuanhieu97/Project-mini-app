@@ -38,7 +38,9 @@ Pilot chạy trên VPS `157.10.200.117` cùng PNTicket và các site khác. Cổ
 
 ## Triển khai qua GitHub Actions (tuỳ chọn, thay cho build/chép ảnh tay)
 
-Workflow `.github/workflows/deploy.yml`: build 4 ảnh trên GitHub Actions (không build trên VPS vì RAM nhỏ), chép lên VPS bằng `docker save | ssh | docker load` (đúng cách tay ở trên), gắn tag `prev`/`latest`, `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`, rồi health check; health check fail thì tự gắn lại `prev` → `latest` và chạy lại. **Không đụng `~/edge`** — sửa Caddy site vẫn làm tay như trên.
+Workflow `.github/workflows/deploy.yml`: build 4 ảnh trên GitHub Actions (không build trên VPS vì RAM nhỏ), chép lên VPS bằng `docker save | ssh | docker load` (đúng cách tay ở trên), chép `compose.yml` + `compose.shared.yml` của bản `ref` (S335), gắn tag `prev`/`latest`, `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`, rồi health check; health check fail thì tự gắn lại `prev` → `latest` và chạy lại. **Không đụng `~/edge`** — sửa Caddy site vẫn làm tay như trên.
+
+**Đồng bộ compose (`sync-compose.sh`):** file mới vào `~/saas-miniapp/incoming/`, được `docker compose config` kiểm với `.env` đang dùng rồi mới thay; thiếu biến bắt buộc hoặc file hỏng thì deploy dừng, chưa đổi gì. Bản cũ giữ ở `compose-prev/` (chỉ một lượt gần nhất), hoàn tác tự trả lại. Sửa tay `compose*.yml` trên máy chủ sẽ bị ghi đè: sửa trong repo. `.env`, `edge-site.caddy`, `postgres/` và các script `set-*.sh` vẫn chép tay.
 
 Deploy đạt thì bước cuối gỡ các ảnh `saas-*` cũ trên VPS, chỉ giữ `latest` và `prev` (VPS dùng chung, đĩa nhỏ). Muốn quay về bản cũ hơn `prev` thì chạy lại workflow với ô `ref` là commit đó. Bước này lỗi không làm deploy bị hoàn tác.
 
