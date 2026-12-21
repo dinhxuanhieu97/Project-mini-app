@@ -1,6 +1,6 @@
 import type { TemplateView } from '@saas/schema';
 import Link from 'next/link';
-import { HoverActionCard } from '../../../components/ui/HoverActionCard';
+import { HoverActionCard } from '@saas/ui';
 import { PhonePreview } from './TemplatePhone';
 
 /** Chế độ chọn mẫu cho cửa hàng đang có: thẻ chỉ có một nút, không tạo cửa hàng mới. */
@@ -15,6 +15,7 @@ export interface PickAction {
 export function TemplateCard({ template: t, pick }: { template: TemplateView; pick?: PickAction }) {
   return (
     <HoverActionCard
+      linkAs={Link}
       title={t.name}
       summary={t.summary}
       badge={t.industry}

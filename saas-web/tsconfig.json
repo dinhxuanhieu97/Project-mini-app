@@ -13,6 +13,6 @@
     "types": ["node", "jest"],
     "plugins": [{ "name": "next" }]
   },
-  "include": ["next-env.d.ts", "app", "components", "content", ".next/types/**/*.ts"],
+  "include": ["next-env.d.ts", "app", "components", "content", "e2e", "playwright.config.ts", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]
 }

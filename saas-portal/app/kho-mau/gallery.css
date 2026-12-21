@@ -15,11 +15,7 @@
 .g-chip:hover { background: rgb(15 23 42 / .1); }
 .g-chip[aria-pressed='true'] { background: var(--primary); color: #fff; }
 .g-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
-  background:
-.g-device { position: relative; z-index: 1; width: min(100%, 236px); margin: 0 auto; padding: 16px 6px 8px; border-radius: 30px; background: #0b1220; box-shadow: 0 18px 36px rgb(15 23 42 / .32), inset 0 0 0 1.5px #475569; }
-.g-device::before { content: ''; position: absolute; top: 6px; left: 50%; width: 44px; height: 6px; margin-left: -22px; border-radius: 3px; background: #1e293b; }
 .g-phone { margin: 0 auto; overflow: hidden; text-align: left; }
-.g-device .g-phone { border-radius: 22px; }
 .g-phone .phone__frame { width: 375px; height: 760px; background: #fff; }
 .g-phone .phone__scroll { scrollbar-width: none; }
 .g-phone .phone__scroll [data-block-id] { cursor: default; }
@@ -61,7 +57,6 @@
   .g-filters { position: static; }
   .g-filters input.g-search { width: 100%; }
   .g-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .g-device { padding: 12px 4px 6px; border-radius: 22px; }
   .g-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .g-detail { gap: 20px; }
 }
@@ -69,7 +64,7 @@
 .g-page--shell .g-wrap { max-width: none; margin: 0; padding: 0; }
 .g-page--shell .g-filters { top: calc(var(--sticky-top, 0px)); }
 .g-switch { display: flex; align-items: center; gap: 8px; }
-/* Vùng chạm tối thiểu 44px trên màn cảm ứng và màn hẹp (S289, design_rules mục UX). Nút trên thẻ mẫu nằm ở HoverActionCard (globals.css). */
+/* Vùng chạm tối thiểu 44px trên màn cảm ứng và màn hẹp (S289, design_rules mục UX). Thẻ mẫu và khung `.g-device` nằm ở @saas/ui (hover-action-card.css). */
 @media (pointer: coarse), (max-width: 640px) {
   .g-chip { height: 44px; padding: 0 16px; }
   .g-filters input.g-search { height: 44px; }

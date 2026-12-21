@@ -12,6 +12,7 @@ export function Header() {
   const toggle = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
   const path = usePathname();
+  const home = path === '/';
 
   useEffect(() => {
     setOpen(false);
@@ -82,7 +83,7 @@ export function Header() {
   );
 
   return (
-    <header className={floating ? 'top top--float' : 'top'} ref={header}>
+    <header className={`top${home ? ' top--home' : ''}${floating ? ' top--float' : ''}`} ref={header}>
       <div className="wrap top__row">
         <Link href="/" className="brand">
           <span className="brand__mark" aria-hidden="true">
@@ -90,9 +91,8 @@ export function Header() {
           </span>
           {site.name}
         </Link>
-        {/* Màn hẹp: đăng nhập nằm ngoài menu để không phải mở Menu mới thấy. */}
-        <a className="top__login" href={portal.login}>
-          Đăng nhập
+        <a className="top__login" href={home ? portal.register : portal.login}>
+          {home ? 'Tạo cửa hàng' : 'Đăng nhập'}
         </a>
         <button ref={toggle} type="button" className={open ? 'top__toggle top__toggle--open' : 'top__toggle'} aria-label={open ? 'Đóng menu' : 'Mở menu'} aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
           <span className="top__bars" aria-hidden="true">

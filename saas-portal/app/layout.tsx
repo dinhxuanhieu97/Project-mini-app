@@ -1,4 +1,5 @@
 import './globals.css';
+import '@saas/ui/src/hover-action-card.css';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';

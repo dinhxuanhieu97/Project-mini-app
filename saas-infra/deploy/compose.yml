@@ -76,6 +76,8 @@ services:
       API_URL: http://saas-api:4100
       PUBLIC_API_URL: https://${API_DOMAIN}
       RUNTIME_URL: https://${RUNTIME_DOMAIN}
+      # Logo Kho mẫu về trang giới thiệu (S330); để trống thì logo về /kho-mau.
+      WEB_DOMAIN: ${WEB_DOMAIN:-}
     depends_on: [saas-api]
 
   saas-runtime:
