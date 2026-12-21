@@ -7,6 +7,8 @@ import { useUnsaved } from '../../../lib/useUnsaved';
 import { confirmDiscard } from '../../../lib/dirty';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
+import { FEEDBACK_SUMMARY_URL } from '../../alerts/components/NewOrders';
+import { feedChanged } from '../../alerts/lib/alerts';
 import {
   MAX_TOPICS, REPLY_COPY, REPLY_MAX, STATUS_FILTERS, canHandle, checkSettings, emptyFeedback, feedbackActions, formatPhone, replyError, settingsInput,
 } from '../lib/feedback';
@@ -64,8 +66,9 @@ function TicketImage({ merchantId, ticketId, imageId, label }: { merchantId: str
   );
 }
 
-function Settings({ merchantId, settings, onSaved, onClose }: { merchantId: string; settings: FeedbackSettings; onSaved: (s: FeedbackSettings) => void; onClose: () => void }) {
-  const [enabled, setEnabled] = useState(settings.enabled);
+function Settings({ merchantId, settings, turnOn, onSaved, onClose }: { merchantId: string; settings: FeedbackSettings; turnOn: boolean; onSaved: (s: FeedbackSettings) => void; onClose: () => void }) {
+  // Mở từ nút "Bật nhận phản ánh" thì ô đã đánh dấu sẵn, chủ chỉ còn bấm Lưu (S346).
+  const [enabled, setEnabled] = useState(settings.enabled || turnOn);
   const [topics, setTopics] = useState<string[]>(settings.topics);
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
@@ -100,6 +103,7 @@ function Settings({ merchantId, settings, onSaved, onClose }: { merchantId: stri
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
         <span>Nhận phản ánh từ người dân qua Mini App</span>
       </label>
+      {enabled && !settings.enabled && <p className="muted">Bấm “Lưu cài đặt” để bắt đầu nhận phản ánh.</p>}
       <fieldset className="feedback-settings__topics">
         <legend>Chủ đề người dân chọn khi gửi</legend>
         <ol className="feedback-settings__list">
@@ -326,7 +330,7 @@ export function Feedback() {
   const [opened, setOpened] = useState<ManageFeedback>();
   const [settings, setSettings] = useState<FeedbackSettings>();
   const [settingsError, setSettingsError] = useState<unknown>();
-  const [editSettings, setEditSettings] = useState(false);
+  const [editSettings, setEditSettings] = useState<'open' | 'turnOn'>();
   const [saved, setSaved] = useState(false);
   const latest = useRef(0);
 
@@ -390,6 +394,7 @@ export function Feedback() {
     setOpened(t);
     setOlder((list) => list.map((o) => (o.id === t.id ? t : o)));
     setPage((p) => p && { ...p, items: p.items.map((o) => (o.id === t.id ? t : o)) });
+    feedChanged(FEEDBACK_SUMMARY_URL);
     await load();
   };
 
@@ -409,7 +414,7 @@ export function Feedback() {
         <h1>Phản ánh</h1>
         <div className="actions">
           {manager && settings && !editSettings && (
-            <button type="button" className="btn btn--ghost" onClick={() => setEditSettings(true)}>
+            <button type="button" className="btn btn--ghost" onClick={() => setEditSettings('open')}>
               Cài đặt
             </button>
           )}
@@ -424,10 +429,11 @@ export function Feedback() {
         <Settings
           merchantId={m}
           settings={settings}
-          onClose={() => setEditSettings(false)}
+          turnOn={editSettings === 'turnOn'}
+          onClose={() => setEditSettings(undefined)}
           onSaved={(s) => {
             setSettings(s);
-            setEditSettings(false);
+            setEditSettings(undefined);
             setSaved(true);
           }}
         />
@@ -437,7 +443,7 @@ export function Feedback() {
           <div className="alert alert--warn">
             Chưa nhận phản ánh: người dân chưa gửi được.{' '}
             {manager ? (
-              <button type="button" className="btn btn--link" onClick={() => setEditSettings(true)}>
+              <button type="button" className="btn btn--link" onClick={() => setEditSettings('turnOn')}>
                 Bật nhận phản ánh
               </button>
             ) : (

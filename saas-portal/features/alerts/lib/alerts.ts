@@ -31,3 +31,13 @@ export function newArrival<T extends { id: string; status: string }>(seen: strin
 }
 
 export const tabTitle = (newCount: number) => (newCount > 0 ? `(${newCount}) Mini App Portal` : 'Mini App Portal');
+
+const feedChanges = new EventTarget();
+
+/** Trang vừa đổi trạng thái một mục thì gọi, để số đếm ở menu hỏi lại ngay thay vì chờ nhịp sau (S347). */
+export const feedChanged = (url: string) => void feedChanges.dispatchEvent(new Event(url));
+
+export function onFeedChanged(url: string, run: () => void): () => void {
+  feedChanges.addEventListener(url, run);
+  return () => feedChanges.removeEventListener(url, run);
+}

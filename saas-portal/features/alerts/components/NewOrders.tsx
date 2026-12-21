@@ -2,11 +2,12 @@
 import type { BookingSummary, FeedbackSummary, OrderSummary } from '@saas/schema';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { newArrival } from '../lib/alerts';
+import { newArrival, onFeedChanged } from '../lib/alerts';
 import { bookingTime } from '../../bookings/lib/bookings';
 import { api } from '../../../lib/client';
 
 const POLL_MS = 20_000;
+export const FEEDBACK_SUMMARY_URL = '/api/proxy/manage/feedback/summary';
 export const BROWSER_NOTIFY_KEY = 'portal.browserNotify';
 
 export interface Arrival {
@@ -29,10 +30,13 @@ function useFeed<T extends { id: string; status: string }>(url: string, merchant
     setCount(0);
     setArrived(undefined);
     let cancelled = false;
-    const poll = () =>
-      api<{ newCount: number; latest?: T }>(url, { merchantId }).then(
+    let asked = 0;
+    const poll = () => {
+      const turn = ++asked;
+      return api<{ newCount: number; latest?: T }>(url, { merchantId }).then(
         (s) => {
-          if (cancelled) return;
+          // Câu trả lời của lượt hỏi cũ về sau thì bỏ, không để nó ghi đè số mới.
+          if (cancelled || turn !== asked) return;
           const next = newArrival(seen.current, s);
           seen.current = next.seen;
           setCount(s.newCount);
@@ -44,11 +48,14 @@ function useFeed<T extends { id: string; status: string }>(url: string, merchant
         },
         () => undefined,
       );
+    };
     void poll();
+    const stop = onFeedChanged(url, () => void poll());
     const timer = setInterval(() => void poll(), POLL_MS);
     return () => {
       cancelled = true;
       clearInterval(timer);
+      stop();
     };
     // `describe` là hàm cố định khai ở ngoài component.
   }, [url, merchantId, describe]);
@@ -63,7 +70,7 @@ const feedbackArrival = (f: NonNullable<FeedbackSummary['latest']>): Arrival => 
 
 export const useNewOrders = (merchantId: string | undefined) => useFeed('/api/proxy/manage/orders/summary', merchantId, orderArrival);
 export const useNewBookings = (merchantId: string | undefined) => useFeed('/api/proxy/manage/bookings/summary', merchantId, bookingArrival);
-export const useNewFeedback = (merchantId: string | undefined) => useFeed('/api/proxy/manage/feedback/summary', merchantId, feedbackArrival);
+export const useNewFeedback = (merchantId: string | undefined) => useFeed(FEEDBACK_SUMMARY_URL, merchantId, feedbackArrival);
 
 function notify(a: Arrival) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || localStorage.getItem(BROWSER_NOTIFY_KEY) !== '1') return;
