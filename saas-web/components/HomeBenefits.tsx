@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { cartSummary, changeCount, MAX_PER_DISH, type CartCounts } from '../content/cart';
 import { previewDishes, previewPrice } from '../content/order-preview';
+import { orderStatuses } from '../content/order-status';
 import { Icon } from './Icon';
 
 const benefits = [
@@ -13,11 +15,8 @@ const benefits = [
 /** Ba món đầu của mẫu Bếp Góc Phố cho giỏ thử. */
 const cartDishes = previewDishes.slice(0, 3);
 
-/** Trạng thái đơn theo BR-011, chữ giống `ORDER_STATUS_LABELS` trong @saas/schema. */
-const orderStatuses = ['Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Hoàn thành'] as const;
-
 export function HomeBenefits() {
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [counts, setCounts] = useState<CartCounts>({});
   // Ảnh món chỉ tải khi lưới sắp vào màn, không tranh băng thông với ảnh đầu trang.
   const section = useRef<HTMLElement>(null);
   const [near, setNear] = useState(false);
@@ -33,9 +32,8 @@ export function HomeBenefits() {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const items = cartDishes.reduce((sum, dish) => sum + (counts[dish.id] ?? 0), 0);
-  const total = cartDishes.reduce((sum, dish) => sum + (counts[dish.id] ?? 0) * dish.price, 0);
-  const change = (id: string, step: number) => setCounts((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + step) }));
+  const { items, total } = cartSummary(counts, cartDishes);
+  const change = (id: string, step: number) => setCounts((c) => changeCount(c, id, step));
 
   return (
     <section className="section home-benefits" id="tinh-nang" aria-labelledby="loi-ich" ref={section}>
@@ -62,7 +60,7 @@ export function HomeBenefits() {
                       <span className="home-cart__controls">
                         <button type="button" aria-label={`Bớt một ${dish.name}`} disabled={count === 0} onClick={() => change(dish.id, -1)}>−</button>
                         <span aria-hidden="true">{count}</span>
-                        <button type="button" aria-label={`Thêm một ${dish.name}`} disabled={count >= 9} onClick={() => change(dish.id, 1)}>+</button>
+                        <button type="button" aria-label={`Thêm một ${dish.name}`} disabled={count >= MAX_PER_DISH} onClick={() => change(dish.id, 1)}>+</button>
                       </span>
                     </li>
                   );

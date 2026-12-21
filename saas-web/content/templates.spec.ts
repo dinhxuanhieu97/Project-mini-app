@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { templateBackdrop, templateIndustries, templates, templateShot } from './templates';
+import { templateBackdrop, templateIndustries, templates, templateShot, visibleTemplates } from './templates';
 
 // Đối chiếu với Kho mẫu thật của hệ thống.
 const catalog = readFileSync(join(__dirname, '../../saas-api/src/templates/catalog.ts'), 'utf8');
@@ -29,5 +29,28 @@ describe('danh sách mẫu trên trang chủ khớp Kho mẫu', () => {
     const list = templateIndustries();
     expect(list.reduce((sum, i) => sum + i.count, 0)).toBe(templates.length);
     expect(list[0]).toEqual({ name: 'Spa / Salon', count: 1 });
+  });
+});
+
+describe('mẫu đang hiện trên trang chủ', () => {
+  it('xem Tất cả: 8 mẫu đầu, còn lại chờ bấm Xem thêm', () => {
+    const view = visibleTemplates(null, false);
+    expect(view.shown).toEqual(templates.slice(0, 8));
+    expect(view.hidden).toBe(templates.length - 8);
+  });
+
+  it('đã bấm Xem thêm: hiện đủ', () => {
+    const view = visibleTemplates(null, true);
+    expect(view.shown).toHaveLength(templates.length);
+    expect(view.hidden).toBe(0);
+  });
+
+  it('chọn ngành: hiện đủ mẫu ngành đó, không còn nút Xem thêm', () => {
+    for (const industry of templateIndustries()) {
+      const view = visibleTemplates(industry.name, false);
+      expect(view.shown).toHaveLength(industry.count);
+      expect(view.shown.every((t) => t.industry === industry.name)).toBe(true);
+      expect(view.hidden).toBe(0);
+    }
   });
 });

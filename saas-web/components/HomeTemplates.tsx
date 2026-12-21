@@ -3,11 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { HoverActionCard } from '@saas/ui';
 import { portal } from '../content/site';
-import { templateBackdrop, templateIndustries, templates, templateShot } from '../content/templates';
+import { templateBackdrop, templateIndustries, templates, templateShot, visibleTemplates } from '../content/templates';
 import { Icon } from './Icon';
 
-/** Số mẫu hiện trước khi bấm "Xem thêm" (khi đang xem Tất cả). */
-const FIRST = 8;
 const industries = templateIndustries();
 
 /** Kho mẫu thu nhỏ trên trang chủ: lọc theo ngành; thẻ `HoverActionCard` cùng hiệu ứng Kho mẫu Portal (S326). */
@@ -29,8 +27,7 @@ export function HomeTemplates() {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const list = industry ? templates.filter((t) => t.industry === industry) : templates;
-  const shown = industry || all ? list : list.slice(0, FIRST);
+  const { list, shown, hidden } = visibleTemplates(industry, all);
 
   const pick = (name: string | null) => {
     setIndustry(name);
@@ -99,10 +96,10 @@ export function HomeTemplates() {
           ))}
         </ul>
 
-        {!industry && !all && list.length > FIRST && (
+        {hidden > 0 && (
           <div className="home-templates__more">
             <button type="button" className="btn btn--ghost" onClick={() => setAll(true)}>
-              Xem thêm {list.length - FIRST} mẫu
+              Xem thêm {hidden} mẫu
             </button>
           </div>
         )}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { previewDishes, previewPrice, type PreviewDish } from '../content/order-preview';
 import { portal } from '../content/site';
+import { runwayHeight, stepAt, stepThresholds } from '../content/story-steps';
 import { Icon } from './Icon';
 import { HomeOrderPreview } from './HomeOrderPreview';
 
@@ -85,13 +86,11 @@ export function HomeStory() {
               onRefresh: () => {
                 const { step, top, first } = geometry();
                 inner.style.top = `${top}px`;
-                runway.style.height = `${step * (buttons.length - 1) + Math.round(step * 0.6)}px`;
-                thresholds = buttons.map((_, index) => first + index * step);
+                runway.style.height = `${runwayHeight(step, buttons.length)}px`;
+                thresholds = stepThresholds(first, step, buttons.length);
               },
               onUpdate: ({ scroll }) => {
-                const y = scroll();
-                const index = thresholds.filter((threshold) => y >= threshold).length - 1;
-                const nextStep = index < 0 ? null : index;
+                const nextStep = stepAt(scroll(), thresholds);
                 if (nextStep === scrollStep) return;
                 // Giữ bước người xem vừa chọn cho đến khi cuộn qua mốc bước khác.
                 scrollStep = nextStep;

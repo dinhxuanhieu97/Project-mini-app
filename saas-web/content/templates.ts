@@ -33,3 +33,13 @@ export function templateIndustries(list: readonly TemplateCard[] = templates) {
   for (const t of list) counts.set(t.industry, (counts.get(t.industry) ?? 0) + 1);
   return [...counts].map(([name, count]) => ({ name, count }));
 }
+
+/** Số mẫu hiện trước khi bấm "Xem thêm" (khi đang xem Tất cả). */
+export const FIRST_TEMPLATES = 8;
+
+/** Mẫu đang hiện theo ngành đã chọn; `hidden` là số mẫu còn chờ nút "Xem thêm". */
+export function visibleTemplates(industry: string | null, all: boolean) {
+  const list = industry ? templates.filter((t) => t.industry === industry) : templates;
+  const shown = industry || all ? list : list.slice(0, FIRST_TEMPLATES);
+  return { list, shown, hidden: list.length - shown.length };
+}

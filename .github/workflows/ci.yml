@@ -69,6 +69,41 @@ jobs:
       - name: Test (tất cả package)
         run: pnpm test
 
+  # Trang giới thiệu trên trình duyệt thật (S333): build bản tĩnh rồi chạy Playwright. Không cần DB hay API.
+  e2e-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Cài dependency của trang giới thiệu
+        run: pnpm install --frozen-lockfile --filter web...
+
+      - name: Build trang giới thiệu
+        run: pnpm --filter web build
+
+      - name: Cài trình duyệt
+        run: pnpm --filter web exec playwright install --with-deps chromium webkit
+
+      - name: Test trên Chromium và WebKit
+        run: pnpm --filter web e2e
+
+      - name: Lưu vết khi test đỏ
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-web-traces
+          path: saas-web/test-results/
+          retention-days: 7
+
   docker-build:
     runs-on: ubuntu-latest
     steps:
