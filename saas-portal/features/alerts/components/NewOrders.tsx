@@ -8,6 +8,8 @@ import { api } from '../../../lib/client';
 
 const POLL_MS = 20_000;
 export const FEEDBACK_SUMMARY_URL = '/api/proxy/manage/feedback/summary';
+export const ORDER_SUMMARY_URL = '/api/proxy/manage/orders/summary';
+export const BOOKING_SUMMARY_URL = '/api/proxy/manage/bookings/summary';
 export const BROWSER_NOTIFY_KEY = 'portal.browserNotify';
 
 export interface Arrival {
@@ -68,8 +70,8 @@ const bookingArrival = (b: NonNullable<BookingSummary['latest']>): Arrival => ({
 
 const feedbackArrival = (f: NonNullable<FeedbackSummary['latest']>): Arrival => ({ tag: f.code, title: 'Phản ánh mới', detail: 'Chờ xử lý', href: '/feedback', action: 'Xem phản ánh' });
 
-export const useNewOrders = (merchantId: string | undefined) => useFeed('/api/proxy/manage/orders/summary', merchantId, orderArrival);
-export const useNewBookings = (merchantId: string | undefined) => useFeed('/api/proxy/manage/bookings/summary', merchantId, bookingArrival);
+export const useNewOrders = (merchantId: string | undefined) => useFeed(ORDER_SUMMARY_URL, merchantId, orderArrival);
+export const useNewBookings = (merchantId: string | undefined) => useFeed(BOOKING_SUMMARY_URL, merchantId, bookingArrival);
 export const useNewFeedback = (merchantId: string | undefined) => useFeed(FEEDBACK_SUMMARY_URL, merchantId, feedbackArrival);
 
 function notify(a: Arrival) {

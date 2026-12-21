@@ -1,13 +1,17 @@
 'use client';
-import { BOOKING_STATUS_LABELS, type BookingSettings, type BookingStatus, type ManageBooking } from '@saas/schema';
+import { type BookingPage, type BookingSettings, type BookingStatus, type ManageBooking } from '@saas/schema';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { BOOKING_FILTERS, DEFAULT_BOOKING_SETTINGS, WEEKDAYS, bookingActions, bookingTime, canReschedule, confirmQuestion, emptyBookings, rescheduledNotice, timing, type BookingFilter } from '../lib/bookings';
+import { BOOKING_FILTERS, DEFAULT_BOOKING_SETTINGS, WEEKDAYS, bookingTime, canReschedule, confirmQuestion, dayGroup, emptyBookings, rescheduledNotice, type BookingFilter } from '../lib/bookings';
 import { bookingSettingsErrors } from '../lib/settings-validation';
 import { api } from '../../../lib/client';
+import { BOOKING_SUMMARY_URL } from '../../alerts/components/NewOrders';
+import { feedChanged } from '../../alerts/lib/alerts';
 import { confirmDiscard, confirmLeave } from '../../../lib/dirty';
 import { useFormUnsaved } from '../../../lib/useUnsaved';
 import { AddBooking } from './AddBooking';
 import { RescheduleBooking } from './RescheduleBooking';
+import { BookingRow } from './BookingRow';
+import { Icon } from '../../../components/ui/IconButton';
 import { useShop } from '../../../components/layout/Shell';
 import { fieldName, SelectMenu } from '../../../components/ui/SelectMenu';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
@@ -18,8 +22,10 @@ const REFRESH_MS = 30_000;
 export function Bookings() {
   const { shop } = useShop();
   const [view, setView] = useState<'list' | 'settings'>('list');
+  const [turnOn, setTurnOn] = useState(false);
   const [settings, setSettings] = useState<BookingSettings | null>();
   const [error, setError] = useState<unknown>();
+  const canEdit = shop.role !== 'STAFF';
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('muc') === 'cai-dat') setView('settings');
@@ -29,43 +35,57 @@ export function Bookings() {
     api<{ settings: BookingSettings | null }>(`${BASE}/settings`, { merchantId: shop.id }).then((d) => setSettings(d.settings), setError);
   }, [shop.id]);
 
+  const openSettings = (enable = false) => {
+    setTurnOn(enable);
+    setView('settings');
+  };
+
   return (
-    <div className="stack bookings-page">
-      <div className="head">
-        <h1>Lịch hẹn</h1>
-      </div>
-      <div className="tabs">
-        <button type="button" aria-pressed={view === 'list'} onClick={() => view !== 'list' && confirmLeave() && setView('list')}>
-          Danh sách
-        </button>
-        <button type="button" aria-pressed={view === 'settings'} onClick={() => view !== 'settings' && confirmLeave() && setView('settings')}>
-          Cài đặt đặt lịch
-        </button>
-      </div>
-      <ErrorBox error={error} />
+    <div className={view === 'list' ? 'stack stack--wide bookings-page' : 'stack bookings-page'}>
       {view === 'list' ? (
-        <>
-          {settings !== undefined && !settings?.enabled && (
-            <div className="alert">Đặt lịch online đang tắt, khách chưa đặt được. Bật ở mục “Cài đặt đặt lịch”.</div>
-          )}
-          <List merchantId={shop.id} staff={settings?.staff ?? []} />
-        </>
-      ) : settings === undefined ? (
-        !error && <p>Đang tải cài đặt…</p>
+        <List merchantId={shop.id} staff={settings?.staff ?? []} off={settings !== undefined && !settings?.enabled} canEdit={canEdit} settingsError={error} onSettings={openSettings} />
       ) : (
-        <Settings merchantId={shop.id} canEdit={shop.role !== 'STAFF'} saved={settings} onSaved={setSettings} />
+        <>
+          <div className="head">
+            <h1>Cài đặt đặt lịch</h1>
+            <button type="button" className="btn btn--plain" onClick={() => confirmLeave() && setView('list')}>
+              <Icon icon="back" /> Danh sách lịch
+            </button>
+          </div>
+          <ErrorBox error={error} />
+          {settings === undefined ? (
+            !error && <p>Đang tải cài đặt…</p>
+          ) : (
+            <Settings merchantId={shop.id} canEdit={canEdit} saved={settings} turnOn={turnOn} onSaved={setSettings} />
+          )}
+        </>
       )}
     </div>
   );
 }
 
-function List({ merchantId, staff }: { merchantId: string; staff: BookingSettings['staff'] }) {
+const PAST: { value: BookingFilter; label: string }[] = BOOKING_FILTERS.filter((f) => f.value !== 'open' && f.value !== 'overdue');
+
+interface ListProps {
+  merchantId: string;
+  staff: BookingSettings['staff'];
+  /** Khách chưa tự đặt được trên Mini App. */
+  off: boolean;
+  canEdit: boolean;
+  settingsError: unknown;
+  onSettings: (enable?: boolean) => void;
+}
+
+function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: ListProps) {
   const [filter, setFilter] = useState<BookingFilter>('open');
   const [adding, setAdding] = useState(false);
   const [moving, setMoving] = useState<string>();
   const [moveDirty, setMoveDirty] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [items, setItems] = useState<ManageBooking[]>();
+  const [next, setNext] = useState<string>();
+  const [overdue, setOverdue] = useState(0);
+  const pages = useRef(1);
   const [asking, setAsking] = useState<{ id: string; next: BookingStatus }>();
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
@@ -75,10 +95,23 @@ function List({ merchantId, staff }: { merchantId: string; staff: BookingSetting
   const load = useCallback(async () => {
     const ticket = ++latest.current;
     try {
-      const r = await api<{ items: ManageBooking[] }>(`${BASE}?filter=${filter}`, { merchantId });
-      // Đổi bộ lọc giữa chừng thì bỏ kết quả cũ.
-      if (ticket !== latest.current) return;
-      setItems(r.items);
+      // Tải lại đủ số trang đang xem, để đổi trạng thái hay tự tải lại không làm mất phần "Xem thêm".
+      const all: ManageBooking[] = [];
+      let after: string | undefined;
+      let overdueCount = 0;
+      for (let page = 0; page < pages.current; page++) {
+        const q = new URLSearchParams({ filter, ...(after ? { after } : {}) });
+        const r = await api<BookingPage>(`${BASE}?${q}`, { merchantId });
+        // Đổi bộ lọc giữa chừng thì bỏ kết quả cũ.
+        if (ticket !== latest.current) return;
+        all.push(...r.items);
+        overdueCount = r.overdueCount;
+        after = r.nextAfter;
+        if (!after) break;
+      }
+      setItems(all);
+      setNext(after);
+      setOverdue(overdueCount);
       setError(undefined);
     } catch (e) {
       if (ticket === latest.current) setError(e);
@@ -95,6 +128,8 @@ function List({ merchantId, staff }: { merchantId: string; staff: BookingSetting
 
   useEffect(() => {
     setItems(undefined);
+    setNext(undefined);
+    pages.current = 1;
     void load();
     const timer = setInterval(() => void load(), REFRESH_MS);
     return () => clearInterval(timer);
@@ -106,7 +141,8 @@ function List({ merchantId, staff }: { merchantId: string; staff: BookingSetting
     setBusy(true);
     setError(undefined);
     try {
-      await api(`${BASE}/${id}/status`, { method: 'PUT', json: { status }, merchantId });
+      // Hỏi lại số đếm ở menu cả khi lỗi: lỗi thường do lịch đã bị người khác đổi (S348).
+      await api(`${BASE}/${id}/status`, { method: 'PUT', json: { status }, merchantId }).finally(() => feedChanged(BOOKING_SUMMARY_URL));
       await activeLoad.current?.();
     } catch (e) {
       await activeLoad.current?.();
@@ -114,6 +150,20 @@ function List({ merchantId, staff }: { merchantId: string; staff: BookingSetting
     } finally {
       setBusy(false);
     }
+  }
+
+  async function more() {
+    pages.current++;
+    setBusy(true);
+    await load();
+    setBusy(false);
+  }
+
+  function pick(value: BookingFilter) {
+    if (value === filter || !confirmDiscard(moveDirty)) return;
+    setMoving(undefined);
+    setAsking(undefined);
+    setFilter(value);
   }
 
   function onAdded(b: ManageBooking) {
@@ -135,122 +185,131 @@ function List({ merchantId, staff }: { merchantId: string; staff: BookingSetting
     void load();
   }
 
+  function startAdding() {
+    setNotice(undefined);
+    setAdding(true);
+  }
+
+  function startMoving(id: string) {
+    if (!confirmDiscard(moveDirty)) return;
+    setNotice(undefined);
+    setAsking(undefined);
+    setMoving(id);
+  }
+
+  const past = PAST.some((f) => f.value === filter);
+  const groups: { key: string; label: string; sub: string; items: ManageBooking[] }[] = [];
+  for (const b of items ?? []) {
+    const day = dayGroup(b.startsAt);
+    if (groups.at(-1)?.key !== day.key) groups.push({ ...day, items: [] });
+    groups.at(-1)!.items.push(b);
+  }
+
   return (
     <>
-      {adding ? (
-        <AddBooking merchantId={merchantId} staff={staff} onAdded={onAdded} onCancel={() => setAdding(false)} />
-      ) : (
+      <div className="head">
+        <h1>Lịch hẹn</h1>
         <div className="actions">
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              setNotice(undefined);
-              setAdding(true);
-            }}
-          >
-            Thêm lịch
+          <button type="button" className="btn btn--plain btn--square" aria-label="Cài đặt đặt lịch" title="Cài đặt đặt lịch" onClick={() => confirmDiscard(moveDirty) && onSettings()}>
+            <Icon icon="settings" />
+          </button>
+          {!adding && (
+            <button type="button" className="btn" onClick={startAdding}>
+              <Icon icon="plus" /> Thêm lịch
+            </button>
+          )}
+        </div>
+      </div>
+      <ErrorBox error={settingsError} />
+      {off && (
+        <div className="booking-off">
+          <Icon icon="info" />
+          <p>Khách chưa tự đặt lịch được trên Mini App.{!canEdit && ' Nhờ chủ hoặc quản lý cửa hàng bật.'}</p>
+          {canEdit && (
+            <button type="button" className="btn btn--plain" onClick={() => confirmDiscard(moveDirty) && onSettings(true)}>
+              Bật đặt lịch
+            </button>
+          )}
+        </div>
+      )}
+      {adding && <AddBooking merchantId={merchantId} staff={staff} onAdded={onAdded} onCancel={() => setAdding(false)} />}
+      {notice && <StatusNotice>{notice}</StatusNotice>}
+      <div className="booking-seg" role="group" aria-label="Loại lịch">
+        <button type="button" aria-pressed={filter === 'open'} onClick={() => pick('open')}>
+          Sắp tới
+        </button>
+        <button type="button" aria-pressed={filter === 'overdue'} onClick={() => pick('overdue')}>
+          Quá giờ
+          {overdue > 0 && <span className="booking-seg__count">{overdue}</span>}
+        </button>
+        <button type="button" aria-pressed={past} onClick={() => !past && pick('done')}>
+          Đã qua
+        </button>
+      </div>
+      {past && (
+        <div className="booking-past">
+          <SelectMenu label="Loại lịch đã qua" hideLabel options={PAST} value={filter} onChange={(v) => pick(v as BookingFilter)} />
+        </div>
+      )}
+      {error !== undefined && (
+        <div className="booking-failed">
+          <ErrorBox error={error} />
+          <button type="button" className="btn btn--plain" onClick={() => void load()}>
+            Thử lại
           </button>
         </div>
       )}
-      {notice && (
-        <StatusNotice>
-          {notice}
-        </StatusNotice>
-      )}
-      <div className="tabs booking-filters" aria-label="Lọc trạng thái lịch hẹn">
-        {BOOKING_FILTERS.map((f) => (
-          <button key={f.value} type="button" aria-pressed={filter === f.value}
-            onClick={() => {
-              if (f.value === filter || !confirmDiscard(moveDirty)) return;
-              setMoving(undefined);
-              setFilter(f.value);
-            }}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-      <ErrorBox error={error} />
       {!items ? (
-        !error && <p>Đang tải lịch hẹn…</p>
+        !error && (
+          <div className="booking-loading" role="status" aria-label="Đang tải lịch hẹn">
+            <span />
+            <span />
+            <span />
+          </div>
+        )
       ) : !items.length ? (
-        <div className="card muted">{emptyBookings(filter)}</div>
+        <div className="card booking-empty">
+          <p className="muted">{emptyBookings(filter)}</p>
+          {filter === 'open' && !adding && (
+            <button type="button" className="btn" onClick={startAdding}>
+              <Icon icon="plus" /> Thêm lịch
+            </button>
+          )}
+        </div>
       ) : (
-        <ul className="list">
-          {items.map((b) => {
-            const when = timing(b);
-            const actions = bookingActions(b);
-            return (
-              <li key={b.id} className="card order">
-                <div className="order__head">
-                  <strong>{bookingTime(b.startsAt)}</strong>
-                  <span className={`badge badge--${b.status}`}>{BOOKING_STATUS_LABELS[b.status]}</span>
-                  {when === 'soon' && <span className="badge badge--soon">Sắp đến giờ, nên gọi nhắc</span>}
-                  {when === 'past' && <span className="badge badge--soon">Đã qua giờ hẹn</span>}
-                </div>
-                <div>
-                  <p>
-                    {b.serviceName} · {b.durationMin} phút · {b.price.toLocaleString('vi-VN')}đ{b.staffName && ` · ${b.staffName}`}
-                  </p>
-                  <p>
-                    {b.customer.name}
-                    {b.customer.phone && (
-                      <>
-                        {' '}
-                        · <a href={`tel:${b.customer.phone}`}>{b.customer.phone}</a>
-                      </>
-                    )}
-                  </p>
-                  {b.note && <p className="muted">Ghi chú: {b.note}</p>}
-                  <p className="muted">
-                    Mã {b.code}
-                    {b.source === 'shop' && ' · Cửa hàng thêm'}
-                    {b.rescheduled && ' · Đã đổi giờ'}
-                  </p>
-                </div>
-                {moving === b.id && canReschedule(b) ? (
-                  <RescheduleBooking merchantId={merchantId} booking={b} staff={staff} onDone={onMoved} onCancel={onMoveClosed} onDirtyChange={setMoveDirty} />
-                ) : asking?.id === b.id ? (
-                  <div className="actions">
-                    <span>{confirmQuestion(b, asking.next)}</span>
-                    <button type="button" className="btn btn--danger" disabled={busy} onClick={() => void change(b.id, asking.next)}>
-                      {asking.next === 'no_show' ? 'Khách không đến' : 'Hủy lịch'}
-                    </button>
-                    <button type="button" className="btn btn--ghost" onClick={() => setAsking(undefined)}>
-                      Giữ nguyên
-                    </button>
-                  </div>
-                ) : (
-                  actions.length > 0 && (
-                    <div className="actions">
-                      {actions.map((a) => (
-                        <button key={a.next} type="button" className={a.confirm ? 'btn btn--link' : 'btn'} disabled={busy} onClick={() => (a.confirm ? setAsking({ id: b.id, next: a.next }) : void change(b.id, a.next))}>
-                          {a.label}
+        groups.map((g) => (
+          <section key={g.key} className="booking-day">
+            <h2>
+              {g.label} <small>{g.sub}</small>
+            </h2>
+            <ul className="booking-list">
+              {g.items.map((b) => (
+                <BookingRow key={b.id} booking={b} busy={busy} onMain={(status) => void change(b.id, status)} onAsk={(status) => setAsking({ id: b.id, next: status })} onMove={() => startMoving(b.id)}>
+                  {moving === b.id && canReschedule(b) ? (
+                    <RescheduleBooking merchantId={merchantId} booking={b} staff={staff} onDone={onMoved} onCancel={onMoveClosed} onDirtyChange={setMoveDirty} />
+                  ) : (
+                    asking?.id === b.id && (
+                      <div className="actions">
+                        <span>{confirmQuestion(b, asking.next)}</span>
+                        <button type="button" className="btn btn--danger" disabled={busy} onClick={() => void change(b.id, asking.next)}>
+                          {asking.next === 'no_show' ? 'Khách không đến' : 'Hủy lịch'}
                         </button>
-                      ))}
-                      {canReschedule(b) && (
-                        <button
-                          type="button"
-                          className="btn btn--link"
-                          disabled={busy}
-                          onClick={() => {
-                            if (!confirmDiscard(moveDirty)) return;
-                            setNotice(undefined);
-                            setAsking(undefined);
-                            setMoving(b.id);
-                          }}
-                        >
-                          Đổi giờ
+                        <button type="button" className="btn btn--plain" onClick={() => setAsking(undefined)}>
+                          Giữ nguyên
                         </button>
-                      )}
-                    </div>
-                  )
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                      </div>
+                    )
+                  )}
+                </BookingRow>
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
+      {items && next && (
+        <button type="button" className="btn btn--plain booking-more" disabled={busy} onClick={() => void more()}>
+          Xem thêm
+        </button>
       )}
     </>
   );
@@ -282,7 +341,7 @@ function BookingTimeFields({ name, label, initial, disabled, error }: { name: 'o
   );
 }
 
-function Settings({ merchantId, canEdit, saved, onSaved }: { merchantId: string; canEdit: boolean; saved: BookingSettings | null; onSaved: (s: BookingSettings) => void }) {
+function Settings({ merchantId, canEdit, saved, turnOn, onSaved }: { merchantId: string; canEdit: boolean; saved: BookingSettings | null; turnOn: boolean; onSaved: (s: BookingSettings) => void }) {
   const initial = saved ?? DEFAULT_BOOKING_SETTINGS;
   const [staff, setStaff] = useState(() => rows(initial));
   const [error, setError] = useState<unknown>();
@@ -390,8 +449,9 @@ function Settings({ merchantId, canEdit, saved, onSaved }: { merchantId: string;
         <div className="booking-settings__heading">
           <h2 id="booking-hours-heading">Lịch nhận hẹn</h2>
           <label className="check booking-settings__enabled">
-            <input type="checkbox" name="enabled" defaultChecked={initial.enabled} disabled={locked} /> Nhận đặt lịch trong Mini App
+            <input type="checkbox" name="enabled" defaultChecked={initial.enabled || turnOn} disabled={locked} /> Nhận đặt lịch trong Mini App
           </label>
+          {turnOn && !saved?.enabled && <p className="booking-settings__hint">Bấm “Lưu cài đặt đặt lịch” để bắt đầu nhận lịch.</p>}
         </div>
         <fieldset className="booking-settings__days" disabled={locked}>
           <legend>Ngày mở cửa</legend>

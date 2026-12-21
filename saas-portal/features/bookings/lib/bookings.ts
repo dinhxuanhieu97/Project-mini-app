@@ -29,19 +29,37 @@ export function timing(b: Pick<ManageBooking, 'status' | 'startsAt'>, now = Date
 export const bookingTime = (iso: string) =>
   new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', weekday: 'long', day: '2-digit', month: '2-digit' }).format(new Date(iso));
 
+/** Giờ trong ngày theo Việt Nam, ví dụ "09:30". */
+export const clockTime = (iso: string) => new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+
+/** Đầu nhóm theo ngày: "Hôm nay" + thứ, ngày; ngày xa hơn thì thứ + ngày, khác năm thì thêm năm. */
+export function dayGroup(iso: string, now = Date.now()): { key: string; label: string; sub: string } {
+  const key = vnDate(new Date(iso));
+  const today = vnDate(new Date(now));
+  const days = Math.round((Date.parse(key) - Date.parse(today)) / 86_400_000);
+  const format = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', ...o }).format(new Date(iso));
+  const weekday = format({ weekday: 'long' });
+  // vi-VN viết ngày và tháng không kèm năm bằng dấu gạch; đổi về "22/12" như cách người bán hàng viết.
+  const [y, m, d] = key.split('-');
+  const date = y === today.slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${y}`;
+  const near = ({ [-1]: 'Hôm qua', 0: 'Hôm nay', 1: 'Ngày mai' } as Record<number, string>)[days];
+  return near ? { key, label: near, sub: `${weekday}, ${date}` } : { key, label: weekday, sub: date };
+}
+
 export const confirmQuestion = (b: Pick<ManageBooking, 'code'>, next: BookingStatus) =>
   next === 'no_show' ? `Ghi nhận khách của lịch ${b.code} không đến? Không sửa lại được.` : `Hủy lịch ${b.code}? Không khôi phục được. Nhớ báo cho khách.`;
 
-export type BookingFilter = 'open' | 'done' | 'no_show' | 'cancelled';
+export type BookingFilter = 'open' | 'overdue' | 'done' | 'no_show' | 'cancelled';
 export const BOOKING_FILTERS: { value: BookingFilter; label: string }[] = [
   { value: 'open', label: 'Đang chờ' },
+  { value: 'overdue', label: 'Quá giờ' },
   { value: 'done', label: 'Hoàn thành' },
   { value: 'no_show', label: 'Khách không đến' },
   { value: 'cancelled', label: 'Đã hủy' },
 ];
 
 export const emptyBookings = (f: BookingFilter) =>
-  f === 'open' ? 'Chưa có lịch hẹn đang chờ. Lịch khách đặt trong Mini App hoặc bạn tự thêm sẽ hiện ở đây.' : `Không có lịch nào ở mục "${BOOKING_FILTERS.find((x) => x.value === f)!.label}".`;
+  f === 'open' ? 'Chưa có lịch hẹn sắp tới. Lịch khách đặt trong Mini App hoặc bạn tự thêm sẽ hiện ở đây.' : f === 'overdue' ? 'Không có lịch nào quá giờ.' : `Không có lịch nào ở mục "${BOOKING_FILTERS.find((x) => x.value === f)!.label}".`;
 
 /** Thứ Hai đứng đầu; giá trị theo Date.getDay (0 = Chủ nhật). */
 export const WEEKDAYS = [

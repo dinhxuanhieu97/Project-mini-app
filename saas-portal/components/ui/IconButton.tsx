@@ -8,7 +8,22 @@ const PATHS = {
   copy: 'M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1Zm-4 6H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
   close: 'M6 6l12 12M18 6 6 18',
   trash: 'M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-.9 12.100a1 1 0 0 1-1 .9H7.900a1 1 0 0 1-1-.9L6 7m4 4v5m4-5v5',
+  plus: 'M12 5v14M5 12h14',
+  check: 'M20 6 9 17l-5-5',
+  back: 'M19 12H5m0 0 7 7m-7-7 7-7',
+  more: 'M5 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm7 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm7 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z',
+  phone: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z',
+  settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-1.500-6h3l.500 2.500 2 .900 2.300-1.300 2 2-1.300 2.300.900 2 2.500.500v3l-2.500.500-.900 2 1.300 2.300-2 2-2.300-1.300-2 .900-.500 2.500h-3l-.500-2.500-2-.900-2.300 1.300-2-2 1.300-2.300-.900-2L1.600 13.500v-3l2.500-.500.900-2L3.700 5.700l2-2L8 5l2-.900Z',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 8v5m0-8h.01',
 } as const;
+
+export function Icon({ icon }: { icon: keyof typeof PATHS }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={PATHS[icon]} />
+    </svg>
+  );
+}
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'className' | 'children'> & {
   icon: keyof typeof PATHS;

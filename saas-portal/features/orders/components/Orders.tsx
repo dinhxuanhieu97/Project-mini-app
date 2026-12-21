@@ -2,6 +2,8 @@
 import { ORDER_STATUS_LABELS, type ManageOrder, type OrderStatus } from '@saas/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../../lib/client';
+import { ORDER_SUMMARY_URL } from '../../alerts/components/NewOrders';
+import { feedChanged } from '../../alerts/lib/alerts';
 import { STATUS_FILTERS, cancelQuestion, emptyOrders, orderActions, paymentBadge } from '../lib/orders';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
@@ -77,7 +79,8 @@ export function Orders() {
   const change = (id: string, status: OrderStatus) =>
     run(async () => {
       setConfirmId(undefined);
-      const next = await api<ManageOrder>(`${BASE}/${id}/status`, { method: 'PUT', json: { status }, merchantId: m });
+      // Hỏi lại số đếm ở menu cả khi lỗi: lỗi thường do đơn đã bị người khác đổi (S348).
+      const next = await api<ManageOrder>(`${BASE}/${id}/status`, { method: 'PUT', json: { status }, merchantId: m }).finally(() => feedChanged(ORDER_SUMMARY_URL));
       setOlder((list) => list.map((o) => (o.id === id ? next : o)));
       await load();
     });
