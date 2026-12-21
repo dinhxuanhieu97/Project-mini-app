@@ -22,17 +22,20 @@
 .g-ind { font-size: 12px; color: var(--muted); font-weight: 600; }
 .g-sum { margin: 0; color: var(--muted); font-size: 13px; }
 .g-page a.g-back { align-self: flex-start; padding: 0; }
-.g-detail { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 48px; align-items: start; }
-.g-big { width: max-content; max-width: 100%; margin: 0 auto; border: 1px solid var(--border); border-radius: 24px; overflow: hidden; background: #fff; }
-.g-big .g-phone .phone__frame { border: 0; border-radius: 0; }
-.g-info { display: flex; flex-direction: column; gap: 16px; max-width: 560px; }
-.g-info h1 { font-size: 30px; }
 .g-page a.btn--big { padding: 12px 24px; font-size: 15px; align-self: flex-start; }
 .g-facts { margin: 0; display: grid; gap: 12px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
 .g-facts dt { font-size: 12px; font-weight: 600; color: var(--muted); }
 .g-facts dd { margin: 4px 0 0; }
 .g-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
 .g-tags li { padding: 3px 10px; border-radius: 999px; background: #f1f5f9; font-size: 12px; color: #334155; }
+.g-show { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 56px; align-items: center; }
+.g-show__info { display: flex; flex-direction: column; gap: 14px; max-width: 520px; }
+.g-show__info .g-ind { margin: 0; font-size: 13px; color: var(--primary); }
+.g-show__info h1 { margin: 0; font-size: 36px; line-height: 1.2; }
+.g-show__info .g-lead { margin: 0; }
+.g-price { margin: 0; font-size: 22px; font-weight: 700; color: #07865c; }
+.g-page a.g-show__use { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 240px; min-height: 48px; margin: 6px 0; }
+.g-facts-wrap h2 { margin: 0 0 12px; }
 .g-more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .g-one { max-width: 420px; margin: 0 auto; width: 100%; }
 .g-form { display: flex; flex-direction: column; gap: 12px; }
@@ -46,7 +49,9 @@
 @media (prefers-reduced-motion: reduce) { .g-skel { animation: none; } }
 @media (max-width: 1000px) {
   .g-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .g-detail { grid-template-columns: minmax(0, 1fr); }
+  .g-show { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  /* Màn hẹp: tên mẫu và nút Dùng mẫu lên trước, khung điện thoại ở sau. */
+  .g-show__info { max-width: none; order: -1; }
 }
 @media (max-width: 640px) {
   .g-wrap { padding: 20px 16px 40px; gap: 16px; }
@@ -58,7 +63,8 @@
   .g-filters input.g-search { width: 100%; }
   .g-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .g-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .g-detail { gap: 20px; }
+  .g-show__info h1 { font-size: 26px; }
+  .g-page a.g-show__use { align-self: stretch; }
 }
 /* Kho mẫu trong khung quản trị: khung đã có lề và nền, nên bỏ lề riêng của trang công khai. */
 .g-page--shell .g-wrap { max-width: none; margin: 0; padding: 0; }

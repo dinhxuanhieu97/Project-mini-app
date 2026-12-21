@@ -12,11 +12,13 @@ export interface Launch {
   config: AppConfig;
   /** Bản nháp xem thử (quét QR trong Portal), không phải bản khách đang dùng. */
   preview?: boolean;
+  /** Xem mẫu trong Kho mẫu (`?mau=`, S336): không phải cửa hàng thật, không đặt được. */
+  demo?: boolean;
 }
 
 export type LaunchResult =
   | { ok: true; launch: Launch }
-  | { ok: false; reason: 'missing_merchant' | 'not_published' | 'preview_expired' | 'incompatible' | 'network' | 'server'; detail?: string };
+  | { ok: false; reason: 'missing_merchant' | 'template_missing' | 'not_published' | 'preview_expired' | 'incompatible' | 'network' | 'server'; detail?: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

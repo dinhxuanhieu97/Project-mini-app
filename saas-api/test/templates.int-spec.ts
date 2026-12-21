@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { PublicContent, validateAppConfig, type TemplateView } from '@saas/schema';
+import { PublicContent, TemplateDetails, validateAppConfig, type TemplateView } from '@saas/schema';
 import request from 'supertest';
 import { sniffImage } from '../src/content/media.service';
 import { TEMPLATES, templateContent } from '../src/templates/catalog';
@@ -37,6 +37,21 @@ describe('Kho mẫu', () => {
     await http.get('/v1/public/templates/khong-co').expect(404);
     await http.get('/v1/public/templates/spa/images/999').expect(404);
     await http.get('/v1/public/templates/spa/images/-1').expect(404);
+  });
+
+  it('xem một mẫu có mô tả sản phẩm và nội dung bài để Mini App mở trang chi tiết; danh sách thì không (S336)', async () => {
+    const list = (await http.get('/v1/public/templates').expect(200)).body as TemplateView[];
+    expect(list.every((v) => v.details === undefined)).toBe(true);
+    for (const t of TEMPLATES) {
+      const { body } = await http.get(`/v1/public/templates/${t.slug}`).expect(200);
+      const details = TemplateDetails.parse(body.details);
+      const productIds = new Set(body.content.products.map((p: { id: string }) => p.id));
+      const postIds = new Set(body.content.news.map((n: { id: string }) => n.id));
+      expect(Object.keys(details.products).every((id) => productIds.has(id))).toBe(true);
+      expect(Object.keys(details.posts).sort()).toEqual([...postIds].sort());
+      const described = t.sells === 'services' ? [] : t.items.filter((i) => i.description).map((i) => i.description);
+      expect(Object.values(details.products).sort()).toEqual(described.sort());
+    }
   });
 
   it('mẫu Sông Xanh xem trước được tin dự án kèm ảnh', async () => {
