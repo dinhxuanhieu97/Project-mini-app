@@ -132,6 +132,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
           onNewOrder: f.has('onNewOrder'),
           onPaid: f.has('onPaid'),
           onBooking: f.has('onBooking'),
+          onFeedback: f.has('onFeedback'),
           password: value('password'),
         },
       });
@@ -210,6 +211,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
             {check('onNewOrder', 'Báo khi có đơn mới', s?.onNewOrder ?? true)}
             {check('onPaid', 'Báo khi đơn nhận đủ tiền chuyển khoản', s?.onPaid ?? true)}
             {check('onBooking', 'Báo lịch hẹn mới và nhắc trước giờ hẹn', s?.onBooking ?? true)}
+            {check('onFeedback', 'Báo khi có phản ánh mới', s?.onFeedback ?? true)}
           </div>
         </fieldset>
         {isOwner && (

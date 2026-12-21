@@ -1,6 +1,6 @@
 // Luồng chép từ PNTicket (alerts/staff-alerts.service.ts), đổi sang đơn hàng và RLS theo shop.
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { AlertSettingsInput, type AlertSettings, type BookingStatus, type OrderStatus } from '@saas/schema';
+import { AlertSettingsInput, type AlertSettings, type BookingStatus, type FeedbackStatus, type OrderStatus } from '@saas/schema';
 import type { PoolClient } from 'pg';
 import { AuthService } from '../auth/auth.service';
 import { ApiError, badRequest } from '../common/errors';
@@ -34,7 +34,7 @@ const HISTORY_WINDOW_MS = 7 * 86_400_000;
 const HISTORY_LIMIT = 50;
 
 type HistoryRow = { id: string; code: string; created_at: Date } & (
-  { kind: 'order'; status: OrderStatus } | { kind: 'booking'; status: BookingStatus }
+  { kind: 'order'; status: OrderStatus } | { kind: 'booking'; status: BookingStatus } | { kind: 'feedback'; status: FeedbackStatus }
 );
 
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
@@ -116,6 +116,7 @@ function view(r: any): AlertSettings {
     onNewOrder: r.on_new_order,
     onPaid: r.on_paid,
     onBooking: r.on_booking,
+    onFeedback: r.on_feedback,
     ...(r.last_sent_at ? { lastSentAt: new Date(r.last_sent_at).toISOString() } : {}),
     ...(r.last_error ? { lastError: r.last_error } : {}),
   };
@@ -126,6 +127,7 @@ interface Claimed {
   type: AlertType;
   order_id: string | null;
   booking_id: string | null;
+  feedback_id: string | null;
   attempts: number;
   due_at: Date;
 }
@@ -163,6 +165,9 @@ export class AlertsService {
          UNION ALL
          SELECT 'booking' AS kind, id, code, status, created_at FROM bookings
          WHERE merchant_id = $1 AND source = 'online' AND created_at >= $2
+         UNION ALL
+         SELECT 'feedback' AS kind, id, code, status, created_at FROM feedback_tickets
+         WHERE merchant_id = $1 AND created_at >= $2
          ORDER BY created_at DESC, id DESC, kind
          LIMIT $3`,
         [merchantId, since, HISTORY_LIMIT],
@@ -199,13 +204,14 @@ export class AlertsService {
       if (!smtpPassword && !sameAccount) throw badRequest('Nhập mật khẩu của tài khoản gửi mail', [{ path: ['smtpPassword'], message: 'Bắt buộc' }]);
       const sealed = smtpPassword ? this.box.seal(smtpPassword) : old.smtp_password_enc;
       const r = await c.query(
-        `INSERT INTO alert_settings (merchant_id, enabled, smtp_host, smtp_port, smtp_user, smtp_password_enc, from_name, recipients, on_new_order, on_paid, on_booking)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        `INSERT INTO alert_settings (merchant_id, enabled, smtp_host, smtp_port, smtp_user, smtp_password_enc, from_name, recipients, on_new_order, on_paid, on_booking, on_feedback)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, coalesce($12, true))
          ON CONFLICT (merchant_id) DO UPDATE SET enabled = EXCLUDED.enabled, smtp_host = EXCLUDED.smtp_host, smtp_port = EXCLUDED.smtp_port,
            smtp_user = EXCLUDED.smtp_user, smtp_password_enc = EXCLUDED.smtp_password_enc, from_name = EXCLUDED.from_name,
-           recipients = EXCLUDED.recipients, on_new_order = EXCLUDED.on_new_order, on_paid = EXCLUDED.on_paid, on_booking = EXCLUDED.on_booking, last_error = NULL, updated_at = now()
+           recipients = EXCLUDED.recipients, on_new_order = EXCLUDED.on_new_order, on_paid = EXCLUDED.on_paid, on_booking = EXCLUDED.on_booking,
+           on_feedback = coalesce($12, alert_settings.on_feedback), last_error = NULL, updated_at = now()
          RETURNING *`,
-        [merchantId, d.enabled, d.smtpHost, d.smtpPort, d.smtpUser, sealed, d.fromName || null, d.recipients, d.onNewOrder, d.onPaid, d.onBooking],
+        [merchantId, d.enabled, d.smtpHost, d.smtpPort, d.smtpUser, sealed, d.fromName || null, d.recipients, d.onNewOrder, d.onPaid, d.onBooking, d.onFeedback ?? null],
       );
       // Lịch xác nhận trong lúc email đang tắt chưa có thư nhắc trong hàng đợi.
       await lockBookings(c, merchantId);
@@ -240,7 +246,7 @@ export class AlertsService {
           `UPDATE alert_events SET attempts = attempts + 1, next_attempt_at = $2
            WHERE id IN (SELECT id FROM alert_events WHERE processed_at IS NULL AND (next_attempt_at IS NULL OR next_attempt_at <= $1)
                         ORDER BY created_at, id LIMIT $3 FOR UPDATE SKIP LOCKED)
-           RETURNING id, type, order_id, booking_id, attempts, due_at`,
+           RETURNING id, type, order_id, booking_id, feedback_id, attempts, due_at`,
           [now, new Date(now.getTime() + LEASE_MS), budget],
         );
         return r.rows;
@@ -293,10 +299,32 @@ export class AlertsService {
       const order = await this.alertOrder(c, merchantId, e.order_id!);
       return order && alertMessage(e.type, order, this.opts.portalUrl);
     }
+    if (e.type === 'feedback_new') return this.alertFeedback(c, e.feedback_id!);
     const booking = await this.alertBooking(c, merchantId, e.booking_id!);
     if (!booking || booking.status === 'cancelled') return null;
     if (e.type === 'booking_reminder' && (booking.status !== 'confirmed' || booking.startsAt <= now)) return null;
     return bookingMessage(e.type, booking, this.opts.portalUrl);
+  }
+
+  private async alertFeedback(c: PoolClient, id: string): Promise<Omit<MailMessage, 'to'> | null> {
+    const { rows } = await c.query<{ shop_name: string; code: string; customer_phone: string }>(
+      `SELECT m.name AS shop_name, f.code, f.customer_phone
+       FROM feedback_tickets f JOIN merchants m ON m.id = f.merchant_id WHERE f.id = $1`,
+      [id],
+    );
+    const row = rows[0];
+    if (!row) return null;
+    const portal = this.opts.portalUrl?.replace(/\/+$/, '');
+    return {
+      subject: `[${row.shop_name}] Phản ánh mới ${row.code}`,
+      text: [
+        'Có phản ánh mới từ Mini App.',
+        `Mã phản ánh: ${row.code}`,
+        `Số điện thoại người gửi: ${maskPhone(row.customer_phone)}`,
+        ...(portal ? [`Xem phản ánh: ${portal}/feedback`] : []),
+        'Thư tự động, không cần trả lời.',
+      ].join('\n'),
+    };
   }
 
   private async alertBooking(c: PoolClient, merchantId: string, bookingId: string): Promise<AlertBooking | null> {

@@ -10,3 +10,5 @@ export * from './booking';
 export * from './template';
 export * from './setup';
 export * from './legal';
+
+export * from './feedback';

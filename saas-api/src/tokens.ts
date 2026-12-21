@@ -7,3 +7,4 @@ export const ALERT_OPTIONS = Symbol('ALERT_OPTIONS');
 export const BOOKING_LIMITS = Symbol('BOOKING_LIMITS');
 export const WALLET_OPTIONS = Symbol('WALLET_OPTIONS');
 export const RATE_LIMITS = Symbol('RATE_LIMITS');
+export const FEEDBACK_OPTIONS = Symbol('FEEDBACK_OPTIONS');

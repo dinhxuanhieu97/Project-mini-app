@@ -22,6 +22,10 @@ export function PreviewPage({ page, data, shopName }: { page: SystemPage; data: 
         <div className="phone__scroll">
           <p className="blk-note blk-page-empty">Trang này hiện theo đơn hàng của từng khách nên không xem trước được.</p>
         </div>
+      ) : page === 'feedback' ? (
+        <div className="phone__scroll">
+          <p className="blk-note blk-page-empty">Người dân chọn chủ đề, ghi nội dung, thêm ảnh nếu có rồi bấm “Gửi phản ánh”. Bật nhận và sửa chủ đề ở trang Phản ánh.</p>
+        </div>
       ) : page === 'products' ? (
         <CatalogPage data={d} categoryId={categoryId} onCategory={setCategoryId} onOpen={nothing} onAdd={nothing} />
       ) : (

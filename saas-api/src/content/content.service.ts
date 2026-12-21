@@ -42,7 +42,7 @@ async function checkRefs(c: PoolClient, merchantId: string, kind: ContentKind, i
   const gallery = (item.data.gallery as string[] | undefined) ?? [];
   if (gallery.length) {
     const unique = [...new Set(gallery)];
-    const r = await c.query('SELECT count(*)::int AS n FROM media WHERE id = ANY($1::uuid[])', [unique]);
+    const r = await c.query("SELECT count(*)::int AS n FROM media WHERE id = ANY($1::uuid[]) AND source = 'shop'", [unique]);
     if (r.rows[0].n !== unique.length) {
       throw badRequest('Ảnh không tồn tại', [{ path: ['data', 'gallery'], message: 'Ảnh không tồn tại trong cửa hàng' }]);
     }

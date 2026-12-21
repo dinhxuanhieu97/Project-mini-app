@@ -10,6 +10,8 @@ import { loadLaunch, merchantIdFrom, previewFrom, type LaunchResult } from './la
 import { DEMO_BANNER, DEMO_BLOCKED, demoPost, demoProduct, loadTemplate, templateFrom, type TemplateDemo } from './template-demo';
 import { INITIAL_NAV, back, current, go, openLink, tab } from './navigation';
 import { EMPTY_CUSTOMER } from './order';
+import { feedbackKey, newDraft, type FeedbackDraft } from './feedback';
+import { FEEDBACK_COPY, FeedbackScreen, FeedbackSent, MyFeedbackScreen } from './FeedbackScreens';
 import { OrderPlaced, OrdersScreen } from './OrderScreens';
 import { PostScreen } from './PostScreen';
 import { PrivacyScreen } from './PrivacyScreen';
@@ -32,6 +34,7 @@ const PAGE_TITLES: Record<SystemPage, string> = {
   branches: 'Chi nhánh',
   orders: 'Đơn hàng',
   about: 'Giới thiệu',
+  feedback: 'Phản ánh',
 };
 
 const ERRORS: Record<Exclude<LaunchResult, { ok: true }>['reason'], { title: string; body: string }> = {
@@ -143,6 +146,11 @@ export function App() {
     if (templateSlug === null) store.set(bookingsKey, bookingRefs);
   }, [bookingsKey, bookingRefs, templateSlug]);
   const [bookingNote, setBookingNote] = useState('');
+  // Phản ánh đã gửi (mã gửi) và bản đang soạn: soạn dở rồi mở Chính sách dữ liệu, quay lại vẫn còn chữ (S337).
+  const fbKey = feedbackKey(merchantId ?? '');
+  const [feedbackRefs, setFeedbackRefs] = useState(() => parseRefs(store.get(fbKey)));
+  useEffect(() => store.set(fbKey, feedbackRefs), [fbKey, feedbackRefs]);
+  const [feedbackDraft, setFeedbackDraft] = useState<FeedbackDraft>(() => newDraft());
   useEffect(() => {
     saveCart(store, cartKey, cart, ephemeral);
   }, [cartKey, cart, ephemeral]);
@@ -270,7 +278,11 @@ export function App() {
                   ? ACCOUNT_COPY.privacy
                   : view.page === 'orders'
                     ? orders.title
-                    : PAGE_TITLES[view.page];
+                    : view.page === 'feedback-mine'
+                      ? FEEDBACK_COPY.mine
+                      : view.page === 'feedback-sent'
+                        ? PAGE_TITLES.feedback
+                        : PAGE_TITLES[view.page];
   const count = cartCount(cart);
   const openCart = () => {
     setToast(null);
@@ -282,7 +294,12 @@ export function App() {
   const needsServices = view.page === 'services' || view.page === 'service' || view.page === 'booking';
   const needsList = view.page === 'news' || view.page === 'promotions' || view.page === 'branches' || view.page === 'about';
   const needed = needsServices ? 'dịch vụ' : needsList ? PAGE_TITLES[view.page as SystemPage].toLocaleLowerCase('vi') : 'sản phẩm';
-  const noNav = ['product', 'post', 'service', 'checkout', 'ordered', 'booking', 'booked', 'privacy'].includes(view.page);
+  // Biểu mẫu phản ánh có thanh nút riêng: chỉ giữ menu dưới khi Phản ánh là một tab.
+  const feedbackTab = config.navigation.items.some((i) => i.page === 'feedback');
+  const noNav = ['product', 'post', 'service', 'checkout', 'ordered', 'booking', 'booked', 'privacy', 'feedback-sent'].includes(view.page) || (view.page === 'feedback' && !feedbackTab);
+  const openMyFeedback = () => setNav((n) => go(n, { page: 'feedback-mine' }));
+  const openFeedback = () => setNav((n) => go(n, { page: 'feedback' }));
+  const showsFeedback = feedbackRefs.length > 0 || feedbackTab;
   const openPrivacy = () => setNav((n) => go(n, { page: 'privacy' }));
   const services = () => setNav(tab('services'));
   const openPage = (page: 'news' | 'promotions' | 'branches' | 'about') => setNav((n) => go(n, { page }));
@@ -293,8 +310,10 @@ export function App() {
     branches: data?.branches?.length ?? 0,
     orders: orderRefs.length + bookingRefs.length,
     cart: count,
+    ...(showsFeedback ? { feedback: feedbackRefs.length } : {}),
     open: (target) => {
       if (target === 'orders') openOrders();
+      else if (target === 'feedback') openMyFeedback();
       else if (target === 'cart') openCart();
       else if (target === 'privacy') openPrivacy();
       else if (target === 'chat') void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg));
@@ -397,6 +416,27 @@ export function App() {
             </button>
           </div>
         )
+      ) : view.page === 'feedback' ? (
+        <FeedbackScreen
+          apiUrl={API_URL}
+          merchantId={merchant.id}
+          preview={!!result.launch.preview}
+          draft={feedbackDraft}
+          onDraft={setFeedbackDraft}
+          mineCount={feedbackRefs.length}
+          onMine={openMyFeedback}
+          onHome={() => setNav(INITIAL_NAV)}
+          onPrivacy={openPrivacy}
+          onSent={(ref, receipt) => {
+            setFeedbackRefs((r) => rememberOrder(r, ref));
+            setFeedbackDraft((d) => newDraft(undefined, d));
+            setNav({ stack: [...INITIAL_NAV.stack, { page: 'feedback-sent', ref, receipt }] });
+          }}
+        />
+      ) : view.page === 'feedback-sent' ? (
+        <FeedbackSent apiUrl={API_URL} merchantId={merchant.id} feedbackRef={view.ref} receipt={view.receipt} onMine={() => setNav({ stack: [...INITIAL_NAV.stack, { page: 'feedback-mine' }] })} onAnother={() => setNav({ stack: [...INITIAL_NAV.stack, { page: 'feedback' }] })} />
+      ) : view.page === 'feedback-mine' ? (
+        <MyFeedbackScreen apiUrl={API_URL} merchantId={merchant.id} refs={feedbackRefs} onNew={openFeedback} />
       ) : view.page === 'privacy' ? (
         <PrivacyScreen shopName={merchant.name} />
       ) : view.page === 'post' ? (

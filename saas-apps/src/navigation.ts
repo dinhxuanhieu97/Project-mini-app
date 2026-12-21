@@ -1,5 +1,5 @@
 /** Ngăn xếp màn hình trong app. Mã thuần, có test. */
-import type { BookingReceipt, Link, OrderReceipt, SystemPage } from '@saas/schema';
+import type { BookingReceipt, FeedbackReceipt, Link, OrderReceipt, SystemPage } from '@saas/schema';
 
 export type View =
   | { page: Exclude<SystemPage, 'products'> }
@@ -11,7 +11,9 @@ export type View =
   | { page: 'privacy' }
   | { page: 'booking'; serviceId: string }
   | { page: 'booked'; receipt: BookingReceipt }
-  | { page: 'ordered'; ref: string; receipt: OrderReceipt };
+  | { page: 'ordered'; ref: string; receipt: OrderReceipt }
+  | { page: 'feedback-mine' }
+  | { page: 'feedback-sent'; ref: string; receipt: FeedbackReceipt };
 
 export interface Nav {
   stack: View[];

@@ -126,6 +126,7 @@ export const PAGE_LABELS: Record<SystemPage, string> = {
   branches: 'Chi nhánh',
   orders: 'Đơn hàng',
   about: 'Giới thiệu',
+  feedback: 'Phản ánh',
 };
 
 export const LINK_OPTIONS: { value: string; label: string }[] = [

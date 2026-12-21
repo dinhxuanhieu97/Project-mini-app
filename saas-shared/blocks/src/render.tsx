@@ -113,6 +113,7 @@ const NAV_ICON: Record<SystemPage, BuiltinIcon> = {
   branches: 'pin',
   orders: 'clipboard',
   about: 'message',
+  feedback: 'chat',
 };
 
 /** Nút chat nổi, đặt ngay trên thanh menu. Nơi dùng quyết định khi nào hiện. */
