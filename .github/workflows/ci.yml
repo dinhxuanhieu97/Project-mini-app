@@ -71,7 +71,8 @@ jobs:
 
   # Trang giới thiệu trên trình duyệt thật (S333): build bản tĩnh rồi chạy Playwright. Không cần DB hay API.
   e2e-web:
-    runs-on: ubuntu-latest
+    # Ghim 24.04: Playwright 1.58 chưa cài được trình duyệt trên ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
