@@ -1,4 +1,4 @@
-import { newArrival, parseRecipients, presetFor, tabTitle } from './alerts';
+import { newArrival, parseRecipients, presetFor, tabTitle, feedChanged, onFeedChanged } from './alerts';
 
 const summary = (id: string, status = 'new') => ({ newCount: 1, latest: { id, code: 'DH-1', total: 1, status } });
 
@@ -26,5 +26,21 @@ describe('báo đơn mới', () => {
     expect(parseRecipients('a@x.vn, b@x.vn;\n\nA@x.vn')).toEqual(['a@x.vn', 'b@x.vn']);
     expect(presetFor('smtp.gmail.com', 465)).toBe('gmail');
     expect(presetFor('mail.shop.vn', 587)).toBe('custom');
+  });
+});
+
+describe('số đếm ở menu hỏi lại ngay sau khi đổi trạng thái (S347)', () => {
+  it('chỉ đánh thức đúng nguồn, và thôi nghe khi đã hủy', () => {
+    const feedback = jest.fn();
+    const orders = jest.fn();
+    const stopFeedback = onFeedChanged('/feedback/summary', feedback);
+    const stopOrders = onFeedChanged('/orders/summary', orders);
+    feedChanged('/feedback/summary');
+    expect(feedback).toHaveBeenCalledTimes(1);
+    expect(orders).not.toHaveBeenCalled();
+    stopFeedback();
+    feedChanged('/feedback/summary');
+    expect(feedback).toHaveBeenCalledTimes(1);
+    stopOrders();
   });
 });
