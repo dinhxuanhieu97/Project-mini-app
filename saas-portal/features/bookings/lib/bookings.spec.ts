@@ -1,5 +1,5 @@
 import { BookingSettingsInput } from '@saas/schema';
-import { DEFAULT_BOOKING_SETTINGS, shopBookingErrors, bookingActions, checkReschedule, checkShopBooking, refFor, rescheduledNotice, shopDateRange, timing, vnParts } from './bookings';
+import { DEFAULT_BOOKING_SETTINGS, shopBookingErrors, bookingActions, checkReschedule, checkShopBooking, refFor, rescheduledNotice, shopDateRange, timing, vnParts , clockTime, dayGroup } from './bookings';
 
 const now = Date.parse('2027-03-01T03:00:00Z');
 const at = (minutes: number, status: 'new' | 'confirmed' | 'done' = 'confirmed') => ({ status, startsAt: new Date(now + minutes * 60_000).toISOString() });
@@ -73,5 +73,24 @@ describe('lỗi từng trường khi shop thêm lịch', () => {
   });
   it('ghi chú quá dài có lỗi riêng', () => {
     expect(shopBookingErrors({ ...valid, note: 'a'.repeat(501) })).toHaveProperty('note');
+  });
+});
+
+describe('nhóm lịch theo ngày', () => {
+  const now = Date.parse('2026-12-22T03:00:00Z'); // 10:00 thứ Ba 22/12 giờ Việt Nam
+
+  it('Hôm qua, Hôm nay, Ngày mai theo ngày Việt Nam, kể cả gần nửa đêm', () => {
+    expect(dayGroup('2026-12-22T16:30:00Z', now)).toMatchObject({ key: '2026-12-22', label: 'Hôm nay' });
+    expect(dayGroup('2026-12-22T17:30:00Z', now)).toMatchObject({ key: '2026-12-23', label: 'Ngày mai' });
+    expect(dayGroup('2026-12-21T05:00:00Z', now).label).toBe('Hôm qua');
+    expect(dayGroup('2026-12-22T16:30:00Z', now).sub).toBe('Thứ Ba, 22/12');
+    expect(clockTime('2026-12-22T17:30:00Z')).toBe('00:30');
+  });
+
+  it('ngày xa hơn ghi thứ và ngày, khác năm thì có năm', () => {
+    const far = dayGroup('2026-12-25T02:00:00Z', now);
+    expect(far.label).toBe('Thứ Sáu');
+    expect(far.sub).toContain('25');
+    expect(dayGroup('2027-01-05T02:00:00Z', now).sub).toContain('2027');
   });
 });

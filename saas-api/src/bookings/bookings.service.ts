@@ -14,7 +14,7 @@ import {
   type BookingReceipt,
   type BookingSettings,
   type BookingSlots,
-  type BookingSummary,
+  type BookingPage, BookingSummary,
   type ManageBooking,
 } from '@saas/schema';
 import type { PoolClient } from 'pg';
@@ -64,6 +64,7 @@ const conflict = (code: string, message: string) => new ApiError(HttpStatus.CONF
 const slotTaken = () => conflict('SLOT_TAKEN', 'Giờ này vừa hết chỗ. Chọn giờ khác rồi đặt lại.');
 const unavailable = () => conflict('BOOKING_UNAVAILABLE', 'Cửa hàng chưa nhận đặt lịch online.');
 
+const PAGE_SIZE = 50;
 const issues = (e: z.ZodError) => e.issues.map((i) => ({ path: i.path.filter((p): p is string | number => typeof p !== 'symbol'), message: i.message }));
 
 type Staff = BookingSettings['staff'][number];
@@ -352,16 +353,28 @@ export class BookingsService {
     });
   }
 
-  /** `open`: lịch đang chờ, gần nhất lên đầu. Trạng thái đã đóng: mới nhất lên đầu. */
-  list(merchantId: string, filter = 'open'): Promise<{ items: ManageBooking[] }> {
+  /**
+   * `open`: còn chờ và chưa hết giờ, gần nhất lên đầu. `overdue`: còn chờ mà đã hết giờ. Tách hai mục để lịch cũ
+   * chưa đóng không che lịch sắp tới (S349). `overdue` và trạng thái đã đóng: mới nhất lên đầu.
+   */
+  list(merchantId: string, filter = 'open', after?: string): Promise<BookingPage> {
     const closed = ['done', 'no_show', 'cancelled'];
-    if (filter !== 'open' && !closed.includes(filter)) throw badRequest('Bộ lọc không hợp lệ');
+    if (filter !== 'open' && filter !== 'overdue' && !closed.includes(filter)) throw badRequest('Bộ lọc không hợp lệ');
     return this.db.withMerchant(merchantId, async (c) => {
-      const r =
-        filter === 'open'
-          ? await c.query("SELECT * FROM bookings WHERE status IN ('new', 'confirmed') ORDER BY starts_at, id LIMIT 200")
-          : await c.query('SELECT * FROM bookings WHERE status = $1 ORDER BY starts_at DESC, id DESC LIMIT 100', [filter]);
-      return { items: r.rows.map(manageView) };
+      const now = this.now();
+      const active = "status IN ('new', 'confirmed')";
+      const [where, value] = filter === 'open' ? [`${active} AND ends_at >= $1`, now] : filter === 'overdue' ? [`${active} AND ends_at < $1`, now] : ['status = $1', filter];
+      const [compare, order] = filter === 'open' ? ['>', 'starts_at, id'] : ['<', 'starts_at DESC, id DESC'];
+      // So cả cặp (giờ, mã): nhiều lịch cùng giờ không bị sót hay lặp giữa hai trang.
+      const from = after ? ` AND (starts_at, id) ${compare} (SELECT starts_at, id FROM bookings WHERE id = $2)` : '';
+      const r = await c.query(`SELECT * FROM bookings WHERE ${where}${from} ORDER BY ${order} LIMIT ${PAGE_SIZE + 1}`, after ? [value, after] : [value]);
+      const overdue = await c.query(`SELECT count(*)::int AS n FROM bookings WHERE ${active} AND ends_at < $1`, [now]);
+      const rows = r.rows.slice(0, PAGE_SIZE);
+      return {
+        items: rows.map(manageView),
+        overdueCount: overdue.rows[0].n as number,
+        ...(r.rows.length > PAGE_SIZE ? { nextAfter: rows.at(-1)!.id as string } : {}),
+      };
     });
   }
 

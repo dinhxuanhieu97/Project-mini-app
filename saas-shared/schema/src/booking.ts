@@ -142,6 +142,15 @@ export const ManageBooking = BookingReceipt.extend({
 });
 export type ManageBooking = z.infer<typeof ManageBooking>;
 
+/** Một trang danh sách lịch của cửa hàng. */
+export interface BookingPage {
+  items: ManageBooking[];
+  /** Lịch còn chờ mà đã hết giờ, chưa được đóng. */
+  overdueCount: number;
+  /** Gửi lại làm `after` để lấy trang sau; không có là hết. */
+  nextAfter?: string;
+}
+
 /** Cho Portal báo lịch mới khi đang mở. */
 export interface BookingSummary {
   newCount: number;

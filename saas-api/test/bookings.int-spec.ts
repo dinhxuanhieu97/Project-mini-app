@@ -2,9 +2,10 @@ import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { BookingReceipt, ManageBooking, vnDate, vnInstant } from '@saas/schema';
 import { randomUUID } from 'node:crypto';
+import { Client } from 'pg';
 import { AlertsService } from '../src/alerts/alerts.service';
 import { CapturingMailSender } from '../src/alerts/mail-sender';
-import { TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop, publishDraft } from './helpers';
+import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop, publishDraft } from './helpers';
 
 describe('Đặt lịch dịch vụ', () => {
   let app: NestExpressApplication;
@@ -505,5 +506,72 @@ describe('Đặt lịch dịch vụ', () => {
     await http.put(`/v1/manage/bookings/${m.id}/status`).set(h).send({ status: 'confirmed' }).expect(200);
     await http.put('/v1/manage/bookings/settings').set(h).send(settings()).expect(403);
     await http.get('/v1/manage/bookings/settings').set(h).expect(200);
+  });
+
+  describe('danh sách lịch (S349)', () => {
+    /** Chèn thẳng bằng kết nối quản trị: `hours` là giờ bắt đầu so với bây giờ, lịch dài 30 phút. */
+    async function seed(s: Shop, hours: number[]) {
+      const db = new Client({ connectionString: TEST_DB_ADMIN_URL });
+      await db.connect();
+      try {
+        for (const h of hours) {
+          const start = new Date(bookingClock.now().getTime() + h * 3_600_000);
+          const id = randomUUID();
+          await db.query(
+            `INSERT INTO bookings (id, merchant_id, code, client_ref, service_id, service_name, price, duration_min, starts_at, ends_at, customer_name, status, source)
+             VALUES ($1, $2, $3, $4, $5, 'Cắt tóc', 1000, 30, $6, $7, 'Khách', 'confirmed', 'shop')`,
+            [id, s.merchantId, `LH-${id.slice(0, 8)}`, randomUUID(), randomUUID(), start, new Date(start.getTime() + 30 * 60_000)],
+          );
+        }
+      } finally {
+        await db.end();
+      }
+    }
+    const page = async (s: Shop, query: object = {}) => (await http.get('/v1/manage/bookings').set(s.h).query(query).expect(200)).body;
+    async function all(s: Shop, filter: string) {
+      const items: ManageBooking[] = [];
+      let after: string | undefined;
+      do {
+        const p = await page(s, { filter, ...(after ? { after } : {}) });
+        items.push(...p.items);
+        after = p.nextAfter;
+      } while (after);
+      return items;
+    }
+    const range = (n: number, from: (i: number) => number) => Array.from({ length: n }, (_, i) => from(i));
+
+    it('hơn 200 lịch cũ chưa đóng không che lịch sắp tới; lịch đang làm vẫn ở Đang chờ', async () => {
+      const s = await registerShop(http, 'Đông khách');
+      await seed(s, [...range(210, (i) => -2 - i), -0.25, 1, 2]);
+      const open = await page(s);
+      expect(open.items).toHaveLength(3);
+      expect(open.overdueCount).toBe(210);
+      expect(open.nextAfter).toBeUndefined();
+
+      const first = await page(s, { filter: 'overdue' });
+      expect(first.items).toHaveLength(50);
+      expect(first.items[0].startsAt > first.items[49].startsAt).toBe(true);
+      const overdue = await all(s, 'overdue');
+      expect(new Set(overdue.map((b) => b.id)).size).toBe(210);
+    });
+
+    it('phân trang không sót, không trùng khi nhiều lịch cùng giờ', async () => {
+      const s = await registerShop(http, 'Cùng giờ');
+      await seed(s, [...range(60, () => 5), ...range(10, (i) => 6 + i)]);
+      const open = await all(s, 'open');
+      expect(open).toHaveLength(70);
+      expect(new Set(open.map((b) => b.id)).size).toBe(70);
+      expect(open.map((b) => b.startsAt)).toEqual(open.map((b) => b.startsAt).sort());
+    });
+
+    it('con trỏ sai bị từ chối; con trỏ của cửa hàng khác không lộ gì', async () => {
+      const a = await registerShop(http, 'A');
+      const b = await registerShop(http, 'B');
+      await seed(a, range(60, (i) => 1 + i));
+      await seed(b, [2]);
+      const { nextAfter } = await page(a);
+      await http.get('/v1/manage/bookings').set(a.h).query({ after: 'abc' }).expect(400);
+      expect((await page(b, { after: nextAfter })).items).toEqual([]);
+    });
   });
 });

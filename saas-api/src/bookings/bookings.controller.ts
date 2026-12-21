@@ -13,8 +13,9 @@ export class BookingsController {
   constructor(private readonly bookings: BookingsService) {}
 
   @Get()
-  list(@Auth() a: AuthContext, @Query('filter') filter: unknown) {
-    return this.bookings.list(a.merchantId!, optional(filter));
+  list(@Auth() a: AuthContext, @Query('filter') filter: unknown, @Query('after') after: unknown) {
+    const cursor = optional(after);
+    return this.bookings.list(a.merchantId!, optional(filter), cursor && assertUuid(cursor, 'after'));
   }
 
   @Post()
