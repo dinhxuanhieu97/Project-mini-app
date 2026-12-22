@@ -75,7 +75,10 @@ export function CartScreen({ cart, products, onQuantity, onOpen, onBrowse, onOrd
       </div>
       <div className="rt-buybar">
         <div className="rt-total">
-          <span>{CART_COPY.total}</span>
+          <span>
+            {CART_COPY.goods}
+            <small className="rt-total__note">{CART_COPY.goodsNote}</small>
+          </span>
           <strong>{formatVnd(total)}</strong>
         </div>
         <button type="button" className="blk-button blk-button--block" disabled={!orderable} onClick={onCheckout}>

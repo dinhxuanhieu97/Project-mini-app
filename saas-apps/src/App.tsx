@@ -9,7 +9,7 @@ import { loadContent } from './content';
 import { loadLaunch, merchantIdFrom, previewFrom, type LaunchResult } from './launch';
 import { DEMO_BANNER, DEMO_BLOCKED, demoPost, demoProduct, loadTemplate, templateFrom, type TemplateDemo } from './template-demo';
 import { INITIAL_NAV, back, current, go, openLink, tab } from './navigation';
-import { EMPTY_CUSTOMER } from './order';
+import { EMPTY_CUSTOMER, type PickupChoice } from './order';
 import { feedbackKey, newDraft, type FeedbackDraft } from './feedback';
 import { FEEDBACK_COPY, FeedbackScreen, FeedbackSent, MyFeedbackScreen } from './FeedbackScreens';
 import { forget, lookupKey, parseSaved, remember, type SavedLookup } from './lookup';
@@ -143,6 +143,7 @@ export function App() {
   const [cart, setCart] = useState<Cart>(() => startCart(store.get(cartKey), ephemeral));
   const [orderRefs, setOrderRefs] = useState(() => parseRefs(store.get(ordersKey)));
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER);
+  const [pickup, setPickup] = useState<PickupChoice>({});
   const bookingsKey = `saas.bookings.${shopKey}`;
   const [bookingRefs, setBookingRefs] = useState(() => parseRefs(store.get(bookingsKey)));
   useEffect(() => {
@@ -399,8 +400,11 @@ export function App() {
           merchantId={merchant.id}
           cart={cart}
           products={data!.products ?? []}
+          branches={data!.branches ?? []}
           form={customer}
           onForm={setCustomer}
+          choice={pickup}
+          onChoice={setPickup}
           onStale={refreshContent}
           onBackToCart={() => setNav(back)}
           onPlaced={placed}

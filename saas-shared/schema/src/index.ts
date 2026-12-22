@@ -3,6 +3,7 @@ export * from './blocks';
 export * from './app-config';
 export * from './default-config';
 export * from './content';
+export * from './shipping';
 export * from './order';
 export * from './payment';
 export * from './alerts';

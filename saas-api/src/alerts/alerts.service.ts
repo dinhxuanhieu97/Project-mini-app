@@ -1,6 +1,6 @@
 // Luồng chép từ PNTicket (alerts/staff-alerts.service.ts), đổi sang đơn hàng và RLS theo shop.
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { AlertSettingsInput, type AlertSettings, type BookingStatus, type FeedbackStatus, type OrderStatus } from '@saas/schema';
+import { AlertSettingsInput, moneyLines, type AlertSettings, type BookingStatus, type FeedbackStatus, type OrderMoney, type OrderStatus, type PickupBranch } from '@saas/schema';
 import type { PoolClient } from 'pg';
 import { AuthService } from '../auth/auth.service';
 import { ApiError, badRequest } from '../common/errors';
@@ -41,12 +41,12 @@ const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
 /** `0912345678` → `0912***678`: thư đi qua hộp mail bên ngoài nên không ghi đủ số khách. */
 export const maskPhone = (phone: string) => (phone.length >= 7 ? `${phone.slice(0, 4)}***${phone.slice(-3)}` : '***');
 
-export interface AlertOrder {
+export interface AlertOrder extends OrderMoney {
   shopName: string;
   code: string;
   customerName: string;
   customerPhone: string;
-  total: number;
+  pickupBranch?: PickupBranch;
   paidAmount: number;
   paymentMethod: 'cod' | 'bank';
   items: { name: string; variant?: string | null; quantity: number }[];
@@ -63,7 +63,9 @@ export function alertMessage(type: OrderAlertType, o: AlertOrder, portalUrl: str
     `Mã đơn: ${o.code}`,
     `Khách: ${o.customerName} · ${maskPhone(o.customerPhone)}`,
     ...o.items.map((i) => `- ${i.quantity} × ${i.name}${i.variant ? ` (${i.variant})` : ''}`),
+    ...moneyLines(o).map((l) => `${l.label}: ${l.amount === null ? 'chưa tính, báo khách khi xác nhận' : l.key === 'shipping' && l.amount === 0 ? 'Miễn phí' : vnd(l.amount)}`),
     `Tổng: ${vnd(o.total)}`,
+    ...(o.fulfillment === 'pickup' ? [`Khách tới lấy${o.pickupBranch ? `: ${o.pickupBranch.name} · ${o.pickupBranch.address}` : ''}`] : []),
     `Thanh toán: ${payment}`,
     ...(portalUrl ? ['', `Xem đơn: ${portalUrl.replace(/\/+$/, '')}/orders`] : []),
     '',
@@ -349,7 +351,7 @@ export class AlertsService {
 
   private async alertOrder(c: PoolClient, merchantId: string, orderId: string): Promise<AlertOrder | null> {
     const r = await c.query(
-      `SELECT m.name AS shop_name, o.code, o.customer_name, o.customer_phone, o.total, o.paid_amount, o.payment_method,
+      `SELECT m.name AS shop_name, o.code, o.customer_name, o.customer_phone, o.subtotal, o.discount, o.shipping_fee, o.total, o.fulfillment, o.pickup_branch, o.paid_amount, o.payment_method,
               (SELECT json_agg(json_build_object('name', i.name, 'variant', i.variant, 'quantity', i.quantity) ORDER BY i.position) FROM order_items i WHERE i.order_id = o.id) AS items
        FROM orders o JOIN merchants m ON m.id = o.merchant_id WHERE o.id = $1 AND o.merchant_id = $2`,
       [orderId, merchantId],
@@ -361,7 +363,12 @@ export class AlertsService {
       code: o.code,
       customerName: o.customer_name,
       customerPhone: o.customer_phone,
+      subtotal: Number(o.subtotal),
+      discount: Number(o.discount),
+      ...(o.shipping_fee !== null ? { shippingFee: Number(o.shipping_fee) } : {}),
       total: Number(o.total),
+      fulfillment: o.fulfillment,
+      ...(o.pickup_branch ? { pickupBranch: o.pickup_branch } : {}),
       paidAmount: Number(o.paid_amount),
       paymentMethod: o.payment_method,
       items: o.items,

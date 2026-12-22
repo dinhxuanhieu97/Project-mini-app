@@ -1,6 +1,7 @@
 import { formatVnd } from '@saas/blocks';
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, type OrderReceipt } from '@saas/schema';
 import { useEffect, useState, type ReactNode } from 'react';
+import { MoneyRows } from './MoneyRows';
 import { loadReceipt } from './order';
 import { CART_COPY } from './shop-copy';
 import type { OrdersCopy } from './shop-kind';
@@ -25,10 +26,17 @@ function OrderCard({ order }: { order: OrderReceipt }) {
           <span>{formatVnd(i.price * i.quantity)}</span>
         </div>
       ))}
-      <div className="rt-total">
-        <span>{CART_COPY.total}</span>
-        <strong>{formatVnd(order.total)}</strong>
-      </div>
+      <MoneyRows money={order} closed={order.status === 'done' || order.status === 'cancelled'} />
+      {order.fulfillment === 'pickup' && (
+        <p className="rt-pickup">
+          {CART_COPY.pickupAt}
+          {order.pickupBranch && (
+            <>
+              : <b>{order.pickupBranch.name}</b> · {order.pickupBranch.address}
+            </>
+          )}
+        </p>
+      )}
       {(order.paymentMethod === 'bank' || order.paidAmount > 0) && (
         <div className="rt-total rt-total--row">
           <span className={`rt-status rt-status--${order.paymentStatus}`}>{PAYMENT_STATUS_LABELS[order.paymentStatus]}</span>
