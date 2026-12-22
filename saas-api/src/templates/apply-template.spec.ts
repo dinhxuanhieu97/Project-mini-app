@@ -157,7 +157,7 @@ describe('applyTemplate', () => {
 
     it('mọi mẫu: khối thêm mới không mang chữ nào của mẫu vào shop đã có hàng (S285)', () => {
       const all = { ...GOODS, service: { total: 1, visible: 1 }, post: { total: 1, visible: 1 } };
-      const allowed = ['Tiệm', 'Sản phẩm', 'Dịch vụ', 'Danh mục', 'Ưu đãi', 'Tin tức', 'Giỏ hàng', 'Đơn hàng', 'Lịch hẹn', 'Tư vấn', ...Object.values(CTA).filter((v) => typeof v === 'string')];
+      const allowed = ['Tiệm', 'Sản phẩm', 'Dịch vụ', 'Danh mục', 'Ưu đãi', 'Tin tức', 'Giỏ hàng', 'Đơn hàng', 'Lịch hẹn', 'Tư vấn', 'Quan tâm', 'Official Account', ...Object.values(CTA).filter((v) => typeof v === 'string')];
       const base = valid(defaultAppConfig('Tiệm'));
       const header = withBlocks(base, [find(base, 'header')]);
       for (const t of TEMPLATES) {
@@ -171,9 +171,9 @@ describe('applyTemplate', () => {
     });
 
     it.each([
-      ['card', 'follow', { title: 'Tiệm', buttonLabel: 'Quan tâm', action: 'follow' }],
-      ['card', 'chat', { title: 'Tiệm', buttonLabel: 'Chat Zalo', action: 'chat' }],
-      ['chat', 'follow', { title: 'Tiệm', buttonLabel: 'Chat Zalo', action: 'chat' }],
+      ['card', 'follow', { title: 'Tiệm', subtitle: 'Official Account', buttonLabel: 'Quan tâm', action: 'follow' }],
+      ['card', 'chat', { title: 'Tiệm', subtitle: 'Official Account', buttonLabel: 'Chat Zalo', action: 'chat' }],
+      ['chat', 'follow', { title: 'Tiệm', subtitle: 'Official Account', buttonLabel: 'Chat Zalo', action: 'chat' }],
     ])('thẻ Zalo OA %s/%s: mang tên shop, không mang lời mời hay thương hiệu của mẫu (S372)', (variant, action, expected) => {
       const base = tpl('sieu-thi-mini');
       const target = withBlocks(base, [
@@ -185,7 +185,7 @@ describe('applyTemplate', () => {
       expect(find(after, 'cta_oa')).toMatchObject({ variant });
       expect(find(after, 'cta_oa').props).toEqual(expected);
       expect(types(after)).not.toContain('partners');
-      expect(() => valid(after)).not.toThrow();
+      expect(valid(after)).toEqual(after);
     });
 
     it('khối shop đã có: giữ nguyên chữ của shop', () => {

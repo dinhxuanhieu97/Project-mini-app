@@ -24,7 +24,7 @@ const PLAIN_TITLE: Record<string, string> = { product_grid: 'Sản phẩm', serv
 /** Lời mời của mẫu viết riêng cho ngành của mẫu ("Nhắn phòng khám để hỏi giờ khám"), nên khối thêm mới dùng lời hợp mọi ngành (S284). */
 const PLAIN_CTA = { title: 'Bạn cần hỏi thêm?', subtitle: 'Nhắn cửa hàng để được tư vấn.', buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' } };
 /** Thẻ Zalo OA: tên là tên cửa hàng, bỏ lời mời viết cho ngành của mẫu (S372). */
-const plainOa = (shopName: string, chat: boolean) => ({ title: shopName, buttonLabel: chat ? 'Chat Zalo' : 'Quan tâm', action: chat ? 'chat' : 'follow' });
+const plainOa = (shopName: string, chat: boolean) => ({ title: shopName, subtitle: 'Official Account', buttonLabel: chat ? 'Chat Zalo' : 'Quan tâm', action: chat ? 'chat' : 'follow' });
 /**
  * Nhãn lối tắt theo trang mở ra, thay nhãn theo ngành của mẫu ("Dự án", "Thực đơn") (S285).
  * Trang không có ở đây thì không thêm nút: Giới thiệu của shop có thể chưa viết gì (S276).
