@@ -108,7 +108,7 @@ describe('applyTemplate', () => {
   describe('chữ theo ngành của mẫu (S284)', () => {
     const CTA = { title: 'Bạn cần hỏi thêm?', subtitle: 'Nhắn cửa hàng để được tư vấn.', buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' } };
     const benefits = { id: 'benefits', type: 'benefits', variant: 'row', hidden: false, props: { items: [{ title: 'Chọn dịch vụ' }, { title: 'Đến khám' }] } };
-    /** Mẫu phòng khám có thêm khối ba bước, như Đa khoa Lá Non. */
+    /** Mẫu phòng khám có thêm khối ba bước, như Lá Non Care. */
     const clinic = () => {
       const t = tpl('phong-kham-nang-am');
       return withBlocks(t, [...t.pages.home.blocks, benefits]);

@@ -267,7 +267,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     itemTitle: 'Váy dễ chọn',
   },
   {
-    slug: 'an-cu', name: 'An Cư Nhà Đất', industry: 'Bất động sản',
+    slug: 'an-cu', name: 'An Cư Land', industry: 'Bất động sản',
     summary: 'Giới thiệu tin thuê nhà theo loại hình và nhận liên hệ xem nhà qua Zalo.',
     color: '#9a6f2b', background: '#fbf6ec', tagline: 'Tìm chỗ ở theo nhu cầu', search: 'Tìm căn hộ, nhà phố, đất nền',
     sells: 'products',
@@ -376,7 +376,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     categoryTitle: 'Loại hình căn hộ',
   },
   {
-    slug: 'phong-kham-tam-duc', name: 'Phòng khám Tâm Đức', industry: 'Y tế',
+    slug: 'phong-kham-tam-duc', name: 'Tâm Đức Clinic', industry: 'Y tế',
     summary: 'Giới thiệu dịch vụ khám gia đình, đặt lịch theo giờ và nhận câu hỏi qua Zalo.',
     color: '#3b3a8f', background: '#f3f3fb', tagline: 'Khám sức khỏe cho cả nhà', search: 'Tìm dịch vụ khám',
     sells: 'services', categories: [],
@@ -403,7 +403,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     },
   },
   {
-    slug: 'phong-kham-nang-am', name: 'Phòng khám Nắng Ấm', industry: 'Y tế',
+    slug: 'phong-kham-nang-am', name: 'Nắng Ấm Clinic', industry: 'Y tế',
     summary: 'Giới thiệu dịch vụ khám và gói khám, nhận lịch hẹn và tư vấn qua Zalo.',
     color: '#9c2f4f', background: '#fdf2f4', tagline: 'Chọn lịch khám cho cả nhà', search: 'Tìm dịch vụ khám',
     sells: 'services', categories: [],
@@ -436,7 +436,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     },
   },
   {
-    slug: 'da-khoa-la-non', name: 'Đa khoa Lá Non', industry: 'Y tế',
+    slug: 'da-khoa-la-non', name: 'Lá Non Care', industry: 'Y tế',
     summary: 'Giới thiệu dịch vụ khám, nhận lịch hẹn và hướng dẫn khách chuẩn bị trước khi đến.',
     color: '#0f766e', background: '#eef7f5', tagline: 'Chọn giờ khám phù hợp với bạn', search: 'Tìm dịch vụ khám',
     sells: 'services', categories: [],
@@ -483,7 +483,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     },
   },
   {
-    slug: 'nha-xe-duong-may', name: 'Nhà Xe Đường Mây', industry: 'Vận tải',
+    slug: 'nha-xe-duong-may', name: 'Xe Đường Mây', industry: 'Vận tải',
     summary: 'Giới thiệu tuyến và giờ chạy, nhận đặt giữ chỗ và tư vấn qua Zalo.',
     color: '#b4530f', background: '#fdf6ee', tagline: 'Đặt giữ chỗ trước giờ xe chạy', search: 'Tìm tuyến xe',
     sells: 'services', categories: [],
@@ -536,7 +536,7 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
   type HomeBlock = AppConfigInput['pages']['home']['blocks'][number];
   const { variant: ctaVariant = 'card', ...ctaProps } = t.cta ?? {};
   const blocks: Partial<Record<HomeBlockId, HomeBlock>> = {
-    header: { id: 'header', type: 'header', variant: t.headerVariant ?? 'h1', props: { title: shopName, subtitle: t.tagline, searchPlaceholder: t.search } },
+    header: { id: 'header', type: 'header', variant: t.headerVariant ?? 'h1', props: { title: shopName, subtitle: t.tagline, searchPlaceholder: t.search, verified: true } },
     banner: { id: 'banner', type: 'banner', variant: '16:9', props: {} },
     actions: t.actions.length ? {
       id: 'actions', type: 'quick_actions', variant: t.actionVariant ?? 'icon-circle',
