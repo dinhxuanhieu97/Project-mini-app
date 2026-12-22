@@ -1,7 +1,7 @@
 import { QrCode } from './QrCode';
 
 /** Khung hướng dẫn mở cửa hàng bằng mã QR: bên trái là tên và các bước, bên phải là mã. */
-export function ScanGuide({ name, url, titleId }: { name: string; url: string; titleId?: string }) {
+export function ScanGuide({ name, url, status, titleId }: { name: string; url: string; status: string; titleId?: string }) {
   return (
     <div className="scan-guide">
       <div className="scan-guide__info">
@@ -9,7 +9,7 @@ export function ScanGuide({ name, url, titleId }: { name: string; url: string; t
           <span className="scan-guide__logo" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
           <div>
             <h2 id={titleId}>{name}</h2>
-            <p className="muted">Đã xuất bản. Bản web đã cập nhật.</p>
+            <p className="muted">{status}</p>
           </div>
         </div>
         <h3>Quét mã để mở cửa hàng trên điện thoại</h3>

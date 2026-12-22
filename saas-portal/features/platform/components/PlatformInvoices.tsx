@@ -25,7 +25,7 @@ export function PlatformInvoices() {
   useEffect(load, [status]);
 
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <h1>Hóa đơn tiền nạp</h1>
         <span className="muted">Mỗi lần shop nạp Credit cần một hóa đơn điện tử. Xuất trên phần mềm hóa đơn rồi ghi số vào đây.</span>

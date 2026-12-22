@@ -1,11 +1,15 @@
 'use client';
-import { DEFAULT_FEEDBACK_TOPICS, FEEDBACK_STATUS_LABELS, type FeedbackSettings, type FeedbackStatus, type FeedbackSummary, type ManageFeedback } from '@saas/schema';
+import { DEFAULT_FEEDBACK_TOPICS, FEEDBACK_STATUS_LABELS, type FeedbackSettings, type FeedbackStatus, type FeedbackSummary, type ManageFeedback, type Paged } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiFail, api } from '../../../lib/client';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { confirmDiscard } from '../../../lib/dirty';
+import type { ListState } from '../../../lib/pagination';
+import { usePagedList } from '../../../lib/usePagedList';
+import { useWide } from '../../../lib/useWide';
 import { useShop } from '../../../components/layout/Shell';
+import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { FEEDBACK_SUMMARY_URL } from '../../alerts/components/NewOrders';
 import { feedChanged } from '../../alerts/lib/alerts';
@@ -13,29 +17,15 @@ import {
   MAX_TOPICS, REPLY_COPY, REPLY_MAX, STATUS_FILTERS, canHandle, checkSettings, emptyFeedback, feedbackActions, formatPhone, replyError, settingsInput,
 } from '../lib/feedback';
 
-interface Page {
-  items: ManageFeedback[];
-  nextBefore?: string;
+interface Page extends Paged<ManageFeedback> {
   /** Số phiếu "Mới" của cả cửa hàng (không chỉ trang đang tải). */
   newCount: number;
 }
 
 const BASE = '/api/proxy/manage/feedback';
 const REFRESH_MS = 30_000;
+const FILTERS = STATUS_FILTERS.map((f) => f.value);
 const when = (iso: string) => new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
-const WIDE = '(min-width: 768px)';
-
-function useWide() {
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(WIDE);
-    const sync = () => setWide(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-  return wide;
-}
 
 /** Ảnh phản ánh không có đường dẫn công khai: đọc qua proxy có phiên đăng nhập rồi hiện từ bộ nhớ. */
 function TicketImage({ merchantId, ticketId, imageId, label }: { merchantId: string; ticketId: string; imageId: string; label: string }) {
@@ -242,7 +232,7 @@ function Detail({ merchantId, ticket, manager, onBack, onChanged }: { merchantId
   const actions = manager ? feedbackActions(ticket.status) : [];
   const final = ticket.status === 'answered' || ticket.status === 'rejected';
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <button type="button" className="btn btn--ghost" onClick={() => confirmDiscard(!!editing) && onBack()}>
           ‹ Quay lại danh sách
@@ -320,19 +310,12 @@ export function Feedback() {
   const m = shop.id;
   const manager = canHandle(shop.role);
   const wide = useWide();
-  const [filter, setFilter] = useState<FeedbackStatus | ''>('');
-  const [page, setPage] = useState<Page>();
-  const [older, setOlder] = useState<ManageFeedback[]>([]);
-  const [olderCursor, setOlderCursor] = useState<string | null>();
-  const [error, setError] = useState<unknown>();
-  const [busy, setBusy] = useState(false);
   // Giữ phiếu đang mở riêng: đổi trạng thái dưới bộ lọc "Mới" thì phiếu rời danh sách nhưng màn chi tiết vẫn còn.
   const [opened, setOpened] = useState<ManageFeedback>();
   const [settings, setSettings] = useState<FeedbackSettings>();
   const [settingsError, setSettingsError] = useState<unknown>();
   const [editSettings, setEditSettings] = useState<'open' | 'turnOn'>();
   const [saved, setSaved] = useState(false);
-  const latest = useRef(0);
 
   const loadSettings = useCallback(() => {
     setSettingsError(undefined);
@@ -341,75 +324,38 @@ export function Feedback() {
   useEffect(() => loadSettings(), [loadSettings]);
 
   const fetchPage = useCallback(
-    (before?: string) => {
-      const q = new URLSearchParams({ ...(filter ? { status: filter } : {}), ...(before ? { before } : {}) });
-      return Promise.all([
-        api<Omit<Page, 'newCount'>>(`${BASE}${q.size ? `?${q}` : ''}`, { merchantId: m }),
+    ({ filter, page, size }: ListState<FeedbackStatus | ''>) =>
+      Promise.all([
+        api<Paged<ManageFeedback>>(`${BASE}?${new URLSearchParams({ page: String(page), size: String(size), ...(filter ? { status: filter } : {}) })}`, { merchantId: m }),
         api<FeedbackSummary>(`${BASE}/summary`, { merchantId: m }),
-      ]).then(([p, s]): Page => ({ ...p, newCount: s.newCount }));
-    },
-    [filter, m],
+      ]).then(([p, s]): Page => ({ ...p, newCount: s.newCount })),
+    [m],
   );
-
-  const load = useCallback(async () => {
-    const ticket = ++latest.current;
-    try {
-      const p = await fetchPage();
-      if (ticket !== latest.current) return;
-      setPage(p);
-      setError(undefined);
-    } catch (e) {
-      if (ticket === latest.current) setError(e);
-    }
-  }, [fetchPage]);
-
-  useEffect(() => {
-    setPage(undefined);
-    setOlder([]);
-    setOlderCursor(undefined);
-    void load();
-    const timer = setInterval(() => void load(), REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [load]);
-
-  const items = [...(page?.items ?? []), ...older.filter((o) => !page?.items.some((p) => p.id === o.id))];
-  const cursor = olderCursor === undefined ? page?.nextBefore : olderCursor;
+  const list = usePagedList({ filters: FILTERS, fetchPage, refreshMs: REFRESH_MS });
+  const { filter, data: page, error, reload } = list;
+  const items = page?.items ?? [];
   const open = opened && (items.find((t) => t.id === opened.id && t.updatedAt >= opened.updatedAt) ?? opened);
   const newCount = page?.newCount ?? 0;
 
-  async function more() {
-    setBusy(true);
-    try {
-      const p = await fetchPage(cursor!);
-      setOlder((list) => [...list, ...p.items]);
-      setOlderCursor(p.nextBefore ?? null);
-    } catch (e) {
-      setError(e);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const changed = async (t: ManageFeedback) => {
     setOpened(t);
-    setOlder((list) => list.map((o) => (o.id === t.id ? t : o)));
-    setPage((p) => p && { ...p, items: p.items.map((o) => (o.id === t.id ? t : o)) });
+    list.setData((p) => p && { ...p, items: p.items.map((o) => (o.id === t.id ? t : o)) });
     feedChanged(FEEDBACK_SUMMARY_URL);
-    await load();
+    await reload();
   };
 
   if (open) {
-    return <Detail merchantId={m} ticket={open} manager={manager} onBack={() => setOpened(undefined)} onChanged={changed} />;
+    return <Detail merchantId={m} ticket={open} manager={manager} onBack={() => { setOpened(undefined); list.comeBack(); }} onChanged={changed} />;
   }
 
   const openButton = (t: ManageFeedback) => (
-    <button type="button" className="btn btn--ghost" onClick={() => setOpened(t)} aria-label={`Xem phản ánh ${t.code}`}>
+    <button type="button" className="btn btn--ghost" onClick={(e) => { list.leave(e.currentTarget); setOpened(t); }} aria-label={`Xem phản ánh ${t.code}`}>
       Xem
     </button>
   );
 
   return (
-    <div className="stack feedback-page">
+    <div className="stack stack--wide feedback-page">
       <div className="head">
         <h1>Phản ánh</h1>
         <div className="actions">
@@ -418,7 +364,7 @@ export function Feedback() {
               Cài đặt
             </button>
           )}
-          <button type="button" className="btn btn--ghost" onClick={() => void load()}>
+          <button type="button" className="btn btn--ghost" onClick={() => void reload()}>
             Tải lại
           </button>
         </div>
@@ -453,9 +399,9 @@ export function Feedback() {
         )
       )}
       {newCount > 0 && <div className="alert">Có {newCount} phản ánh mới chờ xử lý.</div>}
-      <div className="tabs" role="group" aria-label="Lọc theo trạng thái">
+      <div className="tabs list-top" ref={list.top} role="group" aria-label="Lọc theo trạng thái">
         {STATUS_FILTERS.map((f) => (
-          <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
+          <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => list.change({ filter: f.value })}>
             {f.label}
           </button>
         ))}
@@ -466,7 +412,7 @@ export function Feedback() {
       ) : !items.length ? (
         <div className="card muted">{emptyFeedback(filter)}</div>
       ) : wide ? (
-        <div className="card feedback__table">
+        <div className="card feedback__table" aria-busy={list.stale}>
           <table className="table">
             <thead>
               <tr>
@@ -482,7 +428,7 @@ export function Feedback() {
             </thead>
             <tbody>
               {items.map((t) => (
-                <tr key={t.id}>
+                <tr key={t.id} data-row={t.id}>
                   <td className="feedback__code">
                     <strong>{t.code}</strong>
                   </td>
@@ -502,9 +448,9 @@ export function Feedback() {
           </table>
         </div>
       ) : (
-        <ul className="list">
+        <ul className="list" aria-busy={list.stale}>
           {items.map((t) => (
-            <li key={t.id} className="card order feedback__card">
+            <li key={t.id} data-row={t.id} className="card order feedback__card">
               <div className="order__head">
                 <strong>{t.code}</strong>
                 <span className={`badge badge--fb-${t.status}`}>{FEEDBACK_STATUS_LABELS[t.status]}</span>
@@ -519,10 +465,8 @@ export function Feedback() {
           ))}
         </ul>
       )}
-      {cursor && (
-        <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => void more()}>
-          Xem phản ánh cũ hơn
-        </button>
+      {page && (
+        <Pagination page={page.page} size={page.size} total={page.total} noun="phản ánh" disabled={list.stale} onPage={list.goTo} onSize={(size) => list.change({ size })} />
       )}
       {settings && !editSettings && settings.enabled && (
         <p className="muted">

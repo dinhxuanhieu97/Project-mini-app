@@ -35,6 +35,8 @@ import { FeedbackController, PublicFeedbackController } from './feedback/feedbac
 import { FeedbackService, type FeedbackOptions } from './feedback/feedback.service';
 import { DossiersController, PublicDossiersController } from './dossiers/dossiers.controller';
 import { DossiersService, type DossierOptions } from './dossiers/dossiers.service';
+import { CustomersController } from './customers/customers.controller';
+import { CustomersService } from './customers/customers.service';
 import { OrdersController, PublicOrdersController } from './orders/orders.controller';
 import { OrderOptions, OrdersService } from './orders/orders.service';
 import { PaymentsController, PublicPaymentsController } from './payments/payments.controller';
@@ -123,7 +125,7 @@ export class AppModule {
   static forRoot(opts: AppOptions): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, FeedbackController, PublicFeedbackController, DossiersController, PublicDossiersController, PaymentsController, PublicPaymentsController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
+      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, FeedbackController, PublicFeedbackController, DossiersController, PublicDossiersController, CustomersController, PaymentsController, PublicPaymentsController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
       providers: [
         { provide: DbService, useFactory: () => new DbService(opts.databaseUrl) },
         { provide: RUNTIME_VERSION, useValue: opts.runtimeVersion },
@@ -137,6 +139,7 @@ export class AppModule {
         FeedbackService,
         { provide: DOSSIER_OPTIONS, useValue: { ...DEFAULT_DOSSIER_LIMITS, ...opts.dossiers } },
         DossiersService,
+        CustomersService,
         { provide: BOOKING_LIMITS, useValue: { ...DEFAULT_BOOKING_LIMITS, ...opts.bookings } },
         BookingsService,
         PaymentsService,

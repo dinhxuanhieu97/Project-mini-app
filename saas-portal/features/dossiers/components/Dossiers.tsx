@@ -1,11 +1,15 @@
 'use client';
-import { DOSSIER_STATUSES, DOSSIER_STATUS_LABELS, type DossierImportResult, type DossierStatus, type ManageDossier } from '@saas/schema';
+import { DOSSIER_STATUSES, DOSSIER_STATUS_LABELS, type DossierImportResult, type DossierStatus, type ManageDossier, type Paged } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ApiFail, api } from '../../../lib/client';
 import { confirmDiscard } from '../../../lib/dirty';
+import type { ListState } from '../../../lib/pagination';
+import { usePagedList } from '../../../lib/usePagedList';
 import { useUnsaved } from '../../../lib/useUnsaved';
+import { useWide } from '../../../lib/useWide';
 import { useShop } from '../../../components/layout/Shell';
+import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { canHandle } from '../../feedback/lib/feedback';
 import { ignoredText, shownErrors } from '../../content/lib/product-csv';
@@ -14,25 +18,8 @@ import {
   noteLabel, noteRequired, sameForm, toInput, viDate, type DossierErrors, type DossierField, type DossierForm,
 } from '../lib/dossiers';
 
-interface Page {
-  items: ManageDossier[];
-  nextBefore?: string;
-}
-
 const BASE = '/api/proxy/manage/dossiers';
-const WIDE = '(min-width: 768px)';
-
-function useWide() {
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(WIDE);
-    const sync = () => setWide(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-  return wide;
-}
+const FILTERS = STATUS_FILTERS.map((f) => f.value);
 
 function download(text: string, name: string) {
   const url = window.URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
@@ -131,7 +118,7 @@ function Editor({ merchantId, dossier, manager, onSaved, onDeleted, onBack }: {
   const title = dossier ? `Hồ sơ ${dossier.code}` : 'Thêm hồ sơ';
 
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <button type="button" className="btn btn--ghost" onClick={() => confirmDiscard(dirty) && onBack()}>
           ‹ Quay lại danh sách
@@ -350,65 +337,29 @@ export function Dossiers() {
   const m = shop.id;
   const manager = canHandle(shop.role);
   const wide = useWide();
-  const [filter, setFilter] = useState<DossierStatus | ''>('');
   const [search, setSearch] = useState('');
-  const [q, setQ] = useState('');
-  const [page, setPage] = useState<Page>();
-  const [older, setOlder] = useState<ManageDossier[]>([]);
-  const [olderCursor, setOlderCursor] = useState<string | null>();
-  const [error, setError] = useState<unknown>();
-  const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<Mode>({ kind: 'list' });
   const [notice, setNotice] = useState<string>();
-  const latest = useRef(0);
 
   const fetchPage = useCallback(
-    (before?: string) => {
-      const params = new URLSearchParams({ ...(filter ? { status: filter } : {}), ...(q ? { q } : {}), ...(before ? { before } : {}) });
-      return api<Page>(`${BASE}${params.size ? `?${params}` : ''}`, { merchantId: m });
-    },
-    [filter, q, m],
+    ({ filter, q, page, size }: ListState<DossierStatus | ''>) =>
+      api<Paged<ManageDossier>>(`${BASE}?${new URLSearchParams({ page: String(page), size: String(size), ...(filter ? { status: filter } : {}) , ...(q ? { q } : {}) })}`, { merchantId: m }),
+    [m],
   );
+  const list = usePagedList({ filters: FILTERS, fetchPage });
+  const { filter, q, data: page, error, reload } = list;
+  const items = page?.items ?? [];
+  useEffect(() => setSearch(q), [q]);
 
-  const load = useCallback(async () => {
-    const ticket = ++latest.current;
-    try {
-      const p = await fetchPage();
-      if (ticket !== latest.current) return;
-      setPage(p);
-      setOlder([]);
-      setOlderCursor(undefined);
-      setError(undefined);
-    } catch (e) {
-      if (ticket === latest.current) setError(e);
-    }
-  }, [fetchPage]);
-
-  useEffect(() => {
-    setPage(undefined);
-    void load();
-  }, [load]);
-
-  const items = [...(page?.items ?? []), ...older.filter((o) => !page?.items.some((p) => p.id === o.id))];
-  const cursor = olderCursor === undefined ? page?.nextBefore : olderCursor;
-
-  async function more() {
-    setBusy(true);
-    try {
-      const p = await fetchPage(cursor!);
-      setOlder((list) => [...list, ...p.items]);
-      setOlderCursor(p.nextBefore ?? null);
-    } catch (e) {
-      setError(e);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const backToList = (message?: string) => {
+  const backToList = (message: string, added = false) => {
     setMode({ kind: 'list' });
     setNotice(message);
-    void load();
+    // Hồ sơ mới đứng đầu danh sách: về trang 1 để thấy ngay.
+    if (added) list.change({});
+    else {
+      list.comeBack();
+      void reload();
+    }
   };
 
   if (mode.kind === 'new' || mode.kind === 'edit') {
@@ -418,25 +369,25 @@ export function Dossiers() {
         merchantId={m}
         dossier={mode.kind === 'edit' ? mode.dossier : undefined}
         manager={manager}
-        onBack={() => setMode({ kind: 'list' })}
-        onSaved={(d, created) => backToList(`${created ? 'Đã thêm' : 'Đã lưu'} hồ sơ ${d.code}. Người dân tra được ngay.`)}
+        onBack={() => { setMode({ kind: 'list' }); list.comeBack(); }}
+        onSaved={(d, created) => backToList(`${created ? 'Đã thêm' : 'Đã lưu'} hồ sơ ${d.code}. Người dân tra được ngay.`, created)}
         onDeleted={(d) => backToList(`Đã xóa hồ sơ ${d.code}.`)}
       />
     );
   }
 
   const openButton = (d: ManageDossier) => (
-    <button type="button" className="btn btn--ghost" onClick={() => setMode({ kind: 'edit', dossier: d })} aria-label={`${manager ? 'Sửa' : 'Xem'} hồ sơ ${d.code}`}>
+    <button type="button" className="btn btn--ghost" onClick={(e) => { list.leave(e.currentTarget); setMode({ kind: 'edit', dossier: d }); }} aria-label={`${manager ? 'Sửa' : 'Xem'} hồ sơ ${d.code}`}>
       {manager ? 'Sửa' : 'Xem'}
     </button>
   );
   const submitSearch = (e: FormEvent) => {
     e.preventDefault();
-    setQ(search.trim());
+    list.change({ q: search.trim() });
   };
 
   return (
-    <div className="stack dossier-page">
+    <div className="stack stack--wide dossier-page">
       <div className="head">
         <h1>Hồ sơ</h1>
         {manager && mode.kind === 'list' && (
@@ -456,33 +407,33 @@ export function Dossiers() {
       </p>
       {notice && <StatusNotice onDismiss={() => setNotice(undefined)}>{notice}</StatusNotice>}
       {mode.kind === 'import' && (
-        <ImportPanel merchantId={m} onClose={() => setMode({ kind: 'list' })} onImported={(r) => backToList(`Đã nhập file: ${importSummary(r).replace(/^./, (c) => c.toLowerCase())}`)} />
+        <ImportPanel merchantId={m} onClose={() => setMode({ kind: 'list' })} onImported={(r) => backToList(`Đã nhập file: ${importSummary(r).replace(/^./, (c) => c.toLowerCase())}`, true)} />
       )}
       <form className="dossier-search" role="search" onSubmit={submitSearch}>
         <label htmlFor="dos-search" className="sr-only">Tìm theo mã biên nhận hoặc tên người nộp</label>
         <input id="dos-search" type="search" value={search} placeholder="Tìm theo mã hoặc tên người nộp" maxLength={80}
           onChange={(e) => {
             setSearch(e.target.value);
-            if (!e.target.value) setQ('');
+            if (!e.target.value && q) list.change({ q: '' });
           }} />
         <button type="submit" className="btn btn--ghost">Tìm</button>
       </form>
-      <div className="tabs" role="group" aria-label="Lọc theo trạng thái">
+      <div className="tabs list-top" ref={list.top} role="group" aria-label="Lọc theo trạng thái">
         {STATUS_FILTERS.map((f) => (
-          <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
+          <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => list.change({ filter: f.value })}>
             {f.label}
           </button>
         ))}
       </div>
       <ErrorBox error={error} />
       {error && !page ? (
-        <button type="button" className="btn btn--ghost" onClick={() => void load()}>Thử lại</button>
+        <button type="button" className="btn btn--ghost" onClick={() => void reload()}>Thử lại</button>
       ) : !page ? (
         <p role="status">Đang tải hồ sơ…</p>
       ) : !items.length ? (
         <div className="card muted">{emptyDossiers(filter, q)}</div>
       ) : wide ? (
-        <div className="card dossier__table">
+        <div className="card dossier__table" aria-busy={list.stale}>
           <table className="table">
             <thead>
               <tr>
@@ -496,7 +447,7 @@ export function Dossiers() {
             </thead>
             <tbody>
               {items.map((d) => (
-                <tr key={d.id}>
+                <tr key={d.id} data-row={d.id}>
                   <td className="dossier__code"><strong>{d.code}</strong></td>
                   <td className="dossier__cell">
                     <span className="dossier__procedure">{d.procedureName}</span>
@@ -512,9 +463,9 @@ export function Dossiers() {
           </table>
         </div>
       ) : (
-        <ul className="list">
+        <ul className="list" aria-busy={list.stale}>
           {items.map((d) => (
-            <li key={d.id} className="card order dossier__card">
+            <li key={d.id} data-row={d.id} className="card order dossier__card">
               <div className="order__head">
                 <strong className="dossier__code">{d.code}</strong>
                 <StatusBadge d={d} />
@@ -528,10 +479,8 @@ export function Dossiers() {
           ))}
         </ul>
       )}
-      {cursor && (
-        <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => void more()}>
-          Xem hồ sơ cũ hơn
-        </button>
+      {page && (
+        <Pagination page={page.page} size={page.size} total={page.total} noun="hồ sơ" disabled={list.stale} onPage={list.goTo} onSize={(size) => list.change({ size })} />
       )}
     </div>
   );

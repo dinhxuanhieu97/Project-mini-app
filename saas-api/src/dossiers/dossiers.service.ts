@@ -7,6 +7,7 @@ import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { z, type ZodType } from 'zod';
 import { ApiError, badRequest, notFound } from '../common/errors';
+import { limitOffset, pageAt, readPaging } from '../common/paging';
 import { IpLimiter } from '../common/ip-limiter';
 import { assertLive } from '../content/content.service';
 import { fold } from '../content/product-csv';
@@ -48,7 +49,6 @@ interface Row {
   updated_at: Date;
 }
 
-const PAGE_SIZE = 50;
 // Ngày trả về dạng chuỗi YYYY-MM-DD, không qua múi giờ của Node.
 const COLUMNS = `id, receipt_code, procedure_name, received_on::text AS received_on, due_on::text AS due_on, status, note,
   applicant_name, phone_last4, created_at, updated_at`;
@@ -129,21 +129,18 @@ export class DossiersService {
     return found;
   }
 
-  list(merchantId: string, query: unknown, before?: string) {
+  list(merchantId: string, query: unknown) {
     const q = parse(ListQuery, query, 'Bộ lọc hồ sơ không hợp lệ');
+    const wanted = readPaging(query);
     const like = q.q ? `%${fold(q.q).replace(/[\\%_]/g, (ch) => '\\' + ch)}%` : null;
     return this.db.withMerchant(merchantId, async (c) => {
-      const { rows } = await c.query<Row>(
-        `SELECT ${COLUMNS} FROM dossiers
-         WHERE ($1::text IS NULL OR status = $1) AND ($2::uuid IS NULL OR id < $2)
-           AND ($3::text IS NULL OR lower(receipt_code) LIKE $3 OR fold_vi(applicant_name) LIKE $3)
-         ORDER BY id DESC LIMIT ${PAGE_SIZE + 1}`,
-        [q.status ?? null, before ?? null, like],
-      );
-      return {
-        items: rows.slice(0, PAGE_SIZE).map(manageView),
-        ...(rows.length > PAGE_SIZE ? { nextBefore: rows[PAGE_SIZE - 1]!.id } : {}),
-      };
+      const from = `FROM dossiers WHERE ($1::text IS NULL OR status = $1)
+        AND ($2::text IS NULL OR lower(receipt_code) LIKE $2 OR fold_vi(applicant_name) LIKE $2)`;
+      const args = [q.status ?? null, like];
+      const count = await c.query<{ n: number }>(`SELECT count(*)::int AS n ${from}`, args);
+      const at = pageAt(wanted, count.rows[0]!.n);
+      const { rows } = await c.query<Row>(`SELECT ${COLUMNS} ${from} ORDER BY id DESC LIMIT $3 OFFSET $4`, [...args, ...limitOffset(at)]);
+      return { items: rows.map(manageView), ...at };
     });
   }
 

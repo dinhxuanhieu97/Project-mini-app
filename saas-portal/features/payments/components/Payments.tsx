@@ -20,12 +20,14 @@ interface AccountData {
 export function Payments() {
   const { shop } = useShop();
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <h1>Thanh toán</h1>
       </div>
-      {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
-      <Transactions merchantId={shop.id} />
+      <div className="page-cols">
+        {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
+        <Transactions merchantId={shop.id} />
+      </div>
     </div>
   );
 }

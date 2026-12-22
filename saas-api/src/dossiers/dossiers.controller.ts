@@ -20,8 +20,8 @@ export class DossiersController {
   constructor(private readonly dossiers: DossiersService) {}
 
   @Get()
-  list(@Auth() auth: AuthContext, @Query('status') status?: unknown, @Query('q') q?: unknown, @Query('before') before?: unknown) {
-    return this.dossiers.list(auth.merchantId!, { status, q }, before === undefined ? undefined : assertUuid(before, 'before'));
+  list(@Auth() auth: AuthContext, @Query() query: unknown) {
+    return this.dossiers.list(auth.merchantId!, query);
   }
 
   @Post()

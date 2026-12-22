@@ -15,7 +15,7 @@ const BASE = '/api/proxy/manage/alerts';
 export function Alerts() {
   const { shop } = useShop();
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <h1>Thông báo</h1>
       </div>

@@ -32,6 +32,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [published, setPublished] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [replaceWarning, setReplaceWarning] = useState<string>();
   const [preview, setPreview] = useState(0);
@@ -128,6 +129,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
           </StatusNotice>
         )}
         {published && <PublishedDialog appUrl={appUrl} onClose={() => setPublished(false)} />}
+        {showQr && live && <PublishedDialog appUrl={appUrl} version={live.version} onClose={() => setShowQr(false)} />}
         {confirming && (
           <PublishConfirm base={base} merchantId={m} draft={draft.config} shopName={shop.name} liveVersion={live?.version} busy={busy} onConfirm={publish} warning={replaceWarning} onCancel={() => { setConfirming(false); setReplaceWarning(undefined); }} />
         )}
@@ -138,9 +140,16 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
           </p>
           <p className="muted">Sửa giao diện xong, bấm Xuất bản để cập nhật bản web. Banner, dịch vụ, ưu đãi và tin tức đổi ngay khi lưu.</p>
           <PublishWarning version={live?.version ?? 0} />
-          <button type="button" className="btn" onClick={askPublish} disabled={!canEdit || busy || conflict}>
-            Xuất bản
-          </button>
+          <div className="actions">
+            <button type="button" className="btn" onClick={askPublish} disabled={!canEdit || busy || conflict}>
+              Xuất bản
+            </button>
+            {live && (
+              <button type="button" className="btn btn--ghost" onClick={() => setShowQr(true)}>
+                Mã QR bản web
+              </button>
+            )}
+          </div>
         </section>
         <ZaloPreviewCard runtimeUrl={runtimeUrl} />
         <section className="card">

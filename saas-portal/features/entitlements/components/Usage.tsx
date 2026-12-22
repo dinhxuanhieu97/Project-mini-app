@@ -22,7 +22,7 @@ export function Usage() {
   const now = new Date();
 
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <h1>Tài nguyên</h1>
         <span className="muted">

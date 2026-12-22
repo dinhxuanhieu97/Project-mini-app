@@ -20,10 +20,10 @@ export class FeedbackController {
   constructor(private readonly feedback: FeedbackService) {}
 
   @Get()
-  list(@Auth() auth: AuthContext, @Query('status') status?: unknown, @Query('before') before?: unknown) {
-    const parsed = FeedbackStatus.optional().safeParse(status);
+  list(@Auth() auth: AuthContext, @Query() query: Record<string, unknown>) {
+    const parsed = FeedbackStatus.optional().safeParse(query.status);
     if (!parsed.success) throw badRequest('Trạng thái phản ánh không hợp lệ');
-    return this.feedback.list(auth.merchantId!, parsed.data, before === undefined ? undefined : assertUuid(before, 'before'));
+    return this.feedback.list(auth.merchantId!, parsed.data, query);
   }
 
   @Get('summary')

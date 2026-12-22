@@ -13,3 +13,5 @@ export * from './legal';
 
 export * from './feedback';
 export * from './dossier';
+export * from './customer';
+export * from './paging';

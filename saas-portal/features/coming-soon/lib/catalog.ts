@@ -14,12 +14,6 @@ export interface ComingSoonPage {
 
 export const COMING_SOON: ComingSoonPage[] = [
   {
-    slug: 'customers',
-    title: 'Khách hàng',
-    tagline: 'Danh sách khách đã đặt đơn hoặc đặt lịch, để chăm sóc và bán lại.',
-    plans: ['Xem khách theo số điện thoại, lịch sử đơn và lịch hẹn', 'Gắn nhãn, ghi chú khách', 'Xuất danh sách để gửi ưu đãi'],
-  },
-  {
     slug: 'loyalty',
     title: 'Thẻ thành viên',
     tagline: 'Tích điểm và phân hạng để khách quay lại mua.',

@@ -22,8 +22,10 @@ import { v7 as uuidv7 } from 'uuid';
 import type { z } from 'zod';
 import { enqueueBookingAlert, lockBookings, retireBookingReminder, syncBookingReminders } from '../alerts/enqueue';
 import { ApiError, badRequest, notFound } from '../common/errors';
+import { limitOffset, pageAt, readPaging } from '../common/paging';
 import { IpLimiter } from '../common/ip-limiter';
 import { SHOWN, assertLive } from '../content/content.service';
+import { customerFor } from '../customers/link';
 import { DbService } from '../db/db.service';
 import { newCode } from '../orders/code';
 import { BOOKING_LIMITS } from '../tokens';
@@ -64,7 +66,6 @@ const conflict = (code: string, message: string) => new ApiError(HttpStatus.CONF
 const slotTaken = () => conflict('SLOT_TAKEN', 'Giờ này vừa hết chỗ. Chọn giờ khác rồi đặt lại.');
 const unavailable = () => conflict('BOOKING_UNAVAILABLE', 'Cửa hàng chưa nhận đặt lịch online.');
 
-const PAGE_SIZE = 50;
 const issues = (e: z.ZodError) => e.issues.map((i) => ({ path: i.path.filter((p): p is string | number => typeof p !== 'symbol'), message: i.message }));
 
 type Staff = BookingSettings['staff'][number];
@@ -143,12 +144,20 @@ interface NewBooking {
 
 async function insertBooking(c: PoolClient, merchantId: string, b: NewBooking): Promise<string> {
   const id = uuidv7();
+  // Khách gọi điện hoặc đến trực tiếp có thể không cho số: không biết là ai nên không gắn vào khách nào.
+  const customerId = b.customer.phone ? await customerFor(c, merchantId, { name: b.customer.name, phone: b.customer.phone }) : null;
   await c.query(
-    `INSERT INTO bookings (id, merchant_id, code, client_ref, source, status, service_id, service_name, price, duration_min, staff_id, staff_name, starts_at, ends_at, customer_name, customer_phone, note, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $18)`,
-    [id, merchantId, newCode('LH'), b.clientRef, b.source, b.status, b.serviceId, b.service.name, b.service.price, b.service.durationMin, b.staff?.id ?? null, b.staff?.name ?? null, b.start, new Date(b.start.getTime() + b.service.durationMin * 60_000), b.customer.name, b.customer.phone ?? null, b.note || null, b.now],
+    `INSERT INTO bookings (id, merchant_id, code, client_ref, source, status, service_id, service_name, price, duration_min, staff_id, staff_name, starts_at, ends_at, customer_name, customer_phone, note, created_at, updated_at, customer_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $18, $19)`,
+    [id, merchantId, newCode('LH'), b.clientRef, b.source, b.status, b.serviceId, b.service.name, b.service.price, b.service.durationMin, b.staff?.id ?? null, b.staff?.name ?? null, b.start, new Date(b.start.getTime() + b.service.durationMin * 60_000), b.customer.name, b.customer.phone ?? null, b.note || null, b.now, customerId],
   );
   return id;
+}
+
+/** Lịch mới nhất của một khách, cho trang chi tiết khách hàng. */
+export async function bookingsOfCustomer(c: PoolClient, customerId: string, limit: number): Promise<ManageBooking[]> {
+  const r = await c.query('SELECT * FROM bookings WHERE customer_id = $1 ORDER BY starts_at DESC, id DESC LIMIT $2', [customerId, limit]);
+  return r.rows.map(manageView);
 }
 
 /** Xếp thư nhắc cho lịch đã xác nhận, nếu mốc nhắc còn ở phía trước. */
@@ -357,24 +366,21 @@ export class BookingsService {
    * `open`: còn chờ và chưa hết giờ, gần nhất lên đầu. `overdue`: còn chờ mà đã hết giờ. Tách hai mục để lịch cũ
    * chưa đóng không che lịch sắp tới (S349). `overdue` và trạng thái đã đóng: mới nhất lên đầu.
    */
-  list(merchantId: string, filter = 'open', after?: string): Promise<BookingPage> {
+  list(merchantId: string, filter = 'open', query: unknown = {}): Promise<BookingPage> {
     const closed = ['done', 'no_show', 'cancelled'];
     if (filter !== 'open' && filter !== 'overdue' && !closed.includes(filter)) throw badRequest('Bộ lọc không hợp lệ');
+    const wanted = readPaging(query);
     return this.db.withMerchant(merchantId, async (c) => {
       const now = this.now();
       const active = "status IN ('new', 'confirmed')";
       const [where, value] = filter === 'open' ? [`${active} AND ends_at >= $1`, now] : filter === 'overdue' ? [`${active} AND ends_at < $1`, now] : ['status = $1', filter];
-      const [compare, order] = filter === 'open' ? ['>', 'starts_at, id'] : ['<', 'starts_at DESC, id DESC'];
-      // So cả cặp (giờ, mã): nhiều lịch cùng giờ không bị sót hay lặp giữa hai trang.
-      const from = after ? ` AND (starts_at, id) ${compare} (SELECT starts_at, id FROM bookings WHERE id = $2)` : '';
-      const r = await c.query(`SELECT * FROM bookings WHERE ${where}${from} ORDER BY ${order} LIMIT ${PAGE_SIZE + 1}`, after ? [value, after] : [value]);
+      // Kèm mã khi sắp: nhiều lịch cùng giờ không bị sót hay lặp giữa hai trang.
+      const order = filter === 'open' ? 'starts_at, id' : 'starts_at DESC, id DESC';
+      const count = await c.query<{ n: number }>(`SELECT count(*)::int AS n FROM bookings WHERE ${where}`, [value]);
+      const at = pageAt(wanted, count.rows[0]!.n);
+      const { rows } = await c.query(`SELECT * FROM bookings WHERE ${where} ORDER BY ${order} LIMIT $2 OFFSET $3`, [value, ...limitOffset(at)]);
       const overdue = await c.query(`SELECT count(*)::int AS n FROM bookings WHERE ${active} AND ends_at < $1`, [now]);
-      const rows = r.rows.slice(0, PAGE_SIZE);
-      return {
-        items: rows.map(manageView),
-        overdueCount: overdue.rows[0].n as number,
-        ...(r.rows.length > PAGE_SIZE ? { nextAfter: rows.at(-1)!.id as string } : {}),
-      };
+      return { items: rows.map(manageView), overdueCount: overdue.rows[0].n as number, ...at };
     });
   }
 

@@ -1,6 +1,7 @@
 /** Đặt lịch dịch vụ: khách chọn giờ trong Mini App, shop xác nhận. Giờ tính theo Việt Nam (UTC+7, không đổi giờ mùa). */
 import { z } from 'zod';
 import { Phone } from './order';
+import type { Paged } from './paging';
 
 export const MAX_BOOKING_STAFF = 30;
 
@@ -143,12 +144,9 @@ export const ManageBooking = BookingReceipt.extend({
 export type ManageBooking = z.infer<typeof ManageBooking>;
 
 /** Một trang danh sách lịch của cửa hàng. */
-export interface BookingPage {
-  items: ManageBooking[];
+export interface BookingPage extends Paged<ManageBooking> {
   /** Lịch còn chờ mà đã hết giờ, chưa được đóng. */
   overdueCount: number;
-  /** Gửi lại làm `after` để lấy trang sau; không có là hết. */
-  nextAfter?: string;
 }
 
 /** Cho Portal báo lịch mới khi đang mở. */

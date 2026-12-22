@@ -2,7 +2,7 @@ import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ManageOrder, OrderReceipt } from '@saas/schema';
 import { randomUUID } from 'node:crypto';
-import { addMember, appRoleClient, createTestApp, registerShop, resetDb, setMerchantStatus, type Shop, publishDraft } from './helpers';
+import { addMember, adminSql, appRoleClient, createTestApp, expectPaging, registerShop, resetDb, setMerchantStatus, type Shop, publishDraft } from './helpers';
 
 describe('Đơn hàng', () => {
   let app: NestExpressApplication;
@@ -135,6 +135,22 @@ describe('Đơn hàng', () => {
     } finally {
       await c.end();
     }
+  });
+
+  it('chia trang: đủ đơn, mới nhất trước, lọc trạng thái đếm riêng, không lẫn cửa hàng khác', async () => {
+    const s = await registerShop(http, 'Nhiều đơn');
+    const other = await registerShop(http, 'Shop khác');
+    await adminSql(
+      `WITH o AS (INSERT INTO orders (id, merchant_id, code, client_ref, status, customer_name, customer_phone, customer_address, total)
+       SELECT ('00000000-0000-7000-8000-' || lpad(g::text, 12, '0'))::uuid, $1, 'DH-P' || g, gen_random_uuid(), CASE WHEN g <= 22 THEN 'new' ELSE 'done' END, 'K', '0912345678', '12 Lê Lợi', g
+       FROM generate_series(1, 45) g RETURNING id, merchant_id)
+       INSERT INTO order_items (order_id, merchant_id, position, product_id, name, price, quantity) SELECT id, merchant_id, 0, gen_random_uuid(), 'SP', 1000, 1 FROM o`,
+      [s.merchantId],
+    );
+    const all = await expectPaging((q) => list(s, q), 45);
+    expect(all.map((o) => o.total)).toEqual(Array.from({ length: 45 }, (_, i) => 45 - i));
+    expect((await list(s, { status: 'new', page: 2 }).expect(200)).body).toMatchObject({ total: 22, page: 2, newCount: 22, items: [{ total: 2 }, { total: 1 }] });
+    expect((await list(other).expect(200)).body).toMatchObject({ items: [], total: 0, page: 1, newCount: 0 });
   });
 });
 

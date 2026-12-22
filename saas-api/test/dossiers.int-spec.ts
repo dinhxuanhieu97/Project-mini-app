@@ -1,7 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Client } from 'pg';
 import request from 'supertest';
-import { addMember, createTestApp, publishDraft, registerShop, resetDb, setMerchantStatus, TEST_DB_ADMIN_URL, type Shop } from './helpers';
+import { addMember, adminSql, createTestApp, expectPaging, publishDraft, registerShop, resetDb, setMerchantStatus, type Shop } from './helpers';
 
 const manage = '/v1/manage/dossiers';
 const lookupPath = '/v1/public/dossiers/lookup';
@@ -11,16 +10,6 @@ const dossier = (over: Record<string, unknown> = {}) => ({
 });
 let ipSeq = 0;
 const nextIp = () => `198.51.100.${++ipSeq}`;
-
-async function adminSql(sql: string, params: unknown[] = []) {
-  const c = new Client({ connectionString: TEST_DB_ADMIN_URL });
-  await c.connect();
-  try {
-    return await c.query(sql, params);
-  } finally {
-    await c.end();
-  }
-}
 
 describe('Tra cứu hồ sơ', () => {
   let app: NestExpressApplication;
@@ -39,7 +28,7 @@ describe('Tra cứu hồ sơ', () => {
   });
 
   const create = (s: Shop, body: Record<string, unknown> = dossier()) => http.post(manage).set(s.h).send(body);
-  const list = (s: Shop, query: Record<string, string> = {}) => http.get(manage).set(s.h).query(query);
+  const list = (s: Shop, query: object = {}) => http.get(manage).set(s.h).query(query);
   const lookup = (s: Shop, code: string, phoneLast4: string, ip = nextIp()) =>
     http.post(lookupPath).query({ merchantId: s.merchantId }).set('X-Forwarded-For', ip).send({ code, phoneLast4 });
   const importCsv = (s: Shop, csv: string, apply = false) => http.post(manage + '/import').set(s.h).send({ csv, apply });
@@ -156,8 +145,20 @@ describe('Tra cứu hồ sơ', () => {
     expect((await list(owner, { q: 'h56.2412' }).expect(200)).body.items.map((d: { code: string }) => d.code)).toEqual(['H56.241221-0001']);
     const all = (await list(owner).expect(200)).body.items;
     expect(all).toHaveLength(2);
-    expect((await list(owner, { before: all[0].id }).expect(200)).body.items).toHaveLength(1);
     await list(owner, { status: 'done' }).expect(400);
+  });
+
+  it('chia trang: đủ hồ sơ; tìm và lọc đếm riêng', async () => {
+    await adminSql(
+      `INSERT INTO dossiers (id, merchant_id, receipt_code, procedure_name, received_on, status, phone_last4, applicant_name)
+       SELECT gen_random_uuid(), $1, 'HS-' || g, 'Khai sinh', '2026-12-21', CASE WHEN g <= 21 THEN 'received' ELSE 'processing' END, '1234', CASE WHEN g % 2 = 0 THEN 'Trần Bình' ELSE 'Lê An' END
+       FROM generate_series(1, 45) g`,
+      [owner.merchantId],
+    );
+    const all = await expectPaging((q) => list(owner, q), 45);
+    expect(all.map((d) => d.id)).toEqual(all.map((d) => d.id).sort().reverse());
+    expect((await list(owner, { status: 'received', page: 2 }).expect(200)).body).toMatchObject({ total: 21, page: 2, items: [{ status: 'received' }] });
+    expect((await list(owner, { q: 'binh', page: 2 }).expect(200)).body).toMatchObject({ total: 22, page: 2 });
   });
 
   it('nhập file: xem trước báo lỗi theo dòng và không ghi gì; sửa xong thì ghi, nhập lại thì cập nhật theo mã', async () => {

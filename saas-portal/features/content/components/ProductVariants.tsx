@@ -6,7 +6,7 @@ export function ProductVariants({ rows, onChange }: { rows: VariantRow[]; onChan
   const patch = (id: string, change: Partial<VariantRow>) => onChange(rows.map((r) => (r.id === id ? { ...r, ...change } : r)));
   const low = lowestPrice(rows);
   return (
-    <div className="field" role="group" aria-labelledby="variants-title">
+    <div className="field form-cols__full" role="group" aria-labelledby="variants-title">
       <span id="variants-title">
         Biến thể ({rows.length}/{MAX_VARIANTS})
       </span>

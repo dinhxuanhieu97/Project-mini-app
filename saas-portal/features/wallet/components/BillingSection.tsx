@@ -137,44 +137,46 @@ export function BillingSection() {
       )}
 
       {invoices && invoices.length > 0 ? (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Ngày nạp</th>
-              <th className="num">Số tiền</th>
-              <th className="num">Credit</th>
-              <th>Thuế</th>
-              <th>Hóa đơn</th>
-            </tr>
-          </thead>
-          <tbody>
-            {invoices.map((i) => (
-              <tr key={i.id}>
-                <td>{new Date(i.paidAt).toLocaleDateString('vi-VN')}</td>
-                <td className="num">{formatVnd(i.totalVnd)}</td>
-                <td className="num">{formatCredit(i.credits)}</td>
-                <td>
-                  {vatText(i.vatRate)}
-                  {i.vatRate !== null && <small className="muted"> ({formatVnd(i.vatVnd)})</small>}
-                </td>
-                <td>
-                  {i.status === 'ISSUED' ? (
-                    <>
-                      {invoiceRef(i.invoiceSeries!, i.invoiceNo!, i.issuedOn!).replace(/^s/, 'S')}
-                      {i.replaces.map((r) => (
-                        <small key={`${r.series}-${r.no}`} className="muted invoice-replaced">
-                          Thay thế hóa đơn {invoiceRef(r.series, r.no, r.issuedOn)}
-                        </small>
-                      ))}
-                    </>
-                  ) : (
-                    <span className="badge">{STATUS_TEXT[i.status]}</span>
-                  )}
-                </td>
+        <div className="table-scroll">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Ngày nạp</th>
+                <th className="num">Số tiền</th>
+                <th className="num">Credit</th>
+                <th>Thuế</th>
+                <th>Hóa đơn</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {invoices.map((i) => (
+                <tr key={i.id}>
+                  <td>{new Date(i.paidAt).toLocaleDateString('vi-VN')}</td>
+                  <td className="num">{formatVnd(i.totalVnd)}</td>
+                  <td className="num">{formatCredit(i.credits)}</td>
+                  <td>
+                    {vatText(i.vatRate)}
+                    {i.vatRate !== null && <small className="muted"> ({formatVnd(i.vatVnd)})</small>}
+                  </td>
+                  <td>
+                    {i.status === 'ISSUED' ? (
+                      <>
+                        {invoiceRef(i.invoiceSeries!, i.invoiceNo!, i.issuedOn!).replace(/^s/, 'S')}
+                        {i.replaces.map((r) => (
+                          <small key={`${r.series}-${r.no}`} className="muted invoice-replaced">
+                            Thay thế hóa đơn {invoiceRef(r.series, r.no, r.issuedOn)}
+                          </small>
+                        ))}
+                      </>
+                    ) : (
+                      <span className="badge">{STATUS_TEXT[i.status]}</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         invoices && <p className="muted">Chưa có hóa đơn. Mỗi lần nạp Credit sẽ có một hóa đơn ở đây.</p>
       )}
