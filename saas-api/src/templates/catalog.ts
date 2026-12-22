@@ -290,6 +290,43 @@ export const TEMPLATES: readonly TemplateDef[] = [
     itemTitle: 'Gợi ý cho bạn',
   },
   {
+    slug: 'suong-beauty', name: 'Sương Beauty', industry: 'Bán lẻ',
+    summary: 'Trưng bày mỹ phẩm và đồ chăm sóc theo từng nhóm để khách dễ chọn và đặt hàng.',
+    color: '#9c3652', background: '#fdf4f4', tagline: 'Mỹ phẩm và chăm sóc da', search: 'Tìm serum, son, nước hoa',
+    sells: 'products',
+    categories: ['Chăm sóc da', 'Chăm sóc tóc', 'Nước hoa', 'Trang điểm'],
+    items: [
+      { title: 'Gel rửa mặt dịu nhẹ', price: 159000, originalPrice: 189000, category: 'Chăm sóc da' },
+      { title: 'Son thỏi đỏ hồng', price: 249000, originalPrice: 299000, category: 'Trang điểm' },
+      { title: 'Serum dưỡng ẩm', price: 320000, category: 'Chăm sóc da' },
+      { title: 'Phấn má hồng', price: 189000, category: 'Trang điểm' },
+      { title: 'Dầu gội cho tóc mềm', price: 175000, category: 'Chăm sóc tóc' },
+      { title: 'Nước hoa hương hoa nhẹ', price: 450000, originalPrice: 520000, category: 'Nước hoa' },
+    ],
+    actions: [],
+    banner: 'Dịu dàng cho làn da',
+    promotions: [
+      { title: 'Mua 2 món chăm sóc da', label: 'Chỉ tuần này', highlight: '10%', ctaLabel: 'Xem ngay' },
+      { title: 'Quà cho đơn đầu tiên', label: 'Khách mới', highlight: '20K', ctaLabel: 'Xem ngay' },
+    ],
+    cta: { title: 'Chưa biết chọn loại nào?', subtitle: 'Nhắn để được gợi ý theo loại da', buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' } },
+    homeOrder: ['header', 'banner', 'categories', 'cta', 'products', 'promotions', 'news'],
+    categoryGrid: 'grid',
+    categoryTitle: 'Chọn theo danh mục',
+    itemTitle: 'Gợi ý hôm nay',
+    newsTitle: 'Mẹo làm đẹp',
+    news: [
+      {
+        title: 'Ba bước chăm da buổi tối', tag: 'Chăm sóc da', publishedAt: '2026-12-20',
+        body: 'Bắt đầu bằng việc làm sạch lớp trang điểm và bụi bẩn, sau đó rửa mặt nhẹ nhàng và thoa kem dưỡng. Khi thử sản phẩm mới, hãy dùng một lượng nhỏ trước để xem da có hợp không.',
+      },
+      {
+        title: 'Gỡ rối tóc sao cho nhẹ tay', tag: 'Chăm sóc tóc', publishedAt: '2026-12-18',
+        body: 'Nên gỡ từ phần ngọn trước rồi mới chải dần lên chân tóc. Tóc ướt thường yếu hơn, vì vậy hãy dùng lược thưa và chải chậm để hạn chế đứt gãy.',
+      },
+    ],
+  },
+  {
     slug: 'an-cu', name: 'An Cư Land', industry: 'Bất động sản',
     summary: 'Giới thiệu tin thuê nhà theo loại hình và nhận liên hệ xem nhà qua Zalo.',
     color: '#9a6f2b', background: '#fbf6ec', tagline: 'Tìm chỗ ở theo nhu cầu', search: 'Tìm căn hộ, nhà phố, đất nền',

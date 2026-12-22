@@ -18,6 +18,7 @@ export const templates: readonly TemplateCard[] = [
   { slug: 'tiem-som-mai', name: 'Tiệm Sớm Mai', industry: 'Bán lẻ', summary: 'Trưng bày bàn chải, đồ rửa tay, khăn và bình nước theo từng nhóm.', color: '#265b7b' },
   { slug: 'tiem-vay-may', name: 'Tiệm Váy Mây', industry: 'Bán lẻ', summary: 'Trưng bày váy theo kiểu dáng và dịp mặc để khách dễ chọn.', color: '#743f68' },
   { slug: 'lanh-studio', name: 'Lanh Studio', industry: 'Bán lẻ', summary: 'Trưng bày trang phục, túi, giày và phụ kiện nữ theo từng nhóm để khách dễ phối đồ.', color: '#6f4e37' },
+  { slug: 'suong-beauty', name: 'Sương Beauty', industry: 'Bán lẻ', summary: 'Trưng bày mỹ phẩm và đồ chăm sóc theo từng nhóm để khách dễ chọn và đặt hàng.', color: '#9c3652' },
   { slug: 'an-cu', name: 'An Cư Land', industry: 'Bất động sản', summary: 'Giới thiệu tin thuê nhà theo loại hình và nhận liên hệ xem nhà qua Zalo.', color: '#9a6f2b' },
   { slug: 'dat-lanh', name: 'Hiên Nhà Mới', industry: 'Bất động sản', summary: 'Giới thiệu dự án, mức giữ chỗ minh họa và nhận tư vấn qua Zalo.', color: '#1f3a5f' },
   { slug: 'song-xanh', name: 'Sông Xanh Residence', industry: 'Bất động sản', summary: 'Giới thiệu căn hộ ven sông, mức giữ chỗ minh họa và nhận tư vấn qua Zalo.', color: '#14506b' },
