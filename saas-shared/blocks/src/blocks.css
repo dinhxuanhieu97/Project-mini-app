@@ -252,6 +252,8 @@
 .blk-cats { display: grid; gap: 12px 8px; }
 .blk-cats--grid { grid-template-columns: repeat(4, 1fr); }
 .blk-cats--scroll { grid-auto-flow: column; grid-auto-columns: 22%; overflow-x: auto; }
+/* Từ mục thứ năm: thu cột để ảnh kế tiếp lộ ở mép phải, khách biết còn vuốt được (S380). */
+.blk-cats--scroll:has(> :nth-child(5)) { grid-auto-columns: 20%; }
 .blk-cats--chips { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
 .blk-cats__item { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; text-align: center; }
 .blk-cats__media { width: 56px; height: 56px; border-radius: 50%; }
