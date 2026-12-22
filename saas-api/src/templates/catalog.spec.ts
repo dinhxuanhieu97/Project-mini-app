@@ -26,6 +26,7 @@ const EXPECTED: Record<string, [label: string, link: Link][]> = {
   'tiem-som-mai': [],
   'tiem-vay-may': [],
   'lanh-studio': [],
+  'suong-beauty': [],
   'an-cu': [],
   'song-xanh': [
     ['Giới thiệu', page('about')], ['Xem căn hộ', page('products')], ['Tin dự án', page('news')],

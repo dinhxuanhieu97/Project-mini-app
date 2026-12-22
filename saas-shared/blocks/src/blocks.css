@@ -164,8 +164,11 @@
 .blk-promos { background: transparent; padding-left: 0; padding-right: 0; }
 .blk-promos .blk-heading, .blk-promos > div > .blk-note { padding: 0 16px; }
 .blk-promos .blk-skeleton { padding: 0 16px; }
-.blk-promos__track { display: flex; gap: 12px; overflow-x: auto; padding: 1px 16px 4px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.blk-promos__track { display: flex; gap: 12px; overflow-x: auto; padding: 1px 16px 4px; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
 .blk-promos__track::-webkit-scrollbar { display: none; }
+.blk-promos__dots { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
+.blk-promos__dot { width: 8px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--blk-primary) 25%, #fff); transition: width 0.3s; }
+.blk-promos__dot--active { width: 16px; background: var(--blk-primary); }
 .blk-promo {
   flex: 0 0 286px; min-height: 172px; display: flex; overflow: hidden; scroll-snap-align: start;
   border-radius: var(--blk-radius); background: var(--blk-tint);
@@ -177,7 +180,14 @@
 .blk-promo__highlight--text { font-size: 15px; margin: 2px 0; }
 .blk-promo__note { font-size: 11px; color: var(--blk-muted); }
 .blk-promo__body .blk-button { margin-top: auto; }
-.blk-promo__media { flex: 0 0 42%; }
+/* Thẻ có ảnh: ảnh nằm ngang phía trên, mức giảm gắn trên ảnh, cả thẻ bấm được. */
+.blk-promo--media { position: relative; flex: 0 0 272px; min-height: 0; flex-direction: column; background: var(--blk-bg); border: 1px solid var(--blk-border); }
+.blk-promo__media { flex: none; width: 100%; aspect-ratio: 2 / 1; }
+.blk-promo--media .blk-promo__body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; column-gap: 10px; align-content: start; align-items: center; padding: 12px; }
+.blk-promo--media .blk-promo__body > p { grid-column: 1; overflow-wrap: anywhere; }
+.blk-promo--media .blk-promo__highlight { position: absolute; top: 10px; left: 10px; max-width: calc(100% - 20px); padding: 4px 10px; border-radius: 999px; background: var(--blk-sale); color: var(--blk-overlay-text); font-size: 15px; margin: 0; }
+.blk-promo--media .blk-button { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; }
+.blk-promo--media .blk-button::after { content: ''; position: absolute; inset: 0; }
 .blk-promos__track--vouchers .blk-promo { flex-basis: 240px; min-height: 0; border: 1px dashed color-mix(in srgb, var(--blk-primary) 35%, #fff); }
 .blk-promos__track--vouchers .blk-promo__body .blk-button { margin-top: 10px; }
 
@@ -350,6 +360,7 @@
 .blk-page-empty { padding: 48px 24px; text-align: center; }
 .blk-promos__track--page { flex-direction: column; overflow: visible; padding: 12px 16px 16px; }
 .blk-promos__track--page .blk-promo { flex: none; }
+.blk-promos__track--page .blk-promo__media { aspect-ratio: 16 / 9; }
 .blk-detail__cover { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .blk-facts { margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .blk-facts > div { display: flex; justify-content: space-between; gap: 12px; }
