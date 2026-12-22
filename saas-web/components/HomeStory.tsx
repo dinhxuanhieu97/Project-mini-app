@@ -3,13 +3,14 @@
 import { PhoneMockup } from '@saas/ui';
 import { useEffect, useRef, useState } from 'react';
 import { previewDishes, previewPrice, type PreviewDish } from '../content/order-preview';
+import { shotUrl } from '../content/shot-url';
 import { portal } from '../content/site';
 import { runwayHeight, stepAt, stepThresholds } from '../content/story-steps';
 import { Icon } from './Icon';
 import { HomeOrderPreview } from './HomeOrderPreview';
 
-const menuShot = '/shots/phone-fnb.webp';
-const mobileMenuShot = '/shots/phone-fnb-hero-mobile.avif';
+const menuShot = shotUrl('phone-fnb.webp');
+const mobileMenuShot = shotUrl('phone-fnb-hero-mobile.avif');
 const mobileMenuMedia = '(max-width: 899px)';
 
 const steps = [
