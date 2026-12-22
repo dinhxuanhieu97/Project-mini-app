@@ -461,14 +461,23 @@ function PromoTrack({ variant, items, onNavigate }: { variant: string; items: No
 }
 
 export function PromoCard({ promo: p, withImage, onNavigate, ticket = false }: { promo: NonNullable<BlockData['promotions']>[number]; withImage: boolean; onNavigate: (link: Link) => void; ticket?: boolean }) {
+  // Nhãn và mức giảm đọc liền nhau ("Giảm đến" + "30%"), nên thẻ có ảnh gắn cả hai lên ảnh.
+  const isText = p.highlight.length > 6;
+  const offer = (
+    <>
+      {p.label && <p className="blk-promo__label">{p.label}</p>}
+      <p className={cls('blk-promo__highlight', isText && 'blk-promo__highlight--text')}>{p.highlight}</p>
+    </>
+  );
   return (
     <div className={cls('blk-promo', ticket && 'blk-promo--ticket', withImage && 'blk-promo--media')}>
       {ticket && <div className="blk-promo__stub">{p.highlight}</div>}
       {withImage && <Media src={p.imageUrl} icon="gift" className="blk-promo__media" />}
+      {withImage && <div className={cls('blk-promo__tag', isText && 'blk-promo__tag--text')}>{offer}</div>}
       <div className="blk-promo__body">
         <p className="blk-promo__title">{p.title}</p>
-        {p.label && <p className="blk-promo__label">{p.label}</p>}
-        {!ticket && <p className={cls('blk-promo__highlight', p.highlight.length > 6 && 'blk-promo__highlight--text')}>{p.highlight}</p>}
+        {ticket && p.label && <p className="blk-promo__label">{p.label}</p>}
+        {!ticket && !withImage && offer}
         {p.note && <p className="blk-promo__note">{p.note}</p>}
         <button type="button" className="blk-button blk-button--sm" onClick={() => onNavigate(p.link)}>
           {p.ctaLabel} <span aria-hidden="true">›</span>

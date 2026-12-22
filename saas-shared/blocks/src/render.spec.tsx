@@ -463,3 +463,16 @@ describe('chấm trang của hàng ưu đãi', () => {
     expect([dots('cards', 3), dots('vouchers', 2), dots('cards', 1), dots('ticket', 3)]).toEqual([3, 2, 0, 0]);
   });
 });
+
+describe('thẻ ưu đãi có ảnh', () => {
+  const tag = (highlight: string) => {
+    const html = renderToStaticMarkup(<PromotionsPage promotions={[{ id: 'a', title: 'Vợt giá tốt', label: 'Giảm đến', highlight, ctaLabel: 'Xem', link: { kind: 'page', page: 'products' } }]} onNavigate={() => undefined} />);
+    return /<div class="(blk-promo__tag[^"]*)">(.*?)<\/div>/.exec(html)!;
+  };
+  it('nhãn và mức giảm nằm liền nhau trên ảnh', () => {
+    expect(tag('30%')[2]!.replace(/<[^>]+>/g, '|')).toBe('|Giảm đến||30%|');
+  });
+  it('chỉ mức giảm ngắn dùng màu giảm giá; chữ mô tả dùng màu cửa hàng', () => {
+    expect([tag('30%')[1], tag('Khám định kỳ')[1]]).toEqual(['blk-promo__tag', 'blk-promo__tag blk-promo__tag--text']);
+  });
+});
