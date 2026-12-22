@@ -181,6 +181,11 @@ export function App() {
     toastTimer.current = setTimeout(() => setToast(null), 2500);
   };
 
+  // Vào giỏ (bằng nút, menu hay nút lùi) thì bỏ thông báo của màn trước, vì nó nằm đè lên nút Đặt hàng.
+  useEffect(() => {
+    if (view.page === 'cart') setToast(null);
+  }, [view.page]);
+
   const addProduct = (id: string, name?: string, variant?: { id: string; name: string }) => {
     const listed = data?.products?.find((p) => p.id === id);
     // Từ danh sách khách chưa chọn được biến thể: mở trang sản phẩm để chọn.
@@ -300,10 +305,7 @@ export function App() {
                         ? PAGE_TITLES.feedback
                         : PAGE_TITLES[view.page];
   const count = cartCount(cart);
-  const openCart = () => {
-    setToast(null);
-    setNav((n) => go(n, { page: 'cart' }));
-  };
+  const openCart = () => setNav((n) => go(n, { page: 'cart' }));
   const browse = () => setNav(tab('products'));
   const openOrders = () => setNav((n) => go(n, { page: 'orders' }));
   const needsProducts = view.page === 'products' || view.page === 'cart' || view.page === 'checkout';
@@ -544,7 +546,7 @@ export function App() {
       {toast && (
         <div className="rt-toast" role="status">
           <span>{toast.message}</span>
-          {toast.cart && view.page !== 'cart' && (
+          {toast.cart && (
             <button type="button" onClick={openCart}>
               {CART_COPY.viewCart}
             </button>
