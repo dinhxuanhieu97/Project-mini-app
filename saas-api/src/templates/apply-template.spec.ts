@@ -221,3 +221,13 @@ describe('applyTemplate', () => {
     expect(applyTemplate(before, tpl('fnb'), GOODS, 'Tiệm').pages.home.blocks).toHaveLength(50);
   });
 });
+
+it('không đưa hàng nổi bật của mẫu sang cửa hàng đang có', () => {
+  const template = valid(templateConfig({ ...findTemplate('lanh-studio')!, featured: { title: 'Đang giảm giá' }, homeOrder: ['header', 'featured', 'products'] }, 'Mẫu'));
+  const none = { total: 0, visible: 0 };
+  for (const product of [none, { total: 3, visible: 3 }]) {
+    const after = applyTemplate(tpl('thoi-trang'), template, { product, service: none, category: none, banner: none, promotion: none, post: none }, 'Shop');
+    const grids = after.pages.home.blocks.filter((b) => b.type === 'product_grid');
+    expect(grids.map((b) => (b.props.source as { kind: string }).kind)).toEqual(['latest']);
+  }
+});

@@ -64,8 +64,8 @@ export class TemplatesService {
       products: of('product').map(({ entry, ...x }) => ({
         ...x,
         name: entry.title,
-        ...entry.data,
         featured: false,
+        ...entry.data,
         createdAt: PREVIEW_DATE,
         ...(entry.category ? { categoryId: categoryIds.get(entry.category) } : {}),
       })),

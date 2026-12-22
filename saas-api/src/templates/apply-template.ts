@@ -53,6 +53,8 @@ export function applyTemplate(current: AppConfig, template: AppConfig, counts: C
   const result: RawBlock[] = [];
 
   for (const slot of template.pages.home.blocks) {
+    // Hàng nổi bật chỉ có hàng khi chủ shop đánh dấu từng món; đưa sang shop đang có thì khách thấy khung trống.
+    if (slot.type === 'product_grid' && (slot.props.source as { kind?: string } | undefined)?.kind === 'featured') continue;
     const type = isGoods(slot.type) ? goods : slot.type;
     const free = mine.filter((b) => b.type === type && !used.has(b));
     const own = free.find((b) => !b.hidden) ?? free[0];

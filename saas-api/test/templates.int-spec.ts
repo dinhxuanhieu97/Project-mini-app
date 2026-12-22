@@ -99,7 +99,7 @@ describe('Kho mẫu', () => {
     await http.get(`/v1/public/content?merchantId=${m.id}`).expect(404);
     await publishDraft(http, m.appId, h);
     const live = (await http.get(`/v1/public/content?merchantId=${m.id}`).expect(200)).body;
-    expect(live.banners).toHaveLength(1);
+    expect(live.banners).toHaveLength(1 + (template.moreBanners?.length ?? 0));
     expect(live.promotions).toHaveLength(template.promotions.length);
     await http.get(pathOf(live.banners[0].imageUrl)).expect(200);
 
