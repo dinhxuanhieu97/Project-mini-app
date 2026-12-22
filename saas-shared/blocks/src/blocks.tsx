@@ -426,20 +426,45 @@ export function PromotionBlock({ variant, props, ctx }: { variant: string; props
       {!items?.length ? (
         <Placeholder layout={variant === 'ticket' ? 'ticket' : variant === 'vouchers' ? 'list' : 'scroll'} count={Math.min(props.limit, 3)} />
       ) : (
-        <div className={`blk-promos__track blk-promos__track--${variant}`}>
-          {items.map((p) => (
-            <PromoCard key={p.id} promo={p} withImage={variant === 'cards'} ticket={variant === 'ticket'} onNavigate={ctx.onNavigate} />
-          ))}
-        </div>
+        <PromoTrack variant={variant} items={items} onNavigate={ctx.onNavigate} />
       )}
     </Section>
   );
 }
 
+/** Hàng ưu đãi vuốt ngang; từ hai thẻ có chấm trang để khách biết còn thẻ phía sau. Kiểu vé xếp dọc nên không cần. */
+function PromoTrack({ variant, items, onNavigate }: { variant: string; items: NonNullable<BlockData['promotions']>; onNavigate: (link: Link) => void }) {
+  const [active, setActive] = useState(0);
+  const onScroll = (el: HTMLDivElement) => {
+    const [first, second] = el.children as unknown as HTMLElement[];
+    if (!second) return;
+    // Thẻ cuối không kéo được tới mép trái, nên cuộn hết hàng thì tính là thẻ cuối.
+    const atEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 2;
+    setActive(atEnd ? items.length - 1 : Math.round(el.scrollLeft / (second.offsetLeft - first!.offsetLeft)));
+  };
+  return (
+    <>
+      <div className={`blk-promos__track blk-promos__track--${variant}`} onScroll={(e) => onScroll(e.currentTarget)}>
+        {items.map((p) => (
+          <PromoCard key={p.id} promo={p} withImage={variant === 'cards'} ticket={variant === 'ticket'} onNavigate={onNavigate} />
+        ))}
+      </div>
+      {variant !== 'ticket' && items.length > 1 && (
+        <div className="blk-promos__dots" aria-hidden="true">
+          {items.map((p, i) => (
+            <span key={p.id} className={cls('blk-promos__dot', i === active && 'blk-promos__dot--active')} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function PromoCard({ promo: p, withImage, onNavigate, ticket = false }: { promo: NonNullable<BlockData['promotions']>[number]; withImage: boolean; onNavigate: (link: Link) => void; ticket?: boolean }) {
   return (
-    <div className={cls('blk-promo', ticket && 'blk-promo--ticket')}>
+    <div className={cls('blk-promo', ticket && 'blk-promo--ticket', withImage && 'blk-promo--media')}>
       {ticket && <div className="blk-promo__stub">{p.highlight}</div>}
+      {withImage && <Media src={p.imageUrl} icon="gift" className="blk-promo__media" />}
       <div className="blk-promo__body">
         <p className="blk-promo__title">{p.title}</p>
         {p.label && <p className="blk-promo__label">{p.label}</p>}
@@ -449,7 +474,6 @@ export function PromoCard({ promo: p, withImage, onNavigate, ticket = false }: {
           {p.ctaLabel} <span aria-hidden="true">›</span>
         </button>
       </div>
-      {withImage && <Media src={p.imageUrl} icon="gift" className="blk-promo__media" />}
     </div>
   );
 }

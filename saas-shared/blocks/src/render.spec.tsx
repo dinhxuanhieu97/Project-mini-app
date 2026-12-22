@@ -451,3 +451,15 @@ describe('S189', () => {
     else expect(empty).toContain('Chưa có nội dung');
   });
 });
+
+describe('chấm trang của hàng ưu đãi', () => {
+  const promo = (id: string) => ({ id, title: 'Gói đôi', highlight: '25%', ctaLabel: 'Xem', link: { kind: 'page' as const, page: 'promotions' as const } });
+  const dots = (variant: string, n: number) => {
+    const config = { schemaVersion: 1, theme: { primaryColor: '#000000', radius: 14 }, navigation: { items: [] }, pages: { home: { background: { kind: 'none' }, blocks: [{ id: 'p', type: 'promotion', variant, props: { title: 'Ưu đãi', hideTitle: false, hideSeeAll: false, limit: 8 } }] } } } as unknown as Parameters<typeof HomePage>[0]['config'];
+    const html = renderToStaticMarkup(<HomePage config={config} ctx={{ onNavigate: () => undefined, data: { promotions: Array.from({ length: n }, (_, i) => promo(String(i))) } }} />);
+    return (html.match(/class="blk-promos__dot[ "]/g) ?? []).length;
+  };
+  it('mỗi thẻ một chấm khi có từ hai ưu đãi; một thẻ hoặc kiểu vé thì không', () => {
+    expect([dots('cards', 3), dots('vouchers', 2), dots('cards', 1), dots('ticket', 3)]).toEqual([3, 2, 0, 0]);
+  });
+});
