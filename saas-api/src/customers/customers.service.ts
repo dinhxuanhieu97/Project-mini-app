@@ -15,6 +15,9 @@ import { formatCustomers } from './customer-csv';
 const MISSING = 'Không tìm thấy khách hàng';
 
 const ListQuery = z.object({ q: z.string().trim().max(80, 'Từ tìm kiếm quá dài').optional(), tab: CustomerTab.default('all'), sort: CustomerSort.default('recent'), dir: SortDir.default('desc') });
+/** Tiền khách mua ở một đơn: tiền hàng sau giảm giá, không gồm phí giao (BR-080). */
+const ORDER_SPENT = 'subtotal - discount';
+
 /**
  * Khách kèm số liệu tính thẳng từ đơn và lịch.
  * Lần gần nhất: đơn tính lúc đặt; lịch đã tới giờ tính giờ hẹn, chưa tới tính lúc đặt. Bỏ đơn, lịch đã hủy và khách không đến.
@@ -25,7 +28,7 @@ const STATS = `
          coalesce(o.spent, 0) + coalesce(b.spent, 0) AS spent, greatest(o.last_at, b.last_at) AS last_at, coalesce(b.upcoming, false) AS upcoming
   FROM customers c
   LEFT JOIN (
-    SELECT customer_id, count(*) FILTER (WHERE status = 'done') AS done, sum(total) FILTER (WHERE status = 'done') AS spent,
+    SELECT customer_id, count(*) FILTER (WHERE status = 'done') AS done, sum(${ORDER_SPENT}) FILTER (WHERE status = 'done') AS spent,
            max(created_at) FILTER (WHERE status <> 'cancelled') AS last_at
     FROM orders WHERE customer_id IS NOT NULL GROUP BY customer_id
   ) o ON o.customer_id = c.id
@@ -137,7 +140,7 @@ export class CustomersService {
     const month = (at: string) => `date_trunc('month', ${at} AT TIME ZONE '${VN_TZ}')`;
     const paid = `
       WITH paid AS (
-        SELECT customer_id, created_at AS at, total AS amount FROM orders WHERE status = 'done' AND customer_id IS NOT NULL
+        SELECT customer_id, created_at AS at, ${ORDER_SPENT} AS amount FROM orders WHERE status = 'done' AND customer_id IS NOT NULL
         UNION ALL
         SELECT customer_id, starts_at, price FROM bookings WHERE status = 'done' AND customer_id IS NOT NULL
       )`;

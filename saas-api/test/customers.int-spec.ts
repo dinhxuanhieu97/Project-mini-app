@@ -128,6 +128,47 @@ describe('Khách hàng', () => {
       expect((await list(s)).items[0]).toMatchObject({ orderCount: 2, bookingCount: 1, spent: 400000 });
     });
 
+    it('tổng đã mua không gồm phí giao: danh sách, chi tiết, file CSV, doanh thu và khách nên gọi lại ra cùng một số', async () => {
+      const s = await openShop();
+      await http.put('/v1/manage/shipping').set(s.h).send({ delivery: true, pickup: true, fee: 15000, freeFrom: null }).expect(200);
+      const place = (body: object, expectedTotal: number) =>
+        http
+          .post('/v1/public/orders')
+          .query({ merchantId: s.merchantId })
+          .send({ clientRef: randomUUID(), items: [{ productId: s.productId, quantity: 1 }], expectedTotal, ...body })
+          .expect(201);
+      await place({ fulfillment: 'delivery', customer: { ...LAN, address: '12 Lê Lợi, Quận 1' } }, 115000);
+      await place({ fulfillment: 'pickup', customer: LAN }, 100000);
+      await finishOrders(s);
+      // Đơn có giảm giá (S195 chưa có đường đặt): 100.000 - 20.000 + phí 15.000.
+      await admin((c) =>
+        c.query(
+          `WITH src AS (SELECT * FROM orders WHERE fulfillment = 'delivery'), added AS (
+             INSERT INTO orders (id, merchant_id, code, client_ref, status, customer_name, customer_phone, customer_address, subtotal, discount, shipping_fee, total, payment_method, customer_id)
+             SELECT gen_random_uuid(), merchant_id, 'DH-GIAM22', gen_random_uuid(), 'done', customer_name, customer_phone, customer_address, 100000, 20000, 15000, 95000, 'cod', customer_id FROM src
+             RETURNING id
+           )
+           INSERT INTO order_items (order_id, merchant_id, position, product_id, name, price, quantity)
+           SELECT added.id, i.merchant_id, i.position, i.product_id, i.name, i.price, i.quantity FROM added, src JOIN order_items i ON i.order_id = src.id`,
+        ),
+      );
+
+      const [item] = (await list(s)).items;
+      expect(item).toMatchObject({ orderCount: 3, spent: 280000 });
+      const one = await detail(s, item!.id);
+      expect(one.spent).toBe(280000);
+      expect(one.orders.map((o) => o.total).sort((x, y) => x - y)).toEqual([95000, 100000, 115000]);
+      const csv = (await http.get('/v1/manage/customers/export').set(s.h).expect(200)).text;
+      expect(csv).toContain('280000');
+      expect(csv).not.toContain('310000');
+      const overview = async (): Promise<CustomerOverview> => (await http.get('/v1/manage/customers/overview').set(s.h).expect(200)).body;
+      const now = await overview();
+      expect(now.last30).toBe(280000);
+      expect(now.months.at(-1)).toMatchObject({ fromNew: 280000, fromReturning: 0 });
+      await age(70);
+      expect((await overview()).callBack.map((c) => c.spent)).toEqual([280000]);
+    });
+
     it('chỉ có đơn đã hủy thì không có lần gần nhất và không tính là lâu chưa quay lại', async () => {
       const s = await openShop();
       await order(s).expect(201);
