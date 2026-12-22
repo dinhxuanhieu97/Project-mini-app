@@ -6,7 +6,7 @@ import { isLocalUrl } from '../../../features/builder/lib/qr';
 import { PhonePreview } from '../../../features/templates/components/TemplatePhone';
 import { LoadError } from '../../../features/templates/components/Retry';
 import { TemplateCard } from '../../../features/templates/components/TemplateCard';
-import { relatedTemplates, templateDemoLink, templateFacts } from '../../../features/templates/lib/templates';
+import { relatedTemplates, templateDemoLink, templateFacts, templateScene } from '../../../features/templates/lib/templates';
 import { fetchTemplate, fetchTemplates } from '../../../features/templates/lib/templates-api';
 
 export const dynamic = 'force-dynamic';
@@ -27,8 +27,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         ← Kho mẫu
       </Link>
       <div className="g-show">
-        <ShowcaseStage backdropUrl={t.content.banners[0]?.imageUrl} tone={{ primary: t.config.theme.primaryColor, background: t.config.theme.backgroundColor }}>
-          <PhonePreview template={t} width={320} fit="window" reserveHeight={280} scrollable />
+        <ShowcaseStage backdropUrl={templateScene(t)} tone={{ primary: t.config.theme.primaryColor, background: t.config.theme.backgroundColor }}>
+          <PhonePreview template={t} width={320} fit="window" reserveHeight={264} scrollable framed />
         </ShowcaseStage>
         <div className="g-show__info">
           <p className="g-ind">{t.industry}</p>

@@ -1,6 +1,7 @@
 import type { TemplateView } from '@saas/schema';
 import Link from 'next/link';
 import { HoverActionCard } from '@saas/ui';
+import { templateScene } from '../lib/templates';
 import { PhonePreview } from './TemplatePhone';
 
 /** Chế độ chọn mẫu cho cửa hàng đang có: thẻ chỉ có một nút, không tạo cửa hàng mới. */
@@ -19,7 +20,7 @@ export function TemplateCard({ template: t, pick }: { template: TemplateView; pi
       title={t.name}
       summary={t.summary}
       badge={t.industry}
-      backdropUrl={t.content.banners[0]?.imageUrl}
+      backdropUrl={templateScene(t)}
       tone={{ primary: t.config.theme.primaryColor, background: t.config.theme.backgroundColor }}
       cover={pick ? { label: `${pick.label}: ${t.name}`, onClick: pick.onPick } : { label: `Xem trước ${t.name}`, href: `/kho-mau/${t.slug}` }}
       actions={
@@ -39,9 +40,7 @@ export function TemplateCard({ template: t, pick }: { template: TemplateView; pi
         )
       }
     >
-      <div className="g-device">
-        <PhonePreview template={t} width={230} fit="host" />
-      </div>
+      <PhonePreview template={t} width={230} fit="host" framed />
     </HoverActionCard>
   );
 }

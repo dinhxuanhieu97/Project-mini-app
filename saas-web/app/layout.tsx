@@ -1,6 +1,7 @@
 import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
+import '@saas/ui/src/phone-mockup.css';
 import './globals.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';

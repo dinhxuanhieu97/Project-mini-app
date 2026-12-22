@@ -14,7 +14,11 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
 
     await page.getByRole('button', { name: 'Mở thực đơn', exact: true }).click();
     await expect(panel.getByRole('radio')).toHaveCount(4);
-    await panel.getByRole('radio', { name: 'Nem rán giòn', exact: true }).check();
+    // Chọn món cũng bằng bàn phím: `check()` thử lại lúc máy bận sẽ tự cuộn trang, làm điện thoại đổi bước giữa chừng (S358).
+    const nem = panel.getByRole('radio', { name: 'Nem rán giòn', exact: true });
+    await nem.evaluate((el) => el.focus({ preventScroll: true }));
+    await page.keyboard.press('Space');
+    await expect(nem).toBeChecked();
 
     await next();
     await expect(panel.getByRole('heading', { name: 'Giỏ hàng', exact: true })).toBeVisible();

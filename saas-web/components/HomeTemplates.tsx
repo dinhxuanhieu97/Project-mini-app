@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { HoverActionCard } from '@saas/ui';
+import { HoverActionCard, PhoneMockup } from '@saas/ui';
 import { portal } from '../content/site';
-import { templateBackdrop, templateIndustries, templates, templateShot, visibleTemplates } from '../content/templates';
+import { solidHeaders, templateBackdrop, templateIndustries, templates, templateShot, visibleTemplates } from '../content/templates';
 import { Icon } from './Icon';
 
 const industries = templateIndustries();
@@ -84,13 +84,13 @@ export function HomeTemplates() {
                   </>
                 }
               >
-                <div className="g-device">
+                <PhoneMockup maxWidth={242} status={solidHeaders.has(t.slug) ? { background: t.color, color: '#fff' } : undefined}>
                   {near ? (
                     <img className="g-phone" src={templateShot(t.slug)} alt={`Trang chủ Mini App mẫu ${t.name}`} width={400} height={811} decoding="async" />
                   ) : (
                     <span className="g-phone" style={{ display: 'block', aspectRatio: '400 / 811', background: '#fff' }} aria-hidden />
                   )}
-                </div>
+                </PhoneMockup>
               </HoverActionCard>
             </li>
           ))}

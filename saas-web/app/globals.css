@@ -110,8 +110,8 @@ img { max-width: 100%; height: auto; }
 .eyebrow { margin: 0 0 12px; color: var(--primary); font-size: 0.875rem; font-weight: 700; line-height: 1.5; text-wrap: balance; }
 .lead { font-size: 1.125rem; color: var(--muted); margin: 0 0 24px; }
 .note { font-size: 0.875rem; color: var(--muted); margin-top: 16px; }
-.phone { margin: 0 auto; width: min(300px, 100%); border: 10px solid #101828; border-radius: 36px; overflow: hidden; line-height: 0; box-shadow: 0 28px 64px color-mix(in srgb, var(--text) 24%, transparent); }
-.phone img { width: 100%; }
+.phone { margin: 0; }
+.phone img { display: block; width: 100%; height: auto; }
 
 .section { padding: 64px 0; }
 .section h2:first-child, .section h1:first-child { margin-top: 0; }
