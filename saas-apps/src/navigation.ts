@@ -9,6 +9,7 @@ export type View =
   | { page: 'service'; id: string }
   | { page: 'checkout' }
   | { page: 'privacy' }
+  | { page: 'search'; query: string }
   | { page: 'booking'; serviceId: string }
   | { page: 'booked'; receipt: BookingReceipt }
   | { page: 'ordered'; ref: string; receipt: OrderReceipt }

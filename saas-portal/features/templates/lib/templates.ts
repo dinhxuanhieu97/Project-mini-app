@@ -40,7 +40,8 @@ export function templateFacts({ config, content }: TemplateView) {
     `${content.promotions.length} ưu đãi`,
   ];
   return {
-    blocks: config.pages.home.blocks.flatMap((b) => BLOCK_NAMES[b.type as BlockType] ?? []),
+    // Mẫu có thể có hai hàng sản phẩm; mỗi loại khối chỉ kể một lần.
+    blocks: [...new Set(config.pages.home.blocks.flatMap((b) => BLOCK_NAMES[b.type as BlockType] ?? []))],
     navigation: config.navigation.items.map((i) => i.label).join(' · '),
     sample: `${parts.join(', ')}. Bạn sửa hoặc xóa được.`,
   };

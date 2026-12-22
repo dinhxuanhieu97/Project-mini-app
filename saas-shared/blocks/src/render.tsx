@@ -18,6 +18,7 @@ import {
   shadowCss,
 } from './blocks';
 import { BlockBoundary } from './boundary';
+import { pickProducts } from './data';
 import { Icon } from './icons';
 
 type Renderer = (variant: string, props: Record<string, unknown>, ctx: BlockContext) => ReactElement;
@@ -25,7 +26,7 @@ const as = <K extends BlockType>(p: Record<string, unknown>) => p as unknown as 
 
 /** Sổ component: mỗi loại khối trong BLOCK_DEFINITIONS có đúng một renderer. */
 export const BLOCK_RENDERERS: Record<BlockType, Renderer> = {
-  header: (v, p, c) => <HeaderBlock variant={v} props={as<'header'>(p)} logo={c.data?.profile?.logoUrl} />,
+  header: (v, p, c) => <HeaderBlock variant={v} props={as<'header'>(p)} logo={c.data?.profile?.logoUrl} onSearch={c.onSearch} />,
   banner: (v, p, c) => <BannerBlock variant={v} props={as<'banner'>(p)} ctx={c} />,
   quick_actions: (v, p, c) => <QuickActionsBlock variant={v} props={as<'quick_actions'>(p)} ctx={c} />,
   category_grid: (v, p, c) => <CategoryGridBlock variant={v} props={as<'category_grid'>(p)} ctx={c} />,
@@ -41,6 +42,27 @@ export const BLOCK_RENDERERS: Record<BlockType, Renderer> = {
 };
 
 /**
+ * Khối không có gì cho khách xem: đã tải xong nội dung mà danh sách của khối rỗng (S374).
+ * Chưa tải xong thì vẫn vẽ khung chờ. Shop chưa có hàng nào thì giữ lưới hàng, để khách không gặp trang trắng.
+ */
+function nothingToShow({ type, props }: RawBlock, data: BlockContext['data']): boolean {
+  switch (type) {
+    case 'banner':
+      return data?.banners?.length === 0;
+    case 'category_grid':
+      return data?.categories?.length === 0;
+    case 'promotion':
+      return data?.promotions?.length === 0;
+    case 'news':
+      return data?.news?.length === 0;
+    case 'product_grid':
+      return !!data?.products?.length && !pickProducts(data, as<'product_grid'>(props).source).length;
+    default:
+      return false;
+  }
+}
+
+/**
  * Vẽ một khối. Đầu vào phải là config đã qua validateAppConfig (props đã kiểm và điền mặc định);
  * loại khối lạ thì bỏ qua thay vì làm hỏng cả trang.
  */
@@ -48,6 +70,7 @@ export function Block({ block, ctx }: { block: RawBlock; ctx: BlockContext }) {
   if (block.hidden) return null;
   const render = (BLOCK_RENDERERS as Record<string, Renderer | undefined>)[block.type];
   if (!render) return null;
+  if (!ctx.preview && nothingToShow(block, ctx.data)) return null;
   const membership = block.type === 'membership';
   const sample = membership && (ctx.preview === 'picker' || (ctx.preview === 'builder' && ctx.data?.membership === undefined));
   if (membership && !sample && ctx.data?.membership === undefined) return null;

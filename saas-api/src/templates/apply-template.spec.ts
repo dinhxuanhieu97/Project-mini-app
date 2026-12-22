@@ -170,6 +170,24 @@ describe('applyTemplate', () => {
       }
     });
 
+    it.each([
+      ['card', 'follow', { title: 'Tiệm', buttonLabel: 'Quan tâm', action: 'follow' }],
+      ['card', 'chat', { title: 'Tiệm', buttonLabel: 'Chat Zalo', action: 'chat' }],
+      ['chat', 'follow', { title: 'Tiệm', buttonLabel: 'Chat Zalo', action: 'chat' }],
+    ])('thẻ Zalo OA %s/%s: mang tên shop, không mang lời mời hay thương hiệu của mẫu (S372)', (variant, action, expected) => {
+      const base = tpl('sieu-thi-mini');
+      const target = withBlocks(base, [
+        ...base.pages.home.blocks,
+        { id: 'oa', type: 'cta_oa', variant, hidden: false, props: { title: 'Mẫu Xinh', description: 'Quan tâm để nhận ưu đãi giày mới', buttonLabel: 'Nhận tin giày', action } },
+        { id: 'partners', type: 'partners', variant: 'row', hidden: false, props: { title: 'Thương hiệu giày', items: [{ name: 'Mẫu A' }] } },
+      ]);
+      const after = applyTemplate(valid(defaultAppConfig('Tiệm')), target, GOODS, 'Tiệm');
+      expect(find(after, 'cta_oa')).toMatchObject({ variant });
+      expect(find(after, 'cta_oa').props).toEqual(expected);
+      expect(types(after)).not.toContain('partners');
+      expect(() => valid(after)).not.toThrow();
+    });
+
     it('khối shop đã có: giữ nguyên chữ của shop', () => {
       const base = tpl('sieu-thi-mini');
       const own = [

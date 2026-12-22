@@ -89,6 +89,36 @@ export function formatCount(n: number): string {
   return String(n);
 }
 
+const lower = (s: string) => s.normalize('NFC').toLocaleLowerCase('vi');
+/** Bỏ dấu và chữ hoa để gõ "ao thun" vẫn ra "Áo thun". */
+const plainText = (s: string) => lower(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+const wordsOf = (s: string) => s.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/**
+ * Tìm trong nội dung đã tải của shop; hàng tìm được cả theo tên danh mục.
+ * Khớp khi mọi từ khách gõ đều mở đầu một từ trong tên, không kể thứ tự. Tên khớp đúng dấu đứng trước: gõ "da" thì
+ * "Chăm sóc da" trên "Massage đá".
+ */
+export function searchContent(data: BlockData | undefined, query: string) {
+  const exact = wordsOf(lower(query));
+  const loose = wordsOf(plainText(query));
+  const all = (want: string[], text: string) => {
+    const have = wordsOf(text);
+    return want.length > 0 && want.every((w) => have.some((h) => h.startsWith(w)));
+  };
+  const find = <T>(list: T[] | undefined, textOf: (item: T) => string): T[] => {
+    const hits = (list ?? []).filter((item) => all(loose, plainText(textOf(item))));
+    const first = hits.filter((item) => all(exact, lower(textOf(item))));
+    return [...first, ...hits.filter((item) => !first.includes(item))];
+  };
+  const category = new Map((data?.categories ?? []).map((c) => [c.id, c.name]));
+  return {
+    products: find(data?.products, (p) => `${p.name} ${category.get(p.categoryId ?? '') ?? ''}`),
+    services: find(data?.services, (s) => s.name),
+    news: find(data?.news, (n) => `${n.title} ${n.tag ?? ''}`),
+  };
+}
+
 /** Vị trí trong cây danh mục 2 cấp. Id không tồn tại coi như chưa chọn. */
 export function categoryTree(categories: CategoryData[], selected: string | null) {
   const current = categories.find((c) => c.id === selected);
