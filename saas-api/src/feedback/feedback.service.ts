@@ -8,6 +8,7 @@ import { v7 as uuidv7 } from 'uuid';
 import type { ZodType } from 'zod';
 import { enqueueFeedbackAlert } from '../alerts/enqueue';
 import { ApiError, badRequest, notFound } from '../common/errors';
+import { limitOffset, pageAt, readPaging } from '../common/paging';
 import { IpLimiter } from '../common/ip-limiter';
 import { assertLive } from '../content/content.service';
 import { MediaService } from '../content/media.service';
@@ -44,7 +45,6 @@ interface Ticket {
   updated_at: Date;
 }
 
-const PAGE_SIZE = 50;
 const COLUMNS = 'id, client_ref, code, topic, content, image_ids, customer_name, customer_phone, status, reply, created_at, replied_at, updated_at';
 const MISSING = 'Không tìm thấy phản ánh';
 
@@ -205,18 +205,14 @@ export class FeedbackService {
     return { type, data };
   }
 
-  list(merchantId: string, status?: FeedbackStatus, before?: string) {
+  list(merchantId: string, status: FeedbackStatus | undefined, query: unknown) {
+    const wanted = readPaging(query);
     return this.db.withMerchant(merchantId, async (c) => {
-      const { rows } = await c.query<Ticket>(
-        `SELECT ${COLUMNS} FROM feedback_tickets
-         WHERE ($1::text IS NULL OR status = $1) AND ($2::uuid IS NULL OR id < $2)
-         ORDER BY id DESC LIMIT ${PAGE_SIZE + 1}`,
-        [status ?? null, before ?? null],
-      );
-      return {
-        items: rows.slice(0, PAGE_SIZE).map(manageView),
-        ...(rows.length > PAGE_SIZE ? { nextBefore: rows[PAGE_SIZE - 1]!.id } : {}),
-      };
+      const where = '($1::text IS NULL OR status = $1)';
+      const count = await c.query<{ n: number }>(`SELECT count(*)::int AS n FROM feedback_tickets WHERE ${where}`, [status ?? null]);
+      const at = pageAt(wanted, count.rows[0]!.n);
+      const { rows } = await c.query<Ticket>(`SELECT ${COLUMNS} FROM feedback_tickets WHERE ${where} ORDER BY id DESC LIMIT $2 OFFSET $3`, [status ?? null, ...limitOffset(at)]);
+      return { items: rows.map(manageView), ...at };
     });
   }
 

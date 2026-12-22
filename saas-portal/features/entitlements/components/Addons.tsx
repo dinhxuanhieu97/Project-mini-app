@@ -45,7 +45,7 @@ export function Addons() {
   if (!list) return error ? <LoadError error={error} /> : <p role="status">Đang tải…</p>;
 
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <h1>Kho tiện ích</h1>
         <span className="muted">Mua thêm dung lượng và chi nhánh</span>
@@ -62,41 +62,43 @@ export function Addons() {
         </StatusNotice>
       )}
       {!isManager && <div className="alert">Chỉ chủ cửa hàng hoặc quản trị viên mua được tiện ích.</div>}
-      {groupAddons(list).map((g) => (
-        <section key={g.title} className="card">
-          <h2>{g.title}</h2>
-          <ul className="addon-list">
-            {g.items.map((a) => (
-              <li key={a.key} className="addon">
-                <div>
-                  <strong>{a.name}</strong>
-                  <div className="muted">
-                    Thêm {grantText(a)} · {validityText(a)}
+      <div className="page-cols">
+        {groupAddons(list).map((g) => (
+          <section key={g.title} className="card">
+            <h2>{g.title}</h2>
+            <ul className="addon-list">
+              {g.items.map((a) => (
+                <li key={a.key} className="addon">
+                  <div>
+                    <strong>{a.name}</strong>
+                    <div className="muted">
+                      Thêm {grantText(a)} · {validityText(a)}
+                    </div>
                   </div>
-                </div>
-                <div className="addon__buy">
-                  <span className="addon__price">
-                    <strong>{formatCredit(a.priceCredit)}</strong>
-                    <small className="muted">{creditToVnd(a.priceCredit)}, đã gồm VAT</small>
-                  </span>
-                  {balance !== undefined && shortfall(balance, a.priceCredit) > 0 ? (
-                    <span className="addon__short">
-                      <a className="btn btn--ghost" href="/wallet">
-                        Nạp để mua
-                      </a>
-                      <small className="muted">Còn thiếu {formatCredit(shortfall(balance, a.priceCredit))}</small>
+                  <div className="addon__buy">
+                    <span className="addon__price">
+                      <strong>{formatCredit(a.priceCredit)}</strong>
+                      <small className="muted">{creditToVnd(a.priceCredit)}, đã gồm VAT</small>
                     </span>
-                  ) : (
-                    <button type="button" className="btn" disabled={!isManager || balance === undefined || busy !== undefined} onClick={() => claim(a)}>
-                      {busy === a.key ? 'Đang xử lý…' : 'Mua'}
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+                    {balance !== undefined && shortfall(balance, a.priceCredit) > 0 ? (
+                      <span className="addon__short">
+                        <a className="btn btn--ghost" href="/wallet">
+                          Nạp để mua
+                        </a>
+                        <small className="muted">Còn thiếu {formatCredit(shortfall(balance, a.priceCredit))}</small>
+                      </span>
+                    ) : (
+                      <button type="button" className="btn" disabled={!isManager || balance === undefined || busy !== undefined} onClick={() => claim(a)}>
+                        {busy === a.key ? 'Đang xử lý…' : 'Mua'}
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

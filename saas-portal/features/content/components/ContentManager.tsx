@@ -154,7 +154,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
   const setField = (name: string, value: string) => setEditing((cur) => cur && { ...cur, fields: { ...cur.fields, [name]: value } });
 
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <h1>{def.title}</h1>
         {canEdit && !editing && (
@@ -175,7 +175,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
       {editing && (
         <form className="card" onSubmit={save}>
           <h2>{editing.id ? `Sửa ${def.title.toLowerCase()}` : def.addLabel}</h2>
-          <fieldset disabled={busy}>
+          <fieldset className="form-cols" disabled={busy}>
             <label className="field">
               <span>{def.titleLabel} *</span>
               <input value={editing.title} required maxLength={120} onChange={(e) => set({ title: e.target.value })} />
@@ -250,7 +250,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
       ) : items.length === 0 ? (
         <div className="card muted">{def.empty}</div>
       ) : (
-        <ul className="list">
+        <ul className={kind === 'category' ? 'list' : 'list list--cols'}>
           {rows.map((it) => (
             <li key={it.id} className={kind === 'category' && it.parentId ? 'card row row--child' : 'card row'}>
               {it.imageUrl ? <img src={it.imageUrl} alt="" /> : <div className="row__noimg" />}

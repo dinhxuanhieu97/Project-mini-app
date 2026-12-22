@@ -1,67 +1,38 @@
 'use client';
-import { ORDER_STATUS_LABELS, type ManageOrder, type OrderStatus } from '@saas/schema';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ORDER_STATUS_LABELS, type ManageOrder, type OrderStatus, type Paged } from '@saas/schema';
+import { useCallback, useState } from 'react';
 import { api } from '../../../lib/client';
+import type { ListState } from '../../../lib/pagination';
+import { usePagedList } from '../../../lib/usePagedList';
 import { ORDER_SUMMARY_URL } from '../../alerts/components/NewOrders';
 import { feedChanged } from '../../alerts/lib/alerts';
 import { STATUS_FILTERS, cancelQuestion, emptyOrders, orderActions, paymentBadge } from '../lib/orders';
 import { useShop } from '../../../components/layout/Shell';
+import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox } from '../../../components/ui/ui';
 
-interface Page {
-  items: ManageOrder[];
+interface Page extends Paged<ManageOrder> {
   newCount: number;
-  nextBefore?: string;
 }
 
 const BASE = '/api/proxy/manage/orders';
 const REFRESH_MS = 30_000;
+const FILTERS = STATUS_FILTERS.map((f) => f.value);
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
 
 export function Orders() {
   const { shop } = useShop();
   const m = shop.id;
-  const [filter, setFilter] = useState<OrderStatus | ''>('');
-  const [page, setPage] = useState<Page>();
-  const [older, setOlder] = useState<ManageOrder[]>([]);
-  const [olderCursor, setOlderCursor] = useState<string | null>();
   const [confirmId, setConfirmId] = useState<string>();
-  const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
-  const latest = useRef(0);
 
   const fetchPage = useCallback(
-    (before?: string) => {
-      const q = new URLSearchParams({ ...(filter ? { status: filter } : {}), ...(before ? { before } : {}) });
-      return api<Page>(`${BASE}${q.size ? `?${q}` : ''}`, { merchantId: m });
-    },
-    [filter, m],
+    ({ filter, page, size }: ListState<OrderStatus | ''>) =>
+      api<Page>(`${BASE}?${new URLSearchParams({ page: String(page), size: String(size), ...(filter ? { status: filter } : {}) })}`, { merchantId: m }),
+    [m],
   );
-
-  const load = useCallback(async () => {
-    const ticket = ++latest.current;
-    try {
-      const p = await fetchPage();
-      // Đổi bộ lọc giữa chừng thì bỏ kết quả cũ.
-      if (ticket !== latest.current) return;
-      setPage(p);
-      setError(undefined);
-    } catch (e) {
-      if (ticket === latest.current) setError(e);
-    }
-  }, [fetchPage]);
-
-  useEffect(() => {
-    setPage(undefined);
-    setOlder([]);
-    setOlderCursor(undefined);
-    void load();
-    const timer = setInterval(() => void load(), REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [load]);
-
-  const items = [...(page?.items ?? []), ...older.filter((o) => !page?.items.some((p) => p.id === o.id))];
-  const cursor = olderCursor === undefined ? page?.nextBefore : olderCursor;
+  const list = usePagedList({ filters: FILTERS, fetchPage, refreshMs: REFRESH_MS });
+  const { filter, data: page, error, setError, reload } = list;
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -69,7 +40,7 @@ export function Orders() {
     try {
       await action();
     } catch (e) {
-      await load();
+      await reload();
       setError(e);
     } finally {
       setBusy(false);
@@ -80,30 +51,22 @@ export function Orders() {
     run(async () => {
       setConfirmId(undefined);
       // Hỏi lại số đếm ở menu cả khi lỗi: lỗi thường do đơn đã bị người khác đổi (S348).
-      const next = await api<ManageOrder>(`${BASE}/${id}/status`, { method: 'PUT', json: { status }, merchantId: m }).finally(() => feedChanged(ORDER_SUMMARY_URL));
-      setOlder((list) => list.map((o) => (o.id === id ? next : o)));
-      await load();
-    });
-
-  const more = () =>
-    run(async () => {
-      const p = await fetchPage(cursor!);
-      setOlder((list) => [...list, ...p.items]);
-      setOlderCursor(p.nextBefore ?? null);
+      await api<ManageOrder>(`${BASE}/${id}/status`, { method: 'PUT', json: { status }, merchantId: m }).finally(() => feedChanged(ORDER_SUMMARY_URL));
+      await reload();
     });
 
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <h1>Đơn hàng</h1>
-        <button type="button" className="btn btn--ghost" onClick={() => void load()}>
+        <button type="button" className="btn btn--ghost" onClick={() => void reload()}>
           Tải lại
         </button>
       </div>
       {!!page?.newCount && <div className="alert">Có {page.newCount} đơn chờ xác nhận.</div>}
-      <div className="tabs">
+      <div className="tabs list-top" ref={list.top}>
         {STATUS_FILTERS.map((f) => (
-          <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
+          <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => list.change({ filter: f.value })}>
             {f.label}
           </button>
         ))}
@@ -111,11 +74,11 @@ export function Orders() {
       <ErrorBox error={error} />
       {!page ? (
         !error && <p>Đang tải đơn hàng…</p>
-      ) : !items.length ? (
+      ) : !page.items.length ? (
         <div className="card muted">{emptyOrders(filter)}</div>
       ) : (
-        <ul className="list">
-          {items.map((o) => (
+        <ul className="list list--cols" aria-busy={list.stale}>
+          {page.items.map((o) => (
             <li key={o.id} className="card order">
               <div className="order__head">
                 <strong>{o.code}</strong>
@@ -174,10 +137,8 @@ export function Orders() {
           ))}
         </ul>
       )}
-      {cursor && (
-        <button type="button" className="btn btn--ghost" disabled={busy} onClick={more}>
-          Xem đơn cũ hơn
-        </button>
+      {page && (
+        <Pagination page={page.page} size={page.size} total={page.total} noun="đơn" disabled={busy || list.stale} onPage={list.goTo} onSize={(size) => list.change({ size })} />
       )}
     </div>
   );

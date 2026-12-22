@@ -4,13 +4,15 @@ import { TwoFactorSettings } from '../../../features/auth/components/TwoFactorSe
 
 export default function Page() {
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <h1>Cài đặt</h1>
       </div>
-      <DeletedShops />
-      <SignInMethods />
-      <TwoFactorSettings />
+      <div className="page-cols">
+        <DeletedShops />
+        <SignInMethods />
+        <TwoFactorSettings />
+      </div>
     </div>
   );
 }

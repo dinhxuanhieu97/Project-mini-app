@@ -87,7 +87,7 @@ export function Members() {
 
   if (shop.role === 'STAFF') {
     return (
-      <div className="stack">
+      <div className="stack stack--wide">
         <div className="head">
           <h1>Thành viên</h1>
         </div>
@@ -107,7 +107,7 @@ export function Members() {
   }
 
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <h1>Thành viên</h1>
       </div>
@@ -118,128 +118,89 @@ export function Members() {
       )}
       <ErrorBox error={error} />
 
-      {roles.length > 0 && (
-        <form className="card stack" onSubmit={invite}>
-          <h2>Mời thành viên</h2>
-          <label className="field">
-            <span>Email người được mời</span>
-            <input name="email" type="email" required maxLength={254} autoComplete="off" />
-          </label>
-          <SelectMenu name="role" label="Vai trò" defaultValue="STAFF" options={roles.map((r) => ({ value: r, label: ROLE_LABEL[r], hint: ROLE_HINT[r] }))} />
-          <div className="actions">
-            <button className="btn" disabled={busy}>
-              {busy ? 'Đang gửi…' : 'Gửi lời mời'}
-            </button>
-            <small className="muted">Người được mời nhận thư có liên kết; chưa có tài khoản thì đăng ký ngay trong liên kết đó.</small>
-          </div>
-        </form>
-      )}
+      <div className={roles.length > 0 ? 'page-side' : 'stack'}>
+        {roles.length > 0 && (
+          <form className="card stack" onSubmit={invite}>
+            <h2>Mời thành viên</h2>
+            <label className="field">
+              <span>Email người được mời</span>
+              <input name="email" type="email" required maxLength={254} autoComplete="off" />
+            </label>
+            <SelectMenu name="role" label="Vai trò" defaultValue="STAFF" options={roles.map((r) => ({ value: r, label: ROLE_LABEL[r], hint: ROLE_HINT[r] }))} />
+            <div className="actions">
+              <button className="btn" disabled={busy}>
+                {busy ? 'Đang gửi…' : 'Gửi lời mời'}
+              </button>
+              <small className="muted">Người được mời nhận thư có liên kết; chưa có tài khoản thì đăng ký ngay trong liên kết đó.</small>
+            </div>
+          </form>
+        )}
 
-      {!data ? (
-        !error && <p role="status">Đang tải…</p>
-      ) : (
-        <>
-          <section className="card">
-            <h2>Đang tham gia ({data.members.length})</h2>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Thành viên</th>
-                  <th>Vai trò</th>
-                  <th>Xác thực 2 lớp</th>
-                  <th aria-label="Thao tác" />
-                </tr>
-              </thead>
-              <tbody>
-                {data.members.map((m) => (
-                  <tr key={m.userId}>
-                    <td>
-                      {m.name}
-                      {m.userId === userId && ' (bạn)'}
-                      <br />
-                      <small className="muted">{m.email}</small>
-                    </td>
-                    <td>
-                      {canChangeRole(shop.role, m, data.members) ? (
-                        <SelectMenu
-                          label={`Vai trò của ${m.name}`}
-                          hideLabel
-                          value={m.role}
-                          disabled={busy}
-                          options={(['OWNER', 'ADMIN', 'STAFF'] as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
-                          onChange={(value) => {
-                            const role = value as Role;
-                            void run(
-                              () => api(`/api/proxy/manage/members/${m.userId}`, { method: 'PUT', json: { role }, merchantId: shop.id }),
-                              `Đã đổi vai trò của ${m.name} thành ${ROLE_LABEL[role]}.`,
-                            );
-                          }}
-                        />
-                      ) : (
-                        ROLE_LABEL[m.role]
-                      )}
-                    </td>
-                    <td>{m.twoFactorEnabled ? <span className="badge badge--done">Đã bật</span> : <span className="badge">Chưa bật</span>}</td>
-                    <td>
-                      {canRemove({ userId, role: shop.role }, m, data.members) && (
-                        <button
-                          type="button"
-                          className="btn btn--ghost"
-                          disabled={busy}
-                          onClick={() => {
-                            const self = m.userId === userId;
-                            const ask = self ? `Rời cửa hàng ${shop.name}? Bạn sẽ không vào được cửa hàng này nữa.` : `Gỡ ${m.name} khỏi cửa hàng? Người này mất quyền truy cập ngay.`;
-                            if (!window.confirm(ask)) return;
-                            void run(
-                              async () => {
-                                await api(`/api/proxy/manage/members/${m.userId}`, { method: 'DELETE', merchantId: shop.id });
-                                if (self) window.location.replace('/');
-                              },
-                              `Đã gỡ ${m.name}.`,
-                            );
-                          }}
-                        >
-                          {m.userId === userId ? 'Rời cửa hàng' : 'Gỡ'}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-
-          <section className="card">
-            <h2>Lời mời đang chờ ({data.invites.length})</h2>
-            {data.invites.length === 0 ? (
-              <p className="muted">Chưa có lời mời nào đang chờ.</p>
-            ) : (
+        {!data ? (
+          !error && <p role="status">Đang tải…</p>
+        ) : (
+          <div className="stack">
+            <section className="card">
+              <h2>Đang tham gia ({data.members.length})</h2>
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Email</th>
+                    <th>Thành viên</th>
                     <th>Vai trò</th>
-                    <th>Hết hạn</th>
+                    <th>Xác thực 2 lớp</th>
                     <th aria-label="Thao tác" />
                   </tr>
                 </thead>
                 <tbody>
-                  {data.invites.map((i) => (
-                    <tr key={i.id}>
-                      <td>{i.email}</td>
-                      <td>{ROLE_LABEL[i.role]}</td>
-                      <td>{dateTime(i.expiresAt)}</td>
+                  {data.members.map((m) => (
+                    <tr key={m.userId}>
                       <td>
-                        {(shop.role === 'OWNER' || i.role === 'STAFF') && (
+                        {m.name}
+                        {m.userId === userId && ' (bạn)'}
+                        <br />
+                        <small className="muted">{m.email}</small>
+                      </td>
+                      <td>
+                        {canChangeRole(shop.role, m, data.members) ? (
+                          <SelectMenu
+                            label={`Vai trò của ${m.name}`}
+                            hideLabel
+                            value={m.role}
+                            disabled={busy}
+                            options={(['OWNER', 'ADMIN', 'STAFF'] as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
+                            onChange={(value) => {
+                              const role = value as Role;
+                              void run(
+                                () => api(`/api/proxy/manage/members/${m.userId}`, { method: 'PUT', json: { role }, merchantId: shop.id }),
+                                `Đã đổi vai trò của ${m.name} thành ${ROLE_LABEL[role]}.`,
+                              );
+                            }}
+                          />
+                        ) : (
+                          ROLE_LABEL[m.role]
+                        )}
+                      </td>
+                      <td>{m.twoFactorEnabled ? <span className="badge badge--done">Đã bật</span> : <span className="badge">Chưa bật</span>}</td>
+                      <td>
+                        {canRemove({ userId, role: shop.role }, m, data.members) && (
                           <button
                             type="button"
                             className="btn btn--ghost"
                             disabled={busy}
-                            onClick={() =>
-                              void run(() => api(`/api/proxy/manage/members/invites/${i.id}`, { method: 'DELETE', merchantId: shop.id }), `Đã hủy lời mời gửi ${i.email}.`)
-                            }
+                            onClick={() => {
+                              const self = m.userId === userId;
+                              const ask = self ? `Rời cửa hàng ${shop.name}? Bạn sẽ không vào được cửa hàng này nữa.` : `Gỡ ${m.name} khỏi cửa hàng? Người này mất quyền truy cập ngay.`;
+                              if (!window.confirm(ask)) return;
+                              void run(
+                                async () => {
+                                  await api(`/api/proxy/manage/members/${m.userId}`, { method: 'DELETE', merchantId: shop.id });
+                                  if (self) window.location.replace('/');
+                                },
+                                `Đã gỡ ${m.name}.`,
+                              );
+                            }}
                           >
-                            Hủy lời mời
+                            {m.userId === userId ? 'Rời cửa hàng' : 'Gỡ'}
                           </button>
                         )}
                       </td>
@@ -247,25 +208,66 @@ export function Members() {
                   ))}
                 </tbody>
               </table>
-            )}
-          </section>
-
-          {events.length > 0 && (
-            <section className="card">
-              <h2>Nhật ký</h2>
-              <ul className="list">
-                {events.map((e, n) => (
-                  <li key={n}>
-                    <small className="muted">{dateTime(e.createdAt)}</small> {e.actorName ?? 'Ai đó'} {EVENT_LABEL[e.action] ?? e.action}{' '}
-                    {e.targetName ?? e.targetEmail ?? ''}
-                    {e.role ? ` (${ROLE_LABEL[e.role]})` : ''}
-                  </li>
-                ))}
-              </ul>
             </section>
-          )}
-        </>
-      )}
+
+            <section className="card">
+              <h2>Lời mời đang chờ ({data.invites.length})</h2>
+              {data.invites.length === 0 ? (
+                <p className="muted">Chưa có lời mời nào đang chờ.</p>
+              ) : (
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Email</th>
+                      <th>Vai trò</th>
+                      <th>Hết hạn</th>
+                      <th aria-label="Thao tác" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.invites.map((i) => (
+                      <tr key={i.id}>
+                        <td>{i.email}</td>
+                        <td>{ROLE_LABEL[i.role]}</td>
+                        <td>{dateTime(i.expiresAt)}</td>
+                        <td>
+                          {(shop.role === 'OWNER' || i.role === 'STAFF') && (
+                            <button
+                              type="button"
+                              className="btn btn--ghost"
+                              disabled={busy}
+                              onClick={() =>
+                                void run(() => api(`/api/proxy/manage/members/invites/${i.id}`, { method: 'DELETE', merchantId: shop.id }), `Đã hủy lời mời gửi ${i.email}.`)
+                              }
+                            >
+                              Hủy lời mời
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+
+            {events.length > 0 && (
+              <section className="card">
+                <h2>Nhật ký</h2>
+                <ul className="list">
+                  {events.map((e, n) => (
+                    <li key={n}>
+                      <small className="muted">{dateTime(e.createdAt)}</small> {e.actorName ?? 'Ai đó'} {EVENT_LABEL[e.action] ?? e.action}{' '}
+                      {e.targetName ?? e.targetEmail ?? ''}
+                      {e.role ? ` (${ROLE_LABEL[e.role]})` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

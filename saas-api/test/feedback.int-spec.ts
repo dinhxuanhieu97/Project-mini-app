@@ -2,7 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { AlertsService } from '../src/alerts/alerts.service';
-import { addMember, appRoleClient, createTestApp, NoVerifyMailSender, publishDraft, registerShop, resetDb, setMerchantStatus, type Shop } from './helpers';
+import { addMember, adminSql, appRoleClient, createTestApp, expectPaging, NoVerifyMailSender, publishDraft, registerShop, resetDb, setMerchantStatus, type Shop } from './helpers';
 
 const manage = '/v1/manage/feedback';
 const publicPath = '/v1/public/feedback';
@@ -45,7 +45,7 @@ describe('Phản ánh, kiến nghị', () => {
     expect(first.body.code).toMatch(/^PA-[23456789A-HJ-NP-Z]{6}$/);
     expect(retry.body).toEqual(first.body);
     expect((await list(owner).query({ status: 'new' }).expect(200)).body.items).toHaveLength(1);
-    expect((await list(owner).query({ before: (await list(owner)).body.items[0].id }).expect(200)).body.items).toEqual([]);
+    expect((await list(owner).query({ status: 'answered' }).expect(200)).body).toMatchObject({ items: [], total: 0, page: 1 });
     expect((await http.get(manage + '/summary').set(owner.h).expect(200)).body).toMatchObject({ newCount: 1, latest: { code: first.body.code } });
     const result = await receipt(owner, data.clientRef).expect(200);
     expect(result.body).toMatchObject({ code: first.body.code, topic: data.topic, content: data.content, status: 'new' });
@@ -76,6 +76,18 @@ describe('Phản ánh, kiến nghị', () => {
     await http.get('/v1/public/media/' + owner.merchantId + '/' + image.id).expect(404);
     await send(other, { ...input(), imageIds: [image.id] }).expect(400);
     await send(owner, { ...input(), imageIds: [image.id] }).expect(400);
+  });
+
+  it('chia trang: đủ phiếu, lọc trạng thái đếm riêng', async () => {
+    await adminSql(
+      `INSERT INTO feedback_tickets (id, merchant_id, code, client_ref, topic, content, customer_name, customer_phone, status)
+       SELECT gen_random_uuid(), $1, 'PA-' || translate(lpad(g::text, 6, '0'), '01', 'AB'), gen_random_uuid(), 'Góp ý', 'Nội dung', 'K', '0912345678', CASE WHEN g <= 21 THEN 'new' ELSE 'in_progress' END
+       FROM generate_series(1, 41) g`,
+      [owner.merchantId],
+    );
+    const all = await expectPaging((q) => list(owner).query(q), 41);
+    expect(all.map((t) => t.id)).toEqual(all.map((t) => t.id).sort().reverse());
+    expect((await list(owner).query({ status: 'new', page: 2 }).expect(200)).body).toMatchObject({ total: 21, page: 2, items: [{ status: 'new' }] });
   });
 
   it('nhân viên chỉ xem, chủ và quản trị trả lời được, người ngoài không được xem', async () => {

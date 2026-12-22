@@ -24,7 +24,7 @@ export function PlatformTopups() {
   useEffect(load, [status]);
 
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <h1>Nạp tiền cần xử lý</h1>
         <span className="muted">Tiền vào tài khoản nền tảng nhưng không tự cộng được vào ví nào</span>

@@ -5,7 +5,9 @@ import { v7 as uuidv7 } from 'uuid';
 import { enqueueAlert } from '../alerts/enqueue';
 import { ApiError, badRequest, notFound } from '../common/errors';
 import { IpLimiter } from '../common/ip-limiter';
+import { limitOffset, pageAt, readPaging } from '../common/paging';
 import { SHOWN, assertLive } from '../content/content.service';
+import { customerFor } from '../customers/link';
 import { DbService } from '../db/db.service';
 import { sepayQrUrl } from '../payments/sepay';
 import { ORDER_OPTIONS } from '../tokens';
@@ -18,8 +20,6 @@ export interface OrderOptions {
   /** Số đơn mới tối đa một số điện thoại đặt cho một shop trong 1 giờ (đếm trong DB). */
   perPhonePerHour: number;
 }
-
-const PAGE_SIZE = 50;
 
 const tooMany = () => new ApiError(HttpStatus.TOO_MANY_REQUESTS, 'TOO_MANY_ORDERS', 'Bạn đặt quá nhiều đơn trong thời gian ngắn. Vui lòng thử lại sau.');
 
@@ -70,6 +70,12 @@ function manageView(r: any): ManageOrder {
     customer: { name: r.customer_name, phone: r.customer_phone, address: r.customer_address },
     ...(r.note ? { note: r.note } : {}),
   };
+}
+
+/** Đơn mới nhất của một khách, cho trang chi tiết khách hàng. */
+export async function ordersOfCustomer(c: PoolClient, customerId: string, limit: number): Promise<ManageOrder[]> {
+  const r = await c.query(`${ORDER_SELECT} WHERE o.customer_id = $1 ORDER BY o.id DESC LIMIT $2`, [customerId, limit]);
+  return r.rows.map(manageView);
 }
 
 @Injectable()
@@ -156,12 +162,13 @@ export class OrdersService {
         }
       }
 
+      const customerId = await customerFor(c, merchantId, order.customer);
       const id = uuidv7();
       // clock_timestamp, không dùng now(): now() là lúc mở transaction, có thể trước khi shop đổi tài khoản mà đơn phải chờ khóa.
       await c.query(
-        `INSERT INTO orders (id, merchant_id, code, client_ref, customer_name, customer_phone, customer_address, note, total, payment_method, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, clock_timestamp())`,
-        [id, merchantId, newOrderCode(), order.clientRef, order.customer.name, order.customer.phone, order.customer.address, order.note || null, total, order.paymentMethod],
+        `INSERT INTO orders (id, merchant_id, code, client_ref, customer_name, customer_phone, customer_address, note, total, payment_method, customer_id, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, clock_timestamp())`,
+        [id, merchantId, newOrderCode(), order.clientRef, order.customer.name, order.customer.phone, order.customer.address, order.note || null, total, order.paymentMethod, customerId],
       );
       for (const [n, l] of lines.entries()) {
         await c.query(
@@ -184,20 +191,22 @@ export class OrdersService {
     });
   }
 
-  list(merchantId: string, status?: string, before?: string) {
+  list(merchantId: string, status: string | undefined, query: unknown) {
     if (status !== undefined && !(ORDER_STATUSES as readonly string[]).includes(status)) throw badRequest('Trạng thái không hợp lệ');
+    const wanted = readPaging(query);
     return this.db.withMerchant(merchantId, async (c) => {
-      const r = await c.query(
-        `${ORDER_SELECT} WHERE ($1::text IS NULL OR o.status = $1) AND ($2::uuid IS NULL OR o.id < $2) ORDER BY o.id DESC LIMIT ${PAGE_SIZE + 1}`,
-        [status ?? null, before ?? null],
+      const counts = await c.query<{ total: number; fresh: number }>(
+        "SELECT count(*) FILTER (WHERE $1::text IS NULL OR status = $1)::int AS total, count(*) FILTER (WHERE status = 'new')::int AS fresh FROM orders",
+        [status ?? null],
       );
-      const rows = r.rows.slice(0, PAGE_SIZE);
-      const fresh = await c.query("SELECT count(*)::int AS n FROM orders WHERE status = 'new'");
-      return {
-        items: rows.map(manageView),
-        newCount: fresh.rows[0].n as number,
-        ...(r.rows.length > PAGE_SIZE ? { nextBefore: rows.at(-1)!.id as string } : {}),
-      };
+      const { total, fresh } = counts.rows[0]!;
+      const at = pageAt(wanted, total);
+      // Chọn mã của trang trước rồi mới gom món: trang sâu không phải gom món của các đơn bị bỏ qua.
+      const { rows } = await c.query(
+        `${ORDER_SELECT} WHERE o.id IN (SELECT id FROM orders WHERE $1::text IS NULL OR status = $1 ORDER BY id DESC LIMIT $2 OFFSET $3) ORDER BY o.id DESC`,
+        [status ?? null, ...limitOffset(at)],
+      );
+      return { items: rows.map(manageView), newCount: fresh, ...at };
     });
   }
 

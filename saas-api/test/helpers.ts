@@ -25,6 +25,17 @@ if (/prod/i.test(TEST_DB_URL) || !/_test\b/.test(TEST_DB_URL)) {
   throw new Error('Test chỉ chạy trên database *_test (không dùng DB production).');
 }
 
+/** Chạy SQL bằng kết nối quản trị (bỏ qua RLS), để chèn dữ liệu mẫu. */
+export async function adminSql(sql: string, params: unknown[] = []) {
+  const c = new Client({ connectionString: TEST_DB_ADMIN_URL });
+  await c.connect();
+  try {
+    return await c.query(sql, params);
+  } finally {
+    await c.end();
+  }
+}
+
 /** Đồng hồ điều khiển được để test hết hạn/khóa tài khoản. */
 export class TestClock {
   private offsetMs = 0;
@@ -211,4 +222,21 @@ export function unlimitedShops(userId: string): Promise<void> {
 export async function publishDraft(http: ReturnType<typeof request>, appId: string, headers: Record<string, string>) {
   const draft = await http.get(`/v1/manage/apps/${appId}/draft`).set(headers).expect(200);
   return http.post(`/v1/manage/apps/${appId}/releases`).set(headers).send({ revision: draft.body.revision }).expect(201);
+}
+
+/** Kiểm cách chia trang chung của mọi danh sách quản trị: đủ, không trùng, vượt trang thì về trang cuối, số sai thì 400. */
+export async function expectPaging(get: (query: object) => request.Test, total: number): Promise<any[]> {
+  const items: any[] = [];
+  const pages = Math.ceil(total / 20);
+  for (let page = 1; page <= pages; page++) {
+    const { body } = await get({ page, size: 20 }).expect(200);
+    expect(body).toMatchObject({ page, size: 20, total });
+    items.push(...body.items);
+  }
+  expect(items).toHaveLength(total);
+  expect(new Set(items.map((i) => i.id)).size).toBe(total);
+  expect((await get({}).expect(200)).body).toMatchObject({ page: 1, size: 20 });
+  expect((await get({ page: 99, size: 20 }).expect(200)).body).toMatchObject({ page: pages, items: items.slice((pages - 1) * 20) });
+  for (const bad of [{ page: 0 }, { page: 'x' }, { page: 1.5 }, { size: 7 }, { size: 1000 }]) await get(bad).expect(400);
+  return items;
 }

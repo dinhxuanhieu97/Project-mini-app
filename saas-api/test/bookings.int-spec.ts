@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 import { AlertsService } from '../src/alerts/alerts.service';
 import { CapturingMailSender } from '../src/alerts/mail-sender';
-import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, type Shop, publishDraft } from './helpers';
+import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, expectPaging, registerShop, resetDb, type Shop, publishDraft } from './helpers';
 
 describe('Đặt lịch dịch vụ', () => {
   let app: NestExpressApplication;
@@ -528,16 +528,7 @@ describe('Đặt lịch dịch vụ', () => {
       }
     }
     const page = async (s: Shop, query: object = {}) => (await http.get('/v1/manage/bookings').set(s.h).query(query).expect(200)).body;
-    async function all(s: Shop, filter: string) {
-      const items: ManageBooking[] = [];
-      let after: string | undefined;
-      do {
-        const p = await page(s, { filter, ...(after ? { after } : {}) });
-        items.push(...p.items);
-        after = p.nextAfter;
-      } while (after);
-      return items;
-    }
+    const pageOf = (s: Shop, filter: string) => (query: object) => http.get('/v1/manage/bookings').set(s.h).query({ filter, ...query });
     const range = (n: number, from: (i: number) => number) => Array.from({ length: n }, (_, i) => from(i));
 
     it('hơn 200 lịch cũ chưa đóng không che lịch sắp tới; lịch đang làm vẫn ở Đang chờ', async () => {
@@ -546,32 +537,25 @@ describe('Đặt lịch dịch vụ', () => {
       const open = await page(s);
       expect(open.items).toHaveLength(3);
       expect(open.overdueCount).toBe(210);
-      expect(open.nextAfter).toBeUndefined();
-
-      const first = await page(s, { filter: 'overdue' });
-      expect(first.items).toHaveLength(50);
-      expect(first.items[0].startsAt > first.items[49].startsAt).toBe(true);
-      const overdue = await all(s, 'overdue');
-      expect(new Set(overdue.map((b) => b.id)).size).toBe(210);
+      expect(open).toMatchObject({ total: 3, page: 1 });
+      const overdue: ManageBooking[] = await expectPaging(pageOf(s, 'overdue'), 210);
+      expect(overdue[0]!.startsAt > overdue[209]!.startsAt).toBe(true);
     });
 
     it('phân trang không sót, không trùng khi nhiều lịch cùng giờ', async () => {
       const s = await registerShop(http, 'Cùng giờ');
       await seed(s, [...range(60, () => 5), ...range(10, (i) => 6 + i)]);
-      const open = await all(s, 'open');
-      expect(open).toHaveLength(70);
-      expect(new Set(open.map((b) => b.id)).size).toBe(70);
+      const open: ManageBooking[] = await expectPaging(pageOf(s, 'open'), 70);
       expect(open.map((b) => b.startsAt)).toEqual(open.map((b) => b.startsAt).sort());
     });
 
-    it('con trỏ sai bị từ chối; con trỏ của cửa hàng khác không lộ gì', async () => {
+    it('số đếm không lẫn lịch của cửa hàng khác', async () => {
       const a = await registerShop(http, 'A');
       const b = await registerShop(http, 'B');
-      await seed(a, range(60, (i) => 1 + i));
+      await seed(a, range(25, (i) => 1 + i));
       await seed(b, [2]);
-      const { nextAfter } = await page(a);
-      await http.get('/v1/manage/bookings').set(a.h).query({ after: 'abc' }).expect(400);
-      expect((await page(b, { after: nextAfter })).items).toEqual([]);
+      expect(await page(b, { page: 2 })).toMatchObject({ total: 1, page: 1 });
+      expect((await page(b)).items).toHaveLength(1);
     });
   });
 });

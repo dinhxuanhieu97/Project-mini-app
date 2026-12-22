@@ -13,9 +13,8 @@ export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
 
   @Get()
-  list(@Auth() a: AuthContext, @Query('status') status: unknown, @Query('before') before: unknown) {
-    const cursor = optional(before);
-    return this.orders.list(a.merchantId!, optional(status), cursor && assertUuid(cursor, 'before'));
+  list(@Auth() a: AuthContext, @Query() query: Record<string, unknown>) {
+    return this.orders.list(a.merchantId!, optional(query.status), query);
   }
 
   @Get('summary')

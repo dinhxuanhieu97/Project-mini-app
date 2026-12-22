@@ -59,7 +59,7 @@ export function ShopProfile() {
   }
 
   return (
-    <div className="stack">
+    <div className="stack stack--wide">
       <div className="head">
         <h1>Thông tin cửa hàng</h1>
       </div>
@@ -76,7 +76,7 @@ export function ShopProfile() {
         )
       ) : (
         <form className="card" onSubmit={save}>
-          <fieldset disabled={busy || !canEdit}>
+          <fieldset className="form-cols" disabled={busy || !canEdit}>
             <label className="field">
               <span>Tên cửa hàng</span>
               <input

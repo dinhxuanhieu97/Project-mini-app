@@ -1,23 +1,27 @@
 'use client';
 import { type BookingPage, type BookingSettings, type BookingStatus, type ManageBooking } from '@saas/schema';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { BOOKING_FILTERS, DEFAULT_BOOKING_SETTINGS, WEEKDAYS, bookingTime, canReschedule, confirmQuestion, dayGroup, emptyBookings, rescheduledNotice, type BookingFilter } from '../lib/bookings';
 import { bookingSettingsErrors } from '../lib/settings-validation';
 import { api } from '../../../lib/client';
 import { BOOKING_SUMMARY_URL } from '../../alerts/components/NewOrders';
 import { feedChanged } from '../../alerts/lib/alerts';
 import { confirmDiscard, confirmLeave } from '../../../lib/dirty';
+import type { ListState } from '../../../lib/pagination';
+import { usePagedList } from '../../../lib/usePagedList';
 import { useFormUnsaved } from '../../../lib/useUnsaved';
 import { AddBooking } from './AddBooking';
 import { RescheduleBooking } from './RescheduleBooking';
 import { BookingRow } from './BookingRow';
 import { Icon } from '../../../components/ui/IconButton';
 import { useShop } from '../../../components/layout/Shell';
+import { Pagination } from '../../../components/ui/Pagination';
 import { fieldName, SelectMenu } from '../../../components/ui/SelectMenu';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 
 const BASE = '/api/proxy/manage/bookings';
 const REFRESH_MS = 30_000;
+const FILTERS = BOOKING_FILTERS.map((f) => f.value);
 
 export function Bookings() {
   const { shop } = useShop();
@@ -41,7 +45,7 @@ export function Bookings() {
   };
 
   return (
-    <div className={view === 'list' ? 'stack stack--wide bookings-page' : 'stack bookings-page'}>
+    <div className="stack stack--wide bookings-page">
       {view === 'list' ? (
         <List merchantId={shop.id} staff={settings?.staff ?? []} off={settings !== undefined && !settings?.enabled} canEdit={canEdit} settingsError={error} onSettings={openSettings} />
       ) : (
@@ -77,63 +81,22 @@ interface ListProps {
 }
 
 function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: ListProps) {
-  const [filter, setFilter] = useState<BookingFilter>('open');
   const [adding, setAdding] = useState(false);
   const [moving, setMoving] = useState<string>();
   const [moveDirty, setMoveDirty] = useState(false);
   const [notice, setNotice] = useState<string>();
-  const [items, setItems] = useState<ManageBooking[]>();
-  const [next, setNext] = useState<string>();
-  const [overdue, setOverdue] = useState(0);
-  const pages = useRef(1);
   const [asking, setAsking] = useState<{ id: string; next: BookingStatus }>();
-  const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
-  const latest = useRef(0);
-  const activeLoad = useRef<(() => Promise<void>) | null>(null);
 
-  const load = useCallback(async () => {
-    const ticket = ++latest.current;
-    try {
-      // Tải lại đủ số trang đang xem, để đổi trạng thái hay tự tải lại không làm mất phần "Xem thêm".
-      const all: ManageBooking[] = [];
-      let after: string | undefined;
-      let overdueCount = 0;
-      for (let page = 0; page < pages.current; page++) {
-        const q = new URLSearchParams({ filter, ...(after ? { after } : {}) });
-        const r = await api<BookingPage>(`${BASE}?${q}`, { merchantId });
-        // Đổi bộ lọc giữa chừng thì bỏ kết quả cũ.
-        if (ticket !== latest.current) return;
-        all.push(...r.items);
-        overdueCount = r.overdueCount;
-        after = r.nextAfter;
-        if (!after) break;
-      }
-      setItems(all);
-      setNext(after);
-      setOverdue(overdueCount);
-      setError(undefined);
-    } catch (e) {
-      if (ticket === latest.current) setError(e);
-    }
-  }, [filter, merchantId]);
-
-  useLayoutEffect(() => {
-    activeLoad.current = load;
-    return () => {
-      latest.current++;
-      activeLoad.current = null;
-    };
-  }, [load]);
-
-  useEffect(() => {
-    setItems(undefined);
-    setNext(undefined);
-    pages.current = 1;
-    void load();
-    const timer = setInterval(() => void load(), REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [load]);
+  const fetchPage = useCallback(
+    ({ filter, page, size }: ListState<BookingFilter>) => api<BookingPage>(`${BASE}?${new URLSearchParams({ filter, page: String(page), size: String(size) })}`, { merchantId }),
+    [merchantId],
+  );
+  // Đang đổi giờ một lịch thì ngừng tự tải lại: lịch đó trượt sang trang khác là mất phần đang nhập.
+  const list = usePagedList({ filters: FILTERS, fetchPage, refreshMs: moving ? 0 : REFRESH_MS });
+  const { filter, data, error, setError, reload } = list;
+  const items = data?.items;
+  const overdue = data?.overdueCount ?? 0;
 
   async function change(id: string, status: BookingStatus) {
     setAsking(undefined);
@@ -143,46 +106,42 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
     try {
       // Hỏi lại số đếm ở menu cả khi lỗi: lỗi thường do lịch đã bị người khác đổi (S348).
       await api(`${BASE}/${id}/status`, { method: 'PUT', json: { status }, merchantId }).finally(() => feedChanged(BOOKING_SUMMARY_URL));
-      await activeLoad.current?.();
+      await reload();
     } catch (e) {
-      await activeLoad.current?.();
+      await reload();
       setError(e);
     } finally {
       setBusy(false);
     }
   }
 
-  async function more() {
-    pages.current++;
-    setBusy(true);
-    await load();
-    setBusy(false);
-  }
-
-  function pick(value: BookingFilter) {
-    if (value === filter || !confirmDiscard(moveDirty)) return;
+  /** Đổi mục hay trang: hỏi trước nếu đang đổi giờ dở. */
+  function leave(go: () => void) {
+    if (!confirmDiscard(moveDirty)) return;
     setMoving(undefined);
     setAsking(undefined);
-    setFilter(value);
+    go();
   }
+
+  const pick = (value: BookingFilter) => value !== filter && leave(() => list.change({ filter: value }));
 
   function onAdded(b: ManageBooking) {
     setAdding(false);
     setNotice(`Đã thêm lịch ${b.code} lúc ${bookingTime(b.startsAt)}.`);
-    if (filter === 'open') void load();
-    else setFilter('open');
+    if (filter === 'open') void reload();
+    else list.change({ filter: 'open' });
   }
 
   // Tải lại ngay: người dùng có thể đóng form vì vừa được báo lịch đã bị người khác đổi.
   function onMoveClosed() {
     setMoving(undefined);
-    void load();
+    void reload();
   }
 
   function onMoved(b: ManageBooking) {
     setMoving(undefined);
     setNotice(rescheduledNotice(b));
-    void load();
+    void reload();
   }
 
   function startAdding() {
@@ -234,7 +193,7 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
       )}
       {adding && <AddBooking merchantId={merchantId} staff={staff} onAdded={onAdded} onCancel={() => setAdding(false)} />}
       {notice && <StatusNotice>{notice}</StatusNotice>}
-      <div className="booking-seg" role="group" aria-label="Loại lịch">
+      <div className="booking-seg list-top" ref={list.top} role="group" aria-label="Loại lịch">
         <button type="button" aria-pressed={filter === 'open'} onClick={() => pick('open')}>
           Sắp tới
         </button>
@@ -254,7 +213,7 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
       {error !== undefined && (
         <div className="booking-failed">
           <ErrorBox error={error} />
-          <button type="button" className="btn btn--plain" onClick={() => void load()}>
+          <button type="button" className="btn btn--plain" onClick={() => void reload()}>
             Thử lại
           </button>
         </div>
@@ -278,7 +237,7 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
         </div>
       ) : (
         groups.map((g) => (
-          <section key={g.key} className="booking-day">
+          <section key={g.key} className="booking-day" aria-busy={list.stale}>
             <h2>
               {g.label} <small>{g.sub}</small>
             </h2>
@@ -306,10 +265,8 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
           </section>
         ))
       )}
-      {items && next && (
-        <button type="button" className="btn btn--plain booking-more" disabled={busy} onClick={() => void more()}>
-          Xem thêm
-        </button>
+      {data && (
+        <Pagination page={data.page} size={data.size} total={data.total} noun="lịch" disabled={busy || list.stale} onPage={(n) => leave(() => list.goTo(n))} onSize={(size) => leave(() => list.change({ size }))} />
       )}
     </>
   );

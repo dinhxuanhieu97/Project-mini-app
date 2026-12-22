@@ -95,7 +95,8 @@ export function parseCsv(input: string): string[][] {
 const FORMULA = /^[=+\-@\t\r]/;
 const unescapeCell = (s: string) => (/^'[=+\-@\t\r]/.test(s) ? s.slice(1) : s);
 
-function cell(value: string | number): string {
+/** Một ô CSV: chặn công thức Excel, bọc ngoặc kép khi cần. */
+export function cell(value: string | number): string {
   let s = String(value);
   if (FORMULA.test(s)) s = `'${s}`;
   return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
