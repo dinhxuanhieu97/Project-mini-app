@@ -153,6 +153,13 @@ export function CheckoutScreen(props: Props) {
   return (
     <form className="rt-form" ref={formEl} onSubmit={submit} noValidate>
       <div className="rt-scroll">
+        <section className="rt-section">
+          <h2>{CART_COPY.recipient}</h2>
+          {field('name', CART_COPY.name, { autoComplete: 'name', maxLength: 80 })}
+          {field('phone', CART_COPY.phone, { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 20 })}
+          {!isPickup && field('address', CART_COPY.address, { autoComplete: 'street-address', maxLength: 300, placeholder: CART_COPY.addressHint })}
+          {field('note', CART_COPY.note, { maxLength: 500 })}
+        </section>
         {(quote.methods.length > 1 || isPickup) && (
           <section className="rt-section">
             <h2 id="fulfillment-title">{CART_COPY.fulfillmentTitle}</h2>
@@ -212,13 +219,6 @@ export function CheckoutScreen(props: Props) {
               ))}
           </section>
         )}
-        <section className="rt-section">
-          <h2>{CART_COPY.recipient}</h2>
-          {field('name', CART_COPY.name, { autoComplete: 'name', maxLength: 80 })}
-          {field('phone', CART_COPY.phone, { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 20 })}
-          {!isPickup && field('address', CART_COPY.address, { autoComplete: 'street-address', maxLength: 300, placeholder: CART_COPY.addressHint })}
-          {field('note', CART_COPY.note, { maxLength: 500 })}
-        </section>
         <section className="rt-section">
           <h2>{CART_COPY.paymentTitle}</h2>
           {canTransfer && quote.total > 0 ? (
