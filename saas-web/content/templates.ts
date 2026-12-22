@@ -1,6 +1,8 @@
 // Danh sách mẫu trong Kho mẫu, chép từ saas-api/src/templates/catalog.ts (đúng thứ tự).
 // templates.spec.ts báo lỗi khi lệch. Ảnh: chụp khung điện thoại ở Portal /kho-mau/:slug, lưu public/shots/mau-<slug>.webp (400×811);
 // nền thẻ: ảnh món đầu tiên của mẫu, public/shots/nen-<slug>.webp (rộng 360px). `color` là màu chính của mẫu.
+import { shotUrl } from './shot-url';
+
 export type TemplateCard = { slug: string; name: string; industry: string; summary: string; color: string };
 
 export const templates: readonly TemplateCard[] = [
@@ -27,8 +29,8 @@ export const templates: readonly TemplateCard[] = [
 /** Mẫu có đầu trang tô màu chính (headerVariant h2): thanh trạng thái của khung máy cùng màu. */
 export const solidHeaders: ReadonlySet<string> = new Set(['gao-dong-que', 'dat-lanh', 'da-khoa-la-non']);
 
-export const templateShot = (slug: string) => `/shots/mau-${slug}.webp`;
-export const templateBackdrop = (slug: string) => `/shots/nen-${slug}.webp`;
+export const templateShot = (slug: string) => shotUrl(`mau-${slug}.webp`);
+export const templateBackdrop = (slug: string) => shotUrl(`nen-${slug}.webp`);
 
 /** Ngành theo thứ tự xuất hiện đầu tiên, kèm số mẫu. */
 export function templateIndustries(list: readonly TemplateCard[] = templates) {
