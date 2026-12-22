@@ -6,7 +6,8 @@ import type { ListState } from '../../../lib/pagination';
 import { usePagedList } from '../../../lib/usePagedList';
 import { ORDER_SUMMARY_URL } from '../../alerts/components/NewOrders';
 import { feedChanged } from '../../alerts/lib/alerts';
-import { STATUS_FILTERS, cancelQuestion, emptyOrders, orderActions, paymentBadge } from '../lib/orders';
+import { STATUS_FILTERS, cancelQuestion, emptyOrders, orderActions, orderPlace, paymentBadge } from '../lib/orders';
+import { OrderMoney } from './OrderMoney';
 import { useShop } from '../../../components/layout/Shell';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox } from '../../../components/ui/ui';
@@ -91,7 +92,13 @@ export function Orders() {
                 <p>
                   {o.customer.name} · <a href={`tel:${o.customer.phone}`}>{o.customer.phone}</a>
                 </p>
-                <p>{o.customer.address}</p>
+                {o.fulfillment === 'pickup' ? (
+                  <p>
+                    <span className="badge badge--pickup">Khách tới lấy</span> {orderPlace(o)}
+                  </p>
+                ) : (
+                  <p>{o.customer.address}</p>
+                )}
                 {o.note && <p className="muted">Ghi chú: {o.note}</p>}
               </div>
               <ul className="order__lines">
@@ -106,6 +113,7 @@ export function Orders() {
                   </li>
                 ))}
               </ul>
+              <OrderMoney order={o} />
               {confirmId === o.id ? (
                 <div className="actions">
                   <span>{cancelQuestion(o)}</span>
@@ -117,9 +125,9 @@ export function Orders() {
                   </button>
                 </div>
               ) : (
-                orderActions(o.status).length > 0 && (
+                orderActions(o.status, o.fulfillment).length > 0 && (
                   <div className="actions">
-                    {orderActions(o.status).map((a) => (
+                    {orderActions(o.status, o.fulfillment).map((a) => (
                       <button
                         key={a.next}
                         type="button"

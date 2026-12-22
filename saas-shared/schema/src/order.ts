@@ -1,6 +1,7 @@
 /** Đơn hàng: khách đặt từ Mini App, trả khi nhận hoặc chuyển khoản. Giá luôn do máy chủ tính. */
 import { z } from 'zod';
 import { PaymentMethod, PaymentStatus, TransferInfo } from './payment';
+import { Fulfillment } from './shipping';
 
 export const MAX_ORDER_LINES = 50;
 export const MAX_QUANTITY = 99;
@@ -17,6 +18,9 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   done: [],
   cancelled: [],
 };
+/** Đơn khách tới lấy không có bước giao hàng. */
+export const nextStatuses = (o: { status: OrderStatus; fulfillment: Fulfillment }): readonly OrderStatus[] =>
+  ORDER_TRANSITIONS[o.status].filter((s) => o.fulfillment !== 'pickup' || s !== 'shipping');
 
 /** Chữ trạng thái khách nhìn thấy; Portal dùng cùng chữ để hai bên nói giống nhau. */
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
@@ -42,22 +46,32 @@ export const OrderCustomer = z
   })
   .strict();
 
+/** Tới lấy tại cửa hàng thì không cần địa chỉ. */
+export const PickupCustomer = OrderCustomer.omit({ address: true });
+
+const OrderItems = z
+  .array(z.object({ productId: z.uuid(), variantId: z.uuid().optional(), quantity: z.number().int().min(1).max(MAX_QUANTITY) }).strict())
+  .min(1)
+  .max(MAX_ORDER_LINES)
+  .refine((items) => new Set(items.map((i) => `${i.productId}:${i.variantId ?? ''}`)).size === items.length, 'Mỗi sản phẩm (cùng biến thể) chỉ một dòng');
+
 export const OrderInput = z
   .object({
     /** Mã do thiết bị tạo: gửi lại cùng mã thì không sinh đơn thứ hai, và dùng để xem lại đơn. */
     clientRef: z.uuid(),
-    items: z
-      .array(z.object({ productId: z.uuid(), variantId: z.uuid().optional(), quantity: z.number().int().min(1).max(MAX_QUANTITY) }).strict())
-      .min(1)
-      .max(MAX_ORDER_LINES)
-      .refine((items) => new Set(items.map((i) => `${i.productId}:${i.variantId ?? ''}`)).size === items.length, 'Mỗi sản phẩm (cùng biến thể) chỉ một dòng'),
-    customer: OrderCustomer,
+    items: OrderItems,
+    customer: OrderCustomer.partial({ address: true }),
     note: z.string().trim().max(500).optional(),
     paymentMethod: PaymentMethod.default('cod'),
+    /** Mini App bản cũ không gửi: coi là giao tận nơi (S193). */
+    fulfillment: Fulfillment.optional(),
+    /** Chi nhánh khách tới lấy, khi `fulfillment` là `pickup`. */
+    branchId: z.uuid().optional(),
     /** Tổng tiền khách đang thấy. Khác giá hiện tại thì từ chối để khách xem lại. */
     expectedTotal: z.number().int().min(0),
   })
-  .strict();
+  .strict()
+  .refine((o) => o.fulfillment === 'pickup' || o.customer.address !== undefined, { path: ['customer', 'address'], message: 'Nhập địa chỉ nhận hàng' });
 export type OrderInput = z.input<typeof OrderInput>;
 
 export const OrderLine = z.object({
@@ -71,11 +85,64 @@ export const OrderLine = z.object({
 });
 export type OrderLine = z.infer<typeof OrderLine>;
 
+/** Các khoản tiền của một đơn: `total = subtotal - discount + (shippingFee ?? 0)`. */
+const money = {
+  /** Tiền hàng. */
+  subtotal: z.number().int().min(0),
+  discount: z.number().int().min(0),
+  /** Không có = chưa tính, cửa hàng báo riêng; 0 = miễn phí. */
+  shippingFee: z.number().int().min(0).optional(),
+  /** Số tiền khách phải trả. */
+  total: z.number().int().min(0),
+};
+export interface OrderMoney {
+  subtotal: number;
+  discount: number;
+  shippingFee?: number;
+  total: number;
+  fulfillment: Fulfillment;
+}
+
+/** Xem trước tiền của giỏ. Cách nhận để trống hoặc shop không mở thì máy chủ chọn cách đang mở. */
+export const QuoteInput = z.object({ items: OrderItems, fulfillment: Fulfillment.optional() }).strict();
+export type QuoteInput = z.input<typeof QuoteInput>;
+
+export const OrderQuote = z.object({
+  /** Các cách nhận cửa hàng đang mở; luôn có ít nhất một. */
+  methods: z.array(Fulfillment).min(1),
+  /** Cách nhận đã dùng để tính số tiền này. */
+  fulfillment: Fulfillment,
+  lines: z.array(OrderLine),
+  ...money,
+  /** Câu báo cho khách, máy chủ đã viết sẵn. */
+  notices: z.array(z.string()),
+});
+export type OrderQuote = z.infer<typeof OrderQuote>;
+
+/**
+ * Các dòng tiền hiện trên dòng Tổng cộng, chung cho Mini App và Portal. `amount` null = phí giao chưa tính.
+ * Không có khoản cộng trừ nào thì không lặp lại "Tiền hàng", vì nó bằng đúng Tổng cộng.
+ */
+export function moneyLines(o: OrderMoney): { key: 'subtotal' | 'discount' | 'shipping'; label: string; amount: number | null }[] {
+  const delivery = o.fulfillment === 'delivery';
+  return [
+    ...(o.discount > 0 || (delivery && o.shippingFee !== undefined) ? [{ key: 'subtotal' as const, label: 'Tiền hàng', amount: o.subtotal }] : []),
+    ...(o.discount > 0 ? [{ key: 'discount' as const, label: 'Giảm giá', amount: -o.discount }] : []),
+    ...(delivery ? [{ key: 'shipping' as const, label: 'Phí giao', amount: o.shippingFee ?? null }] : []),
+  ];
+}
+
+export const PickupBranch = z.object({ name: z.string(), address: z.string() });
+export type PickupBranch = z.infer<typeof PickupBranch>;
+
 /** Public API trả cho thiết bị đã đặt. Không chứa thông tin cá nhân. */
 export const OrderReceipt = z.object({
   code: z.string(),
   status: OrderStatus,
-  total: z.number().int().min(0),
+  ...money,
+  fulfillment: Fulfillment,
+  /** Nơi khách tới lấy, chép lại lúc đặt. Trống khi cửa hàng chưa có chi nhánh. */
+  pickupBranch: PickupBranch.optional(),
   createdAt: z.iso.datetime(),
   items: z.array(OrderLine),
   paymentMethod: PaymentMethod,
@@ -88,7 +155,7 @@ export type OrderReceipt = z.infer<typeof OrderReceipt>;
 
 export const ManageOrder = OrderReceipt.extend({
   id: z.uuid(),
-  customer: z.object({ name: z.string(), phone: z.string(), address: z.string() }),
+  customer: z.object({ name: z.string(), phone: z.string(), address: z.string().optional() }),
   note: z.string().optional(),
 });
 export type ManageOrder = z.infer<typeof ManageOrder>;

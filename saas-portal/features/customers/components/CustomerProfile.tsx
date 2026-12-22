@@ -7,6 +7,8 @@ import { hasSpot, markReturn } from '../../../lib/returnSpot';
 import { useShop } from '../../../components/layout/Shell';
 import { Icon } from '../../../components/ui/IconButton';
 import { LoadError } from '../../../components/ui/ui';
+import { OrderMoney } from '../../orders/components/OrderMoney';
+import { orderPlace } from '../../orders/lib/orders';
 import { clockTime } from '../../bookings/lib/bookings';
 import { daysAgo, historyNote, listQuery, readFilter, showPhone, viDay, vnd } from '../lib/customers';
 import { CustomerNote } from './CustomerNote';
@@ -35,7 +37,8 @@ function OrderLine({ order: o }: { order: ManageOrder }) {
               </li>
             ))}
           </ul>
-          <p>Giao tới: {o.customer.address}</p>
+          <OrderMoney order={o} />
+          <p>{orderPlace(o)}</p>
           {o.note && <p>Khách dặn: {o.note}</p>}
         </div>
       </details>
