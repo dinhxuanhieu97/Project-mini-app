@@ -1,0 +1,72 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-22",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner 1",
+      "source": "https://www.pexels.com/photo/27497656/"
+    },
+    {
+      "file": "1.jpg",
+      "use": "Banner 2",
+      "source": "https://www.pexels.com/photo/29027201/"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Banner 3",
+      "source": "https://www.pexels.com/photo/9799991/"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Lái thử xe bán tải",
+      "source": "https://www.pexels.com/photo/17791185/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Lái thử sedan 5 chỗ",
+      "source": "https://www.pexels.com/photo/9544521/"
+    },
+    {
+      "file": "5.jpg",
+      "use": "Lái thử SUV 5 chỗ",
+      "source": "https://www.pexels.com/photo/27497656/"
+    },
+    {
+      "file": "6.jpg",
+      "use": "Lái thử SUV 7 chỗ",
+      "source": "https://www.pexels.com/photo/14776584/"
+    },
+    {
+      "file": "7.jpg",
+      "use": "Lái thử xe cỡ nhỏ",
+      "source": "https://www.pexels.com/photo/40700581/"
+    },
+    {
+      "file": "8.jpg",
+      "use": "Lái thử xe điện",
+      "source": "https://www.pexels.com/photo/9799991/"
+    },
+    {
+      "file": "9.jpg",
+      "use": "Bài mang gì khi lái thử",
+      "source": "https://www.pexels.com/photo/97079/"
+    },
+    {
+      "file": "10.jpg",
+      "use": "Bài lần lái đầu",
+      "source": "https://www.pexels.com/photo/37832994/"
+    },
+    {
+      "file": "11.jpg",
+      "use": "Ưu đãi lái thử 0đ",
+      "source": "https://www.pexels.com/photo/9284184/"
+    },
+    {
+      "file": "12.jpg",
+      "use": "Ưu đãi báo giá",
+      "source": "https://www.pexels.com/photo/7144212/"
+    }
+  ]
+}
