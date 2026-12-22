@@ -25,6 +25,7 @@ const EXPECTED: Record<string, [label: string, link: Link][]> = {
   'tiem-la-lanh': [['Xem sản phẩm', page('products')], ['Mở giỏ hàng', page('cart')], ['Xem đơn hàng', page('orders')], ['Xem thông tin', page('about')]],
   'tiem-som-mai': [],
   'tiem-vay-may': [],
+  'lanh-studio': [],
   'an-cu': [],
   'song-xanh': [
     ['Giới thiệu', page('about')], ['Xem căn hộ', page('products')], ['Tin dự án', page('news')],

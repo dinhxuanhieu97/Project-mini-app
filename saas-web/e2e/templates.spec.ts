@@ -11,7 +11,7 @@ test('ảnh mẫu chỉ tải khi cuộn gần; Xem thêm, lọc ngành, liên k
   const cards = section.locator('.hac');
   await expect(cards).toHaveCount(8);
   await section.getByRole('button', { name: /^Xem thêm \d+ mẫu$/ }).click();
-  await expect(cards).toHaveCount(18);
+  await expect(cards).toHaveCount(19);
   expect(shots.length).toBeGreaterThan(0);
 
   const estate = section.getByRole('button', { name: /^Bất động sản/ });
