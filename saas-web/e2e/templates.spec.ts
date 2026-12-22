@@ -25,7 +25,7 @@ test('ảnh mẫu chỉ tải khi cuộn gần; Xem thêm, lọc ngành, liên k
   await section.getByRole('button', { name: /^Vận tải/ }).press('Enter');
   await expect(cards).toHaveCount(1);
   await expect(cards.locator('.hac__cover')).toHaveAttribute('href', /\/kho-mau\/nha-xe-duong-may$/);
-  const use = cards.getByRole('link', { name: 'Dùng mẫu Nhà Xe Đường Mây' });
+  const use = cards.getByRole('link', { name: 'Dùng mẫu Xe Đường Mây' });
   await expect(use).toHaveAttribute('href', /\/kho-mau\/nha-xe-duong-may\/tao$/);
   await expect(cards.locator('.hac__actions')).toHaveCSS('opacity', '0');
   await use.focus();

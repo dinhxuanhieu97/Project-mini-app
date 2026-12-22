@@ -15,13 +15,13 @@ export const templates: readonly TemplateCard[] = [
   { slug: 'tiem-la-lanh', name: 'Tiệm Lá Lành', industry: 'Bán lẻ', summary: 'Trưng bày vật dụng vệ sinh và chăm sóc cá nhân để khách dễ tìm và đặt hàng.', color: '#25675e' },
   { slug: 'tiem-som-mai', name: 'Tiệm Sớm Mai', industry: 'Bán lẻ', summary: 'Trưng bày bàn chải, đồ rửa tay, khăn và bình nước theo từng nhóm.', color: '#265b7b' },
   { slug: 'tiem-vay-may', name: 'Tiệm Váy Mây', industry: 'Bán lẻ', summary: 'Trưng bày váy theo kiểu dáng và dịp mặc để khách dễ chọn.', color: '#743f68' },
-  { slug: 'an-cu', name: 'An Cư Nhà Đất', industry: 'Bất động sản', summary: 'Giới thiệu tin thuê nhà theo loại hình và nhận liên hệ xem nhà qua Zalo.', color: '#9a6f2b' },
+  { slug: 'an-cu', name: 'An Cư Land', industry: 'Bất động sản', summary: 'Giới thiệu tin thuê nhà theo loại hình và nhận liên hệ xem nhà qua Zalo.', color: '#9a6f2b' },
   { slug: 'dat-lanh', name: 'Hiên Nhà Mới', industry: 'Bất động sản', summary: 'Giới thiệu dự án, mức giữ chỗ minh họa và nhận tư vấn qua Zalo.', color: '#1f3a5f' },
   { slug: 'song-xanh', name: 'Sông Xanh Residence', industry: 'Bất động sản', summary: 'Giới thiệu căn hộ ven sông, mức giữ chỗ minh họa và nhận tư vấn qua Zalo.', color: '#14506b' },
-  { slug: 'phong-kham-tam-duc', name: 'Phòng khám Tâm Đức', industry: 'Y tế', summary: 'Giới thiệu dịch vụ khám gia đình, đặt lịch theo giờ và nhận câu hỏi qua Zalo.', color: '#3b3a8f' },
-  { slug: 'phong-kham-nang-am', name: 'Phòng khám Nắng Ấm', industry: 'Y tế', summary: 'Giới thiệu dịch vụ khám và gói khám, nhận lịch hẹn và tư vấn qua Zalo.', color: '#9c2f4f' },
-  { slug: 'da-khoa-la-non', name: 'Đa khoa Lá Non', industry: 'Y tế', summary: 'Giới thiệu dịch vụ khám, nhận lịch hẹn và hướng dẫn khách chuẩn bị trước khi đến.', color: '#0f766e' },
-  { slug: 'nha-xe-duong-may', name: 'Nhà Xe Đường Mây', industry: 'Vận tải', summary: 'Giới thiệu tuyến và giờ chạy, nhận đặt giữ chỗ và tư vấn qua Zalo.', color: '#b4530f' },
+  { slug: 'phong-kham-tam-duc', name: 'Tâm Đức Clinic', industry: 'Y tế', summary: 'Giới thiệu dịch vụ khám gia đình, đặt lịch theo giờ và nhận câu hỏi qua Zalo.', color: '#3b3a8f' },
+  { slug: 'phong-kham-nang-am', name: 'Nắng Ấm Clinic', industry: 'Y tế', summary: 'Giới thiệu dịch vụ khám và gói khám, nhận lịch hẹn và tư vấn qua Zalo.', color: '#9c2f4f' },
+  { slug: 'da-khoa-la-non', name: 'Lá Non Care', industry: 'Y tế', summary: 'Giới thiệu dịch vụ khám, nhận lịch hẹn và hướng dẫn khách chuẩn bị trước khi đến.', color: '#0f766e' },
+  { slug: 'nha-xe-duong-may', name: 'Xe Đường Mây', industry: 'Vận tải', summary: 'Giới thiệu tuyến và giờ chạy, nhận đặt giữ chỗ và tư vấn qua Zalo.', color: '#b4530f' },
 ];
 
 export const templateShot = (slug: string) => `/shots/mau-${slug}.webp`;
