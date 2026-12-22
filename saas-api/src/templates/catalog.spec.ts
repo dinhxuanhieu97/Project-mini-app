@@ -1,6 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Link } from '@saas/schema';
+import { expectedBanLeA } from './ban-le-a.expected';
+import { expectedBanLeB } from './ban-le-b.expected';
+import { expectedBanLeC } from './ban-le-c.expected';
 import { TEMPLATES, findTemplate, templateConfig, templateContent } from './catalog';
 
 const page = (p: Extract<Link, { kind: 'page' }>['page']): Link => ({ kind: 'page', page: p });
@@ -27,6 +30,9 @@ const EXPECTED: Record<string, [label: string, link: Link][]> = {
   'tiem-vay-may': [],
   'lanh-studio': [],
   'suong-beauty': [],
+  ...expectedBanLeA,
+  ...expectedBanLeB,
+  ...expectedBanLeC,
   'an-cu': [],
   'song-xanh': [
     ['Giới thiệu', page('about')], ['Xem căn hộ', page('products')], ['Tin dự án', page('news')],

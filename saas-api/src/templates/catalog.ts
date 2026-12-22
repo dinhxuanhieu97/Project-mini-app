@@ -3,6 +3,9 @@
  * theo thứ tự nội dung của mẫu; nguồn và giấy phép ghi ở credits.json cùng thư mục.
  * Không dùng ảnh, logo hay tên mẫu lấy từ nền tảng cạnh tranh.
  */
+import { banLeA } from './ban-le-a';
+import { banLeB } from './ban-le-b';
+import { banLeC } from './ban-le-c';
 import type { AppConfigInput, BlockProps, BuiltinIcon, ContentKind, Link, SystemPage } from '@saas/schema';
 
 /** Đích bắt buộc khai: nhãn hứa gì thì nút mở đúng thứ đó (S159). `chat_oa` là chat với Zalo OA của shop. */
@@ -326,6 +329,9 @@ export const TEMPLATES: readonly TemplateDef[] = [
       },
     ],
   },
+  ...banLeA,
+  ...banLeB,
+  ...banLeC,
   {
     slug: 'an-cu', name: 'An Cư Land', industry: 'Bất động sản',
     summary: 'Giới thiệu tin thuê nhà theo loại hình và nhận liên hệ xem nhà qua Zalo.',
