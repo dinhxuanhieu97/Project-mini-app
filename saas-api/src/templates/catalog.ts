@@ -286,7 +286,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     cta: { title: 'Cần tư vấn phối đồ?', subtitle: 'Nhắn để chọn cỡ và màu', buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' } },
     homeOrder: ['header', 'banner', 'categories', 'products', 'cta'],
     categoryGrid: 'grid',
-    categoryTitle: 'Chọn theo nhóm',
+    categoryTitle: 'Chọn theo danh mục',
     itemTitle: 'Gợi ý cho bạn',
   },
   {
