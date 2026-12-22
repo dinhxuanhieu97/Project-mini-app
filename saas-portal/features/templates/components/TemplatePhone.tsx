@@ -1,7 +1,9 @@
 'use client';
 import { BottomNav, HomePage, themeVars } from '@saas/blocks';
 import type { TemplateView } from '@saas/schema';
+import { PhoneMockup, SCREEN_RATIO } from '@saas/ui';
 import { useEffect, useRef, useState } from 'react';
+import { statusTone } from '../../../lib/device';
 import { previewData } from '../lib/templates';
 
 /** Màn hình điện thoại 375×760 vẽ bằng đúng khối của Mini App, thu nhỏ vừa chỗ đặt. */
@@ -16,14 +18,18 @@ type Props = {
   scrollable?: boolean;
   /** Với `fit="window"`: chừa chừng này px chiều cao cửa sổ, để cả khung điện thoại nằm gọn trong màn hình (S336). */
   reserveHeight?: number;
+  /** Vẽ khung máy (viền, thanh trạng thái) quanh màn hình. */
+  framed?: boolean;
 };
 
 /** Chiều cao khung điện thoại khi chưa thu nhỏ (khớp `.g-phone .phone__frame`). */
 const DESIGN_HEIGHT = 760;
+/** Cộng thanh trạng thái 40px và viền trên dưới 10px của khung máy. */
+const FRAMED_HEIGHT = DESIGN_HEIGHT + 60;
 /** Không thu nhỏ quá mức này, kẻo chữ trong khung không đọc được. */
 const MIN_WIDTH = 220;
 
-export function PhonePreview({ template, width, fit = 'fixed', scrollable = false, reserveHeight }: Props) {
+export function PhonePreview({ template, width, fit = 'fixed', scrollable = false, reserveHeight, framed = false }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(width);
 
@@ -32,7 +38,7 @@ export function PhonePreview({ template, width, fit = 'fixed', scrollable = fals
     if (!host || fit === 'fixed') return;
     const measure = () => {
       if (fit === 'window') {
-        const byHeight = reserveHeight === undefined ? width : Math.max(MIN_WIDTH, ((window.innerHeight - reserveHeight) * DESIGN_WIDTH) / DESIGN_HEIGHT);
+        const byHeight = reserveHeight === undefined ? width : Math.max(MIN_WIDTH, ((window.innerHeight - reserveHeight) * DESIGN_WIDTH) / (framed ? FRAMED_HEIGHT : DESIGN_HEIGHT));
         return setW(Math.round(Math.min(width, window.innerWidth - 64, byHeight)));
       }
       const s = getComputedStyle(host);
@@ -46,9 +52,9 @@ export function PhonePreview({ template, width, fit = 'fixed', scrollable = fals
       observer.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [fit, width, reserveHeight]);
+  }, [fit, width, reserveHeight, framed]);
 
-  return (
+  const screen = (
     <div ref={ref} className={scrollable ? 'g-phone g-phone--scroll' : 'g-phone'} style={{ width: w }} inert={!scrollable}>
       <div className="phone__frame blk-root" style={{ ...themeVars(template.config.theme), zoom: w / DESIGN_WIDTH }}>
         <div
@@ -69,5 +75,11 @@ export function PhonePreview({ template, width, fit = 'fixed', scrollable = fals
         </div>
       </div>
     </div>
+  );
+  if (!framed) return screen;
+  return (
+    <PhoneMockup {...(fit === 'host' ? { maxWidth: width / SCREEN_RATIO } : { screenWidth: w })} status={statusTone(template.config)}>
+      {screen}
+    </PhoneMockup>
   );
 }

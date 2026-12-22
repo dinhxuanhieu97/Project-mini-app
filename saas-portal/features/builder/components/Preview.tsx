@@ -16,6 +16,7 @@ import { BlockTools } from './BlockTools';
 import { PreviewPage } from './PreviewPage';
 import { PAGE_LABELS } from '../../../lib/forms';
 import { DeviceFrame } from '../../../components/ui/DeviceFrame';
+import { statusTone } from '../../../lib/device';
 import { NAV_BLOCK_ID, previewPages } from '../lib/builder';
 
 /** Vẽ bản nháp bằng đúng component của runtime. Bấm vào khối để mở phần sửa; liên kết không điều hướng. */
@@ -72,7 +73,7 @@ export function Preview({ config, data, selected = null, onSelect, title = 'Xem 
       {!config ? (
         <div className="phone__frame phone__empty">Sửa lỗi ở phần giao diện chung hoặc điều hướng để xem trước.</div>
       ) : (
-        <DeviceFrame>
+        <DeviceFrame status={page === 'home' ? statusTone(config) : undefined}>
         <div className="phone__frame blk-root" style={themeVars(config.theme)}>
           {page !== 'home' ? (
             <PreviewPage page={page} data={data} shopName={shopName} />

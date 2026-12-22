@@ -41,7 +41,7 @@
 .g-form { display: flex; flex-direction: column; gap: 12px; }
 .g-form h1 { margin: 0; }
 .g-picked { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
-.g-mini { width: 64px; height: 96px; overflow: hidden; border-radius: 8px; border: 1px solid var(--border); flex: none; }
+.g-mini { flex: none; }
 .g-note { margin: 0; }
 .g-empty { padding: 48px 0; text-align: center; color: var(--muted); display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .g-skel { background: #e2e8f0; border-radius: 8px; animation: g-pulse 1.4s ease-in-out infinite; }
@@ -70,7 +70,7 @@
 .g-page--shell .g-wrap { max-width: none; margin: 0; padding: 0; }
 .g-page--shell .g-filters { top: calc(var(--sticky-top, 0px)); }
 .g-switch { display: flex; align-items: center; gap: 8px; }
-/* Vùng chạm tối thiểu 44px trên màn cảm ứng và màn hẹp (S289, design_rules mục UX). Thẻ mẫu và khung `.g-device` nằm ở @saas/ui (hover-action-card.css). */
+/* Vùng chạm tối thiểu 44px trên màn cảm ứng và màn hẹp (S289, design_rules mục UX). Thẻ mẫu và khung điện thoại nằm ở @saas/ui. */
 @media (pointer: coarse), (max-width: 640px) {
   .g-chip { height: 44px; padding: 0 16px; }
   .g-filters input.g-search { height: 44px; }

@@ -67,18 +67,13 @@
 .home-device {
   position: relative;
   width: var(--device-width);
-  padding: 7px;
-  border: 1px solid #8ea6c5;
-  border-radius: 29px;
-  background: linear-gradient(115deg, #3c587b, #0c1626 52%, #293f60);
-  box-shadow: 3px 4px 0 #060c17, 8px 12px 0 #101e34, 22px 30px 58px #030c1bba;
+  border-radius: 40px;
 }
 .home-device__screen {
   position: relative;
   isolation: isolate;
   aspect-ratio: 600 / 1216;
   overflow: hidden;
-  border-radius: 22px;
   background: var(--surface);
   color: var(--text);
 }
@@ -464,7 +459,7 @@
 .home-templates__more { display: flex; justify-content: center; margin-top: 22px; }
 /* Thẻ: HoverActionCard của @saas/ui, cùng hiệu ứng Kho mẫu Portal (S326, S327). Riêng trang giới thiệu:
    ảnh chụp thay khung xem trước sống; nút trang này chữ 16px nên thu về cỡ nút Kho mẫu (vẫn cao ≥ 44px). */
-.hac img.g-phone { display: block; width: 100%; height: auto; aspect-ratio: 400 / 811; border-radius: 22px; background: #fff; }
+.hac img.g-phone { display: block; width: 100%; height: auto; aspect-ratio: 400 / 811; background: #fff; }
 .hac h3.hac__title { font-weight: 700; }
 .hac .hac__actions .btn { min-height: 44px; font-size: .9rem; }
 @media (min-width: 768px) { .home-tpl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } }

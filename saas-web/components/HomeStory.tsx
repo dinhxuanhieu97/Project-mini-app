@@ -1,5 +1,6 @@
 'use client';
 
+import { PhoneMockup } from '@saas/ui';
 import { useEffect, useRef, useState } from 'react';
 import { previewDishes, previewPrice, type PreviewDish } from '../content/order-preview';
 import { portal } from '../content/site';
@@ -165,20 +166,22 @@ export function HomeStory() {
             <div className="home-halo" aria-hidden="true" />
             <div className="home-orbit" aria-hidden="true" />
             <div className="home-device" id="minh-hoa-dat-mon" ref={device} tabIndex={-1} role="group" aria-label="Điện thoại minh họa đơn hàng">
-              <div className="home-device__screen">
-                <link rel="preload" as="image" href={mobileMenuShot} media={mobileMenuMedia} type="image/avif" fetchPriority="high" />
-                <link rel="preload" as="image" href={menuShot} media="(min-width: 900px)" fetchPriority="high" />
-                <picture>
-                  <source srcSet={mobileMenuShot} media={mobileMenuMedia} type="image/avif" />
-                  <img src={menuShot} width={600} height={1216} alt="Trang thực đơn của mẫu Mini App Bếp Góc Phố" fetchPriority="high" aria-hidden={active !== null} />
-                </picture>
-                {active !== null && (
-                  <HomeOrderPreview key={active} screen={steps[active]!.preview} dish={dish} onDishChange={setDish} onAction={() => {
-                    device.current?.focus({ preventScroll: true });
-                    selectStep((active + 1) % steps.length);
-                  }} />
-                )}
-              </div>
+              <PhoneMockup>
+                <div className="home-device__screen">
+                  <link rel="preload" as="image" href={mobileMenuShot} media={mobileMenuMedia} type="image/avif" fetchPriority="high" />
+                  <link rel="preload" as="image" href={menuShot} media="(min-width: 900px)" fetchPriority="high" />
+                  <picture>
+                    <source srcSet={mobileMenuShot} media={mobileMenuMedia} type="image/avif" />
+                    <img src={menuShot} width={600} height={1216} alt="Trang thực đơn của mẫu Mini App Bếp Góc Phố" fetchPriority="high" aria-hidden={active !== null} />
+                  </picture>
+                  {active !== null && (
+                    <HomeOrderPreview key={active} screen={steps[active]!.preview} dish={dish} onDishChange={setDish} onAction={() => {
+                      device.current?.focus({ preventScroll: true });
+                      selectStep((active + 1) % steps.length);
+                    }} />
+                  )}
+                </div>
+              </PhoneMockup>
             </div>
             <div className="home-dock-anchor" aria-hidden="true" data-inactive={active !== null || undefined}>
               <div className="home-dock">

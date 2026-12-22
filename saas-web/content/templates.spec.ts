@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { templateBackdrop, templateIndustries, templates, templateShot, visibleTemplates } from './templates';
+import { solidHeaders, templateBackdrop, templateIndustries, templates, templateShot, visibleTemplates } from './templates';
 
 // Đối chiếu với Kho mẫu thật của hệ thống.
 const catalog = readFileSync(join(__dirname, '../../saas-api/src/templates/catalog.ts'), 'utf8');
@@ -16,6 +16,11 @@ describe('danh sách mẫu trên trang chủ khớp Kho mẫu', () => {
   it('đủ mẫu, đúng thứ tự, tên, ngành, mô tả và màu', () => {
     expect(real.length).toBeGreaterThan(0);
     expect(templates).toEqual(real);
+  });
+
+  it('đầu trang tô màu khớp Kho mẫu', () => {
+    const solid = catalog.split(/(?=slug: ')/).filter((part) => part.includes("headerVariant: 'h2'")).map((part) => /^slug: '([^']+)'/.exec(part)?.[1]);
+    expect([...solidHeaders]).toEqual(solid);
   });
 
   it('mẫu nào cũng có ảnh điện thoại và ảnh nền', () => {

@@ -7,6 +7,10 @@ export function previewData({ content }: TemplateView): BlockData {
   return { ...rest, news: news.map(({ publishedAt, ...n }) => ({ ...n, date: publishedAt.split('-').reverse().join('/') })) };
 }
 
+/** Ảnh nền phía sau điện thoại: ảnh món đầu tiên, vì banner của nhiều mẫu có chữ, làm mờ vẫn lộ ra hai bên máy (S353). */
+export const templateScene = ({ content }: TemplateView): string | undefined =>
+  (content.services[0] ?? content.products[0])?.imageUrl ?? content.banners[0]?.imageUrl;
+
 /** Bỏ dấu để gõ "sieu thi" vẫn ra "Siêu thị". */
 const plain = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();

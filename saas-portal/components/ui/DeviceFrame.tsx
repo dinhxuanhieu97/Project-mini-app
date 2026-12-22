@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { PhoneMockup, type PhoneMockupProps } from '@saas/ui';
 import { DEVICE, OUTER, deviceScale } from '../../lib/device';
 
 /** Đặt nội dung vào màn hình điện thoại cỡ chuẩn rồi thu nhỏ theo tỉ lệ cho vừa chỗ trống. Phần tử cha phải có chiều cao. */
-export function DeviceFrame({ children }: { children: ReactNode }) {
+export function DeviceFrame({ children, status }: { children: ReactNode; status?: PhoneMockupProps['status'] }) {
   const room = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
 
@@ -22,18 +23,11 @@ export function DeviceFrame({ children }: { children: ReactNode }) {
       <div className="device" ref={room}>
         <div className="device__fit" style={{ width: OUTER.width * scale, height: OUTER.height * scale }}>
           <div className="device__screen" style={{ ...OUTER, transform: `scale(${scale})` }}>
-            {/* Thanh trạng thái chỉ để trang trí, giống trên máy thật. */}
-            <div className="device__status" aria-hidden="true">
-              <span>9:41</span>
-              <span className="device__island" />
-              <span className="device__power">
-                <span className="device__signal" />
-                <span className="device__battery" />
-              </span>
-            </div>
-            <div className="device__content" style={{ height: DEVICE.height - 40 }}>
-              {children}
-            </div>
+            <PhoneMockup screenWidth={DEVICE.width} status={status}>
+              <div className="device__content" style={{ height: DEVICE.height - 40 }}>
+                {children}
+              </div>
+            </PhoneMockup>
           </div>
         </div>
       </div>

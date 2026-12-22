@@ -58,7 +58,7 @@ export function CreateShop({ template }: { template: TemplateView }) {
       <h1>Tạo cửa hàng từ mẫu</h1>
       <div className="g-picked">
         <div className="g-mini">
-          <PhonePreview template={template} width={64} />
+          <PhonePreview template={template} width={64} framed />
         </div>
         <div>
           <span className="g-ind">Mẫu đã chọn</span>

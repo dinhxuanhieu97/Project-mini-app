@@ -1,10 +1,14 @@
+import { PhoneMockup } from '@saas/ui';
+import { solidHeaders, templates } from '../content/templates';
 import type { Shot as ShotData } from '../content/pages';
 
 export function Shot({ shot }: { shot: ShotData }) {
   if (shot.kind === 'phone') {
     return (
       <figure className="phone">
-        <img src={`/shots/phone-${shot.name}.webp`} alt={shot.alt} width={343} height={695} />
+        <PhoneMockup maxWidth={320} status={solidHeaders.has(shot.name) ? { background: templates.find((t) => t.slug === shot.name)!.color, color: '#fff' } : undefined}>
+          <img src={`/shots/phone-${shot.name}.webp`} alt={shot.alt} width={343} height={695} />
+        </PhoneMockup>
       </figure>
     );
   }
