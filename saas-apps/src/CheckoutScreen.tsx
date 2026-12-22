@@ -67,6 +67,7 @@ export function CheckoutScreen(props: Props) {
   const { orderable } = priceCart(cart, products);
   const { quote, error: quoteError, pending, reload } = useQuote(props, choice.fulfillment);
   const [errors, setErrors] = useState<CustomerErrors & { branch?: string }>({});
+  const [rejected, setRejected] = useState(0);
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [canTransfer, setCanTransfer] = useState(false);
@@ -82,9 +83,10 @@ export function CheckoutScreen(props: Props) {
   }, [apiUrl, merchantId]);
 
   // Ô sai có thể nằm ngoài màn hình: đưa con trỏ tới ô sai đầu tiên.
+  // Chỉ khi bấm gửi: đang sửa một ô thì không nhảy sang ô sai khác.
   useEffect(() => {
-    if (Object.keys(errors).length) formEl.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-  }, [errors]);
+    if (rejected) formEl.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [rejected]);
 
   if (!quote) {
     return pending ? (
@@ -115,7 +117,7 @@ export function CheckoutScreen(props: Props) {
     const found = { ...checkCustomer(form, fulfillment), ...(isPickup && branches.length && !branch ? { branch: CART_COPY.pickBranch } : {}) };
     setErrors(found);
     setFailure(undefined);
-    if (Object.keys(found).length) return;
+    if (Object.keys(found).length) return setRejected((n) => n + 1);
     setBusy(true);
     const { note, address, ...customer } = form;
     const r = await submitOrder(apiUrl, merchantId, {
@@ -143,7 +145,7 @@ export function CheckoutScreen(props: Props) {
     return (
       <label className="rt-field">
         <span>{label}</span>
-        <input {...input} name={name} value={form[name]} aria-invalid={!!error} onChange={(e) => onForm({ ...form, [name]: e.target.value })} />
+        <input {...input} name={name} value={form[name]} aria-invalid={!!error} onChange={(e) => (setErrors((x) => ({ ...x, [name]: undefined })), onForm({ ...form, [name]: e.target.value }))} />
         {error && <small className="rt-warn">{error}</small>}
       </label>
     );
