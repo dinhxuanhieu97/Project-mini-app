@@ -428,6 +428,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .badge--new { background: #fef3c7; color: #92400e; }
 .badge--confirmed, .badge--shipping { background: #dbeafe; color: #1e40af; }
 .badge--done { background: #dcfce7; color: #166534; }
+.badge--pickup { background: #ede9fe; color: #5b21b6; }
 .badge--pay-unpaid, .badge--pay-partial { background: #fef3c7; color: #92400e; }
 .badge--pay-paid { background: #dcfce7; color: #166534; }
 .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
@@ -1175,3 +1176,14 @@ button.pager__cell:hover:not(:disabled) { background: var(--primary-soft); color
   .pager__cell { min-width: 44px; height: 44px; }
 }
 @container (max-width: 460px) { .pager__range, .pager__size { display: none; } }
+
+/* Thẻ Giao hàng ở trang Thông tin cửa hàng (S193) */
+.shipping h2 { margin: 0 0 4px; }
+.shipping > .muted { margin-bottom: 12px; }
+.shipping .field { gap: 6px; }
+.shipping .field > label { font-weight: 600; font-size: 13px; }
+.shipping .field input { min-height: 44px; }
+.shipping__check { min-height: 44px; width: fit-content; cursor: pointer; }
+.shipping__hint { color: var(--muted); }
+.shipping__example { margin: 0; }
+.shipping .alert { margin: 4px 0 0; }

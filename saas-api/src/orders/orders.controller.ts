@@ -38,6 +38,13 @@ export class PublicOrdersController {
     return this.orders.place(assertUuid(merchantId, 'merchantId'), ip, body);
   }
 
+  /** Xem trước tiền, không ghi gì. Chỉ tính vào giới hạn chung của `v1/public/*`, không tính vào lượt đặt đơn. */
+  @Post('quote')
+  @HttpCode(200)
+  quote(@Query('merchantId') merchantId: unknown, @Body() body: unknown) {
+    return this.orders.quote(assertUuid(merchantId, 'merchantId'), body);
+  }
+
   @Get(':clientRef')
   receipt(@Query('merchantId') merchantId: unknown, @Param('clientRef') clientRef: string) {
     return this.orders.receiptByRef(assertUuid(merchantId, 'merchantId'), assertUuid(clientRef, 'clientRef'));

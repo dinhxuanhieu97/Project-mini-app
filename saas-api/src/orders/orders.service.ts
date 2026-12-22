@@ -1,7 +1,8 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { ORDER_STATUSES, ORDER_STATUS_LABELS, ORDER_TRANSITIONS, OrderInput, OrderStatus, type ManageOrder, type OrderReceipt, type OrderSummary, type PaymentStatus, type TransferInfo } from '@saas/schema';
+import { ORDER_STATUSES, ORDER_STATUS_LABELS, OrderInput, OrderStatus, QuoteInput, nextStatuses, type ManageOrder, type OrderQuote, type OrderReceipt, type PickupBranch, type OrderSummary, type PaymentStatus, type TransferInfo } from '@saas/schema';
 import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
+import type { ZodError } from 'zod';
 import { enqueueAlert } from '../alerts/enqueue';
 import { ApiError, badRequest, notFound } from '../common/errors';
 import { IpLimiter } from '../common/ip-limiter';
@@ -12,6 +13,7 @@ import { DbService } from '../db/db.service';
 import { sepayQrUrl } from '../payments/sepay';
 import { ORDER_OPTIONS } from '../tokens';
 import { newOrderCode, transferContent } from './code';
+import { priceOrder, quoteView } from './pricing';
 
 export interface OrderOptions {
   /** Số lần gửi đơn tối đa từ một địa chỉ IP trong một cửa sổ (đếm trong bộ nhớ tiến trình). */
@@ -23,8 +25,10 @@ export interface OrderOptions {
 
 const tooMany = () => new ApiError(HttpStatus.TOO_MANY_REQUESTS, 'TOO_MANY_ORDERS', 'Bạn đặt quá nhiều đơn trong thời gian ngắn. Vui lòng thử lại sau.');
 
+const issuesOf = (e: ZodError) => e.issues.map((i) => ({ path: i.path.filter((p): p is string | number => typeof p !== 'symbol'), message: i.message }));
+
 const ORDER_SELECT = `
-  SELECT o.id, o.code, o.status, o.total, o.payment_method, o.paid_amount, o.created_at, o.customer_name, o.customer_phone, o.customer_address, o.note,
+  SELECT o.id, o.code, o.status, o.subtotal, o.discount, o.shipping_fee, o.total, o.fulfillment, o.pickup_branch, o.payment_method, o.paid_amount, o.created_at, o.customer_name, o.customer_phone, o.customer_address, o.note,
          (SELECT json_agg(json_build_object('productId', i.product_id, 'name', i.name, 'variant', i.variant, 'unit', i.unit, 'price', i.price, 'quantity', i.quantity) ORDER BY i.position)
           FROM order_items i WHERE i.order_id = o.id) AS items,
          p.bank_code, p.account_number, p.account_name
@@ -54,7 +58,12 @@ function receipt(r: any): OrderReceipt {
   return {
     code: r.code,
     status: r.status,
+    subtotal: Number(r.subtotal),
+    discount: Number(r.discount),
+    ...(r.shipping_fee !== null ? { shippingFee: Number(r.shipping_fee) } : {}),
     total: Number(r.total),
+    fulfillment: r.fulfillment,
+    ...(r.pickup_branch ? { pickupBranch: { name: r.pickup_branch.name, address: r.pickup_branch.address } } : {}),
     createdAt: new Date(r.created_at).toISOString(),
     items: (r.items as any[]).map(({ unit, variant, ...i }) => ({ ...i, ...(variant ? { variant } : {}), ...(unit ? { unit } : {}) })),
     paymentMethod: r.payment_method,
@@ -67,9 +76,18 @@ function manageView(r: any): ManageOrder {
   return {
     id: r.id,
     ...receipt(r),
-    customer: { name: r.customer_name, phone: r.customer_phone, address: r.customer_address },
+    customer: { name: r.customer_name, phone: r.customer_phone, ...(r.customer_address ? { address: r.customer_address } : {}) },
     ...(r.note ? { note: r.note } : {}),
   };
+}
+
+/** Chi nhánh khách tới lấy, phải đang hiện. Cửa hàng chưa có chi nhánh nào thì để trống, shop báo địa chỉ khi gọi. */
+async function pickupBranch(c: PoolClient, branchId: string | undefined): Promise<PickupBranch | null> {
+  const { rows } = await c.query(`SELECT i.id, i.title, i.data FROM content_items i WHERE i.kind = 'branch' AND ${SHOWN}`);
+  if (!rows.length && !branchId) return null;
+  const b = rows.find((r) => r.id === branchId);
+  if (!b) throw new ApiError(HttpStatus.CONFLICT, 'BRANCH_UNAVAILABLE', 'Chọn lại chi nhánh bạn sẽ tới lấy rồi đặt lại.');
+  return { name: b.title, address: b.data.address };
 }
 
 /** Đơn mới nhất của một khách, cho trang chi tiết khách hàng. */
@@ -97,14 +115,21 @@ export class OrdersService {
     return { ...receipt(row), ...(info ? { transfer: info } : {}) };
   }
 
+  /** Tính tiền giỏ hàng cho khách xem trước khi đặt, cùng hàm với `place`. */
+  async quote(merchantId: string, body: unknown): Promise<OrderQuote> {
+    const parsed = QuoteInput.safeParse(body);
+    if (!parsed.success) throw badRequest('Giỏ hàng chưa đúng', issuesOf(parsed.error));
+    return this.db.withMerchant(merchantId, async (c) => {
+      await assertLive(c, merchantId);
+      return quoteView(await priceOrder(c, parsed.data), parsed.data.fulfillment);
+    });
+  }
+
   place(merchantId: string, ip: string, body: unknown): Promise<OrderReceipt> {
     this.limiter.hit(ip);
     const parsed = OrderInput.safeParse(body);
     if (!parsed.success) {
-      throw badRequest(
-        'Thông tin đặt hàng chưa đúng',
-        parsed.error.issues.map((i) => ({ path: i.path.filter((p): p is string | number => typeof p !== 'symbol'), message: i.message })),
-      );
+      throw badRequest('Thông tin đặt hàng chưa đúng', issuesOf(parsed.error));
     }
     const order = parsed.data;
     return this.db.withMerchant(merchantId, async (c) => {
@@ -120,40 +145,26 @@ export class OrdersService {
       ]);
       if (recent.rows[0].n >= this.opts.perPhonePerHour) throw tooMany();
 
-      const found = await c.query(
-        `SELECT i.id, i.title, i.data FROM content_items i WHERE i.id = ANY($1::uuid[]) AND i.kind = 'product' AND ${SHOWN}`,
-        [order.items.map((i) => i.productId)],
-      );
-      const products = new Map<string, any>(found.rows.map((r) => [r.id, r]));
-      // Mỗi dòng phải khớp sản phẩm đang bán và đúng biến thể: sản phẩm có biến thể thì bắt buộc chọn, không có thì không được kèm.
-      const lines: { productId: string; variantId: string | null; variant: string | null; name: string; unit: string | null; price: number; quantity: number }[] = [];
-      const missing: { path: (string | number)[]; message: string }[] = [];
-      for (const [n, it] of order.items.entries()) {
-        const p = products.get(it.productId);
-        const variants = ((p?.data.variants as { id: string; name: string; price: number }[] | undefined) ?? []);
-        const v = it.variantId ? variants.find((x) => x.id === it.variantId) : undefined;
-        if (!p || (variants.length > 0 ? !v : it.variantId !== undefined)) {
-          missing.push({ path: ['items', n], message: it.productId });
-          continue;
-        }
-        lines.push({
-          productId: it.productId,
-          variantId: v?.id ?? null,
-          variant: v?.name ?? null,
-          name: p.title as string,
-          unit: (p.data.unit as string) ?? null,
-          price: v ? v.price : (p.data.price as number),
-          quantity: it.quantity,
-        });
+      // Mini App bản cũ không gửi cách nhận: coi là giao tận nơi.
+      const wanted = order.fulfillment ?? 'delivery';
+      const { lines, fulfillment, ...money } = await priceOrder(c, { items: order.items, fulfillment: wanted });
+      if (fulfillment !== wanted) {
+        throw new ApiError(
+          HttpStatus.CONFLICT,
+          'FULFILLMENT_UNAVAILABLE',
+          wanted === 'pickup'
+            ? 'Cửa hàng không còn nhận khách tới lấy. Kiểm tra địa chỉ giao và tổng tiền rồi đặt lại.'
+            : `Cửa hàng không giao tận nơi, chỉ nhận khách tới lấy. ${order.fulfillment ? 'Xem lại nơi lấy hàng rồi đặt lại.' : 'Đóng rồi mở lại ứng dụng để đặt.'}`,
+        );
       }
-      if (missing.length) {
-        throw new ApiError(HttpStatus.CONFLICT, 'ITEM_UNAVAILABLE', 'Có sản phẩm không còn bán hoặc đã đổi lựa chọn. Xem lại giỏ hàng rồi đặt lại.', missing);
-      }
-      const total = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
+      // Bản cũ chỉ hiện tiền hàng nên không biết phí giao: nhận đúng số khách thấy, phí để "chưa tính" cho cửa hàng báo như trước.
+      const unseenFee = order.fulfillment === undefined && !!money.shippingFee;
+      const shippingFee = unseenFee ? null : money.shippingFee;
+      const total = unseenFee ? money.total - money.shippingFee! : money.total;
       if (total !== order.expectedTotal) {
         throw new ApiError(HttpStatus.CONFLICT, 'PRICE_CHANGED', 'Giá vừa thay đổi. Kiểm tra lại tổng tiền rồi đặt lại.');
       }
-
+      const branch = fulfillment === 'pickup' ? await pickupBranch(c, order.branchId) : null;
       if (order.paymentMethod === 'bank') {
         // FOR SHARE: shop đổi tài khoản phải chờ đơn này xong, nên tài khoản khách vừa thấy luôn còn nhận được tiền.
         const ready = total > 0 && (await c.query('SELECT 1 FROM payment_accounts FOR SHARE')).rowCount;
@@ -166,9 +177,12 @@ export class OrdersService {
       const id = uuidv7();
       // clock_timestamp, không dùng now(): now() là lúc mở transaction, có thể trước khi shop đổi tài khoản mà đơn phải chờ khóa.
       await c.query(
-        `INSERT INTO orders (id, merchant_id, code, client_ref, customer_name, customer_phone, customer_address, note, total, payment_method, customer_id, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, clock_timestamp())`,
-        [id, merchantId, newOrderCode(), order.clientRef, order.customer.name, order.customer.phone, order.customer.address, order.note || null, total, order.paymentMethod, customerId],
+        `INSERT INTO orders (id, merchant_id, code, client_ref, customer_name, customer_phone, customer_address, note, subtotal, discount, shipping_fee, total, fulfillment, pickup_branch, payment_method, customer_id, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, clock_timestamp())`,
+        [
+          id, merchantId, newOrderCode(), order.clientRef, order.customer.name, order.customer.phone, fulfillment === 'delivery' ? order.customer.address : null, order.note || null,
+          money.subtotal, money.discount, shippingFee, total, fulfillment, branch && JSON.stringify(branch), order.paymentMethod, customerId,
+        ],
       );
       for (const [n, l] of lines.entries()) {
         await c.query(
@@ -226,14 +240,17 @@ export class OrdersService {
     const next = OrderStatus.safeParse((body as { status?: unknown } | null)?.status);
     if (!next.success) throw badRequest('Trạng thái không hợp lệ');
     return this.db.withMerchant(merchantId, async (c) => {
-      const r = await c.query('SELECT status FROM orders WHERE id = $1 FOR UPDATE', [id]);
+      const r = await c.query('SELECT status, fulfillment FROM orders WHERE id = $1 FOR UPDATE', [id]);
       if (!r.rows[0]) throw notFound('Không tìm thấy đơn hàng');
       const from = r.rows[0].status as OrderStatus;
-      if (!ORDER_TRANSITIONS[from].includes(next.data)) {
+      if (!nextStatuses({ status: from, fulfillment: r.rows[0].fulfillment }).includes(next.data)) {
+        const skipped = r.rows[0].fulfillment === 'pickup' && next.data === 'shipping';
         throw new ApiError(
           HttpStatus.CONFLICT,
           'INVALID_TRANSITION',
-          `Đơn đang ở trạng thái "${ORDER_STATUS_LABELS[from]}", không chuyển được sang "${ORDER_STATUS_LABELS[next.data]}". Tải lại để xem trạng thái mới nhất.`,
+          skipped
+            ? 'Đơn này khách tới lấy nên không có bước giao hàng. Khách lấy xong thì bấm Hoàn thành.'
+            : `Đơn đang ở trạng thái "${ORDER_STATUS_LABELS[from]}", không chuyển được sang "${ORDER_STATUS_LABELS[next.data]}". Tải lại để xem trạng thái mới nhất.`,
         );
       }
       await c.query('UPDATE orders SET status = $2, updated_at = now() WHERE id = $1', [id, next.data]);
