@@ -1,0 +1,72 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-22",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner",
+      "source": "https://www.pexels.com/photo/8903358/"
+    },
+    {
+      "file": "1.jpg",
+      "use": "Danh mục Nồi chảo",
+      "source": "https://www.pexels.com/photo/10432848/"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Danh mục Dao thớt",
+      "source": "https://www.pexels.com/photo/8123008/"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Danh mục Bát đĩa",
+      "source": "https://www.pexels.com/photo/8903358/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Danh mục Đồ điện bếp",
+      "source": "https://www.pexels.com/photo/6803737/"
+    },
+    {
+      "file": "5.jpg",
+      "use": "Nồi inox nắp kính",
+      "source": "https://www.pexels.com/photo/18071812/"
+    },
+    {
+      "file": "6.jpg",
+      "use": "Máy xay sinh tố",
+      "source": "https://www.pexels.com/photo/17890636/"
+    },
+    {
+      "file": "7.jpg",
+      "use": "Bộ bát đĩa gốm",
+      "source": "https://www.pexels.com/photo/7674567/"
+    },
+    {
+      "file": "8.jpg",
+      "use": "Ấm đun thủy tinh",
+      "source": "https://www.pexels.com/photo/10965749/"
+    },
+    {
+      "file": "9.jpg",
+      "use": "Chảo inox sâu lòng",
+      "source": "https://www.pexels.com/photo/1194436/"
+    },
+    {
+      "file": "10.jpg",
+      "use": "Thớt gỗ có tay cầm",
+      "source": "https://www.pexels.com/photo/6195958/"
+    },
+    {
+      "file": "11.jpg",
+      "use": "Ưu đãi Bộ bát đĩa",
+      "source": "https://www.pexels.com/photo/7674572/"
+    },
+    {
+      "file": "12.jpg",
+      "use": "Ưu đãi Máy xay",
+      "source": "https://www.pexels.com/photo/17890637/"
+    }
+  ]
+}
