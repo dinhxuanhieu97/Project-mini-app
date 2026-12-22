@@ -257,6 +257,8 @@
 .blk-cats--chips { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
 .blk-cats__item { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; text-align: center; }
 .blk-cats__media { width: 56px; height: 56px; border-radius: 50%; }
+/* Máy 320px: cột hẹp hơn 56px thì ảnh tròn co theo cột, không bị xén ở mép trái. */
+.blk-cats--scroll .blk-cats__media { max-width: 100%; height: auto; aspect-ratio: 1; }
 .blk-root .blk-cats--chips .blk-cats__item { padding: 6px 12px; border-radius: 999px; background: var(--blk-tint); color: var(--blk-primary); font-size: 12px; }
 
 /* Thẻ thành viên */
