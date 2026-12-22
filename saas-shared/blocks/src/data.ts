@@ -30,6 +30,8 @@ export interface ProductData {
   soldCount?: number;
   /** Có biến thể thì `price` là giá thấp nhất và khách phải chọn trước khi thêm vào giỏ. */
   variants?: VariantData[];
+  /** 0 = hết hàng; undefined = không theo dõi tồn kho. Có biến thể thì số nằm ở từng biến thể. */
+  stock?: number;
 }
 
 export interface ProductDetailData {
@@ -44,6 +46,23 @@ export interface ProductDetailData {
   images: string[];
   /** 0 = hết hàng; undefined = không theo dõi tồn kho */
   stock?: number;
+}
+
+/** Còn từ 1 tới mức này: Portal ghi "Sắp hết", khách thấy "Chỉ còn N". */
+export const LOW_STOCK = 5;
+
+/** API gửi số còn của biến thể ở trường riêng; ghép vào từng biến thể để vẽ. */
+export function withStock<T extends { variants?: VariantData[]; variantStock?: Record<string, number> }>({ variantStock, variants = [], ...p }: T): Omit<T, 'variants' | 'variantStock'> & { variants: VariantData[] } {
+  return { ...p, variants: variants.map((v) => (variantStock?.[v.id] === undefined ? v : { ...v, stock: variantStock[v.id] })) };
+}
+
+/**
+ * Số còn mua được; undefined = không giới hạn. Sản phẩm có biến thể mà chưa chọn thì chỉ biết là hết khi mọi biến thể đều hết.
+ */
+export function stockLeft(p: { stock?: number; variants?: VariantData[] }, variantId?: string | null): number | undefined {
+  if (!p.variants?.length) return p.stock;
+  if (variantId) return p.variants.find((v) => v.id === variantId)?.stock;
+  return p.variants.every((v) => v.stock === 0) ? 0 : undefined;
 }
 
 /**

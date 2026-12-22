@@ -1,4 +1,4 @@
-import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, ServiceDetail, accountMenu, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
+import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, ServiceDetail, accountMenu, stockLeft, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
 import type { Link, OrderReceipt, SystemPage } from '@saas/schema';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookingPlaced, BookingScreen, MyBookings, ServicesScreen } from './BookingScreens';
@@ -186,7 +186,7 @@ export function App() {
     if (view.page === 'cart') setToast(null);
   }, [view.page]);
 
-  const addProduct = (id: string, name?: string, variant?: { id: string; name: string }) => {
+  const addProduct = (id: string, name?: string, variant?: { id: string; name: string }, shown?: number) => {
     const listed = data?.products?.find((p) => p.id === id);
     // Từ danh sách khách chưa chọn được biến thể: mở trang sản phẩm để chọn.
     if (!variant && listed?.variants?.length) {
@@ -194,9 +194,12 @@ export function App() {
       openProduct(id);
       return;
     }
-    const r = addToCart(cart, { id, name: name ?? listed?.name ?? 'Sản phẩm', ...(variant ? { variant } : {}) });
+    // Trang sản phẩm vừa tải số mới nhất (`shown`); từ danh sách thì theo nội dung đang có.
+    const left = shown ?? (listed && stockLeft(listed, variant?.id));
+    const r = addToCart(cart, { id, name: name ?? listed?.name ?? 'Sản phẩm', ...(variant ? { variant } : {}), left });
     setCart(r.cart);
-    showToast(r.added ? CART_COPY.added : CART_COPY.full, true);
+    if (r.short) showToast(left ? CART_COPY.allInCart(left) : CART_COPY.soldOutToast, !!left);
+    else showToast(r.added ? CART_COPY.added : CART_COPY.full, true);
   };
 
   /** Chỉ tải lại nội dung (giá, hàng còn bán), giữ nguyên màn hình đang mở. */
@@ -211,6 +214,8 @@ export function App() {
   const placed = (ref: string, receipt: OrderReceipt) => {
     setOrderRefs((r) => rememberOrder(r, ref));
     setCart(emptyCart());
+    // Đơn vừa trừ tồn kho: tải lại để danh sách hiện đúng số còn.
+    refreshContent();
     setNav({ stack: [...INITIAL_NAV.stack, { page: 'ordered', ref, receipt }] });
   };
 

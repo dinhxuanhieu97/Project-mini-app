@@ -342,7 +342,10 @@
 .blk-root .blk-variant { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--blk-border); border-radius: 8px; font-size: 13px; background: transparent; color: inherit; text-align: left; }
 .blk-root .blk-variant--active { border-color: var(--blk-primary); box-shadow: inset 0 0 0 1px var(--blk-primary); }
 .blk-variant__price { font-size: 12px; opacity: .7; }
-.blk-variant__sold-out { font-size: 10px; color: var(--blk-sale); font-weight: 600; }
+.blk-variant__sold-out { font-size: 11px; font-weight: 600; }
+.blk-variant__left { font-size: 11px; color: var(--blk-sale); font-weight: 600; }
+.blk-root .blk-variant:disabled { border-style: dashed; background: var(--blk-surface); color: var(--blk-muted); cursor: default; }
+.blk-root .blk-variant:disabled .blk-variant__price { opacity: 1; text-decoration: line-through; }
 .blk-detail__badge { padding: 1px 6px; border-radius: 4px; background: var(--blk-sale); color: #fff; font-size: 11px; font-weight: 600; }
 .blk-detail__badge--sold-out { background: var(--blk-muted); }
 .blk-detail__name { margin-top: 6px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
@@ -353,6 +356,11 @@
 /* Nút thêm nhanh vào giỏ trên thẻ sản phẩm */
 .blk-product { position: relative; display: grid; min-width: 0; }
 .blk-product--add .blk-item__body { padding-right: 40px; }
+/* Hết hàng: vẫn mở xem được, chỉ mờ ảnh và bỏ nút thêm. */
+.blk-product--sold-out .blk-item__media { opacity: 0.45; }
+.blk-product--sold-out .blk-item__price { color: var(--blk-muted); }
+.blk-item__sold-out { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 4px 10px; border-radius: 999px; background: rgba(15, 23, 42, 0.8); color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.blk-item__left { font-size: 11px; font-weight: 600; color: var(--blk-sale); }
 .blk-root .blk-product__add {
   position: absolute; right: 6px; bottom: 6px; width: 30px; height: 30px; padding: 0; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; background: var(--blk-primary); color: #fff; font-size: 20px; line-height: 1;

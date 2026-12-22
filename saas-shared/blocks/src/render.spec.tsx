@@ -1,9 +1,9 @@
 import { BLOCK_DEFINITIONS, BLOCK_TYPES, RUNTIME_CAPABILITIES, defaultAppConfig, validateAppConfig, type AppConfig, type Link } from '@saas/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { nextSlideLeft } from './blocks';
+import { ProductCard, nextSlideLeft } from './blocks';
 import { CatalogPage, ProductDetail } from './catalog';
 import { BlockBoundary } from './boundary';
-import { pickProducts, type BlockData } from './data';
+import { pickProducts, stockLeft, withStock, type BlockData, type ProductData } from './data';
 import { AboutPage, AccountPage, BranchesPage, NewsPage, PAGE_COPY, PostDetail, PromotionsPage, ServiceDetail, ServiceList, accountMenu } from './pages';
 import { BLOCK_RENDERERS, Block, BottomNav, ChatBubble, HomePage } from './render';
 
@@ -385,6 +385,46 @@ describe('ô ảnh và trang chi tiết sản phẩm', () => {
     expect(none).not.toContain('blk-detail__badge--sold-out');
     expect(detail(p, 'v1')).toContain('blk-detail__badge--sold-out');
     expect(detail(p, 'v2')).not.toContain('blk-detail__badge--sold-out');
+  });
+});
+
+describe('S194: tồn kho', () => {
+  const p: ProductData = { id: 'p1', name: 'Serum C', price: 90000 };
+  const v = (id: string, stock?: number) => ({ id, name: id, price: 1000, ...(stock === undefined ? {} : { stock }) });
+  const card = (x: ProductData) => renderToStaticMarkup(<ProductCard product={x} onOpen={() => undefined} onAdd={() => undefined} />);
+  const page = (x: Partial<ProductData>, variantId?: string) => renderToStaticMarkup(<ProductDetail product={{ ...p, ...x, images: [] }} related={[]} onOpen={() => undefined} variantId={variantId} />);
+
+  it('số còn: không theo dõi thì không giới hạn; có biến thể thì chỉ hết khi mọi biến thể hết', () => {
+    expect(stockLeft(p)).toBeUndefined();
+    expect(stockLeft({ ...p, stock: 0 })).toBe(0);
+    expect(stockLeft({ variants: [v('a', 0), v('b', 3)] })).toBeUndefined();
+    expect(stockLeft({ variants: [v('a', 0), v('b', 3)] }, 'b')).toBe(3);
+    expect(stockLeft({ variants: [v('a', 0), v('b', 0)] })).toBe(0);
+    expect(stockLeft({ variants: [v('a', 0), v('b')] })).toBeUndefined();
+  });
+
+  it('ghép số còn vào từng biến thể, thiếu số thì để trống', () => {
+    expect(withStock<ProductData & { variantStock?: Record<string, number> }>({ ...p, variants: [v('a'), v('b')], variantStock: { a: 0 } })).toEqual({ ...p, variants: [v('a', 0), v('b')] });
+    expect(withStock<ProductData>({ ...p, stock: 4 })).toEqual({ ...p, stock: 4, variants: [] });
+  });
+
+  it('thẻ hết hàng: có nhãn, bỏ nút thêm, vẫn mở xem được; còn ít thì ghi số', () => {
+    const out = card({ ...p, stock: 0 });
+    expect(out).toContain('Hết hàng');
+    expect(out).not.toContain('blk-product__add');
+    expect(out).toContain('class="blk-item"');
+    expect(card({ ...p, stock: 5 })).toContain('Chỉ còn 5');
+    expect(card({ ...p, stock: 6 })).not.toContain('Chỉ còn');
+    expect(card(p)).not.toMatch(/Hết hàng|Chỉ còn/);
+    expect(card(p)).toContain('blk-product__add');
+  });
+
+  it('chi tiết: biến thể hết bị khóa, biến thể còn ít ghi số', () => {
+    const html = page({ variants: [v('M', 0), v('L', 2)] });
+    expect(html.split('disabled=""').length - 1).toBe(1);
+    expect(html).toContain('Chỉ còn 2');
+    expect(html).not.toContain('blk-detail__badge--sold-out');
+    expect(page({ variants: [v('M', 0), v('L', 0)] })).toContain('blk-detail__badge--sold-out');
   });
 });
 

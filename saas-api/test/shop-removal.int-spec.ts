@@ -220,6 +220,8 @@ describe('Xóa và khôi phục cửa hàng', () => {
       await http.post('/v1/manage/dossiers').set(shop.h).send({ code: 'HS-001', procedureName: 'Đăng ký khai sinh', receivedOn: '2026-12-21', phoneLast4: '5678' }).expect(201);
       // S193: cài đặt giao hàng cũng phải bị xóa khi xóa hẳn cửa hàng.
       await http.put('/v1/manage/shipping').set(shop.h).send({ delivery: true, pickup: true, fee: 15000 }).expect(200);
+      // S194: tồn kho cũng phải bị xóa khi xóa hẳn cửa hàng.
+      await http.put(`/v1/manage/products/${product.id}/stock`).set(shop.h).send({ track: true, levels: [{ variantId: null, quantity: 5, seen: null }] }).expect(200);
       await admin(async (c) => {
         await c.query(`INSERT INTO wallets (merchant_id, topup_code, balance) VALUES ($1, $2, 5000) ON CONFLICT (merchant_id) DO NOTHING`, [
           shop.merchantId,

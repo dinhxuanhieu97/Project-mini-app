@@ -1,4 +1,4 @@
-import { CATALOG_COPY, ProductDetail, productsIn, type BlockData } from '@saas/blocks';
+import { CATALOG_COPY, ProductDetail, productsIn, stockLeft, type BlockData } from '@saas/blocks';
 import { useEffect, useState } from 'react';
 import { loadProduct, type ProductResult } from './product';
 
@@ -11,7 +11,7 @@ interface Props {
   data?: BlockData;
   onOpen: (id: string) => void;
   onBrowse: () => void;
-  onAdd: (productId: string, name?: string, variant?: { id: string; name: string }) => void;
+  onAdd: (productId: string, name?: string, variant?: { id: string; name: string }, left?: number) => void;
   onAsk: () => void;
   /** Xem mẫu: lấy chi tiết từ mẫu thay vì gọi máy chủ. */
   local?: (id: string) => ProductResult;
@@ -64,6 +64,7 @@ export function ProductScreen({ apiUrl, merchantId, productId, preview, onPrevie
   const p = result.product;
   const chosen = p.variants.find((v) => v.id === variantId);
   const needsVariant = p.variants.length > 0 && !chosen;
+  const left = stockLeft(p, chosen?.id);
   const categories = data?.categories ?? [];
   const related = p.categoryId ? productsIn(data?.products ?? [], categories, p.categoryId).filter((x) => x.id !== p.id).slice(0, 4) : [];
   return (
@@ -75,8 +76,8 @@ export function ProductScreen({ apiUrl, merchantId, productId, preview, onPrevie
         <button type="button" className="blk-button blk-button--block rt-button--ghost" onClick={onAsk}>
           {CATALOG_COPY.ask}
         </button>
-        <button type="button" className="blk-button blk-button--block" disabled={needsVariant} onClick={() => onAdd(p.id, p.name, chosen && { id: chosen.id, name: chosen.name })}>
-          {needsVariant ? CATALOG_COPY.pickVariant : CATALOG_COPY.addToCart}
+        <button type="button" className="blk-button blk-button--block" disabled={needsVariant || left === 0} onClick={() => onAdd(p.id, p.name, chosen && { id: chosen.id, name: chosen.name }, left)}>
+          {left === 0 ? CATALOG_COPY.soldOut : needsVariant ? CATALOG_COPY.pickVariant : CATALOG_COPY.addToCart}
         </button>
       </div>
     </>

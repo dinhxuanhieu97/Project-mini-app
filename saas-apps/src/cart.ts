@@ -1,5 +1,5 @@
 /** Giỏ hàng trên thiết bị. Mã thuần, có test. */
-import type { ProductData } from '@saas/blocks';
+import { stockLeft, type ProductData } from '@saas/blocks';
 import { MAX_ORDER_LINES, MAX_QUANTITY } from '@saas/schema';
 
 export interface CartLine {
@@ -31,13 +31,15 @@ const withLines = (lines: CartLine[], ref: NewRef): Cart => ({ ref: ref(), lines
 /** Khóa một dòng giỏ: sản phẩm, hoặc sản phẩm kèm biến thể (cùng sản phẩm khác biến thể là hai dòng). */
 export const lineKey = (l: { productId: string; variantId?: string }) => (l.variantId ? `${l.productId}:${l.variantId}` : l.productId);
 
+/** `left` là số cửa hàng còn (trống: không giới hạn); trong giỏ đã đủ số đó thì không thêm nữa. */
 export function addToCart(
   cart: Cart,
-  product: { id: string; name: string; variant?: { id: string; name: string } },
+  product: { id: string; name: string; variant?: { id: string; name: string }; left?: number },
   ref: NewRef = newRef,
-): { cart: Cart; added: boolean } {
+): { cart: Cart; added: boolean; short?: boolean } {
   const key = lineKey({ productId: product.id, variantId: product.variant?.id });
   const found = cart.lines.find((l) => lineKey(l) === key);
+  if (product.left !== undefined && (found?.quantity ?? 0) >= product.left) return { cart, added: false, short: true };
   if (found ? found.quantity >= MAX_QUANTITY : cart.lines.length >= MAX_ORDER_LINES) return { cart, added: false };
   const lines = found
     ? cart.lines.map((l) => (l === found ? { ...l, quantity: l.quantity + 1 } : l))
@@ -61,7 +63,8 @@ export const cartCount = (cart: Cart) => cart.lines.reduce((n, l) => n + l.quant
 
 /**
  * Ghép giỏ với giá đang bán. Món không còn trong danh sách, hoặc biến thể đã bị xóa/đã thêm sau khi chọn,
- * thì `price` trống và không tính tiền (khách phải bỏ món rồi chọn lại).
+ * thì `price` trống và không tính tiền (khách phải bỏ món rồi chọn lại). Món hết hàng cũng không tính tiền;
+ * món còn ít hơn số trong giỏ (`short`) thì phải giảm trước khi đặt.
  */
 export function priceCart(cart: Cart, products: ProductData[]) {
   const rows = cart.lines.map((line) => {
@@ -69,12 +72,13 @@ export function priceCart(cart: Cart, products: ProductData[]) {
     const variants = product?.variants ?? [];
     const variant = line.variantId ? variants.find((v) => v.id === line.variantId) : undefined;
     const valid = !!product && (variants.length > 0 ? !!variant : !line.variantId);
-    return { line, product: valid ? product : undefined, variant, price: valid ? (variant?.price ?? product!.price) : undefined };
+    const left = valid ? stockLeft(product!, variant?.id) : undefined;
+    return { line, product: valid ? product : undefined, variant, price: valid ? (variant?.price ?? product!.price) : undefined, left, short: left !== undefined && line.quantity > left };
   });
   return {
     rows,
-    total: rows.reduce((sum, r) => sum + (r.price !== undefined ? r.price * r.line.quantity : 0), 0),
-    orderable: rows.length > 0 && rows.every((r) => r.product),
+    total: rows.reduce((sum, r) => sum + (r.price !== undefined && r.left !== 0 ? r.price * r.line.quantity : 0), 0),
+    orderable: rows.length > 0 && rows.every((r) => r.product && !r.short),
   };
 }
 

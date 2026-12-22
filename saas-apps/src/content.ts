@@ -1,5 +1,5 @@
 import { publicReadUrl } from './launch';
-import type { BlockData } from '@saas/blocks';
+import { withStock, type BlockData } from '@saas/blocks';
 import { PublicContent } from '@saas/schema';
 
 export const formatDate = (iso: string) => iso.split('-').reverse().join('/');
@@ -19,8 +19,8 @@ export async function loadContent(apiUrl: string, merchantId: string, fetchFn: t
     if (!res.ok) return undefined;
     const parsed = PublicContent.safeParse(await res.json());
     if (!parsed.success) return undefined;
-    const { news, ...rest } = parsed.data;
-    return { ...rest, news: news.map(({ publishedAt, ...n }) => ({ ...n, date: formatDate(publishedAt) })) };
+    const { news, products, ...rest } = parsed.data;
+    return { ...rest, products: products.map(withStock), news: news.map(({ publishedAt, ...n }) => ({ ...n, date: formatDate(publishedAt) })) };
   } catch {
     return undefined;
   }

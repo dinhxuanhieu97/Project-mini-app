@@ -1,12 +1,13 @@
 import { PreviewAccessService } from '../apps/preview-access.service';
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { CONTENT_DATA, CONTENT_KINDS, ContentInput, type ConfigIssue, type ContentKind, type PublicContent, type PublicPost, type PublicProduct, type ShopProfile } from '@saas/schema';
+import { CONTENT_DATA, CONTENT_KINDS, ContentInput, StockInput, type ConfigIssue, type ContentKind, type PublicContent, type PublicPost, type PublicProduct, type ShopProfile, type StockLevel } from '@saas/schema';
 import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import type { z } from 'zod';
 import { ApiError, badRequest, notFound } from '../common/errors';
 import { DbService } from '../db/db.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
+import { lockStock, publicStock, readStock, saveStock } from '../stock/stock';
 import { MediaService } from './media.service';
 
 /** Số mục tối đa mỗi loại ở API công khai. Sản phẩm và danh mục trả đủ để trang danh mục lọc được; loại khác chỉ cần phần đầu. */
@@ -31,6 +32,9 @@ function parseItem(kind: ContentKind, body: unknown) {
   if (!data.success) throw badRequest('Nội dung không hợp lệ', issues(data.error, ['data']));
   if (base.data.parentId && kind !== 'category' && kind !== 'product') {
     throw badRequest('Nội dung không hợp lệ', [{ path: ['parentId'], message: 'Loại nội dung này không có danh mục' }]);
+  }
+  if (base.data.stock && kind !== 'product') {
+    throw badRequest('Nội dung không hợp lệ', [{ path: ['stock'], message: 'Chỉ sản phẩm mới theo dõi số lượng còn' }]);
   }
   return { ...base.data, data: data.data as Record<string, unknown> };
 }
@@ -89,6 +93,23 @@ export async function assertLive(c: PoolClient, merchantId: string) {
 
 const COLUMNS = 'id, kind, title, data, image_id, parent_id, sort_order, visible, created_at, updated_at';
 
+interface ContentView {
+  id: string;
+  kind: ContentKind;
+  title: string;
+  data: any;
+  imageId: string | null;
+  imageUrl: string | null;
+  parentId: string | null;
+  gallery: { id: string; url: string }[];
+  sortOrder: number;
+  visible: boolean;
+  createdAt: string;
+  updatedAt: string;
+  /** Chỉ có ở sản phẩm; null = không theo dõi. */
+  stock?: StockLevel[] | null;
+}
+
 @Injectable()
 export class ContentService {
   constructor(
@@ -98,7 +119,14 @@ export class ContentService {
     private readonly previewAccess: PreviewAccessService,
   ) {}
 
-  private view(merchantId: string, r: any) {
+  /** Kèm tồn kho cho sản phẩm; `stock` null = không theo dõi. */
+  private async views(c: PoolClient, merchantId: string, kind: ContentKind, rows: any[]) {
+    if (kind !== 'product') return rows.map((r) => this.view(merchantId, r));
+    const stock = await readStock(c, rows.map((r) => ({ id: r.id, variants: r.data.variants })));
+    return rows.map((r) => ({ ...this.view(merchantId, r), stock: stock.get(r.id) ?? null }));
+  }
+
+  private view(merchantId: string, r: any): ContentView {
     return {
       id: r.id,
       kind: r.kind as ContentKind,
@@ -118,7 +146,7 @@ export class ContentService {
   list(merchantId: string, kind: ContentKind) {
     return this.db.withMerchant(merchantId, async (c) => {
       const r = await c.query(`SELECT ${COLUMNS} FROM content_items WHERE kind = $1 ORDER BY sort_order, created_at, id`, [kind]);
-      return r.rows.map((row) => this.view(merchantId, row));
+      return this.views(c, merchantId, kind, r.rows);
     });
   }
 
@@ -135,7 +163,8 @@ export class ContentService {
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ${COLUMNS}`,
           [uuidv7(), merchantId, kind, item.title, item.data, item.imageId, item.sortOrder, item.visible, item.parentId],
         );
-        return this.view(merchantId, r.rows[0]);
+        if (item.stock) await saveStock(c, merchantId, r.rows[0].id, r.rows[0].data.variants ?? [], item.stock);
+        return (await this.views(c, merchantId, kind, r.rows))[0]!;
       })
       .catch(mapImageError);
   }
@@ -153,14 +182,31 @@ export class ContentService {
           [id, kind, item.title, item.data, item.imageId, item.sortOrder, item.visible, item.parentId],
         );
         if (!r.rows[0]) throw notFound('Không tìm thấy nội dung');
-        return this.view(merchantId, r.rows[0]);
+        if (kind === 'product') await saveStock(c, merchantId, id, r.rows[0].data.variants ?? [], item.stock);
+        return (await this.views(c, merchantId, kind, r.rows))[0]!;
       })
       .catch(mapImageError);
+  }
+
+  /** Sửa nhanh số còn từ danh sách, không đụng phần khác của sản phẩm. */
+  setStock(merchantId: string, id: string, body: unknown) {
+    const input = StockInput.safeParse(body);
+    if (!input.success) throw badRequest('Số lượng không hợp lệ', issues(input.error, ['stock']));
+    return this.db.withMerchant(merchantId, async (c) => {
+      const r = await c.query(`SELECT ${COLUMNS} FROM content_items WHERE id = $1 AND kind = 'product' FOR UPDATE`, [id]);
+      if (!r.rows[0]) throw notFound('Không tìm thấy sản phẩm');
+      await saveStock(c, merchantId, id, r.rows[0].data.variants ?? [], input.data);
+      return (await this.views(c, merchantId, 'product', r.rows))[0]!;
+    });
   }
 
   async remove(merchantId: string, kind: ContentKind, id: string): Promise<void> {
     await this.db
       .withMerchant(merchantId, async (c) => {
+        if (kind === 'product') {
+          await c.query('SELECT 1 FROM content_items WHERE id = $1 FOR UPDATE', [id]);
+          await lockStock(c, id);
+        }
         const r = await c.query('DELETE FROM content_items WHERE id = $1 AND kind = $2', [id, kind]);
         if (!r.rowCount) throw notFound('Không tìm thấy nội dung');
       })
@@ -203,6 +249,7 @@ export class ContentService {
       const posts = await of('post', "sort_order, data->>'publishedAt' DESC, created_at DESC, id");
       const categories = await of('category');
       const products = await of('product');
+      const stock = await readStock(c, products.map((p) => ({ id: p.id, variants: p.data.variants })));
       const branches = await of('branch');
       const { logoId, ...info } = ((await c.query('SELECT data FROM shop_profiles')).rows[0]?.data ?? {}) as ShopProfile;
       const profile = { ...info, ...(logoId ? { logoUrl: this.media.url(merchantId, logoId) } : {}) };
@@ -222,6 +269,7 @@ export class ContentService {
           ...data,
           featured: !!data.featured,
           variants: data.variants ?? [],
+          ...publicStock(stock.get(x.id)),
           ...(parentId ? { categoryId: parentId } : {}),
         })),
       };
@@ -248,11 +296,13 @@ export class ContentService {
       const row = r.rows[0];
       if (!row) throw notFound('Sản phẩm không còn bán');
       const { gallery = [], featured: _f, ...data } = row.data;
+      const stock = await readStock(c, [{ id, variants: data.variants }]);
       return {
         id,
         name: row.title,
         ...data,
         variants: data.variants ?? [],
+        ...publicStock(stock.get(id)),
         ...(row.parent_id ? { categoryId: row.parent_id } : {}),
         ...(row.image_id ? { imageUrl: this.media.url(merchantId, row.image_id) } : {}),
         images: [...(row.image_id ? [row.image_id] : []), ...(gallery as string[])].map((m) => this.media.url(merchantId, m)),

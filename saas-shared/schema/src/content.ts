@@ -99,6 +99,41 @@ export const CONTENT_DATA = {
     })),
 } as const;
 
+export const MAX_STOCK = 1_000_000;
+const STOCK_RANGE = 'Số còn phải là số nguyên từ 0 tới 1.000.000';
+
+/**
+ * Ghi tồn kho của một sản phẩm (S194). `variantId` null là sản phẩm không có biến thể.
+ * `seen` là số chủ shop đang thấy khi sửa (null: chưa theo dõi). Khác số thật thì API từ chối, trừ khi `quantity` bằng `seen` (không sửa).
+ */
+export const StockInput = z.discriminatedUnion('track', [
+  z.object({ track: z.literal(false) }).strict(),
+  z
+    .object({
+      track: z.literal(true),
+      levels: z
+        .array(
+          z
+            .object({
+              variantId: z.uuid().nullable(),
+              quantity: z.number(STOCK_RANGE).int(STOCK_RANGE).min(0, STOCK_RANGE).max(MAX_STOCK, STOCK_RANGE),
+              seen: z.number().int().min(0).nullable(),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(MAX_VARIANTS)
+        .refine((ls) => new Set(ls.map((l) => l.variantId)).size === ls.length, 'Một lựa chọn chỉ có một số còn'),
+    })
+    .strict(),
+]);
+export type StockInput = z.infer<typeof StockInput>;
+/** Số còn bán được của một sản phẩm hoặc một biến thể. */
+export interface StockLevel {
+  variantId: string | null;
+  quantity: number;
+}
+
 export const ContentInput = z
   .object({
     title: ShortText.min(1),
@@ -108,6 +143,8 @@ export const ContentInput = z
     parentId: z.uuid().nullable().default(null),
     sortOrder: z.number().int().min(0).max(100000).default(0),
     visible: z.boolean().default(true),
+    /** Chỉ dùng cho sản phẩm. Không gửi thì giữ nguyên tồn kho. */
+    stock: StockInput.optional(),
   })
   .strict();
 
@@ -118,6 +155,12 @@ export type ManageProfile = ShopProfile & { logoUrl?: string };
 export const PublicProfile = ShopProfile.omit({ logoId: true }).extend({ logoUrl: WebUrl.optional() });
 
 const Base = { id: z.uuid(), imageUrl: WebUrl.optional() };
+
+/**
+ * Số còn cho khách, cắt ở MAX_QUANTITY để không lộ tồn thật; vắng = không theo dõi.
+ * Số của biến thể nằm ở trường riêng: `PublicVariant` kiểm chặt nên thêm trường vào đó thì Mini App bản cũ bỏ cả gói nội dung.
+ */
+const PublicStock = { stock: z.number().int().min(0).optional(), variantStock: z.record(z.string(), z.number().int().min(0)).optional() };
 
 /** Hình dạng Public API trả cho Mini App; runtime kiểm lại trước khi vẽ. */
 export const PublicContent = z.object({
@@ -162,6 +205,7 @@ export const PublicContent = z.object({
         createdAt: z.iso.datetime(),
         /** Có biến thể thì `price` là giá thấp nhất. */
         variants: z.array(PublicVariant).default([]),
+        ...PublicStock,
       }),
     )
     .default([]),
@@ -188,6 +232,7 @@ export const PublicProduct = z.object({
   categoryId: z.uuid().optional(),
   description: z.string().optional(),
   variants: z.array(PublicVariant).default([]),
+  ...PublicStock,
   /** Ảnh chính đứng đầu, rồi tới ảnh phụ. */
   images: z.array(WebUrl),
 });

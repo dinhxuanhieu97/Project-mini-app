@@ -1,14 +1,17 @@
 'use client';
-import { MAX_GALLERY, type ContentKind } from '@saas/schema';
+import { MAX_GALLERY, type ContentKind, type StockLevel } from '@saas/schema';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { api } from '../../../lib/client';
+import { ApiFail, api } from '../../../lib/client';
 import { confirmLeave } from '../../../lib/dirty';
 import { KINDS, LINK_OPTIONS, categoryOptions, contentLinkOptions, fieldLabels, toData, toForm, type FormValues } from '../../../lib/forms';
 import { useUnsaved } from '../../../lib/useUnsaved';
+import { refreshStock, toStockForm, toStockInput, type StockForm } from '../lib/stock';
 import { toVariantData, toVariantRows, type VariantRow } from '../lib/variants';
 import { GalleryPicker, ImagePicker } from '../../../components/ui/MediaLibrary';
 import { ProductCsv } from './ProductCsv';
+import { ProductStock } from './ProductStock';
 import { ProductVariants } from './ProductVariants';
+import { StockEditor } from './StockEditor';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
@@ -23,6 +26,8 @@ interface Item {
   gallery: { id: string; url: string }[];
   sortOrder: number;
   visible: boolean;
+  /** Chỉ có ở sản phẩm; null = không theo dõi. */
+  stock?: StockLevel[] | null;
 }
 interface Editing {
   id?: string;
@@ -33,6 +38,7 @@ interface Editing {
   parentId: string;
   gallery: { id: string; url: string }[];
   variants: VariantRow[];
+  stock: StockForm;
   sortOrder: string;
   visible: boolean;
 }
@@ -105,6 +111,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
       parentId: item?.parentId ?? '',
       gallery: item?.gallery ?? [],
       variants: toVariantRows(item?.data),
+      stock: toStockForm(item?.stock),
       sortOrder: String(item?.sortOrder ?? items?.length ?? 0),
       visible: item?.visible ?? true,
     };
@@ -116,10 +123,12 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
     e.preventDefault();
     if (!editing) return;
     void run(async () => {
+      let stock;
       const data: Record<string, unknown> = { ...toData(kind, editing.fields), ...(def.gallery ? { gallery: editing.gallery.map((g) => g.id) } : {}) };
       if (kind === 'product') {
         const variants = toVariantData(editing.variants);
         data.variants = variants;
+        stock = toStockInput(editing.stock, variants.map((v) => v.id));
         // Có biến thể thì giá do biến thể quyết định.
         if (variants.length) {
           delete data.price;
@@ -134,8 +143,19 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
         parentId: editing.parentId || null,
         sortOrder: Number(editing.sortOrder) || 0,
         visible: editing.visible,
+        ...(stock ? { stock } : {}),
       };
-      await api(editing.id ? `${base}/${editing.id}` : base, { method: editing.id ? 'PUT' : 'POST', json, merchantId: m });
+      try {
+        await api(editing.id ? `${base}/${editing.id}` : base, { method: editing.id ? 'PUT' : 'POST', json, merchantId: m });
+      } catch (err) {
+        // Có đơn mới trong lúc mở form: lấy số mới nhất, giữ mọi thứ đang gõ để chủ shop xem lại rồi lưu tiếp.
+        if (err instanceof ApiFail && err.code === 'STOCK_CHANGED') {
+          const fresh = await api<Item[]>(base, { merchantId: m });
+          setItems(fresh);
+          setEditing((cur) => cur && { ...cur, stock: refreshStock(cur.stock, fresh.find((i) => i.id === cur.id)?.stock) });
+        }
+        throw err;
+      }
       setEditing(null);
       await load();
     });
@@ -225,7 +245,8 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
               </label>
               ),
             )}
-            {kind === 'product' && <ProductVariants rows={editing.variants} onChange={(variants) => set({ variants })} />}
+            {kind === 'product' && <ProductVariants rows={editing.variants} onChange={(variants) => set({ variants })} stock={editing.stock.track ? editing.stock : undefined} onStock={(stock) => set({ stock })} />}
+            {kind === 'product' && <ProductStock form={editing.stock} hasVariants={editing.variants.length > 0} onChange={(stock) => set({ stock })} />}
             <ImagePicker label="Ảnh" url={editing.imageUrl} onPick={(m) => set({ imageId: m?.id ?? null, imageUrl: m?.url ?? null })} />
             {def.gallery && <GalleryPicker label="Ảnh thêm" items={editing.gallery} max={MAX_GALLERY} onChange={(gallery) => set({ gallery })} />}
             <label className="field">
@@ -284,6 +305,9 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                     </button>
                   </div>
                 ))}
+              {kind === 'product' && (
+                <StockEditor item={it} canEdit={canEdit} merchantId={m} onSaved={(saved) => setItems((list) => list?.map((x) => (x.id === saved.id ? saved : x)))} onStale={load} />
+              )}
             </li>
           ))}
         </ul>

@@ -28,6 +28,21 @@ describe('giỏ hàng', () => {
     expect(priceCart(emptyCart(ref), []).orderable).toBe(false);
   });
 
+  it('tồn kho: không thêm quá số còn; món thiếu thì chưa đặt được, món hết không tính tiền', () => {
+    const one = addToCart(emptyCart(ref), { ...A, left: 1 }, ref).cart;
+    expect(addToCart(one, { ...A, left: 1 }, ref)).toEqual({ cart: one, added: false, short: true });
+    expect(addToCart(emptyCart(ref), { ...A, left: 0 }, ref)).toMatchObject({ added: false, short: true });
+    const c = setQuantity(one, 'a', 4, ref);
+    const at = (stock?: number) => priceCart(c, [{ id: 'a', name: 'Serum', price: 100, stock }]);
+    expect(at()).toMatchObject({ total: 400, orderable: true });
+    expect(at(4)).toMatchObject({ total: 400, orderable: true });
+    expect(at(3)).toMatchObject({ orderable: false, rows: [{ left: 3, short: true }] });
+    expect(at(0)).toMatchObject({ total: 0, orderable: false });
+    const shirt = { id: 's', name: 'Áo', price: 100, variants: [{ id: 'M', name: 'M', price: 100, stock: 0 }, { id: 'L', name: 'L', price: 100, stock: 9 }] };
+    const pick = (id: string) => priceCart(addToCart(emptyCart(ref), { id: 's', name: 'Áo', variant: { id, name: id } }, ref).cart, [shirt]).orderable;
+    expect([pick('M'), pick('L')]).toEqual([false, true]);
+  });
+
   it('dữ liệu lưu hỏng thì giỏ trống, dòng sai bị bỏ', () => {
     expect(parseCart('{hỏng', ref).lines).toEqual([]);
     expect(parseCart(null, ref).lines).toEqual([]);
