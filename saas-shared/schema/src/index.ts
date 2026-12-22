@@ -16,3 +16,4 @@ export * from './feedback';
 export * from './dossier';
 export * from './customer';
 export * from './paging';
+export * from './embed';

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { PhoneMockup, type PhoneMockupProps } from '@saas/ui';
 import { DEVICE, OUTER, deviceScale } from '../../lib/device';
 
@@ -22,7 +22,7 @@ export function DeviceFrame({ children, status }: { children: ReactNode; status?
     <>
       <div className="device" ref={room}>
         <div className="device__fit" style={{ width: OUTER.width * scale, height: OUTER.height * scale }}>
-          <div className="device__screen" style={{ ...OUTER, transform: `scale(${scale})` }}>
+          <div className="device__screen" style={{ ...OUTER, transform: `scale(${scale})`, '--unscale': scale ? 1 / scale : 1 } as CSSProperties}>
             <PhoneMockup screenWidth={DEVICE.width} status={status}>
               <div className="device__content" style={{ height: DEVICE.height - 40 }}>
                 {children}
