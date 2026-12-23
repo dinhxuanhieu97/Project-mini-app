@@ -1,6 +1,7 @@
 'use client';
 import type { ProductImportResult } from '@saas/schema';
 import { useRef, useState, type ChangeEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { SAMPLE_CSV, ignoredText, importSummary, shownErrors } from '../lib/product-csv';
 import { useShop } from '../../../components/layout/Shell';
@@ -20,6 +21,9 @@ function download(text: string, name: string) {
 /** Nút xuất, nhập CSV ở trang Sản phẩm. Nhập luôn xem trước rồi mới ghi. */
 export function ProductCsv({ onImported }: { onImported: () => void }) {
   const { shop, canEdit } = useShop();
+  const t = useTranslations('content');
+  const common = useTranslations('common');
+  const errorText = useTranslations('errors');
   const [open, setOpen] = useState(false);
   const [csv, setCsv] = useState<string>();
   const [fileName, setFileName] = useState('');
@@ -44,7 +48,7 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
       const res = await fetch(`${ENDPOINT}/export`, { headers: { 'x-merchant-id': shop.id } });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.message ?? `Lỗi ${res.status}`);
+        throw new Error(body.message ?? errorText('status', { status: res.status }));
       }
       download(await res.text(), 'san-pham.csv');
     } catch (e) {
@@ -62,7 +66,7 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
     setFileName(file.name);
     setBusy(true);
     try {
-      if (file.size > 400_000) throw new Error('File quá lớn: tối đa khoảng 400 KB (500 sản phẩm).');
+      if (file.size > 400_000) throw new Error(t('csv.tooLarge'));
       const text = await file.text();
       setCsv(text);
       setPreview(await api<ProductImportResult>(`${ENDPOINT}/import`, { method: 'POST', json: { csv: text, apply: false }, merchantId: shop.id }));
@@ -91,67 +95,66 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
     }
   }
 
-  const errs = preview && shownErrors(preview.errors);
+  const errs = preview && shownErrors(preview.errors, t);
   const nothing = preview && !preview.errors.length && !preview.created && !preview.updated;
 
   return (
     <>
       <div className="actions">
         <button type="button" className="btn btn--ghost" onClick={exportCsv} disabled={busy}>
-          Xuất CSV
+          {t('csv.export')}
         </button>
         {canEdit && (
           <button type="button" className="btn btn--ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
-            Nhập CSV
+            {t('csv.import')}
           </button>
         )}
       </div>
       {done && (
         <StatusNotice>
-          {importSummary(done)}
+          {importSummary(done, t)}
         </StatusNotice>
       )}
       {open && canEdit && (
         <section className="card" aria-labelledby="csv-title">
-          <h2 id="csv-title">Nhập sản phẩm từ file CSV</h2>
+          <h2 id="csv-title">{t('csv.title')}</h2>
           <p className="muted">
-            Lưu bảng tính Excel hoặc Google Sheets thành CSV. Bắt buộc có hai cột “Tên sản phẩm” và “Giá bán”. Sản phẩm trùng tên sẽ được cập nhật, tên mới sẽ được thêm. Cột có trong file ghi đè dữ liệu hiện có;
-            cột không có thì giữ nguyên. Ảnh và số còn không nhập bằng CSV: ảnh thêm ở từng sản phẩm, số còn giữ nguyên. Bạn xem kết quả trước khi ghi.
+            {t('csv.help')}
           </p>
           <div className="actions">
             <label className="btn btn--ghost" style={{ cursor: 'pointer' }}>
-              Chọn file CSV
+              {t('csv.choose')}
               <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={pick} disabled={busy} />
             </label>
             <button type="button" className="btn btn--link" onClick={() => download(SAMPLE_CSV, 'san-pham-mau.csv')}>
-              Tải file mẫu
+              {t('csv.sample')}
             </button>
             {fileName && <span className="muted">{fileName}</span>}
           </div>
           <ErrorBox error={error} />
-          {busy && !preview && <p>Đang kiểm tra file…</p>}
+          {busy && !preview && <p>{t('csv.checking')}</p>}
           {preview && errs && (
             <div className="stack" role="status">
               {preview.errors.length > 0 ? (
                 <div className="alert alert--error">
-                  <strong>Chưa nhập được: file có {preview.errors.length} lỗi. Sửa file rồi chọn lại.</strong>
+                  <strong>{t('csv.hasErrors', { n: preview.errors.length })}</strong>
                   <ul>
-                    {errs.shown.map((t, i) => (
-                      <li key={i}>{t}</li>
+                    {errs.shown.map((line, i) => (
+                      <li key={i}>{line}</li>
                     ))}
-                    {errs.more > 0 && <li>Và {errs.more} lỗi khác.</li>}
+                    {errs.more > 0 && <li>{t('csv.moreErrors', { n: errs.more })}</li>}
                   </ul>
                 </div>
               ) : (
-                <div className="alert">{importSummary(preview)}</div>
+                <div className="alert">{importSummary(preview, t)}</div>
               )}
-              {ignoredText(preview.ignoredColumns) && <p className="muted">{ignoredText(preview.ignoredColumns)}</p>}
+              {preview.ignoredColumns.length > 0 && <p className="muted">{ignoredText(preview.ignoredColumns, t)}</p>}
               <div className="actions">
                 <button type="button" className="btn" onClick={apply} disabled={busy || preview.errors.length > 0 || !!nothing}>
-                  {busy ? 'Đang nhập…' : 'Nhập vào cửa hàng'}
+                  {busy ? t('csv.importing') : t('csv.apply')}
                 </button>
                 <button type="button" className="btn btn--ghost" onClick={reset} disabled={busy}>
-                  Hủy
+                  {common('cancel')}
                 </button>
               </div>
             </div>

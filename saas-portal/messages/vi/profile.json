@@ -1,0 +1,91 @@
+{
+  "title": "Thông tin cửa hàng",
+  "shopName": "Tên cửa hàng",
+  "shopNamePlaceholder": "Ví dụ: Tiệm Hoa Mai",
+  "logo": "Logo",
+  "logoHint": "Nên dùng ảnh vuông. Logo hiện ở Đầu trang, trang Giới thiệu và khối OA.",
+  "newTab": "{text} (mở tab mới)",
+  "field": {
+    "intro": {
+      "label": "Giới thiệu",
+      "placeholder": "Vài dòng về cửa hàng, khách đọc ở trang Giới thiệu"
+    },
+    "phone": {
+      "label": "Số điện thoại liên hệ",
+      "placeholder": "Ví dụ: 0901 234 567 hoặc 1900 1234"
+    },
+    "hours": {
+      "label": "Giờ mở cửa",
+      "placeholder": "Ví dụ: 9:00–20:00, nghỉ thứ Hai"
+    },
+    "zaloOaId": {
+      "label": "Mã Zalo OA",
+      "placeholder": "Dãy số, lấy ở trang quản lý OA",
+      "link": "Mở trang quản lý Zalo OA để lấy mã"
+    }
+  },
+  "shipping": {
+    "title": "Giao hàng",
+    "help": "Khách nhận hàng bằng cách nào và trả phí bao nhiêu. Khách thấy ngay sau khi lưu; đơn đã đặt giữ số cũ.",
+    "methods": "Cách nhận hàng",
+    "delivery": "Giao tận nơi",
+    "pickup": "Nhận tại cửa hàng",
+    "noBranch": "Chưa có chi nhánh nào đang hiện nên khách không biết tới đâu lấy. <branch>Thêm chi nhánh</branch>",
+    "fee": "Phí giao (đ)",
+    "feeHint": "Để trống nếu bạn báo phí riêng cho từng đơn. Nhập 0 nếu luôn miễn phí.",
+    "freeFrom": "Miễn phí giao cho đơn từ (đ)",
+    "freeFromHint": "Tính trên tiền hàng. Để trống nếu không có.",
+    "example": "Ví dụ: {amount}",
+    "save": "Lưu giao hàng",
+    "needMethod": "Bật ít nhất một cách để khách nhận được hàng",
+    "moneyOnly": "Chỉ nhập số tiền, ví dụ {amount}",
+    "feeMax": "Phí giao tối đa {max}",
+    "aboveZero": "Nhập số lớn hơn 0, hoặc để trống",
+    "max": "Tối đa {max}",
+    "feeFirst": "Nhập phí giao trước, rồi mới đặt mức miễn phí",
+    "freeAlready": "Phí giao đang là 0đ nên không cần mức này. Hãy để trống",
+    "quoted": "Khách thấy \"Phí giao: Cửa hàng báo riêng\". Bạn báo phí khi gọi xác nhận đơn.",
+    "alwaysFree": "Mọi đơn giao tận nơi đều miễn phí giao.",
+    "sample": "Đơn {goods}: khách trả {total}.",
+    "freeSample": "Đơn từ {from}: miễn phí giao."
+  },
+  "delete": {
+    "title": "Xóa cửa hàng",
+    "help": "Dùng khi bạn không còn bán ở cửa hàng này.",
+    "open": "Xóa cửa hàng này",
+    "submit": "Xóa cửa hàng",
+    "submitForever": "Xóa vĩnh viễn",
+    "now": "Xóa hẳn ngay",
+    "nowHint": "Không giữ lại để khôi phục.",
+    "after": "Sau khi xóa <b>{name}</b>:",
+    "closed": "Khách không mở được Mini App, không đặt hàng hay đặt lịch được nữa.",
+    "gone": "Cửa hàng biến khỏi danh sách của bạn và của mọi nhân viên.",
+    "restore": "Bạn khôi phục được trong {days} ngày ở trang Cài đặt. Sau {days} ngày hệ thống tự xóa hẳn, không lấy lại được."
+  },
+  "purge": {
+    "title": "Xóa hẳn {name} thì không khôi phục được.",
+    "data": "Mất vĩnh viễn giao diện, sản phẩm, dịch vụ, ảnh, đơn hàng, lịch hẹn, thông tin khách và tài khoản nhận tiền.",
+    "staff": "Nhân viên mất quyền vào cửa hàng này.",
+    "credit": "Còn Credit trong ví thì liên hệ hỗ trợ trước khi xóa.",
+    "invoices": "Hóa đơn và lịch sử nạp Credit được nền tảng giữ lại theo quy định kế toán. Bản sao lưu cũ tự hết hạn sau 14 ngày."
+  },
+  "confirm": {
+    "name": "Gõ lại tên cửa hàng",
+    "matched": "Đúng tên.",
+    "type": "Gõ: {name}",
+    "password": "Mật khẩu đăng nhập của bạn",
+    "deleting": "Đang xóa…",
+    "keep": "Giữ lại"
+  },
+  "deleted": {
+    "title": "Cửa hàng đã xóa",
+    "purged": "Đã xóa hẳn cửa hàng.",
+    "purgedName": "Đã xóa hẳn cửa hàng {name}.",
+    "removed": "Đã xóa cửa hàng {name}.",
+    "restored": "Đã khôi phục cửa hàng. Khách mở được Mini App như trước.",
+    "until": "Khôi phục được đến ngày {date}, sau đó tự xóa hẳn",
+    "restoring": "Đang khôi phục…",
+    "restore": "Khôi phục",
+    "purge": "Xóa hẳn"
+  }
+}

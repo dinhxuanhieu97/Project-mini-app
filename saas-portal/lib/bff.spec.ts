@@ -40,6 +40,7 @@ describe('allowedPath / sameOrigin', () => {
     expect(allowedPath(['manage', 'content', 'service'])).toBe(true);
     expect(allowedPath(['platform', 'topups'])).toBe(true);
     expect(allowedPath(['auth', 'me'])).toBe(true);
+    expect(allowedPath(['auth', 'locale'])).toBe(true);
     expect(allowedPath(['auth', 'email', 'resend'])).toBe(true);
     for (const ok of [['auth', '2fa', 'setup'], ['auth', '2fa', 'enable'], ['auth', '2fa', 'disable'], ['auth', '2fa', 'recovery-codes'], ['auth', 'invites', 'accept']]) {
       expect(allowedPath(ok)).toBe(true);
@@ -73,6 +74,15 @@ describe('forward', () => {
     expect(refresh).not.toHaveBeenCalled();
     expect(r.tokens).toBeUndefined();
     expect(text(r.body)).toEqual([1]);
+  });
+
+  it('gửi ngôn ngữ đang chọn để API trả câu lỗi đúng tiếng; tiếng Việt thì không gửi', async () => {
+    const sent = async (locale?: 'vi' | 'en' | 'zh-CN') => {
+      const f = jest.fn(async () => res(200));
+      await forward(deps(f, jest.fn()), { method: 'GET', path: 'auth/me', accessToken: 'a', locale });
+      return ((f.mock.calls as unknown as [string, RequestInit][])[0]![1].headers as Record<string, string>)['x-locale'];
+    };
+    expect([await sent(), await sent('vi'), await sent('en'), await sent('zh-CN')]).toEqual([undefined, undefined, 'en', 'zh-CN']);
   });
 
   it('chuyển IP trình duyệt sang API qua X-Forwarded-For', async () => {

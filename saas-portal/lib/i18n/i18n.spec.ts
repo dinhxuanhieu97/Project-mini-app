@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { COMING_SOON } from '../../features/coming-soon/lib/catalog';
 import { setPage, browserT } from './browser';
-import { LOCALES, localeCookie, openLocales, pickLocale, type Locale } from './locales';
+import { localeAfterSignIn, LOCALES, localeCookie, openLocales, pickLocale, type Locale } from './locales';
 import { RAW, messagesOf, translator } from './messages';
 
 const PORTAL = join(__dirname, '../..');
@@ -43,6 +43,21 @@ const CONVERTED = [
   'app/kho-mau',
   'features/builder',
   'features/templates',
+  'app/(admin)/[feature]',
+  'app/(admin)/addons',
+  'app/(admin)/content',
+  'app/(admin)/dossiers',
+  'app/(admin)/feedback',
+  'app/(admin)/profile',
+  'app/(admin)/usage',
+  'app/(admin)/wallet',
+  'features/coming-soon',
+  'features/content',
+  'features/dossiers',
+  'features/entitlements',
+  'features/feedback',
+  'features/profile',
+  'features/wallet',
 ];
 
 const flat = (tree: object, prefix = ''): Record<string, string> =>
@@ -98,8 +113,8 @@ describe('bộ chữ của Portal', () => {
     expect([t('waiting.orders', { n: 1 }), t('waiting.orders', { n: 1200 })]).toEqual(['1 order to confirm', '1,200 orders to confirm']);
   });
 
-  it('tên trang sắp ra mắt trên menu khớp với trang', () => {
-    expect(RAW.vi).toMatchObject({ shell: { soon: Object.fromEntries(COMING_SOON.map((p) => [p.slug, p.title])) } });
+  it('menu có tên của mọi trang sắp ra mắt', () => {
+    expect(Object.keys(messagesOf('vi').shell.soon)).toEqual(COMING_SOON.map((p) => p.slug));
   });
 });
 
@@ -132,7 +147,8 @@ describe('chốt chặn trong mã', () => {
   it('nơi đã chuyển không còn chữ tiếng Việt viết thẳng', () => {
     // Lỗi cấu hình máy chủ chỉ người vận hành đọc; tên ngôn ngữ viết bằng chính tiếng đó.
     // Chữ của Mini App (ghi vào cấu hình shop, nằm trong khung xem trước) luôn là tiếng Việt; `schema-text` tra theo câu gốc, `fold` bỏ dấu.
-    const skip = /^lib\/(env-check|refresh-lock|i18n\/locales)\.ts:|^features\/builder\/lib\/(shop-text|page-names|sample-data|schema-text|fold)\.ts:|useShop phải nằm trong Shell|new UpstreamError\(/;
+    // File mẫu CSV: API đọc tên cột tiếng Việt. `(đ|…)` là đơn vị tiền người dùng gõ.
+    const skip = /\\r\\n'( \+|;)$|\((đ\|vnđ|đ\|d)\|vnd\)|^lib\/(env-check|refresh-lock|i18n\/locales)\.ts:|^features\/builder\/lib\/(shop-text|page-names|sample-data|schema-text|fold)\.ts:|useShop phải nằm trong Shell|new UpstreamError\(/;
     expect(lines(CONVERTED.flatMap(files), /(?!×)[À-ỹđĐ]/).filter((l) => !skip.test(l) && !/^lib\/i18n\/format\.ts:.*\)}đ`/.test(l))).toEqual([]);
   });
 
@@ -140,5 +156,23 @@ describe('chốt chặn trong mã', () => {
     const all = ['app', 'components', 'features', 'lib'].flatMap(files).filter((p) => p !== 'lib/i18n/format.ts');
     const found = lines(all, /toLocale(Date|Time)String\(|new Date\(.*\)\.toLocaleString\(|Intl\.DateTimeFormat\(/);
     expect(found).toEqual([]);
+  });
+});
+
+describe('ngôn ngữ sau khi đăng nhập', () => {
+  const open = ['vi', 'en', 'zh-CN'] as const;
+  it('lựa chọn trên máy thắng và được lưu vào tài khoản; máy chưa chọn thì theo tài khoản', () => {
+    expect(localeAfterSignIn('en', 'vi', open)).toEqual({ account: 'en' });
+    expect(localeAfterSignIn('vi', 'en', open)).toEqual({ account: 'vi' });
+    expect(localeAfterSignIn('en', 'en', open)).toEqual({});
+    expect(localeAfterSignIn(undefined, 'zh-CN', open)).toEqual({ cookie: 'zh-CN' });
+    expect(localeAfterSignIn(undefined, 'vi', open)).toEqual({});
+  });
+
+  it('ngôn ngữ chưa mở, giá trị lạ, API cũ chưa trả ngôn ngữ: không ghi gì', () => {
+    expect(localeAfterSignIn('en', 'vi', ['vi'])).toEqual({});
+    expect(localeAfterSignIn(undefined, 'en', ['vi'])).toEqual({});
+    expect(localeAfterSignIn('fr', 'vi', open)).toEqual({});
+    expect(localeAfterSignIn('en', undefined, open)).toEqual({});
   });
 });

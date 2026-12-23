@@ -1,0 +1,74 @@
+{
+  "badge": "In development",
+  "heading": "{title} is coming soon",
+  "note": "We’re still working on this. Everything else in the Portal works as usual.",
+  "home": "Go to Overview",
+  "addons": "See Add-ons",
+  "planned": "What it will do",
+  "page": {
+    "loyalty": {
+      "tagline": "Points and tiers that bring customers back.",
+      "plans": {
+        "1": "Create member tiers and benefits",
+        "2": "Give points based on order value",
+        "3": "Show the loyalty card in the Mini App"
+      }
+    },
+    "affiliate": {
+      "tagline": "Let partners refer customers and earn commission.",
+      "plans": {
+        "1": "Give each partner a referral code",
+        "2": "Track orders from each code",
+        "3": "Reconcile and pay commission"
+      }
+    },
+    "warranty": {
+      "tagline": "Give products a warranty code customers can look up.",
+      "plans": {
+        "1": "Create warranty codes from orders",
+        "2": "Customers check the warranty period in the Mini App",
+        "3": "Receive warranty requests"
+      }
+    },
+    "survey": {
+      "tagline": "Ask customers what they think after their visit.",
+      "plans": {
+        "1": "Write quick question sets",
+        "2": "Send surveys after an order or booking",
+        "3": "See combined results"
+      }
+    },
+    "queue": {
+      "tagline": "Customers take a number remotely instead of waiting at the counter.",
+      "plans": {
+        "1": "Open a queue for each branch",
+        "2": "Customers take a number and see which one is being called",
+        "3": "Call numbers from the management screen"
+      }
+    },
+    "minichat": {
+      "tagline": "A floating chat box so customers can ask quick questions.",
+      "plans": {
+        "1": "Turn on the floating chat button in the Mini App",
+        "2": "Receive and answer messages in the Portal",
+        "3": "Get notified about new messages"
+      }
+    },
+    "minigame": {
+      "tagline": "Small games such as a lucky wheel to engage customers.",
+      "plans": {
+        "1": "Choose the game and rewards",
+        "2": "Limit plays per customer",
+        "3": "Track plays and rewards given"
+      }
+    },
+    "domain": {
+      "tagline": "Use the website with your shop’s own domain.",
+      "plans": {
+        "1": "Connect a domain with DNS instructions",
+        "2": "Issue the SSL certificate automatically",
+        "3": "Check the connection status"
+      }
+    }
+  }
+}

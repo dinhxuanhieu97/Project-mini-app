@@ -1,13 +1,18 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { LEVEL_TEXT, attention, describe, expiringSoon, expiryText, extraNote, formatAmount, grantSource, level, percent, type UsageSummary } from '../lib/usage';
+import { useTranslations } from 'use-intl';
+import { attention, describe, expiringSoon, expiryText, extraNote, formatAmount, grantSource, level, limitName, percent, planName, type UsageSummary } from '../lib/usage';
 import { api } from '../../../lib/client';
+import { useFormat } from '../../../lib/i18n/provider';
 import { useShop } from '../../../components/layout/Shell';
 import { LoadError } from '../../../components/ui/ui';
 
 /** Tài nguyên của cửa hàng: gói và hạn dùng, hạn mức đã dùng, tiện ích còn hạn. Chỉ đọc. */
 export function Usage() {
   const { shop } = useShop();
+  const t = useTranslations('entitlements');
+  const common = useTranslations('common');
+  const format = useFormat();
   const [data, setData] = useState<UsageSummary>();
   const [error, setError] = useState<unknown>();
 
@@ -17,42 +22,42 @@ export function Usage() {
   }, [shop.id]);
 
   if (error) return <LoadError error={error} />;
-  if (!data) return <p role="status">Đang tải…</p>;
+  if (!data) return <p role="status">{common('loading')}</p>;
   const warn = attention(data.limits);
   const now = new Date();
 
   return (
     <div className="stack stack--wide">
       <div className="head">
-        <h1>Tài nguyên</h1>
+        <h1>{t('usage.title')}</h1>
         <span className="muted">
-          Gói {data.plan.name} · {data.plan.locked ? 'Đã hết hạn' : expiryText(data.plan.expiresAt)}
+          {t('usage.plan', { name: planName(data.plan, t) })} · {data.plan.locked ? t('usage.planExpired') : expiryText(data.plan.expiresAt, t, format)}
         </span>
       </div>
       {warn.length > 0 && (
         <div className={`alert ${warn.some((r) => level(r) === 'full') ? 'alert--error' : ''}`} role="status">
           {warn.map((r) => (
             <div key={r.key}>
-              {r.label}: {LEVEL_TEXT[level(r)].toLowerCase()} ({describe(r)}).
+              {limitName(r, t)}: {t(`level.${level(r)}`).toLowerCase()} ({describe(r, format)}).
             </div>
           ))}
-          <div>Cần thêm hạn mức: xem <a href="/addons">Kho tiện ích</a>.</div>
+          <div>{t.rich('usage.needMore', { addons: (c) => <a href="/addons">{c}</a> })}</div>
         </div>
       )}
       <section className="card">
         <ul className="usage-list">
           {data.limits.map((r) => {
             const lv = level(r);
-            const note = extraNote(r);
+            const note = extraNote(r, t, format);
             return (
               <li key={r.key} className={`usage usage--${lv}`}>
                 <div className="usage__head">
-                  <strong id={`u-${r.key}`}>{r.label}</strong>
+                  <strong id={`u-${r.key}`}>{limitName(r, t)}</strong>
                   <span>
-                    {describe(r)} <small className="muted">· {LEVEL_TEXT[lv]}</small>
+                    {describe(r, format)} <small className="muted">· {t(`level.${lv}`)}</small>
                   </span>
                 </div>
-                <div className="usage__bar" role="progressbar" aria-labelledby={`u-${r.key}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent(r)} aria-valuetext={`${describe(r)}, ${LEVEL_TEXT[lv].toLowerCase()}`}>
+                <div className="usage__bar" role="progressbar" aria-labelledby={`u-${r.key}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent(r)} aria-valuetext={`${describe(r, format)}, ${t(`level.${lv}`).toLowerCase()}`}>
                   <span style={{ width: `${percent(r)}%` }} />
                 </div>
                 {note && <small className="muted">{note}</small>}
@@ -63,24 +68,24 @@ export function Usage() {
       </section>
       <section className="card">
         <div className="head">
-          <h2>Tiện ích còn hạn</h2>
-          <a href="/addons">Kho tiện ích</a>
+          <h2>{t('usage.grants')}</h2>
+          <a href="/addons">{t('usage.addons')}</a>
         </div>
         {data.grants.length === 0 ? (
-          <p className="muted">Chưa có tiện ích nào. Cần thêm dung lượng hay chi nhánh thì nhận ở Kho tiện ích.</p>
+          <p className="muted">{t('usage.noGrants')}</p>
         ) : (
           <ul className="grant-list">
             {data.grants.map((g, i) => (
               <li key={i} className="grant">
                 <span>
                   <strong>
-                    +{formatAmount(g, g.quota)} {g.label.toLowerCase()}
+                    +{formatAmount(g, g.quota, format)} {limitName(g, t).toLowerCase()}
                   </strong>{' '}
-                  <small className="muted">· {grantSource(g.source)}</small>
+                  <small className="muted">· {grantSource(g.source, t)}</small>
                 </span>
                 <span className={expiringSoon(g, now) ? 'grant__soon' : 'muted'}>
-                  {expiryText(g.expiresAt)}
-                  {expiringSoon(g, now) ? ' · sắp hết hạn' : ''}
+                  {expiryText(g.expiresAt, t, format)}
+                  {expiringSoon(g, now) ? ` · ${t('expiry.soon')}` : ''}
                 </span>
               </li>
             ))}

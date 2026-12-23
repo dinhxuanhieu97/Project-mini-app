@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { HttpStatus } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { ApiError } from './common/errors';
+import { localizeErrors } from './common/i18n';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { LogMailSender } from './alerts/mail-sender';
 import { parseVatRate, platformAccount } from './wallet/wallet.service';
@@ -23,6 +24,8 @@ export async function assertAppRole(db: DbService) {
 export function configureApp(app: NestExpressApplication, opts: { corsOrigins?: string[]; trustProxy?: boolean | number | string } = {}) {
   // IP khách lấy từ X-Forwarded-For do proxy tin cậy ghi (reverse proxy, máy chủ Portal). Xem parseTrustProxy.
   app.set('trust proxy', opts.trustProxy ?? 'loopback, uniquelocal');
+  // Đứng trước mọi thứ có thể báo lỗi.
+  app.use(localizeErrors);
   // Giới hạn theo IP cho mọi đường công khai; chạy trước router.
   app.use(publicRateLimit(app.get<RateLimits>(RATE_LIMITS)));
   // Chỉ origin trong danh sách được gọi API từ trình duyệt (runtime Mini App, Portal).

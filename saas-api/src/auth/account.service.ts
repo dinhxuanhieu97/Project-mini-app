@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import type { AlertOptions } from '../alerts/alerts.service';
 import { ApiError, badRequest } from '../common/errors';
+import { MAIL, localeOfEmail, type UserLocale } from '../common/mail-text';
 import type { IpLimiter } from '../common/ip-limiter';
 import { limiter, tooManyRequests, type RateLimits } from '../common/rate-limits';
 import { DbService } from '../db/db.service';
@@ -45,39 +46,10 @@ const invalidLink = (what: string) =>
 type Kind = 'reset_password' | 'verify_email';
 
 /** Thư tài khoản. Không chứa mật khẩu; liên kết chỉ dùng được một lần. */
-export function accountMessage(kind: Kind | 'password_changed', link: string | null) {
-  if (kind === 'reset_password') {
-    return {
-      subject: '[Mini App Portal] Đặt lại mật khẩu',
-      text: [
-        'Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu cho tài khoản Mini App Portal dùng email này.',
-        '',
-        `Đặt mật khẩu mới tại: ${link}`,
-        '',
-        `Liên kết dùng được một lần trong ${RESET_TTL_MINUTES} phút. Không phải bạn yêu cầu thì bỏ qua thư này, mật khẩu cũ vẫn dùng được.`,
-      ].join('\n'),
-    };
-  }
-  if (kind === 'verify_email') {
-    return {
-      subject: '[Mini App Portal] Xác minh email',
-      text: [
-        'Chào mừng bạn đến với Mini App Portal.',
-        '',
-        `Xác minh email tại: ${link}`,
-        '',
-        `Liên kết dùng được trong ${VERIFY_TTL_HOURS / 24} ngày. Không phải bạn đăng ký thì bỏ qua thư này.`,
-      ].join('\n'),
-    };
-  }
-  return {
-    subject: '[Mini App Portal] Mật khẩu đã được đổi',
-    text: [
-      'Mật khẩu tài khoản Mini App Portal của bạn vừa được đặt lại. Mọi phiên đăng nhập cũ đã bị đăng xuất.',
-      '',
-      'Không phải bạn đổi thì hãy dùng "Quên mật khẩu" ngay để lấy lại tài khoản và liên hệ hỗ trợ.',
-    ].join('\n'),
-  };
+export function accountMessage(kind: Kind | 'password_changed', link: string | null, locale: UserLocale = 'vi') {
+  const text = MAIL[locale];
+  if (kind === 'reset_password') return text.reset(link, RESET_TTL_MINUTES);
+  return kind === 'verify_email' ? text.verify(link, VERIFY_TTL_HOURS / 24) : text.passwordChanged;
 }
 
 /** Quên/đặt lại mật khẩu và xác minh email (T2). Gửi bằng SMTP của nền tảng. */
@@ -139,7 +111,8 @@ export class AccountService implements OnModuleDestroy {
         new Date(now.getTime() + ttlMs),
       ]);
     });
-    const msg = accountMessage(kind, this.link(kind === 'reset_password' ? '/reset-password' : '/verify-email', token));
+    const locale = await localeOfEmail(this.db.pool, email);
+    const msg = accountMessage(kind, this.link(kind === 'reset_password' ? '/reset-password' : '/verify-email', token), locale);
     try {
       await this.alerts.mailer.send(smtp, { to: [email], ...msg });
     } catch (e) {
@@ -223,7 +196,10 @@ export class AccountService implements OnModuleDestroy {
     if (!email) throw invalidLink('đặt lại mật khẩu');
     // Báo cho chủ tài khoản; lỗi gửi không làm hỏng việc đổi mật khẩu.
     if (this.alerts.platformSmtp) {
-      await this.alerts.mailer.send(this.alerts.platformSmtp, { to: [email], ...accountMessage('password_changed', null) }).catch(() => undefined);
+      const smtp = this.alerts.platformSmtp;
+      await localeOfEmail(this.db.pool, email)
+        .then((locale) => this.alerts.mailer.send(smtp, { to: [email], ...accountMessage('password_changed', null, locale) }))
+        .catch(() => undefined);
     }
     return { ok: true };
   }

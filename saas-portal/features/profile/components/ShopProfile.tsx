@@ -1,6 +1,7 @@
 'use client';
 import type { ManageProfile } from '@saas/schema';
 import { useEffect, useState, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { PROFILE_FIELDS, profileFromForm, profileLabels, profileToForm, withShopName, type ProfileForm } from '../lib/profile';
 import { useUnsaved } from '../../../lib/useUnsaved';
@@ -13,6 +14,8 @@ const BASE = '/api/proxy/manage/profile';
 
 export function ShopProfile() {
   const { shop, canEdit, renameShop } = useShop();
+  const t = useTranslations('profile');
+  const common = useTranslations('common');
   const [name, setName] = useState(shop.name);
   const [form, setForm] = useState<ProfileForm>();
   const [logo, setLogo] = useState<{ id: string; url: string }>();
@@ -61,28 +64,28 @@ export function ShopProfile() {
   return (
     <div className="stack stack--wide">
       <div className="head">
-        <h1>Thông tin cửa hàng</h1>
+        <h1>{t('title')}</h1>
       </div>
-      <ErrorBox error={error} labels={profileLabels} />
+      <ErrorBox error={error} labels={profileLabels(t)} />
       {!form ? (
         error ? (
           <div>
             <button type="button" className="btn btn--ghost" onClick={() => window.location.reload()}>
-              Thử lại
+              {common('retry')}
             </button>
           </div>
         ) : (
-          <p>Đang tải…</p>
+          <p>{common('loading')}</p>
         )
       ) : (
         <form className="card" onSubmit={save}>
           <fieldset className="form-cols" disabled={busy || !canEdit}>
             <label className="field">
-              <span>Tên cửa hàng</span>
+              <span>{t('shopName')}</span>
               <input
                 value={name}
                 maxLength={120}
-                placeholder="Ví dụ: Tiệm Hoa Mai"
+                placeholder={t('shopNamePlaceholder')}
                 required
                 pattern=".*\S.*"
                 onChange={(e) => {
@@ -93,16 +96,16 @@ export function ShopProfile() {
               />
             </label>
             <ImagePicker
-              label="Logo"
+              label={t('logo')}
               url={logo?.url}
-              hint="Nên dùng ảnh vuông. Logo hiện ở Đầu trang, trang Giới thiệu và khối OA."
+              hint={t('logoHint')}
               onPick={(m) => changeLogo(m && { id: m.id, url: m.url })}
             />
             {PROFILE_FIELDS.map((f) => {
               const props = {
                 value: form[f.name],
                 maxLength: f.max,
-                placeholder: f.placeholder,
+                placeholder: t(`field.${f.name}.placeholder`),
                 onChange: (e: { target: { value: string } }) => {
                   setSaved(false);
                   setChanged(true);
@@ -111,11 +114,11 @@ export function ShopProfile() {
               };
               return (
                 <label className="field" key={f.name}>
-                  <span>{f.label}</span>
+                  <span>{t(`field.${f.name}.label`)}</span>
                   {f.multiline ? <textarea rows={6} {...props} /> : <input {...props} />}
                   {'link' in f && (
                     <small>
-                      <a href={f.link.href} target="_blank" rel="noreferrer">{f.link.text} (mở tab mới)</a>
+                      <a href={f.link} target="_blank" rel="noreferrer">{t('newTab', { text: t(`field.${f.name}.link`) })}</a>
                     </small>
                   )}
                 </label>
@@ -123,7 +126,7 @@ export function ShopProfile() {
             })}
             {canEdit && (
               <div className="actions">
-                <button className="btn">{busy ? 'Đang lưu…' : 'Lưu'}</button>
+                <button className="btn">{busy ? common('saving') : common('saveButton')}</button>
                 <SaveStatus saved={saved} dirty={dirty} failed={!!error} />
               </div>
             )}

@@ -1,4 +1,6 @@
-/** Quản trị nền tảng: tiền nạp ví cần xử lý tay (API `platform/topups`). Mã thuần, có test. */
+/** Quản trị nền tảng: tiền nạp ví cần xử lý tay (API `platform/topups`). Mã thuần, có test. Trang này chỉ người vận hành dùng nên luôn là tiếng Việt. */
+import { viFormat } from '../../../lib/i18n/format';
+import type { RevisionAction } from '../../wallet/lib/billing';
 
 export interface PlatformTopup {
   id: string;
@@ -40,3 +42,14 @@ export function codesIn(content: string): string[] {
   const compact = content.toUpperCase().replace(/[^A-Z0-9]/g, '');
   return [...new Set([...compact.matchAll(/(?=NAP([0-9A-F]{10}))/g)].map((m) => `NAP${m[1]}`))];
 }
+
+export const REVISION_TEXT: Record<RevisionAction, string> = {
+  REPLACED: 'Bị thay thế bởi hóa đơn hiện tại',
+  CORRECTED: 'Sửa số ghi nhầm',
+};
+
+/** "số 1, ký hiệu 1C26TAA, ngày 06/12/2026". */
+export const invoiceRef = (series: string, no: string, issuedOn: string) =>
+  `số ${no}, ký hiệu ${series}, ngày ${viFormat.day(issuedOn)}`;
+
+export const vatText = (rate: number | null) => (rate === null ? 'Không chịu thuế' : `VAT ${rate.toLocaleString('vi-VN')}%`);

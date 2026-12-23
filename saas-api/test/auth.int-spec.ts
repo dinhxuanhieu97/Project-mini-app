@@ -24,7 +24,7 @@ describe('Đăng nhập chủ shop', () => {
         .post('/v1/auth/register')
         .send({ email: '  Chu.Shop@Example.COM ', password: PW, name: 'Hiếu', shopName: 'Luna Spa' })
         .expect(201);
-      expect(r.body.user).toEqual({ id: expect.any(String), email: 'chu.shop@example.com', name: 'Hiếu' });
+      expect(r.body.user).toEqual({ id: expect.any(String), email: 'chu.shop@example.com', name: 'Hiếu', locale: 'vi' });
       expect(r.body.merchants).toEqual([{ id: expect.any(String), name: 'Luna Spa', role: 'OWNER', appId: expect.any(String) }]);
       expect(r.body).toMatchObject({ accessToken: expect.any(String), refreshToken: expect.any(String), expiresIn: 900 });
       expect(JSON.stringify(r.body)).not.toMatch(/password|scrypt/i);

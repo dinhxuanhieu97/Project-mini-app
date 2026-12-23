@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { AlertOptions } from '../alerts/alerts.service';
 import { SecretBox } from '../alerts/secret-box';
 import { ApiError, badRequest, emailNotVerified } from '../common/errors';
+import { MAIL, localeOfEmail, type UserLocale } from '../common/mail-text';
 import { DbService } from '../db/db.service';
 import { ALERT_OPTIONS, AUTH_OPTIONS } from '../tokens';
 import type { AuthOptions } from './auth.service';
@@ -40,17 +41,7 @@ const needVerifiedEmail = () => emailNotVerified('bật xác thực 2 lớp');
 export const invalidOtp = () => new ApiError(HttpStatus.BAD_REQUEST, 'INVALID_OTP', 'Mã xác thực không đúng hoặc đã dùng. Chờ mã mới trong ứng dụng rồi nhập lại.');
 
 /** Thư báo khi bật/tắt 2FA: chủ tài khoản biết ngay nếu không phải mình làm. */
-export function twoFactorMessage(kind: 'enabled' | 'disabled') {
-  return kind === 'enabled'
-    ? {
-        subject: '[Mini App Portal] Đã bật xác thực 2 lớp',
-        text: 'Tài khoản Mini App Portal của bạn vừa bật xác thực 2 lớp. Các phiên đăng nhập khác đã bị đăng xuất.\n\nKhông phải bạn làm thì dùng "Quên mật khẩu" ngay và liên hệ hỗ trợ.',
-      }
-    : {
-        subject: '[Mini App Portal] Đã tắt xác thực 2 lớp',
-        text: 'Tài khoản Mini App Portal của bạn vừa tắt xác thực 2 lớp. Nếu bạn là chủ cửa hàng, bạn sẽ không sửa được cửa hàng cho đến khi bật lại.\n\nKhông phải bạn làm thì dùng "Quên mật khẩu" ngay và liên hệ hỗ trợ.',
-      };
-}
+export const twoFactorMessage = (kind: 'enabled' | 'disabled', locale: UserLocale = 'vi') => MAIL[locale][kind === 'enabled' ? 'twoFactorOn' : 'twoFactorOff'];
 
 /**
  * Xác thực 2 lớp bằng TOTP (S15, T5). Bí mật mã hóa bằng SecretBox; mã đã dùng không dùng lại được
@@ -203,8 +194,10 @@ export class TwoFactorService {
   private async notify(email: string, kind: 'enabled' | 'disabled') {
     const smtp = this.alerts.platformSmtp;
     if (!smtp) return;
-    await this.alerts.mailer.send(smtp, { to: [email], ...twoFactorMessage(kind) }).catch((e) => {
-      this.log.warn(`Gửi thư 2FA lỗi: ${e instanceof Error ? e.message : e}`);
-    });
+    await localeOfEmail(this.db.pool, email)
+      .then((locale) => this.alerts.mailer.send(smtp, { to: [email], ...twoFactorMessage(kind, locale) }))
+      .catch((e) => {
+        this.log.warn(`Gửi thư 2FA lỗi: ${e instanceof Error ? e.message : e}`);
+      });
   }
 }

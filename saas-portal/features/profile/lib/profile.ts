@@ -1,11 +1,13 @@
 /** Biểu mẫu Thông tin cửa hàng. Mã thuần, có test. */
 import type { ShopProfile, ShopProfileInput } from '@saas/schema';
+import type { T } from '../../../lib/i18n/messages';
 
+/** Tên ô và ví dụ ở `messages/<ngôn ngữ>/profile.json`, khóa `field.<tên ô>`. */
 export const PROFILE_FIELDS = [
-  { name: 'intro', label: 'Giới thiệu', max: 2000, multiline: true, placeholder: 'Vài dòng về cửa hàng, khách đọc ở trang Giới thiệu' },
-  { name: 'phone', label: 'Số điện thoại liên hệ', max: 20, multiline: false, placeholder: 'Ví dụ: 0901 234 567 hoặc 1900 1234' },
-  { name: 'hours', label: 'Giờ mở cửa', max: 120, multiline: false, placeholder: 'Ví dụ: 9:00–20:00, nghỉ thứ Hai' },
-  { name: 'zaloOaId', label: 'Mã Zalo OA', max: 25, multiline: false, placeholder: 'Dãy số, lấy ở trang quản lý OA', link: { href: 'https://oa.zalo.me/manage/oa', text: 'Mở trang quản lý Zalo OA để lấy mã' } },
+  { name: 'intro', max: 2000, multiline: true },
+  { name: 'phone', max: 20, multiline: false },
+  { name: 'hours', max: 120, multiline: false },
+  { name: 'zaloOaId', max: 25, multiline: false, link: 'https://oa.zalo.me/manage/oa' },
 ] as const;
 
 export type ProfileForm = Record<(typeof PROFILE_FIELDS)[number]['name'], string>;
@@ -22,4 +24,8 @@ export const profileFromForm = (form: ProfileForm, logoId?: string): ShopProfile
 export const withShopName = (profile: ShopProfile, name: string, current: string): ShopProfileInput =>
   name.trim() && name.trim() !== current ? { ...profile, shopName: name.trim() } : profile;
 
-export const profileLabels: Record<string, string> = { shopName: 'Tên cửa hàng', logoId: 'Logo', ...Object.fromEntries(PROFILE_FIELDS.map((f) => [f.name, f.label])) };
+export const profileLabels = (t: T<'profile'>): Record<string, string> => ({
+  shopName: t('shopName'),
+  logoId: t('logo'),
+  ...Object.fromEntries(PROFILE_FIELDS.map((f) => [f.name, t(`field.${f.name}.label`)])),
+});

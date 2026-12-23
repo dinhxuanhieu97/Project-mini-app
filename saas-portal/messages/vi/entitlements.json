@@ -1,0 +1,69 @@
+{
+  "plan": {
+    "free": "Miễn phí"
+  },
+  "addon": {
+    "storage-5gb": "+5 GB dung lượng",
+    "storage-30gb": "+30 GB dung lượng",
+    "storage-100gb": "+100 GB dung lượng",
+    "branch-1": "+1 chi nhánh",
+    "branch-5": "+5 chi nhánh",
+    "branch-20": "+20 chi nhánh"
+  },
+  "limit": {
+    "storage_bytes": "Dung lượng ảnh",
+    "items": {
+      "banner": "Banner",
+      "service": "Dịch vụ",
+      "promotion": "Ưu đãi",
+      "post": "Tin tức",
+      "category": "Danh mục",
+      "product": "Sản phẩm",
+      "branch": "Chi nhánh"
+    }
+  },
+  "level": {
+    "ok": "Còn nhiều",
+    "near": "Sắp đầy",
+    "full": "Đã đầy"
+  },
+  "expiry": {
+    "until": "Hết hạn {date}",
+    "never": "Không hết hạn",
+    "soon": "sắp hết hạn"
+  },
+  "source": {
+    "addon": "Kho tiện ích",
+    "platform": "Nền tảng cấp"
+  },
+  "extra": {
+    "until": "Gồm +{amount} cấp thêm, đến {date}.",
+    "never": "Gồm +{amount} cấp thêm, không hết hạn."
+  },
+  "usage": {
+    "title": "Tài nguyên",
+    "plan": "Gói {name}",
+    "planExpired": "Đã hết hạn",
+    "needMore": "Cần thêm hạn mức: xem <addons>Kho tiện ích</addons>.",
+    "grants": "Tiện ích còn hạn",
+    "addons": "Kho tiện ích",
+    "noGrants": "Chưa có tiện ích nào. Cần thêm dung lượng hay chi nhánh thì nhận ở Kho tiện ích."
+  },
+  "shop": {
+    "title": "Kho tiện ích",
+    "subtitle": "Mua thêm dung lượng và chi nhánh",
+    "confirm": "Mua “{name}” với {price}? Hiệu lực {months} tháng. Credit sẽ được trừ ngay.",
+    "done": "Đã mua “{name}”, dùng đến {date}. Xem ở trang Tài nguyên.",
+    "balance": "Số dư ví: <b>{balance}</b>. <wallet>Nạp thêm</wallet>",
+    "managersOnly": "Chỉ chủ cửa hàng hoặc quản trị viên mua được tiện ích.",
+    "storage": "Dung lượng ảnh",
+    "branches": "Chi nhánh",
+    "grant": "Thêm {amount} · Hiệu lực {months} tháng",
+    "branchAmount": "{n, number} chi nhánh",
+    "vatIncluded": "{amount}, đã gồm VAT",
+    "topupToBuy": "Nạp để mua",
+    "short": "Còn thiếu {amount}",
+    "processing": "Đang xử lý…",
+    "buy": "Mua"
+  }
+}

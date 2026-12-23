@@ -1,0 +1,89 @@
+{
+  "title": "意见反馈",
+  "status": {
+    "new": "新反馈",
+    "in_progress": "处理中",
+    "answered": "已回复",
+    "rejected": "不予处理"
+  },
+  "action": {
+    "in_progress": "标记为处理中",
+    "answer": "回复",
+    "editAnswer": "编辑回复",
+    "reject": "不予处理",
+    "editReason": "编辑原因"
+  },
+  "reply": {
+    "answered": {
+      "label": "给反馈人的回复",
+      "hint": "反馈人会在 Mini App 中看到此回复。",
+      "submit": "发送回复"
+    },
+    "rejected": {
+      "label": "不予处理的原因",
+      "hint": "必填。反馈人会在 Mini App 中看到此原因。",
+      "submit": "保存原因"
+    },
+    "missing": "请输入回复内容",
+    "missingReason": "请输入不予处理的原因",
+    "tooLong": "回复最多 {max, number} 个字符"
+  },
+  "done": {
+    "in_progress": "已标记为处理中。",
+    "answered": "回复已发送。反馈人可在 Mini App 中查看。",
+    "rejected": "不予处理的原因已保存。"
+  },
+  "filter": {
+    "all": "全部",
+    "label": "按状态筛选"
+  },
+  "empty": "暂无意见反馈。在 Mini App 中提交的反馈会显示在这里。",
+  "emptyFilter": "“{status}”中没有意见反馈。",
+  "image": {
+    "failed": "图片加载失败",
+    "loading": "正在加载{label}",
+    "label": "{code} 的图片 {n}"
+  },
+  "settings": {
+    "title": "意见反馈设置",
+    "enable": "通过 Mini App 接收意见反馈",
+    "pressSave": "点“保存设置”开始接收意见反馈。",
+    "topics": "提交时可选择的主题",
+    "topic": "主题 {n}",
+    "delete": "删除",
+    "add": "添加主题",
+    "where": "为了让大家找到意见反馈页面，请在<design>店铺装修</design>中添加指向该页面的按钮或菜单项。",
+    "save": "保存设置",
+    "tooLong": "主题最多 {max} 个字符",
+    "duplicate": "该主题在上方已存在",
+    "needOne": "请至少填写一个主题",
+    "tooMany": "最多 {max} 个主题"
+  },
+  "detail": {
+    "back": "返回列表",
+    "sentAt": "提交于 {time}",
+    "answer": "回复",
+    "at": "时间：{time}",
+    "managersOnly": "只有店主和管理员可以回复意见反馈。"
+  },
+  "list": {
+    "viewNth": "查看反馈 {code}",
+    "view": "查看",
+    "settings": "设置",
+    "reload": "刷新",
+    "settingsSaved": "意见反馈设置已保存。",
+    "off": "意见反馈未开启：目前无法提交。",
+    "turnOn": "开启意见反馈",
+    "askManager": "请店主或管理员在“设置”中开启。",
+    "waiting": "有 {n} 条新反馈待处理。",
+    "loading": "正在加载意见反馈…",
+    "code": "编号",
+    "topic": "主题",
+    "sender": "提交人",
+    "time": "提交时间",
+    "status": "状态",
+    "actions": "操作",
+    "receiving": "正在接收 {n} 个主题的反馈：{topics}。",
+    "ownTopics": "点“设置”可自定义主题。"
+  }
+}
