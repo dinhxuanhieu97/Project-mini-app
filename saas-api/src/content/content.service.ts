@@ -1,6 +1,6 @@
 import { PreviewAccessService } from '../apps/preview-access.service';
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { CONTENT_DATA, CONTENT_KINDS, ContentInput, StockInput, type ConfigIssue, type ContentKind, type PublicContent, type PublicPost, type PublicProduct, type ShopProfile, type StockLevel } from '@saas/schema';
+import { CONTENT_DATA, CONTENT_KINDS, ContentInput, ProductStatusInput, StockInput, type ConfigIssue, type ContentKind, type PublicContent, type PublicPost, type PublicProduct, type ShopProfile, type StockLevel } from '@saas/schema';
 import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import type { z } from 'zod';
@@ -91,7 +91,7 @@ export async function assertLive(c: PoolClient, merchantId: string) {
   if (!live.rowCount) throw notFound('Cửa hàng chưa xuất bản hoặc không tồn tại');
 }
 
-const COLUMNS = 'id, kind, title, data, image_id, parent_id, sort_order, visible, created_at, updated_at';
+const COLUMNS = 'id, kind, title, data, image_id, parent_id, sort_order, visible, trashed_at, created_at, updated_at';
 
 interface ContentView {
   id: string;
@@ -104,6 +104,8 @@ interface ContentView {
   gallery: { id: string; url: string }[];
   sortOrder: number;
   visible: boolean;
+  /** Lúc vào thùng rác; null = không ở thùng rác. */
+  trashedAt: string | null;
   createdAt: string;
   updatedAt: string;
   /** Chỉ có ở sản phẩm; null = không theo dõi. */
@@ -138,15 +140,25 @@ export class ContentService {
       gallery: ((r.data.gallery as string[] | undefined) ?? []).map((id) => ({ id, url: this.media.url(merchantId, id) })),
       sortOrder: r.sort_order,
       visible: r.visible,
+      trashedAt: r.trashed_at ? new Date(r.trashed_at).toISOString() : null,
       createdAt: new Date(r.created_at).toISOString(),
       updatedAt: new Date(r.updated_at).toISOString(),
     };
   }
 
+  /** Không gồm sản phẩm trong thùng rác. */
   list(merchantId: string, kind: ContentKind) {
     return this.db.withMerchant(merchantId, async (c) => {
-      const r = await c.query(`SELECT ${COLUMNS} FROM content_items WHERE kind = $1 ORDER BY sort_order, created_at, id`, [kind]);
+      const r = await c.query(`SELECT ${COLUMNS} FROM content_items WHERE kind = $1 AND trashed_at IS NULL ORDER BY sort_order, created_at, id`, [kind]);
       return this.views(c, merchantId, kind, r.rows);
+    });
+  }
+
+  /** Sản phẩm trong thùng rác, mới bỏ vào đứng trước. */
+  trash(merchantId: string) {
+    return this.db.withMerchant(merchantId, async (c) => {
+      const r = await c.query(`SELECT ${COLUMNS} FROM content_items WHERE trashed_at IS NOT NULL ORDER BY trashed_at DESC, id`);
+      return this.views(c, merchantId, 'product', r.rows);
     });
   }
 
@@ -178,7 +190,7 @@ export class ContentService {
           `UPDATE content_items SET title = $3, data = $4, image_id = $5, sort_order = $6, visible = $7, parent_id = $8,
              updated_at = CASE WHEN ROW(title, data, image_id, sort_order, visible, parent_id)
                IS DISTINCT FROM ROW($3, $4, $5, $6, $7, $8) THEN now() ELSE updated_at END
-           WHERE id = $1 AND kind = $2 RETURNING ${COLUMNS}`,
+           WHERE id = $1 AND kind = $2 AND trashed_at IS NULL RETURNING ${COLUMNS}`,
           [id, kind, item.title, item.data, item.imageId, item.sortOrder, item.visible, item.parentId],
         );
         if (!r.rows[0]) throw notFound('Không tìm thấy nội dung');
@@ -193,20 +205,45 @@ export class ContentService {
     const input = StockInput.safeParse(body);
     if (!input.success) throw badRequest('Số lượng không hợp lệ', issues(input.error, ['stock']));
     return this.db.withMerchant(merchantId, async (c) => {
-      const r = await c.query(`SELECT ${COLUMNS} FROM content_items WHERE id = $1 AND kind = 'product' FOR UPDATE`, [id]);
+      const r = await c.query(`SELECT ${COLUMNS} FROM content_items WHERE id = $1 AND kind = 'product' AND trashed_at IS NULL FOR UPDATE`, [id]);
       if (!r.rows[0]) throw notFound('Không tìm thấy sản phẩm');
       await saveStock(c, merchantId, id, r.rows[0].data.variants ?? [], input.data);
       return (await this.views(c, merchantId, 'product', r.rows))[0]!;
     });
   }
 
+  /** Đổi giữa đang bán, bản nháp và thùng rác; không đụng phần khác của sản phẩm. */
+  setStatus(merchantId: string, id: string, body: unknown) {
+    const input = ProductStatusInput.safeParse(body);
+    if (!input.success) throw badRequest('Trạng thái sản phẩm không hợp lệ', issues(input.error));
+    const { status } = input.data;
+    return this.db.withMerchant(merchantId, async (c) => {
+      // Cùng khóa với thêm sản phẩm: khôi phục cũng chiếm một chỗ trong hạn mức.
+      await c.query('SELECT 1 FROM merchants WHERE id = $1 FOR UPDATE', [merchantId]);
+      const cur = await c.query("SELECT trashed_at FROM content_items WHERE id = $1 AND kind = 'product' FOR UPDATE", [id]);
+      if (!cur.rows[0]) throw notFound('Không tìm thấy sản phẩm');
+      if (cur.rows[0].trashed_at && status !== 'trash') await this.entitlements.assertRoom(c, 'items.product');
+      const r = await c.query(
+        `UPDATE content_items SET visible = $2, trashed_at = CASE WHEN $3 THEN COALESCE(trashed_at, now()) END,
+           updated_at = CASE WHEN visible IS DISTINCT FROM $2 OR (trashed_at IS NOT NULL) IS DISTINCT FROM $3 THEN now() ELSE updated_at END
+         WHERE id = $1 RETURNING ${COLUMNS}`,
+        [id, status === 'published', status === 'trash'],
+      );
+      return (await this.views(c, merchantId, 'product', r.rows))[0]!;
+    });
+  }
+
+  /** Xóa hẳn. Sản phẩm phải ở thùng rác trước, để bấm nhầm vẫn lấy lại được. */
   async remove(merchantId: string, kind: ContentKind, id: string): Promise<void> {
     await this.db
       .withMerchant(merchantId, async (c) => {
         if (kind === 'product') {
-          await c.query('SELECT 1 FROM content_items WHERE id = $1 FOR UPDATE', [id]);
+          const p = await c.query("SELECT trashed_at FROM content_items WHERE id = $1 AND kind = 'product' FOR UPDATE", [id]);
+          if (p.rows[0] && !p.rows[0].trashed_at) throw new ApiError(HttpStatus.CONFLICT, 'NOT_IN_TRASH', 'Chuyển sản phẩm vào thùng rác trước khi xóa hẳn');
           await lockStock(c, id);
         }
+        // Sản phẩm trong thùng rác không giữ chân danh mục; khôi phục thì thành chưa phân loại.
+        if (kind === 'category') await c.query('UPDATE content_items SET parent_id = NULL WHERE parent_id = $1 AND trashed_at IS NOT NULL', [id]);
         const r = await c.query('DELETE FROM content_items WHERE id = $1 AND kind = $2', [id, kind]);
         if (!r.rowCount) throw notFound('Không tìm thấy nội dung');
       })
