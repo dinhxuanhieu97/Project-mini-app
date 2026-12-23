@@ -15,4 +15,4 @@ createServer((req, res) => {
   res.writeHead(file ? 200 : 404, { 'content-type': types[extname(file ?? '')] ?? 'application/octet-stream' });
   if (file) createReadStream(file).pipe(res);
   else res.end('404');
-}).listen(4310, '127.0.0.1');
+}).listen(Number(process.env.E2E_PORT || 4310), '127.0.0.1');

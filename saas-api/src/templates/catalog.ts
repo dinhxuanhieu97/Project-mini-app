@@ -3,13 +3,16 @@
  * theo thứ tự nội dung của mẫu; nguồn và giấy phép ghi ở credits.json cùng thư mục.
  * Không dùng ảnh, logo hay tên mẫu lấy từ nền tảng cạnh tranh.
  */
+import { banLeA } from './ban-le-a';
+import { banLeB } from './ban-le-b';
+import { banLeC } from './ban-le-c';
 import type { AppConfigInput, BlockProps, BuiltinIcon, ContentKind, Link, SystemPage } from '@saas/schema';
 
 /** Đích bắt buộc khai: nhãn hứa gì thì nút mở đúng thứ đó (S159). `chat_oa` là chat với Zalo OA của shop. */
 type Action = [label: string, icon: BuiltinIcon, to: SystemPage | 'chat_oa'];
-type HomeBlockId = 'header' | 'banner' | 'actions' | 'categories' | 'services' | 'products' | 'promotions' | 'benefits' | 'news' | 'cta';
+type HomeBlockId = 'header' | 'banner' | 'actions' | 'categories' | 'services' | 'products' | 'promotions' | 'benefits' | 'news' | 'cta' | 'partners' | 'oa' | 'featured';
 type Promotion = { title: string; label: string; highlight: string; ctaLabel: string; note?: string; link?: Link };
-type Item = { title: string; price: number; originalPrice?: number; category?: string; unit?: string; description?: string; durationMin?: number };
+type Item = { title: string; price: number; originalPrice?: number; category?: string; unit?: string; description?: string; durationMin?: number; featured?: boolean };
 
 export interface TemplateDef {
   slug: string;
@@ -26,19 +29,34 @@ export interface TemplateDef {
   actions: Action[];
   banner: string;
   promotions: Promotion[];
-  headerVariant?: 'h1' | 'h2';
-  actionVariant?: 'icon-square' | 'icon-circle' | 'card-horizontal';
-  actionColumns?: 3 | 4;
+  headerVariant?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5';
+  /** Banner tiếp theo trong cùng băng chuyền; ảnh đánh số ngay sau banner đầu. */
+  moreBanners?: string[];
+  bannerVariant?: '16:9' | '3:1' | '16:9-peek';
+  actionVariant?: 'icon-square' | 'icon-circle' | 'icon-plain' | 'card-horizontal' | 'scroll' | 'feature';
+  actionColumns?: 3 | 4 | 5;
+  promotionVariant?: 'cards' | 'vouchers' | 'ticket';
   promotionTitle?: string;
   benefits?: BlockProps<'benefits'>['items'];
+  benefitsVariant?: 'row' | 'grid';
+  partners?: { title: string; names: string[]; variant?: 'row' | 'grid' };
+  /** Thẻ Zalo OA: mời quan tâm hoặc mở chat. */
+  oa?: { title: string; description?: string; buttonLabel: string; variant?: 'card' | 'follow' | 'chat' };
+  /** Thanh dưới, tối đa 5 mục. Bỏ trống thì dùng bốn mục mặc định. */
+  navigation?: { page: SystemPage; label: string }[];
+  /** Nút chat Zalo nổi ở góc màn hình. */
+  miniChat?: boolean;
   cta?: BlockProps<'cta'> & { variant?: 'card' | 'banner' };
   homeOrder?: readonly HomeBlockId[];
-  categoryGrid?: 'grid' | 'scroll' | 'image-cards';
+  categoryGrid?: 'grid' | 'scroll' | 'chips' | 'image-cards';
   categoryTitle?: string;
   itemTitle?: string;
-  productGrid?: 'grid-2' | 'grid-3' | 'scroll' | 'feature';
+  productGrid?: 'grid-2' | 'grid-3' | 'scroll' | 'list' | 'feature';
   productLimit?: number;
+  /** Hàng sản phẩm thứ hai, chỉ gồm món đánh dấu `featured`. */
+  featured?: { title: string; variant?: 'scroll' | 'grid-2' | 'grid-3' | 'feature' };
   newsTitle?: string;
+  newsVariant?: 'list' | 'cards' | 'feature';
   news?: { title: string; tag: string; body: string; publishedAt: string }[];
 }
 
@@ -326,6 +344,9 @@ export const TEMPLATES: readonly TemplateDef[] = [
       },
     ],
   },
+  ...banLeA,
+  ...banLeB,
+  ...banLeC,
   {
     slug: 'an-cu', name: 'An Cư Land', industry: 'Bất động sản',
     summary: 'Giới thiệu tin thuê nhà theo loại hình và nhận liên hệ xem nhà qua Zalo.',
@@ -597,7 +618,7 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
   const { variant: ctaVariant = 'card', ...ctaProps } = t.cta ?? {};
   const blocks: Partial<Record<HomeBlockId, HomeBlock>> = {
     header: { id: 'header', type: 'header', variant: t.headerVariant ?? 'h1', props: { title: shopName, subtitle: t.tagline, searchPlaceholder: t.search, verified: true } },
-    banner: { id: 'banner', type: 'banner', variant: '16:9', props: {} },
+    banner: { id: 'banner', type: 'banner', variant: t.bannerVariant ?? '16:9', props: {} },
     actions: t.actions.length ? {
       id: 'actions', type: 'quick_actions', variant: t.actionVariant ?? 'icon-circle',
       props: { columns: t.actionColumns ?? 4, items: t.actions.map(([label, icon, to]) => ({ label, icon, link: to === 'chat_oa' ? { kind: to } : { kind: 'page', page: to } })) },
@@ -608,17 +629,24 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
     } : undefined,
     services: { id: 'services', type: 'service_grid', variant: 'grid-2', props: { title: t.itemTitle ?? 'Dịch vụ nổi bật', source: { kind: 'latest', limit: Math.max(4, t.items.length) } } },
     products: { id: 'products', type: 'product_grid', variant: t.productGrid ?? 'grid-2', props: { title: t.itemTitle ?? 'Sản phẩm bán chạy', source: { kind: 'latest', limit: t.productLimit ?? Math.max(4, t.items.length) } } },
-    news: t.news?.length ? { id: 'news', type: 'news', variant: 'cards', props: { title: t.newsTitle ?? 'Tin tức dự án' } } : undefined,
+    news: t.news?.length ? { id: 'news', type: 'news', variant: t.newsVariant ?? 'cards', props: { title: t.newsTitle ?? 'Tin tức dự án' } } : undefined,
     cta: t.cta ? { id: 'cta', type: 'cta', variant: ctaVariant, props: ctaProps } : undefined,
-    benefits: t.benefits ? { id: 'benefits', type: 'benefits', variant: 'row', props: { items: t.benefits } } : undefined,
-    promotions: { id: 'promotions', type: 'promotion', variant: 'cards', props: { title: t.promotionTitle ?? 'Ưu đãi', limit: 3 } },
+    benefits: t.benefits ? { id: 'benefits', type: 'benefits', variant: t.benefitsVariant ?? 'row', props: { items: t.benefits } } : undefined,
+    featured: t.featured ? { id: 'featured', type: 'product_grid', variant: t.featured.variant ?? 'scroll', props: { title: t.featured.title, source: { kind: 'featured', limit: 8 } } } : undefined,
+    partners: t.partners ? { id: 'partners', type: 'partners', variant: t.partners.variant ?? 'row', props: { title: t.partners.title, items: t.partners.names.map((name) => ({ name })) } } : undefined,
+    oa: t.oa ? {
+      id: 'oa', type: 'cta_oa', variant: t.oa.variant ?? 'card',
+      props: { title: t.oa.title, buttonLabel: t.oa.buttonLabel, action: t.oa.variant === 'chat' ? 'chat' : 'follow', ...(t.oa.description ? { description: t.oa.description } : {}) },
+    } : undefined,
+    promotions: { id: 'promotions', type: 'promotion', variant: t.promotionVariant ?? 'cards', props: { title: t.promotionTitle ?? 'Ưu đãi', limit: 3 } },
   };
   const order = t.homeOrder ?? ['header', 'banner', 'actions', 'categories', t.sells, 'promotions'];
   return {
     schemaVersion: 1,
     theme: { primaryColor: t.color, radius: 14 },
+    ...(t.miniChat ? { features: { miniChat: true } } : {}),
     navigation: {
-      items: [
+      items: t.navigation ?? [
         { page: 'home', label: 'Trang chủ' },
         { page: t.sells, label: services ? 'Dịch vụ' : 'Sản phẩm' },
         services ? { page: 'orders', label: 'Lịch hẹn' } : { page: 'cart', label: 'Giỏ hàng' },
@@ -649,13 +677,14 @@ export interface TemplateEntry {
 export function templateContent(t: TemplateDef): TemplateEntry[] {
   const main: Link = { kind: 'page', page: t.sells };
   const out: Omit<TemplateEntry, 'image'>[] = [
-    { kind: 'banner', title: t.banner, data: { link: main }, sortOrder: 0 },
+    ...[t.banner, ...(t.moreBanners ?? [])].map((title, sortOrder) => ({ kind: 'banner' as const, title, data: { link: main }, sortOrder })),
     ...t.categories.map((title, i) => ({ kind: 'category' as const, title, data: {}, sortOrder: i })),
     ...t.items.map((item, i) => ({
       kind: t.sells === 'services' ? ('service' as const) : ('product' as const),
       title: item.title,
       data: {
         price: item.price,
+        ...(item.featured ? { featured: true } : {}),
         ...(item.unit ? { unit: item.unit } : {}),
         ...(item.description ? { description: item.description } : {}),
         ...(item.originalPrice ? { originalPrice: item.originalPrice } : {}),

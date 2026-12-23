@@ -3,9 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ProductCard, nextSlideLeft } from './blocks';
 import { CatalogPage, ProductDetail } from './catalog';
 import { BlockBoundary } from './boundary';
-import { pickProducts, stockLeft, withStock, type BlockData, type ProductData } from './data';
+import { pickProducts, searchContent, stockLeft, withStock, type BlockData, type ProductData } from './data';
 import { AboutPage, AccountPage, BranchesPage, NewsPage, PAGE_COPY, PostDetail, PromotionsPage, ServiceDetail, ServiceList, accountMenu } from './pages';
 import { BLOCK_RENDERERS, Block, BottomNav, ChatBubble, HomePage } from './render';
+import { SearchPage } from './search';
 
 const noop = { onNavigate: (_: Link) => undefined };
 
@@ -489,6 +490,66 @@ describe('S189', () => {
     const empty = render(type, variant, {});
     if (type === 'quick_actions') expect(empty).toContain('Đặt lịch');
     else expect(empty).toContain('Chưa có nội dung');
+  });
+});
+
+describe('khối rỗng với khách (S374)', () => {
+  const draw = (type: string, data?: BlockData, preview?: 'builder' | 'picker', props = SAMPLE_PROPS[type]) => {
+    const config = validConfig({ ...defaultAppConfig('Tiệm'), pages: { home: { blocks: [{ id: 'k', type, variant: { banner: '16:9', category_grid: 'grid', promotion: 'cards', news: 'list' }[type] ?? 'grid-2', props }] } } });
+    return renderToStaticMarkup(<Block block={config.pages.home.blocks[0]!} ctx={{ ...noop, data, preview }} />);
+  };
+  const none: BlockData = { banners: [], categories: [], promotions: [], news: [], products: [] };
+
+  it.each(['banner', 'category_grid', 'promotion', 'news'])('%s: ẩn khi đã tải mà rỗng, vẫn hiện khung khi đang tải hoặc trong Builder', (type) => {
+    expect(draw(type, none)).toBe('');
+    expect(draw(type, undefined)).not.toBe('');
+    expect(draw(type, none, 'builder')).toContain('Chưa có');
+  });
+
+  it('hàng nổi bật: ẩn khi shop có hàng mà chưa đánh dấu món nào; shop chưa có hàng thì giữ khung', () => {
+    const props = { title: 'Nổi bật', source: { kind: 'featured', limit: 4 } };
+    expect(draw('product_grid', { ...none, products: [{ id: 'p', name: 'Áo', price: 1 }] }, undefined, props)).toBe('');
+    expect(draw('product_grid', { ...none, products: [{ id: 'p', name: 'Áo', price: 1, featured: true }] }, undefined, props)).toContain('Áo');
+    expect(draw('product_grid', none, undefined, props)).toContain('Chưa có nội dung');
+  });
+});
+
+describe('tìm hàng (S373)', () => {
+  const data: BlockData = {
+    categories: [{ id: 'c', name: 'Thời trang nữ' }],
+    products: [{ id: '1', name: 'Áo thun cổ tròn', price: 1000, categoryId: 'c' }, { id: '2', name: 'Đèn ngủ', price: 2000 }],
+    services: [{ id: 's', name: 'Giặt áo', price: 3000 }],
+    news: [{ id: 'n', title: 'Mẹo giữ áo bền', date: '01/12/2026' }],
+  };
+  const ids = (q: string) => Object.values(searchContent(data, q)).flat().map((x) => x.id);
+
+  it.each([
+    ['ao', ['1', 's', 'n']],
+    ['AO THUN', ['1']],
+    ['tròn áo', ['1']],
+    ['den ngu', ['2']],
+    ['thoi trang', ['1']],
+    ['   ', []],
+    ['máy bay', []],
+    ['.*', []],
+  ])('gõ "%s"', (q, expected) => expect(ids(q)).toEqual(expected));
+
+  it('đúng dấu đứng trước, không khớp giữa từ', () => {
+    const d: BlockData = { services: ['Massage đá', 'Gội đầu', 'Chăm sóc da', 'Vali'].map((name) => ({ id: name, name, price: 1 })) };
+    expect(searchContent(d, 'da').services.map((x) => x.id)).toEqual(['Chăm sóc da', 'Massage đá', 'Gội đầu']);
+    expect(searchContent(d, 'ali').services).toEqual([]);
+  });
+
+  const page = (query: string, d = data) => {
+    const f = () => undefined;
+    return renderToStaticMarkup(<SearchPage data={d} query={query} placeholder="Tìm áo" onQuery={f} onOpen={f} onAdd={f} onService={f} onBook={f} onPost={f} onBrowse={f} />);
+  };
+  it('có kết quả, không có kết quả, chưa gõ, shop chưa có gì', () => {
+    expect(page('ao')).toContain('3 kết quả cho “ao”');
+    expect(page('xyz')).toContain('Không tìm thấy “xyz”');
+    expect(page('xyz')).toContain('Xem tất cả sản phẩm');
+    expect(page('')).toContain('Gõ tên món bạn cần tìm.');
+    expect(page('', {})).not.toContain('Xem tất cả');
   });
 });
 

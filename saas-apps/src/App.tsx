@@ -1,4 +1,4 @@
-import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, ServiceDetail, accountMenu, stockLeft, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
+import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, SEARCH_COPY, SearchPage, ServiceDetail, accountMenu, stockLeft, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
 import type { Link, OrderReceipt, SystemPage } from '@saas/schema';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookingPlaced, BookingScreen, MyBookings, ServicesScreen } from './BookingScreens';
@@ -240,6 +240,7 @@ export function App() {
     data,
     onAddToCart: (id) => addProduct(id),
     onBook: book,
+    onSearch: () => setNav((n) => go(n, { page: 'search', query: '' })),
     onNavigate: (link) => {
       // Nút trỏ về đúng trang đang mở thì không chồng thêm một lớp vào lịch sử.
       if (link.kind === 'page' && link.page === view.page) return;
@@ -302,6 +303,8 @@ export function App() {
                 ? 'Chi tiết dịch vụ'
                 : view.page === 'privacy'
                   ? ACCOUNT_COPY.privacy
+                  : view.page === 'search'
+                    ? SEARCH_COPY.title
                   : view.page === 'orders'
                     ? orders.title
                     : view.page === 'feedback-mine'
@@ -313,20 +316,21 @@ export function App() {
   const openCart = () => setNav((n) => go(n, { page: 'cart' }));
   const browse = () => setNav(tab('products'));
   const openOrders = () => setNav((n) => go(n, { page: 'orders' }));
-  const needsProducts = view.page === 'products' || view.page === 'cart' || view.page === 'checkout';
+  const needsProducts = view.page === 'products' || view.page === 'cart' || view.page === 'checkout' || view.page === 'search';
   const needsServices = view.page === 'services' || view.page === 'service' || view.page === 'booking';
   const needsList = view.page === 'news' || view.page === 'promotions' || view.page === 'branches' || view.page === 'about';
   const needed = needsServices ? 'dịch vụ' : needsList ? PAGE_TITLES[view.page as SystemPage].toLocaleLowerCase('vi') : 'sản phẩm';
   // Biểu mẫu phản ánh có thanh nút riêng: chỉ giữ menu dưới khi Phản ánh là một tab.
   const feedbackTab = config.navigation.items.some((i) => i.page === 'feedback');
   const lookupTab = config.navigation.items.some((i) => i.page === 'lookup');
-  const noNav = ['product', 'post', 'service', 'checkout', 'ordered', 'booking', 'booked', 'privacy', 'feedback-sent'].includes(view.page) || (view.page === 'feedback' && !feedbackTab) || (view.page === 'lookup' && !lookupTab);
+  const noNav = ['product', 'post', 'service', 'checkout', 'ordered', 'booking', 'booked', 'privacy', 'search', 'feedback-sent'].includes(view.page) || (view.page === 'feedback' && !feedbackTab) || (view.page === 'lookup' && !lookupTab);
   const openMyFeedback = () => setNav((n) => go(n, { page: 'feedback-mine' }));
   const openFeedback = () => setNav((n) => go(n, { page: 'feedback' }));
   const showsFeedback = feedbackRefs.length > 0 || feedbackTab;
   const showsLookup = lookupTab || savedLookups.length > 0 || JSON.stringify(config.pages.home).includes('"page":"lookup"');
   const openPrivacy = () => setNav((n) => go(n, { page: 'privacy' }));
   const services = () => setNav(tab('services'));
+  const searchHint = String(config.pages.home.blocks.find((b) => b.type === 'header')?.props.searchPlaceholder ?? '');
   const openPage = (page: 'news' | 'promotions' | 'branches' | 'about') => setNav((n) => go(n, { page }));
   const branchItems: MenuItem[] = data?.branches?.length ? [{ icon: 'pin', label: PAGE_TITLES.branches, count: data.branches.length, onClick: () => openPage('branches') }] : [];
   const accountGroups = accountMenu({
@@ -366,7 +370,7 @@ export function App() {
             ‹
           </button>
           <h1>{title}</h1>
-          {(view.page === 'products' || view.page === 'product') && (
+          {(view.page === 'products' || view.page === 'product' || (view.page === 'search' && !!data?.products?.length)) && (
             <button type="button" className="rt-pagebar__cart" aria-label={`${CART_COPY.viewCart}, ${count} món`} onClick={openCart}>
               <Icon name="cart" size={22} />
               {count > 0 && <span className="blk-count">{count}</span>}
@@ -514,6 +518,19 @@ export function App() {
           onAdd={addProduct}
           onAsk={() => void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg))}
           local={localProduct}
+        />
+      ) : view.page === 'search' ? (
+        <SearchPage
+          data={data!}
+          query={view.query}
+          placeholder={searchHint}
+          onQuery={(query) => setNav((n) => ({ ...n, stack: [...n.stack.slice(0, -1), { page: 'search', query }] }))}
+          onOpen={openProduct}
+          onAdd={(id) => addProduct(id)}
+          onService={(id) => setNav((n) => go(n, { page: 'service', id }))}
+          onBook={book}
+          onPost={(id) => setNav((n) => go(n, { page: 'post', id }))}
+          onBrowse={(page) => setNav(tab(page))}
         />
       ) : view.page === 'products' ? (
         <CatalogPage

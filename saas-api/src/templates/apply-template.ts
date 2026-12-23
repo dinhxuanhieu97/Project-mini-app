@@ -23,6 +23,8 @@ const NEEDS: Record<string, keyof ContentCounts> = {
 const PLAIN_TITLE: Record<string, string> = { product_grid: 'Sản phẩm', service_grid: 'Dịch vụ', category_grid: 'Danh mục', promotion: 'Ưu đãi', news: 'Tin tức' };
 /** Lời mời của mẫu viết riêng cho ngành của mẫu ("Nhắn phòng khám để hỏi giờ khám"), nên khối thêm mới dùng lời hợp mọi ngành (S284). */
 const PLAIN_CTA = { title: 'Bạn cần hỏi thêm?', subtitle: 'Nhắn cửa hàng để được tư vấn.', buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' } };
+/** Thẻ Zalo OA: tên là tên cửa hàng, bỏ lời mời viết cho ngành của mẫu (S372). */
+const plainOa = (shopName: string, chat: boolean) => ({ title: shopName, subtitle: 'Official Account', buttonLabel: chat ? 'Chat Zalo' : 'Quan tâm', action: chat ? 'chat' : 'follow' });
 /**
  * Nhãn lối tắt theo trang mở ra, thay nhãn theo ngành của mẫu ("Dự án", "Thực đơn") (S285).
  * Trang không có ở đây thì không thêm nút: Giới thiệu của shop có thể chưa viết gì (S276).
@@ -53,6 +55,8 @@ export function applyTemplate(current: AppConfig, template: AppConfig, counts: C
   const result: RawBlock[] = [];
 
   for (const slot of template.pages.home.blocks) {
+    // Hàng nổi bật chỉ có hàng khi chủ shop đánh dấu từng món; đưa sang shop đang có thì khách thấy khung trống.
+    if (slot.type === 'product_grid' && (slot.props.source as { kind?: string } | undefined)?.kind === 'featured') continue;
     const type = isGoods(slot.type) ? goods : slot.type;
     const free = mine.filter((b) => b.type === type && !used.has(b));
     const own = free.find((b) => !b.hidden) ?? free[0];
@@ -104,11 +108,13 @@ export function applyTemplate(current: AppConfig, template: AppConfig, counts: C
     if (!empty && need && !counts[need].visible) return null;
     if (!empty && type === 'quick_actions' && !sameKind) return null;
     // Cả khối là chữ theo ngành của mẫu, không có chữ chung thay được. So loại hàng là chưa đủ: mẫu nhà đất cũng bán "sản phẩm" (S284).
-    if (!empty && type === 'benefits') return null;
+    // Thương hiệu của mẫu không phải thương hiệu shop đang bán (S372).
+    if (!empty && (type === 'benefits' || type === 'partners')) return null;
     let props: Record<string, unknown> = structuredClone(slot.props);
     if (type === 'header') props = empty ? { ...props, title: shopName } : { title: shopName };
     else if (PLAIN_TITLE[type] && !empty) props.title = PLAIN_TITLE[type];
     if (type === 'cta' && !empty) props = { ...PLAIN_CTA, ...(props.style ? { style: props.style } : {}) };
+    if (type === 'cta_oa' && !empty) props = { ...plainOa(shopName, slot.variant === 'chat' || props.action === 'chat'), ...(props.style ? { style: props.style } : {}) };
     if (type === 'quick_actions' && !empty) props.items = plainActions(props.items as { link: Link }[]);
     // Lưới sản phẩm và lưới dịch vụ dùng chung `title`, `source`; phần riêng của loại kia phải bỏ.
     if (type !== slot.type) props = { title: props.title, source: props.source };

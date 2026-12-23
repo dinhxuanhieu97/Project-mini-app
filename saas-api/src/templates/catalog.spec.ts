@@ -1,6 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Link } from '@saas/schema';
+import { validateAppConfig, type Link } from '@saas/schema';
+import { expectedBanLeA } from './ban-le-a.expected';
+import { expectedBanLeB } from './ban-le-b.expected';
+import { expectedBanLeC } from './ban-le-c.expected';
 import { TEMPLATES, findTemplate, templateConfig, templateContent } from './catalog';
 
 const page = (p: Extract<Link, { kind: 'page' }>['page']): Link => ({ kind: 'page', page: p });
@@ -27,6 +30,9 @@ const EXPECTED: Record<string, [label: string, link: Link][]> = {
   'tiem-vay-may': [],
   'lanh-studio': [],
   'suong-beauty': [],
+  ...expectedBanLeA,
+  ...expectedBanLeB,
+  ...expectedBanLeC,
   'an-cu': [],
   'song-xanh': [
     ['Giới thiệu', page('about')], ['Xem căn hộ', page('products')], ['Tin dự án', page('news')],
@@ -51,6 +57,43 @@ describe('templateConfig – nút thao tác nhanh', () => {
     if (EXPECTED[slug]?.length === 0) expect(block).toBeUndefined();
     expect(items.map((i) => [i.label, i.link])).toEqual(EXPECTED[slug]);
   });
+});
+
+it('mẫu dùng đủ tùy chọn: khối, băng chuyền, thanh dưới và nút chat đều hợp lệ', () => {
+  const config = validateAppConfig(templateConfig({
+    ...findTemplate('lanh-studio')!,
+    headerVariant: 'h3', bannerVariant: '16:9-peek', promotionVariant: 'vouchers', benefitsVariant: 'grid', miniChat: true,
+    benefits: [{ title: 'Đóng gói cẩn thận', icon: 'bag' }],
+    partners: { title: 'Thương hiệu', names: ['Mây', 'Sương'] },
+    oa: { title: 'Nhận tin ưu đãi', buttonLabel: 'Quan tâm', variant: 'follow' },
+    navigation: [
+      { page: 'home', label: 'Trang chủ' }, { page: 'products', label: 'Sản phẩm' }, { page: 'promotions', label: 'Ưu đãi' },
+      { page: 'cart', label: 'Giỏ hàng' }, { page: 'account', label: 'Cá nhân' },
+    ],
+    homeOrder: ['header', 'banner', 'promotions', 'benefits', 'partners', 'oa', 'products'],
+  }, 'Shop'));
+  if (!config.ok) throw new Error(JSON.stringify(config.issues));
+  expect(config.config.pages.home.blocks.map(({ type, variant }) => [type, variant])).toEqual([
+    ['header', 'h3'], ['banner', '16:9-peek'], ['promotion', 'vouchers'], ['benefits', 'grid'], ['partners', 'row'], ['cta_oa', 'follow'], ['product_grid', 'grid-2'],
+  ]);
+  expect(config.config.features.miniChat).toBe(true);
+  expect(config.config.navigation.items).toHaveLength(5);
+});
+
+it('hàng nổi bật lấy đúng món đánh dấu', () => {
+  const base = findTemplate('lanh-studio')!;
+  const t = { ...base, items: base.items.map((item, i) => ({ ...item, featured: i < 2 })), featured: { title: 'Đang giảm giá' }, homeOrder: ['header', 'featured', 'products'] as const };
+  const config = validateAppConfig(templateConfig(t, 'Shop'));
+  if (!config.ok) throw new Error(JSON.stringify(config.issues));
+  expect(config.config.pages.home.blocks[1]).toMatchObject({ id: 'featured', type: 'product_grid', variant: 'scroll', props: { source: { kind: 'featured' } } });
+  expect(templateContent(t).filter(({ data }) => data.featured).map(({ title }) => title)).toEqual(['Đầm linen dáng suông', 'Áo blazer màu be']);
+});
+
+it('banner thứ hai nối ngay sau banner đầu, trước danh mục', () => {
+  const content = templateContent({ ...findTemplate('lanh-studio')!, moreBanners: ['Túi mới về'] });
+  expect(content.slice(0, 3).map(({ kind, title, image }) => [kind, title, image])).toEqual([
+    ['banner', 'Nét riêng của nàng', 0], ['banner', 'Túi mới về', 1], ['category', 'Trang phục', 2],
+  ]);
 });
 
 it('mẫu phòng khám có thời lượng theo dịch vụ và giữ mặc định 60 phút cho Spa', () => {

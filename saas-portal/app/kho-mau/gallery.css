@@ -3,7 +3,7 @@
 .g-home { margin-right: auto; text-decoration: none; color: var(--text); }
 .g-wrap { max-width: 1200px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 20px; }
 .g-wrap h1:not(.blk-header__title) { font-size: 28px; line-height: 1.25; }
-.g-page a.btn { text-decoration: none; display: inline-block; text-align: center; }
+.g-page a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
 .g-page a.btn--ghost { color: var(--text); }
 .g-page a.btn:not(.btn--ghost):not(.btn--link) { color: #fff; }
 .g-lead { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
