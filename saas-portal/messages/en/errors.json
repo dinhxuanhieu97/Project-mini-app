@@ -34,7 +34,7 @@
     "closeTime": "Closing time",
     "stepMinutes": "Time between bookings",
     "leadMinutes": "Minimum notice",
-    "maxDaysAhead": "Days open for booking ahead",
+    "maxDaysAhead": "How far ahead customers can book",
     "capacity": "Customers served at once",
     "reminderMinutes": "Reminder time",
     "smtpHost": "Mail server",

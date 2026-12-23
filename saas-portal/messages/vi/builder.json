@@ -421,6 +421,15 @@
     "delete": "Xóa khối",
     "keep": "Giữ"
   },
+  "dragging": {
+    "help": "Nhấn phím cách để nhấc khối, dùng phím mũi tên lên xuống để đổi vị trí. Nhấn phím cách lần nữa để đặt khối, nhấn Esc để hủy.",
+    "role": "mục kéo được",
+    "start": "Đã nhấc {name}.",
+    "over": "{name} đang ở vị trí {n} trên {total}.",
+    "out": "{name} chưa ở trên vị trí nào.",
+    "end": "Đã đặt {name} vào vị trí {n} trên {total}.",
+    "cancel": "Đã hủy. {name} giữ vị trí cũ."
+  },
   "tools": {
     "label": "Thao tác với khối {name}",
     "up": "Đưa khối {name} lên trong khung xem trước",

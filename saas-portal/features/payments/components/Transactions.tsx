@@ -2,6 +2,7 @@
 import { type AssignableOrder, type BankTransaction } from '@saas/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
+import { Icon } from '../../../components/ui/IconButton';
 import { Loading } from '../../../components/ui/Loading';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { api } from '../../../lib/client';
@@ -87,7 +88,8 @@ export function Transactions({ merchantId }: { merchantId: string }) {
     <section className="card stack">
       <div className="head">
         <h2>{tr('txns.title')}</h2>
-        <button type="button" className="btn btn--ghost" onClick={() => void load()}>
+        <button type="button" className="btn btn--ghost btn--icon" onClick={() => void load()}>
+          <Icon icon="reload" />
           {tr('txns.reload')}
         </button>
       </div>

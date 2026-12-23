@@ -18,7 +18,7 @@
     "vaHint": "Find it on SePay: open the linked account and look for VA. Customers will transfer to this number; the money still goes to your account.",
     "name": "Account holder name",
     "nameIsEmail": "The account holder’s name is an email address, so customers see the wrong recipient. Enter the name on the bank account, then select “Save account”.",
-    "password": "Login password (to confirm the change)",
+    "password": "Sign-in password (to confirm the change)",
     "processing": "Processing…",
     "save": "Save account",
     "rotate": "Create a new webhook key",
@@ -26,14 +26,14 @@
     "savedChanged": "Receiving account saved. Customers who ordered earlier may still transfer to the old account {old}. Keep the old account on SePay until those orders are finished."
   },
   "sepay": {
-    "title": "Connect SePay so orders turn “Paid” by themselves",
+    "title": "Connect SePay so orders are marked “Paid” automatically",
     "link": "On SePay, link the same bank account as above.",
     "webhook": "Add a webhook for incoming transactions. In the address field, paste:",
     "accounts": "Select the bank account above. If you have a VA number, select it too.",
-    "apiKey": "Choose “API Key” authentication and paste your shop's webhook key.",
+    "apiKey": "Choose “API Key” authentication and paste your shop’s webhook key.",
     "code": "Leave “Chỉ gửi khi có mã thanh toán” (only send when there is a payment code) off, so payments without an order code still show up here.",
     "retry": "Turn on “Tự động gửi lại khi server trả lỗi” (resend when the server returns an error), so no payment is missed when the connection is unstable.",
-    "none": "SePay doesn’t support {bank} yet, so orders won’t turn “Paid” by themselves. When you see the money in your banking app, go to Orders and select “Money received”.",
+    "none": "SePay doesn’t support {bank} yet, so orders won’t be marked “Paid” automatically. When you see the money in your banking app, go to Orders and select “Money received”.",
     "help": "How to connect SePay",
     "status": {
       "waiting": "Not connected yet",
@@ -57,7 +57,7 @@
     "on": "On",
     "linked": "App ID {id}, connected since {date}.",
     "notLinked": "This shop is not connected to ZaloPay.",
-    "rejected": "ZaloPay has just refused your shop’s keys, so customers can’t pay. Press “Change connection details” and enter them again.",
+    "rejected": "ZaloPay has just refused your shop’s keys, so customers can’t pay. Select “Change connection details” and enter them again.",
     "step1": "Sign up for a ZaloPay merchant account and wait for approval. A personal ZaloPay wallet won’t work here.",
     "step2": "On ZaloPay’s merchant page, find three details: App ID, Key 1 and Key 2. If you can’t find them, ask your ZaloPay contact.",
     "step3": "Paste them here. These two keys are for receiving money: enter them only on this page and never send them to anyone.",
@@ -65,7 +65,7 @@
     "appIdExample": "For example 2554",
     "key1": "Key 1",
     "key2": "Key 2",
-    "password": "Login password (to confirm the change)",
+    "password": "Sign-in password (to confirm the change)",
     "checking": "Checking with ZaloPay…",
     "save": "Connect ZaloPay",
     "keep": "Keep as is",
@@ -78,7 +78,7 @@
     "stopped": "ZaloPay payments are now off."
   },
   "txns": {
-    "title": "Recent money received",
+    "title": "Recent payments received",
     "reload": "Reload",
     "loading": "Loading transactions…",
     "empty": "No money received yet.",
@@ -114,7 +114,7 @@
     "UNMATCHED": "No order code found in the description",
     "AMBIGUOUS": "The description has several order codes",
     "OVERPAID": "More than the order amount",
-    "ORDER_CLOSED": "The order was cancelled",
+    "ORDER_CLOSED": "The order was canceled",
     "OTHER_ACCOUNT": "Went to a different account from the one set up",
     "AMOUNT_MISMATCH": "The amount received differs from the QR code amount",
     "ALREADY_MARKED": "The order was already marked “Money received”"

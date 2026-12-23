@@ -6,7 +6,7 @@
     "empty": "还没有横幅。",
     "fields": {
       "subtitle": "副标题",
-      "link": "点击后打开"
+      "link": "点击后跳转到"
     },
     "editLabel": "编辑横幅"
   },
@@ -16,8 +16,8 @@
     "addLabel": "添加服务",
     "empty": "还没有服务。",
     "fields": {
-      "price": "售价 (đ)",
-      "originalPrice": "原价 (đ)",
+      "price": "售价（đ）",
+      "originalPrice": "原价（đ）",
       "sessions": "次数",
       "durationMin": "时长（分钟）"
     },
@@ -36,7 +36,7 @@
       "highlight": "突出内容",
       "note": "备注",
       "ctaLabel": "按钮文字",
-      "link": "按钮打开"
+      "link": "按钮跳转到"
     },
     "hints": {
       "label": "例如：Giảm đến（最高优惠）",
@@ -88,8 +88,8 @@
     "parent": "分类",
     "parentNone": "未分类",
     "fields": {
-      "price": "售价 (đ)",
-      "originalPrice": "原价 (đ)",
+      "price": "售价（đ）",
+      "originalPrice": "原价（đ）",
       "unit": "规格",
       "featured": "推荐商品",
       "description": "商品描述",
@@ -109,14 +109,14 @@
     "trashTab": "回收站（{n}）",
     "published": "在售",
     "draft": "草稿",
-    "emptyPublished": "暂无在售商品。打开草稿商品的开关，顾客即可看到。",
-    "emptyDraft": "没有草稿。停售的商品会放在这里，仅店铺可见。",
+    "emptyPublished": "暂无在售商品。打开草稿商品的开关，客户即可看到。",
+    "emptyDraft": "没有草稿。已下架的商品会放在这里，仅店铺可见。",
     "emptyTrash": "回收站为空。删除的商品会放在这里，可以恢复。",
-    "sell": "出售 {name}",
-    "sellThis": "出售此商品",
-    "onHelp": "保存后顾客即可看到并下单。",
-    "offHelp": "仅店铺可见。想出售时再打开。",
-    "categoryHidden": "分类已隐藏，顾客暂时看不到",
+    "sell": "上架 {name}",
+    "sellThis": "上架此商品",
+    "onHelp": "保存后客户即可看到并下单。",
+    "offHelp": "仅店铺可见。想上架时再打开。",
+    "categoryHidden": "分类已隐藏，客户暂时看不到",
     "trashedOn": "删除于 {date}",
     "forever": "彻底删除后无法找回。",
     "delete": "删除",
@@ -128,11 +128,11 @@
     "confirmPurge": "确认彻底删除",
     "keep": "保留",
     "undo": "撤销",
-    "nowDraft": "“{name}”已转为草稿，顾客不再看到。",
-    "nowPublished": "“{name}”已在售。",
-    "nowBlocked": "“{name}”已在售，但所属分类已隐藏，顾客暂时看不到。",
+    "nowDraft": "“{name}”已转为草稿，客户不再看到。",
+    "nowPublished": "“{name}”已上架。",
+    "nowBlocked": "“{name}”已上架，但所属分类已隐藏，客户暂时看不到。",
     "nowTrashed": "已将“{name}”移到回收站。",
-    "restored": "已将“{name}”恢复为草稿。打开开关即可重新出售。",
+    "restored": "已将“{name}”恢复为草稿。打开开关即可重新上架。",
     "undone": "已撤销对“{name}”的操作。",
     "purged": "已彻底删除“{name}”。"
   },
@@ -151,7 +151,7 @@
     "lookup": "办件查询"
   },
   "link": {
-    "page": "{page}页面",
+    "page": "页面：{page}",
     "followOa": "关注 Zalo OA",
     "chatOa": "与 Zalo OA 聊天",
     "category": "分类：{name}",
@@ -160,7 +160,7 @@
   "form": {
     "hasChildren": "该分类下有子分类，因此只能作为一级分类。",
     "choose": "请选择…",
-    "noLink": "不打开任何内容",
+    "noLink": "不跳转",
     "currentLink": "当前链接",
     "image": "图片",
     "gallery": "更多图片",
@@ -186,8 +186,8 @@
     "help": "商品有多种尺码、颜色或容量时使用。客户需先选择款式再加入购物车。有款式时，不再使用商品本身的售价、原价和规格（每个款式有自己的名称和价格）；列表显示最低价。",
     "namePlaceholder": "款式名称，例如 M 码",
     "name": "款式 {n} 的名称",
-    "pricePlaceholder": "价格 (đ)",
-    "price": "款式 {n} 的价格 (đ)",
+    "pricePlaceholder": "价格（đ）",
+    "price": "款式 {n} 的价格（đ）",
     "left": "库存",
     "stock": "款式 {n} 的库存",
     "remove": "移除",
@@ -225,7 +225,7 @@
     "hasErrors": "未导入：文件有 {n} 处错误。请修改文件后重新选择。",
     "moreErrors": "还有 {n} 处错误。",
     "importing": "正在导入…",
-    "apply": "导入店铺",
+    "apply": "确认导入",
     "line": "第 {line} 行：{message}",
     "cell": "第 {line} 行 · {column}：{message}",
     "ignored": "已忽略无法识别的列：{columns}。",

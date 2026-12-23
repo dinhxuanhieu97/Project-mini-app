@@ -74,12 +74,12 @@
   "platformOnly": "Only platform administrators can view this page.",
   "seeUsage": "See usage",
   "staffNote": "As Staff you can handle orders; everything else is view only.",
-  "noShop": "This account is not in any shop yet. <create>Create a shop from a template</create>, or ask a shop owner to send an invitation to your email.",
+  "noShop": "This account doesn’t belong to a shop yet. <create>Create a shop from a template</create>, or ask a shop owner to send an invitation to your email.",
   "noShopRestore": "Deleted one by mistake? <restore>Restore the shop</restore>.",
   "foot": "{shop} · Vietnam time (UTC+7)",
   "verify": {
     "sent": "Verification email sent again to {email}. Check your inbox and spam folder.",
-    "pending": "Verify {email} so you can publish your Mini App. Open the email we sent and press the link in it.",
+    "pending": "Verify {email} so you can publish your Mini App. Open the email we sent and select the link in it.",
     "sending": "Sending…",
     "resend": "Send the email again"
   },

@@ -65,6 +65,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .btn { font: inherit; font-weight: 600; text-decoration: none; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--primary); background: var(--primary); color: #fff; cursor: pointer; }
 .btn:disabled, fieldset:disabled .btn { opacity: 0.55; cursor: default; }
 .btn--ghost { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-line); }
+.btn--icon { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .btn--link { background: none; border: 0; color: var(--primary); padding: 8px 6px; }
 .btn--danger { background: var(--danger); border-color: var(--danger); }
 .alert { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 10px 12px; }
@@ -92,6 +93,10 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 /* Hiệu ứng chỉ có trong lúc bấm thu gọn; để thường trực thì tải trang nội dung cũng trượt ra từ dưới menu (S408). */
 .shell--sliding { transition: padding-left 200ms ease; }
 .shell--sliding .side { transition: width 200ms ease; }
+/* Đang trượt mở: chữ giữ bề rộng lúc mở xong, không xuống dòng theo thanh còn hẹp rồi đẩy menu xuống (S419). */
+.shell--sliding .side--rail :is(.side__brand, .side-account__btn) { overflow: hidden; }
+.shell--sliding .side--rail .side__brand .side__text { flex: 0 0 calc(var(--side-w) - 94px); }
+.shell--sliding .side--rail .side-account__who { white-space: nowrap; }
 /* Thanh đầu trang nổi cách mép trên và bo góc, nên cần nền che để nội dung cuộn qua không lộ ra quanh nó (S398). */
 .shell::before { content: ''; position: fixed; inset: 0 0 auto; z-index: 19; height: calc(var(--topbar-bottom) + 16px); background: linear-gradient(var(--bg) var(--topbar-bottom), transparent); pointer-events: none; }
 .shell--collapsed { --side-w: var(--side-w-collapsed); }
@@ -170,6 +175,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .locale-pick__btn[aria-expanded='true'] { border-color: var(--primary); color: var(--primary); }
 .locale-pick__btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .locale-pick .locale-pick__menu { width: 200px; }
+.locale-flag { flex-shrink: 0; border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }
 .topbar { position: sticky; top: var(--shell-gap); z-index: 20; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px 10px 24px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: var(--panel-shadow); }
 .shell-btn.topbar__menu { display: none; }
 .topbar__title { flex: 1; min-width: 0; }
@@ -385,6 +391,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 }
 .preview__links { display: flex; gap: var(--space-2); }
 .preview__links > .btn { display: grid; place-items: center; flex: 1 1 auto; }
+.preview__links > .btn--icon { display: flex; justify-content: center; }
 .view-switch { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--primary-line); border-radius: 12px; background: var(--surface); }
 .shell .view-switch button { flex: 1 1 auto; min-height: 36px; padding: 0 var(--space-2); border: 0; border-radius: 9px; background: none; color: var(--muted); font: inherit; font-size: var(--font-small); white-space: nowrap; cursor: pointer; }
 .shell .view-switch button:hover { background: var(--hover-wash); color: var(--text); }

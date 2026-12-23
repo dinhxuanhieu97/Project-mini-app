@@ -6,7 +6,7 @@
   "useForAddons": "Use it to buy add-ons",
   "topup": {
     "title": "Top up Credit",
-    "verifyFirst": "Verify your email to top up: open the verification email or press “Send the email again” at the top of the page.",
+    "verifyFirst": "Verify your email to top up: open the verification email or select “Send the email again” at the top of the page.",
     "closed": "Top-ups are not available yet. Please come back later.",
     "amount": "Amount to top up",
     "invalid": "Enter an amount in whole thousands of đồng, for example {example}.",
@@ -69,7 +69,7 @@
       "companyName": "Enter the company name as registered.",
       "personName": "Enter the buyer’s full name.",
       "address": "Enter the address.",
-      "email": "The invoice email is not right."
+      "email": "Enter a valid email address for invoices."
     }
   }
 }

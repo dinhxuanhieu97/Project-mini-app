@@ -8,11 +8,11 @@
     "confirmed": "Confirmed",
     "shipping": "Delivering",
     "done": "Completed",
-    "cancelled": "Cancelled"
+    "cancelled": "Canceled"
   },
   "loading": "Loading orders…",
   "empty": "No orders yet. Orders placed in the Mini App will appear here.",
-  "emptyFiltered": "No orders under \"{status}\".",
+  "emptyFiltered": "No orders under “{status}”.",
   "pickupBadge": "Customer pickup",
   "note": "Note: {note}",
   "action": {
@@ -43,8 +43,8 @@
     "gatewayUnpaid": "Awaiting ZaloPay payment",
     "gatewayPartial": "Underpaid · received {amount}"
   },
-  "cancelAsk": "Cancel order {code}? This can't be undone.",
-  "cancelAskPaid": "Cancel order {code}? This can't be undone. {amount} has been received for it, so you need to refund the customer yourself.",
+  "cancelAsk": "Cancel order {code}? This can’t be undone.",
+  "cancelAskPaid": "Cancel order {code}? This can’t be undone. {amount} has been received for it, so you need to refund the customer yourself.",
   "received": {
     "action": "Money received",
     "ask": "Record {amount} received for order {code}? Only do this once you’ve seen the money arrive.",

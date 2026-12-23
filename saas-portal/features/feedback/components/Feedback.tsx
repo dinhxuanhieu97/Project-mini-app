@@ -20,6 +20,7 @@ import {
 import { useFormat } from '../../../lib/i18n/provider';
 import { Loading } from '../../../components/ui/Loading';
 import { useSettled } from '../../../lib/useSettled';
+import { Icon } from '../../../components/ui/IconButton';
 
 interface Page extends Paged<ManageFeedback> {
   /** Số phiếu "Mới" của cả cửa hàng (không chỉ trang đang tải). */
@@ -376,7 +377,8 @@ export function Feedback() {
               {t('list.settings')}
             </button>
           )}
-          <button type="button" className="btn btn--ghost" onClick={() => void reload()}>
+          <button type="button" className="btn btn--ghost btn--icon" onClick={() => void reload()}>
+            <Icon icon="reload" />
             {t('list.reload')}
           </button>
         </div>

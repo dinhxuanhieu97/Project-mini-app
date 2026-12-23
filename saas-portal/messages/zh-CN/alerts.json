@@ -13,7 +13,7 @@
   "email": {
     "loading": "正在加载邮件设置…",
     "title": "邮件通知（Portal 未打开时也能收到）",
-    "intro": "邮件由店铺的邮箱账户发送，包含客户姓名、部分隐藏的电话号码、商品或服务，不含地址。",
+    "intro": "邮件由店铺的邮箱账号发送，包含客户姓名、部分隐藏的电话号码、商品或服务，不含地址。",
     "ownerOnly": "仅店主可以修改。",
     "config": "发送设置",
     "enabled": "开启邮件发送",
@@ -28,7 +28,7 @@
     "sender": "发件人名称（选填）",
     "recipients": "收件邮箱",
     "recipientsHint": "每行一个地址，最多 5 个。",
-    "events": "发送邮件的情形",
+    "events": "何时发送邮件",
     "onNewOrder": "有新订单时",
     "onPaid": "订单款项收齐时，或有款项需要核对时",
     "onBooking": "有新预约时，以及预约前提醒",
@@ -69,15 +69,15 @@
     "loading": "正在加载通知…",
     "empty": "暂无通知",
     "emptyHint": "新订单和新预约会显示在这里。",
-    "allRead": "通知已全部读完。",
+    "allRead": "您已查看全部通知。",
     "notEnabled": "浏览器通知未开启。",
     "enable": "到“通知”页面开启",
     "denied": "通知已被阻止。请在浏览器设置中重新开启。",
     "unsupported": "此浏览器不支持通知。"
   },
   "notice": {
-    "planExpired": "套餐已过期",
-    "planExpiring": "套餐即将过期",
+    "planExpired": "套餐已到期",
+    "planExpiring": "套餐即将到期",
     "invoices": "待开发票",
     "invoicesDetail": "{n} 张发票待登记号码。",
     "invoicesOverdue": "{n} 张发票待登记号码，{overdue} 张超过 1 天。",
@@ -86,13 +86,13 @@
     "feedback": "反馈 {code}"
   },
   "feedbackStatus": {
-    "new": "新",
+    "new": "新反馈",
     "in_progress": "处理中",
     "answered": "已回复",
-    "rejected": "不处理"
+    "rejected": "不予处理"
   },
   "plan": {
-    "expired": "{name} 套餐已于 {date} 过期。客户端和订单仍可使用，但续费前无法修改装修、内容和图片。",
-    "expiring": "{name} 套餐将于 {date} 过期（还剩 {days} 天）。请续费以免无法编辑。"
+    "expired": "{name} 套餐已于 {date} 到期。Mini App 和订单仍可使用，但续费前无法修改装修、内容和图片。",
+    "expiring": "{name} 套餐将于 {date} 到期（还剩 {days} 天）。请续费以免无法编辑。"
   }
 }

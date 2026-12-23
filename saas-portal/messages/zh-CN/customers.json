@@ -4,7 +4,7 @@
     "all": "全部客户",
     "new": "新客户",
     "regular": "熟客",
-    "lapsed": "久未回访"
+    "lapsed": "久未消费"
   },
   "tabHelp": {
     "all": "下过订单或预约",
@@ -15,15 +15,15 @@
   "underOne": "不足 1%",
   "sort": {
     "recentDesc": "最近优先",
-    "recentAsc": "最久未回访优先",
+    "recentAsc": "最久未消费优先",
     "spentDesc": "消费最多优先",
     "spentAsc": "消费最少优先",
     "visitsDesc": "次数最多优先",
     "visitsAsc": "次数最少优先"
   },
   "short": {
-    "billion": "{n}十亿",
-    "million": "{n}百万"
+    "large": "{n}亿",
+    "medium": "{n}万"
   },
   "month": {
     "short": "{month}",
@@ -55,7 +55,7 @@
     "search": "没有匹配“{q}”的客户。请试试更短的姓名或电话号码末几位。",
     "new": "最近 {days} 天没有新客户。",
     "regular": "暂无完成 {n} 次及以上的客户。请记得对已办完的订单和预约点击“完成”，才会计入。",
-    "lapsed": "没有超过 {days} 天未回访的客户。"
+    "lapsed": "没有超过 {days} 天未消费的客户。"
   },
   "export": "导出 {n, number} 位客户到 Excel",
   "history": {
@@ -88,7 +88,7 @@
     "callBack": "建议回访",
     "callHelp": "曾经消费，但超过 {days} 天未再下单。",
     "seeGroup": "查看整个分组",
-    "callEmpty": "暂时无人需要回访。超过 {days} 天未回访的老客户会显示在这里。"
+    "callEmpty": "暂时无人需要回访。超过 {days} 天未消费的老客户会显示在这里。"
   },
   "call": "拨打",
   "callName": "致电 {name}",

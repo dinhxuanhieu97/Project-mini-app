@@ -26,6 +26,8 @@ export function createFormat(locale: Locale) {
   return {
     number,
     vnd: (n: number) => `${number(n)}đ`,
+    /** Bậc để viết số tiền ngắn, từ lớn tới nhỏ: tiếng Trung đếm theo ức và vạn, không theo tỷ và triệu (S424). */
+    moneySteps: locale === 'zh-CN' ? { large: 1e8, medium: 1e4 } : { large: 1e9, medium: 1e6, small: 1e3 },
     date,
     /** Ngày trên lịch dạng `YYYY-MM-DD`, không kèm giờ (ngày hóa đơn). */
     day: (ymd: string) => date(`${ymd}T00:00:00+07:00`),

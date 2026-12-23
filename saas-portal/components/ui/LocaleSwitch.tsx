@@ -4,9 +4,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import { confirmLeave, discardAll } from '../../lib/dirty';
 import { LOCALE_NAMES, LOCALE_SHORT, localeCookie, type Locale } from '../../lib/i18n/locales';
 import { useOpenLocales } from '../../lib/i18n/provider';
-
-/** Quả địa cầu, dùng chung cho nút ở header và mục Ngôn ngữ trong menu tài khoản. */
-export const LANGUAGE_ICON = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z';
+import { LocaleFlag } from './LocaleFlag';
 
 async function choose(locale: Locale, signedIn = false) {
   if (!confirmLeave()) return;
@@ -30,6 +28,7 @@ export function LocaleMenuItems({ signedIn }: { signedIn: boolean }) {
   const current = useLocale();
   return useOpenLocales().map((l) => (
     <button key={l} type="button" role="menuitemradio" aria-checked={l === current} lang={l} className="account__item" onClick={() => l !== current && void choose(l, signedIn)}>
+      <LocaleFlag locale={l} />
       {LOCALE_NAMES[l]}
     </button>
   ));
@@ -76,9 +75,7 @@ export function LocalePicker({ signedIn }: { signedIn: boolean }) {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d={LANGUAGE_ICON} />
-        </svg>
+        <LocaleFlag locale={current} />
         <span className="locale-pick__code">{LOCALE_SHORT[current]}</span>
       </button>
       {open && (

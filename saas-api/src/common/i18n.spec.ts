@@ -86,8 +86,8 @@ describe('Bảng dịch câu lỗi', () => {
     ['Tối đa 120 ký tự', 'At most 120 characters'],
     ['Tối đa 10 email nhận', 'At most 10 recipient emails'],
     ['Tối đa 50 sản phẩm cho cửa hàng này', 'This shop’s limit is 50 products'],
-    ['Xác minh email trước khi bật xác thực 2 lớp. Mở thư xác minh hoặc bấm "Gửi lại thư xác minh" ở đầu trang.', 'Verify your email before turning on two-step verification. Open the verification email or press “Send the email again” at the top of the page.'],
-    ['Đơn đang ở trạng thái "Đã hủy", không chuyển được sang "Đang giao". Tải lại để xem trạng thái mới nhất.', 'This order is “Cancelled” and can’t be changed to “Delivering”. Reload to see the latest status.'],
+    ['Xác minh email trước khi bật xác thực 2 lớp. Mở thư xác minh hoặc bấm "Gửi lại thư xác minh" ở đầu trang.', 'Verify your email before turning on two-step verification. Open the verification email or select “Send the email again” at the top of the page.'],
+    ['Đơn đang ở trạng thái "Đã hủy", không chuyển được sang "Đang giao". Tải lại để xem trạng thái mới nhất.', 'This order is “Canceled” and can’t be changed to “Delivering”. Reload to see the latest status.'],
     ['Số lượng vừa thay đổi, hiện còn 3 (Size M). Kiểm tra lại số còn rồi lưu.', 'The stock has just changed, 3 left (Size M). Check the stock, then save.'],
     // Tên do cửa hàng đặt giữ nguyên, kể cả khi trùng một câu trong bảng.
     ['Có 2 danh mục tên “sản phẩm”.', 'There are 2 categories named “sản phẩm”.'],

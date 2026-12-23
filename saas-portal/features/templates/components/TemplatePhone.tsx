@@ -2,7 +2,7 @@
 import { BottomNav, HomePage, themeVars } from '@saas/blocks';
 import type { TemplateView } from '@saas/schema';
 import { PhoneMockup, SCREEN_RATIO } from '@saas/ui';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { statusTone } from '../../../lib/device';
 import { previewData } from '../lib/templates';
@@ -54,7 +54,8 @@ export function PhonePreview({ template, width, fit = 'fixed', scrollable = fals
     if ((el.firstElementChild?.scrollHeight ?? 0) < el.clientHeight + 40) setCount(count + 1);
   }, [firstScreen, empty, count, home.blocks.length]);
 
-  useEffect(() => {
+  // Đo trước lần vẽ đầu; đo sau thì khung thu lại, kéo cột chữ bên cạnh chạy theo (S420).
+  useLayoutEffect(() => {
     const host = ref.current?.parentElement;
     if (!host || fit === 'fixed') return;
     const measure = () => {

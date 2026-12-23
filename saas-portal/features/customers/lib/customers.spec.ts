@@ -1,5 +1,5 @@
 import type { CustomerSummary } from '@saas/schema';
-import { DEFAULT_FILTER, addTag, daysAgo, emptyCustomers, exportLabel, historyNote, initial, listQuery, nextSort, readFilter, shareText, shortVnd, showPhone, trendText, visitText } from './customers';
+import { DEFAULT_FILTER, addTag, daysAgo, emptyCustomers, exportLabel, historyNote, initial, listQuery, nextSort, readFilter, shareText, shortVnd, showPhone, trendText, visitDay, visitText } from './customers';
 import { createFormat } from '../../../lib/i18n/format';
 import { translator } from '../../../lib/i18n/messages';
 
@@ -21,6 +21,11 @@ describe('daysAgo: tính theo ngày Việt Nam', () => {
 });
 
 describe('chữ trên màn', () => {
+  it('ngày theo ngôn ngữ, tính theo giờ Việt Nam (S413)', () => {
+    const day = (l: 'vi' | 'en' | 'zh-CN') => visitDay('2026-12-05T17:30:00Z', createFormat(l));
+    expect([day('vi'), day('en'), day('zh-CN')]).toEqual(['06/12/2026', '06/12/2026', '2026/12/6']);
+  });
+
   it('số điện thoại tách nhóm; khách chưa có số', () => {
     expect(showPhone('0901234567', t)).toBe('0901 234 567');
     expect(showPhone(null, t)).toBe('Chưa có số điện thoại');
@@ -64,6 +69,11 @@ describe('bộ lọc trên địa chỉ trang', () => {
 
 describe('số liệu tổng quan', () => {
   it('tiền rút gọn', () => expect([0, 900, 950_000, 999_600, 1_250_000, 37_814_000, 1_000_000_000].map((n) => shortVnd(n, t, f))).toEqual(['0đ', '900đ', '950k', '1 tr', '1,3 tr', '38 tr', '1 tỷ']));
+  it('tiền rút gọn theo cách đếm của tiếng Anh và tiếng Trung (S424)', () => {
+    const short = (l: 'en' | 'zh-CN', ns: number[]) => ns.map((n) => shortVnd(n, translator(l, 'customers'), createFormat(l)));
+    expect(short('en', [950_000, 1_250_000, 1_200_000_000])).toEqual(['950k', '1.3M', '1.2B']);
+    expect(short('zh-CN', [0, 9_500, 10_000, 950_000, 1_250_000, 37_814_000, 99_996_000, 120_000_000, 1_200_000_000])).toEqual(['0đ', '9,500đ', '1万', '95万', '125万', '3,781万', '1亿', '1.2亿', '12亿']);
+  });
   it('so với 30 ngày trước, không chia cho 0', () => {
     expect(trendText(120, 100, t, f)).toEqual({ text: 'Tăng 20% so với 30 ngày trước đó', tone: 'up' });
     expect(trendText(50, 100, t, f).text).toBe('Giảm 50% so với 30 ngày trước đó');
