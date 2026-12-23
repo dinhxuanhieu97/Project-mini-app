@@ -5,6 +5,8 @@ export const DEFAULT_LOCALE: Locale = 'vi';
 
 /** Tên viết bằng chính tiếng đó, để lạc vào tiếng lạ vẫn tìm được đường về. */
 export const LOCALE_NAMES: Record<Locale, string> = { vi: 'Tiếng Việt', en: 'English', 'zh-CN': '简体中文' };
+/** Tên ngắn trên nút ở header. */
+export const LOCALE_SHORT: Record<Locale, string> = { vi: 'VI', en: 'EN', 'zh-CN': '中文' };
 
 export const LOCALE_COOKIE = 'portal.locale';
 

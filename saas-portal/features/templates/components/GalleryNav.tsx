@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'use-intl';
+import { LocalePicker } from '../../../components/ui/LocaleSwitch';
 
 /** Nút ở đầu Kho mẫu. `GalleryFrame` đã hỏi phiên một lần (`useSignedIn`) nên truyền kết quả xuống, không hỏi lại (S288). */
 export function GalleryNav({ signedIn }: { signedIn: boolean }) {
@@ -15,6 +16,7 @@ export function GalleryNav({ signedIn }: { signedIn: boolean }) {
   }
   return (
     <>
+      <LocalePicker signedIn={false} />
       <Link className="btn btn--ghost" href="/login">
         {t('signIn')}
       </Link>

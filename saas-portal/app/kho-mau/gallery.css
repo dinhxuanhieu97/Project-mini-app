@@ -55,7 +55,13 @@
 }
 @media (max-width: 640px) {
   .g-wrap { padding: 20px 16px 40px; gap: 16px; }
-  .g-top { padding: 0 16px; }
+  .g-top { position: relative; gap: 8px; padding: 0 16px; }
+  .g-top .btn { white-space: nowrap; }
+  /* Đầu trang hẹp: nút ngôn ngữ chỉ còn quả địa cầu, menu bám mép phải trang để không bị cắt. */
+  .g-top .locale-pick { position: static; }
+  .g-top .locale-pick__btn { width: 44px; padding: 0; justify-content: center; }
+  .g-top .locale-pick__code { display: none; }
+  .g-top .locale-pick__menu { right: 16px; }
   .g-page .g-top a.btn--ghost { display: none; }
   .g-top .product-brand { font-size: 14px; }
   .g-wrap h1:not(.blk-header__title) { font-size: 22px; }
@@ -76,4 +82,8 @@
   .g-chip { height: 44px; padding: 0 16px; }
   .g-filters input.g-search { height: 44px; }
   .g-empty .btn { min-height: 44px; }
+}
+@media (max-width: 374px) {
+  /* Máy rất hẹp: chỉ còn hình logo, tên vẫn đọc được bằng trình đọc màn hình. */
+  .g-top:has(.locale-pick) .product-brand > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

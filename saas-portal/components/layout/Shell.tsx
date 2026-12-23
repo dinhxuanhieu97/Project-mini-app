@@ -15,7 +15,7 @@ import { ArrivalBanner, useNewBookings, useNewFeedback, useNewOrders } from '../
 import { NotificationBell } from '../../features/alerts/components/NotificationBell';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
 import { ErrorBox, StatusNotice } from '../ui/ui';
-import { LocaleMenuItems } from '../ui/LocaleSwitch';
+import { LANGUAGE_ICON, LocaleMenuItems, LocalePicker } from '../ui/LocaleSwitch';
 import { NavIcon } from '../ui/NavIcon';
 import { COMING_SOON } from '../../features/coming-soon/lib/catalog';
 
@@ -142,7 +142,6 @@ const ICON = {
   chevronDown: 'M6 9l6 6 6-6',
   chevronUp: 'M6 15l6-6 6 6',
   help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 17h.01',
-  language: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z',
   doc: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z',
   check: 'M5 12l5 5 9-10',
@@ -213,8 +212,8 @@ function AccountMenuBody({ name, email, roleLabel, manager, initial, flyout, onN
       {item('/account', t('nav.account'), <NavIcon href="/account" />)}
       <div className="account__sep" />
       {manyLocales && (
-        <AccountFlyout label={common('language')} icon={ICON.language} side={flyout}>
-          <LocaleMenuItems />
+        <AccountFlyout label={common('language')} icon={LANGUAGE_ICON} side={flyout}>
+          <LocaleMenuItems signedIn />
         </AccountFlyout>
       )}
       <AccountFlyout label={t('help')} icon={ICON.help} side={flyout}>
@@ -728,6 +727,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </>
           )}
         </div>
+        <LocalePicker signedIn />
         {shop && <NotificationBell key={`${me.user.id}:${shop.id}`} merchantId={shop.id} userId={me.user.id} plan={notice} invoices={invoices} />}
         <div className="account" ref={accountRef}>
           <button type="button" className="account__btn" aria-label={t('account')} aria-haspopup="menu" aria-expanded={account} onClick={() => setAccount((a) => !a)}>
