@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ALL_ROLES, Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
 import { channelOf } from '../common/channel';
 import { assertUuid } from '../common/errors';
 import { MediaOptions } from '../content/media.service';
 import { MEDIA_OPTIONS } from '../tokens';
+import { HandlingService } from './handling.service';
 import { PaymentsService } from './payments.service';
 
 /** Nơi nhận tiền: ai quản lý shop xem được, chỉ chủ shop đổi được (kèm mật khẩu). */
@@ -12,6 +13,7 @@ import { PaymentsService } from './payments.service';
 export class PaymentsController {
   constructor(
     private readonly payments: PaymentsService,
+    private readonly handling: HandlingService,
     @Inject(MEDIA_OPTIONS) private readonly urls: MediaOptions,
   ) {}
 
@@ -39,10 +41,55 @@ export class PaymentsController {
     return this.payments.rotateKey(a.merchantId!, a.userId, body);
   }
 
+  // Từ đây trở xuống là việc hằng ngày với đơn và tiền: mọi vai trò làm được, có lưu tên người làm.
+  /** `view=check`: chỉ khoản cần kiểm tra. */
   @Get('transactions')
   @MerchantRoles(...ALL_ROLES)
-  transactions(@Auth() a: AuthContext) {
-    return this.payments.transactions(a.merchantId!);
+  transactions(@Auth() a: AuthContext, @Query('view') view: unknown) {
+    return this.handling.list(a.merchantId!, view === 'check');
+  }
+
+  /** Số khoản cần kiểm tra, cho menu của Portal. */
+  @Get('summary')
+  @MerchantRoles(...ALL_ROLES)
+  summary(@Auth() a: AuthContext) {
+    return this.handling.summary(a.merchantId!);
+  }
+
+  /** Đơn có thể nhận khoản này; `q` tìm theo mã đơn, tên hoặc số điện thoại khách. */
+  @Get('transactions/:id/orders')
+  @MerchantRoles(...ALL_ROLES)
+  orders(@Auth() a: AuthContext, @Param('id') id: string, @Query('q') q: unknown) {
+    return this.handling.orders(a.merchantId!, assertUuid(id, 'id'), typeof q === 'string' ? q : '');
+  }
+
+  @Post('transactions/:id/assign')
+  @HttpCode(200)
+  @MerchantRoles(...ALL_ROLES)
+  assign(@Auth() a: AuthContext, @Param('id') id: string, @Body() body: unknown) {
+    return this.handling.assign(a.merchantId!, a.userId, assertUuid(id, 'id'), body);
+  }
+
+  @Post('transactions/:id/dismiss')
+  @HttpCode(204)
+  @MerchantRoles(...ALL_ROLES)
+  dismiss(@Auth() a: AuthContext, @Param('id') id: string) {
+    return this.handling.dismiss(a.merchantId!, a.userId, assertUuid(id, 'id'));
+  }
+
+  /** "Đã nhận tiền": ghi nhận phần còn thiếu của đơn mà hệ thống không tự thấy được. */
+  @Post('orders/:id/received')
+  @HttpCode(200)
+  @MerchantRoles(...ALL_ROLES)
+  received(@Auth() a: AuthContext, @Param('id') id: string, @Body() body: unknown) {
+    return this.handling.received(a.merchantId!, a.userId, assertUuid(id, 'id'), body);
+  }
+
+  @Post('actions/:id/undo')
+  @HttpCode(204)
+  @MerchantRoles(...ALL_ROLES)
+  undo(@Auth() a: AuthContext, @Param('id') id: string) {
+    return this.handling.undo(a.merchantId!, a.userId, assertUuid(id, 'id'));
   }
 }
 

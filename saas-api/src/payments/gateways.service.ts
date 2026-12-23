@@ -15,6 +15,7 @@ import { assertLive } from '../content/content.service';
 import type { MediaOptions } from '../content/media.service';
 import { DbService } from '../db/db.service';
 import { ALERT_OPTIONS, GATEWAY_OPTIONS, MEDIA_OPTIONS } from '../tokens';
+import { alertReview } from './review';
 import { applyPayment } from './apply';
 import type { Callback, GatewayAdapter, GatewayKeys, PaidNotice } from './gateway-adapter';
 import { MOMO_URLS, MoMoAdapter, readIpn, type MoMoEnv } from './momo';
@@ -315,6 +316,7 @@ export class GatewaysService {
       `UPDATE payment_intents SET status = 'paid', provider_txn_id = $2, paid_amount = $3, paid_at = $4, settled_at = $5, review = $6, next_check_at = NULL WHERE id = $1`,
       [intentId, n.txnId, n.amount, paidAt, now, review],
     );
+    if (review) await alertReview(c, merchantId, intentId);
   }
 
   /** Hỏi lại các khoản tới giờ, cho trường hợp lời báo không tới. Trả số khoản đã hỏi. */

@@ -60,7 +60,7 @@
       "customers": "<range>第 {first, number}–{last, number} 位，共 </range>{total, number} 位客户",
       "bookings": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个预约",
       "feedback": "<range>第 {first, number}–{last, number} 条，共 </range>{total, number} 条反馈",
-      "dossiers": "<range>第 {first, number}–{last, number} 件，共 </range>{total, number} 件办件",
+      "dossiers": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个办件",
       "orders": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个订单"
     }
   },
@@ -104,14 +104,14 @@
   },
   "legal": {
     "terms": "服务条款",
-    "privacy": "数据政策",
+    "privacy": "隐私政策",
     "signIn": "登录",
     "version": "版本 {version}，更新于 {updated}",
     "vietnameseOnly": "本文件仅提供越南语版本。",
     "agree": {
-      "register": "注册即表示您同意<terms>服务条款</terms>和<privacy>数据政策</privacy>。",
-      "createShop": "创建店铺即表示您同意<terms>服务条款</terms>和<privacy>数据政策</privacy>。",
-      "createAccount": "创建账户即表示您同意<terms>服务条款</terms>和<privacy>数据政策</privacy>。"
+      "register": "注册即表示您同意<terms>服务条款</terms>和<privacy>隐私政策</privacy>。",
+      "createShop": "创建店铺即表示您同意<terms>服务条款</terms>和<privacy>隐私政策</privacy>。",
+      "createAccount": "创建账号即表示您同意<terms>服务条款</terms>和<privacy>隐私政策</privacy>。"
     }
   },
   "quantity": {

@@ -111,14 +111,14 @@
     "keep": "保持不变"
   },
   "row": {
-    "reschedule": "改时间",
+    "reschedule": "改期",
     "minutes": "{n} 分钟",
     "overdue": "已超时",
     "soon": "即将开始",
     "note": "备注：{note}",
     "code": "编号 {code}",
     "byShop": "店铺添加",
-    "moved": "已改时间",
+    "moved": "已改期",
     "call": "拨打",
     "callName": "致电 {name}",
     "more": "{name} 的预约的更多操作"

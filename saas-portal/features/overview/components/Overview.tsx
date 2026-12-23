@@ -20,6 +20,7 @@ import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { Loading } from '../../../components/ui/Loading';
 import { DeviceFrame } from '../../../components/ui/DeviceFrame';
 import { useFormat } from '../../../lib/i18n/provider';
+import { Icon } from '../../../components/ui/IconButton';
 
 interface Draft {
   revision: number;
@@ -182,7 +183,8 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
           </div>
           {view === 'live' && live && (
             <div className="preview__links">
-              <button type="button" className="btn btn--ghost" onClick={() => setPreview((n) => n + 1)}>
+              <button type="button" className="btn btn--ghost btn--icon" onClick={() => setPreview((n) => n + 1)}>
+                <Icon icon="reload" />
                 {t('preview.reload')}
               </button>
               <a className="btn btn--ghost" href={appUrl} target="_blank" rel="noreferrer">

@@ -22,8 +22,8 @@
     "visitsAsc": "Đặt ít lần nhất"
   },
   "short": {
-    "billion": "{n} tỷ",
-    "million": "{n} tr"
+    "large": "{n} tỷ",
+    "medium": "{n} tr"
   },
   "month": {
     "short": "T{month}",

@@ -5,7 +5,7 @@
     "design": "店铺装修",
     "shop": "店铺",
     "soon": "即将推出",
-    "account": "账户与套餐",
+    "account": "账号与套餐",
     "platform": "平台管理"
   },
   "nav": {
@@ -49,7 +49,8 @@
     "bookings": "{n} 个预约待确认",
     "feedback": "{n} 条新反馈",
     "invoices": "{n} 张发票待开具",
-    "invoicesOverdue": "{n} 张发票待开具，{overdue} 张超过 1 天"
+    "invoicesOverdue": "{n} 张发票待开具，{overdue} 张超过 1 天",
+    "payments": "{n} 笔款项需要核对"
   },
   "menu": "菜单",
   "menuNav": "主导航",
@@ -62,18 +63,18 @@
   "menuCollapse": "收起菜单",
   "skip": "跳到主要内容",
   "fallbackTitle": "管理",
-  "account": "账户",
-  "accountOf": "账户：{name}",
+  "account": "账号",
+  "accountOf": "账号：{name}",
   "shopSwitch": "店铺：{name}。切换店铺",
   "shopChoose": "选择店铺",
   "shopCode": "编号 {code}",
   "more": "更多",
   "moreWaiting": "更多，{n} 项待处理",
-  "firstSteps": "查看入门步骤",
+  "firstSteps": "查看开店指引",
   "platformOnly": "仅平台管理员可查看此页面。",
   "seeUsage": "查看资源用量",
   "staffNote": "员工角色可处理订单，其他部分仅可查看。",
-  "noShop": "此账户尚未加入任何店铺。<create>从模板库创建店铺</create>，或请店主向您的邮箱发送邀请。",
+  "noShop": "此账号尚未加入任何店铺。<create>从模板库创建店铺</create>，或请店主向您的邮箱发送邀请。",
   "noShopRestore": "误删了店铺？<restore>恢复店铺</restore>。",
   "foot": "{shop} · 越南时间 (UTC+7)",
   "verify": {

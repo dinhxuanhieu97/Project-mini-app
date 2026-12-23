@@ -296,6 +296,27 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
   });
 });
 
+describe('Nền tảng nhận bằng VietinBank có số VA', () => {
+  it('mã mua tiện ích dùng số VA và có SEVQR như mã nạp ví; tiền về số VA thì tự mua', async () => {
+    const app = await createTestApp({ platformBank: { bankCode: 'VietinBank', vaNumber: 'VA999' } });
+    try {
+      await resetDb();
+      const http = request(app.getHttpServer());
+      const s = await registerShop(http);
+      const { payment } = (await http.post(`/v1/manage/addons/${FIVE_GB}/orders`).set(s.h).send({ priceCredit: 149 }).expect(201)).body.order;
+      const wallet = (await http.get('/v1/manage/wallet').set(s.h).expect(200)).body;
+      expect(payment).toMatchObject({ accountNumber: 'VA999', content: `SEVQR ${wallet.topupCode}` });
+      expect(payment.content).toBe(wallet.topup.content);
+      const qr = new URL(payment.qrUrl).searchParams;
+      expect([qr.get('acc'), qr.get('des'), qr.get('amount')]).toEqual(['VA999', payment.content, '149000']);
+      await platformTransfer(http, { content: payment.content, amount: 149_000, accountNumber: 'VA999' }).expect(200);
+      expect((await http.get('/v1/manage/addons/order').set(s.h).expect(200)).body.order).toMatchObject({ id: expect.any(String), status: 'done' });
+    } finally {
+      await app.close();
+    }
+  });
+});
+
 describe('Nền tảng chưa mở nhận chuyển khoản', () => {
   it('nói rõ chưa mua được, không tạo đơn', async () => {
     const app = await createTestApp({ wallet: false });

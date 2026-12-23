@@ -26,7 +26,7 @@
     "subtotal": "商品金额",
     "discount": "优惠",
     "shipping": "配送费",
-    "unknown": "未计算",
+    "unknown": "待定",
     "free": "免费"
   },
   "place": {
@@ -44,5 +44,13 @@
     "gatewayPartial": "付款不足 · 已收 {amount}"
   },
   "cancelAsk": "取消订单 {code}？取消后无法恢复。",
-  "cancelAskPaid": "取消订单 {code}？取消后无法恢复。该订单已收款 {amount}，需要您自行退款给客户。"
+  "cancelAskPaid": "取消订单 {code}？取消后无法恢复。该订单已收款 {amount}，需要您自行退款给客户。",
+  "received": {
+    "action": "已收款",
+    "ask": "确认订单 {code} 已收到 {amount}？请在确实看到款项到账后再点击。",
+    "confirm": "是，已收到 {amount}",
+    "back": "返回",
+    "by": "{by} 于 {at} 记录已收款 {amount}。",
+    "undo": "撤销"
+  }
 }

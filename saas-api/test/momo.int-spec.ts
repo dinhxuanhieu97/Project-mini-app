@@ -190,7 +190,11 @@ describe('Trả qua MoMo', () => {
     const o = await order(s, 9000);
     await ipn(s, momo.finish(await code(s, o.ref), 0, { amount: 4000 })).expect(204);
     expect(await receipt(s, o.ref)).toMatchObject({ paymentStatus: 'partial', paidAmount: 4000 });
-    expect((await transactions(s))[0]).toMatchObject({ amount: 4000, review: 'AMOUNT_MISMATCH' });
+    const [t] = await transactions(s);
+    expect(t).toMatchObject({ source: 'momo', amount: 4000, review: 'AMOUNT_MISMATCH', needsCheck: true });
+    // Chung chỗ "Cần kiểm tra" với chuyển khoản (BR-084).
+    await http.post(`/v1/manage/payments/transactions/${t.id}/dismiss`).set(s.h).send({}).expect(204);
+    expect((await transactions(s))[0]).toMatchObject({ needsCheck: false, handled: { kind: 'DISMISS' } });
   });
 
   it('chưa được cấp quyền mã QR thì Portal nhắc chủ shop; số tiền MoMo không nhận thì khách được báo rõ', async () => {

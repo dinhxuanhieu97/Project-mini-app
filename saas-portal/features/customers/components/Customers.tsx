@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
+import type { Format } from '../../../lib/i18n/format';
 import { useFormat } from '../../../lib/i18n/provider';
 import { api } from '../../../lib/client';
 import { anchorOf, peekSpot, restoreAnchor, saveSpot, settleSpot } from '../../../lib/returnSpot';
@@ -14,7 +15,7 @@ import { InputIcon } from '../../../components/ui/InputIcon';
 import { Pagination } from '../../../components/ui/Pagination';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
-import { DEFAULT_FILTER, daysAgo, emptyCustomers, exportLabel, initial, listQuery, nextSort, readFilter, shareText, showPhone, sortOptions, tabHelp, tabLabel, viDay, visitText, type CustomerFilter } from '../lib/customers';
+import { DEFAULT_FILTER, daysAgo, emptyCustomers, exportLabel, initial, listQuery, nextSort, readFilter, shareText, showPhone, sortOptions, tabHelp, tabLabel, visitDay, visitText, type CustomerFilter } from '../lib/customers';
 import { CustomerInsights } from './CustomerInsights';
 import { Loading } from '../../../components/ui/Loading';
 
@@ -42,7 +43,7 @@ function Tags({ tags }: { tags: string[] }) {
   );
 }
 
-const lastTitle = (c: CustomerSummary) => (c.lastAt ? viDay(c.lastAt) : undefined);
+const lastTitle = (c: CustomerSummary, format: Format) => (c.lastAt ? visitDay(c.lastAt, format) : undefined);
 
 /** Tiêu đề cột bấm để sắp; mũi tên luôn hiện để biết cột nào bấm được. */
 function SortHeader({ by, filter, num, onSort, children }: { by: CustomerSort; filter: CustomerFilter; num?: boolean; onSort: (by: CustomerSort) => void; children: ReactNode }) {
@@ -264,7 +265,7 @@ export function Customers() {
                           <td className="customers__nowrap">{showPhone(c.phone, t)}</td>
                           <td className={`customers__nowrap${c.orderCount + c.bookingCount ? '' : ' customers__none'}`}>{visitText(c, t)}</td>
                           <td className={`num${c.spent ? ' customers__spent' : ' customers__none'}`}>{vnd(c.spent)}</td>
-                          <td className="customers__nowrap" title={lastTitle(c)}>{daysAgo(c.lastAt, t)}</td>
+                          <td className="customers__nowrap" title={lastTitle(c, format)}>{daysAgo(c.lastAt, t)}</td>
                           <td className="customers__call"><CallLink c={c} /></td>
                         </tr>
                       ))}

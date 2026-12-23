@@ -2,18 +2,18 @@
   "title": "Notifications",
   "staff": "The owner or a manager sets up email notifications.",
   "browser": {
-    "title": "While Portal is open",
-    "intro": "New orders and bookings show at the top of the page, with the number waiting next to Orders and Bookings and in the browser tab name. Portal checks every 20 seconds.",
-    "unsupported": "This browser doesn't support notifications.",
-    "blocked": "The browser is blocking notifications from this site. Open the browser's site settings to allow them.",
+    "title": "While the Portal is open",
+    "intro": "New orders and bookings show at the top of the page, with the number waiting next to Orders and Bookings and in the browser tab title. The Portal checks every 20 seconds.",
+    "unsupported": "This browser doesn’t support notifications.",
+    "blocked": "The browser is blocking notifications from this site. Open the browser’s site settings to allow them.",
     "turnOff": "Turn off browser notifications",
     "turnOn": "Turn on browser notifications",
     "on": "On for this device."
   },
   "email": {
     "loading": "Loading email settings…",
-    "title": "By email, even when Portal is closed",
-    "intro": "Emails are sent from your shop's email account. They include the customer's name, a partly hidden phone number and the items or service, but no address.",
+    "title": "By email, even when the Portal is closed",
+    "intro": "Emails are sent from your shop’s email account. They include the customer’s name, a partly hidden phone number and the items or service, but no address.",
     "ownerOnly": "Only the shop owner can change this.",
     "config": "Sending setup",
     "enabled": "Send emails",
@@ -30,12 +30,12 @@
     "recipientsHint": "One address per line, up to 5.",
     "events": "When to send an email",
     "onNewOrder": "When a new order arrives",
-    "onPaid": "When an order is fully paid",
+    "onPaid": "When an order is fully paid, or a payment needs checking",
     "onBooking": "New bookings and reminders before the appointment",
     "onFeedback": "When new feedback arrives",
     "confirm": "Confirm the change",
-    "loginPassword": "Login password",
-    "saved": "Saved. Tap “Send test email” to check it.",
+    "loginPassword": "Sign-in password",
+    "saved": "Saved. Select “Send test email” to check it.",
     "lastError": "The last email failed: {error}",
     "lastSent": "Last sent successfully: {at}",
     "saving": "Saving…",
@@ -65,15 +65,15 @@
     "all": "All",
     "unread": "Unread",
     "read": "Read",
-    "failed": "Couldn't load notification history.",
+    "failed": "Couldn’t load notification history.",
     "loading": "Loading notifications…",
     "empty": "No notifications yet",
     "emptyHint": "New orders and bookings will appear here.",
-    "allRead": "You've read all notifications.",
+    "allRead": "You’ve read all notifications.",
     "notEnabled": "Browser notifications are off.",
     "enable": "Turn on in Notifications",
     "denied": "Notifications are blocked. Turn them back on in the browser settings.",
-    "unsupported": "This browser doesn't support notifications."
+    "unsupported": "This browser doesn’t support notifications."
   },
   "notice": {
     "planExpired": "Plan expired",
@@ -89,10 +89,10 @@
     "new": "New",
     "in_progress": "In progress",
     "answered": "Answered",
-    "rejected": "Not handled"
+    "rejected": "Rejected"
   },
   "plan": {
-    "expired": "The {name} plan expired on {date}. The customer app and orders still work, but you can't edit the design, content or photos until you renew.",
+    "expired": "The {name} plan expired on {date}. The customer app and orders still work, but you can’t edit the design, content or photos until you renew.",
     "expiring": "The {name} plan expires on {date} (days left: {days}). Renew to keep editing."
   }
 }

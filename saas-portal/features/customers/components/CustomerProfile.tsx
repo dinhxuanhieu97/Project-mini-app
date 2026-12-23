@@ -11,7 +11,7 @@ import { Icon } from '../../../components/ui/IconButton';
 import { LoadError } from '../../../components/ui/ui';
 import { OrderMoney } from '../../orders/components/OrderMoney';
 import { orderPlace } from '../../orders/lib/orders';
-import { daysAgo, historyNote, listQuery, readFilter, showPhone, viDay } from '../lib/customers';
+import { daysAgo, historyNote, listQuery, readFilter, showPhone, visitDay } from '../lib/customers';
 import { CustomerNote } from './CustomerNote';
 import { CustomerTags } from './CustomerTags';
 import { Loading } from '../../../components/ui/Loading';
@@ -20,7 +20,8 @@ import { Loading } from '../../../components/ui/Loading';
 function OrderLine({ order: o }: { order: ManageOrder }) {
   const t = useTranslations('customers.profile');
   const orders = useTranslations('orders');
-  const { vnd } = useFormat();
+  const format = useFormat();
+  const { vnd } = format;
   return (
     <li>
       <details className="customer-order">
@@ -29,7 +30,7 @@ function OrderLine({ order: o }: { order: ManageOrder }) {
             <strong>{o.code}</strong>
             <span className={`badge badge--${o.status}`}>{orders(`status.${o.status}`)}</span>
           </span>
-          <span className="customer-row__day">{viDay(o.createdAt)}</span>
+          <span className="customer-row__day">{visitDay(o.createdAt, format)}</span>
           <strong className="customer-row__money">{vnd(o.total)}</strong>
           <span className="customer-row__mark"><Icon icon="chevron" /></span>
         </summary>
@@ -54,14 +55,15 @@ function OrderLine({ order: o }: { order: ManageOrder }) {
 function BookingLine({ booking: b }: { booking: ManageBooking }) {
   const t = useTranslations('customers.profile');
   const bookings = useTranslations('bookings');
-  const { vnd, clock } = useFormat();
+  const format = useFormat();
+  const { vnd, clock } = format;
   return (
     <li className="customer-booking">
       <span className="customer-row__main">
         <strong>{b.serviceName}</strong>
         <span className={`badge badge--${b.status}`}>{bookings(`status.${b.status}`)}</span>
       </span>
-      <span className="customer-row__day">{clock(b.startsAt)} · {viDay(b.startsAt)}</span>
+      <span className="customer-row__day">{clock(b.startsAt)} · {visitDay(b.startsAt, format)}</span>
       <strong className="customer-row__money">{vnd(b.price)}</strong>
       <span className="customer-booking__more">
         {t('bookingCode', { code: b.code })}{b.staffName && ` · ${b.staffName}`}{b.note && ` · ${t('bookingNote', { note: b.note })}`}
@@ -73,7 +75,8 @@ function BookingLine({ booking: b }: { booking: ManageBooking }) {
 export function CustomerProfile({ id }: { id: string }) {
   const { shop, userId } = useShop();
   const t = useTranslations('customers');
-  const { vnd } = useFormat();
+  const format = useFormat();
+  const { vnd } = format;
   const m = shop.id;
   const url = `/api/proxy/manage/customers/${id}`;
   const [customer, setCustomer] = useState<CustomerDetail>();
@@ -146,7 +149,7 @@ export function CustomerProfile({ id }: { id: string }) {
               <div><dt>{t('profile.orderCount')}</dt><dd>{customer.orderCount}</dd></div>
               <div><dt>{t('profile.bookingCount')}</dt><dd>{customer.bookingCount}</dd></div>
               <div><dt>{t('profile.spent')}</dt><dd>{vnd(customer.spent)}</dd></div>
-              <div><dt>{t('profile.last')}</dt><dd title={customer.lastAt ? viDay(customer.lastAt) : undefined}>{daysAgo(customer.lastAt, t)}</dd></div>
+              <div><dt>{t('profile.last')}</dt><dd title={customer.lastAt ? visitDay(customer.lastAt, format) : undefined}>{daysAgo(customer.lastAt, t)}</dd></div>
             </dl>
             <CustomerTags url={url} merchantId={m} initial={customer.tags} />
             <CustomerNote url={url} merchantId={m} initial={customer.note} />

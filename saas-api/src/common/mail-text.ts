@@ -2,6 +2,7 @@
  * Chữ của thư gửi người dùng Portal (ADR-006). Thư đi theo ngôn ngữ đã lưu ở tài khoản, không theo header:
  * phần lớn thư do tác vụ nền gửi. Tên cửa hàng, sản phẩm, khách giữ nguyên như dữ liệu.
  */
+import type { PaymentReview } from '@saas/schema';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import { apiLocale } from './i18n';
@@ -92,6 +93,7 @@ export interface MailText {
     see: string;
   };
   feedback: { subject: string; head: string; code: string; phone: string; see: string };
+  payment: { subject(amount: string): string; head: string; amount: string; time: string; order: string; reason: string; reasons: Record<PaymentReview, string>; see: string };
   colon: string;
 }
 
@@ -213,6 +215,24 @@ export const MAIL: Record<UserLocale, MailText> = {
       phone: 'Số điện thoại người gửi',
       see: 'Xem phản ánh',
     },
+    payment: {
+      subject: (amount) => `Khoản ${amount} cần kiểm tra`,
+      head: 'Có một khoản tiền vừa về mà hệ thống chưa chắc là của đơn nào.',
+      amount: 'Số tiền',
+      time: 'Lúc',
+      order: 'Đơn hàng',
+      reason: 'Lý do',
+      reasons: {
+        UNMATCHED: 'Không tìm thấy mã đơn trong nội dung',
+        AMBIGUOUS: 'Nội dung có nhiều mã đơn',
+        OVERPAID: 'Nhiều hơn số tiền của đơn',
+        ORDER_CLOSED: 'Đơn đã hủy',
+        OTHER_ACCOUNT: 'Vào tài khoản khác tài khoản đang cài',
+        AMOUNT_MISMATCH: 'Số tiền nhận khác số tiền của mã',
+        ALREADY_MARKED: 'Đơn đã được bấm "Đã nhận tiền" trước đó, có thể là cùng một khoản',
+      },
+      see: 'Xem và xử lý',
+    },
   },
   en: {
     colon: ': ',
@@ -223,7 +243,7 @@ export const MAIL: Record<UserLocale, MailText> = {
         '',
         `Set a new password here: ${link}`,
         '',
-        `The link works once, within ${minutes} minutes. If you didn’t ask for this, ignore this email. Your current password still works.`,
+        `You can use this link once. It expires in ${minutes} minutes. If you didn’t ask for this, ignore this email. Your current password still works.`,
       ),
     }),
     verify: (link, days) => ({
@@ -253,12 +273,12 @@ export const MAIL: Record<UserLocale, MailText> = {
       text: 'Two-step verification was just turned off for your Mini App Portal account. If you own a shop, you can’t edit it until you turn this back on.\n\nIf this wasn’t you, use “Forgot password” now and contact support.',
     },
     linked: (name) => ({
-      subject: `[Mini App Portal] ${name} sign-in connected`,
-      text: `Your Mini App Portal account was just connected to a ${name} account. You can now sign in with ${name}.\n\nIf this wasn’t you, use “Forgot password” to change your password now, then disconnect ${name} in Settings.`,
+      subject: `[Mini App Portal] ${name} sign-in linked`,
+      text: `Your Mini App Portal account was just linked to a ${name} account. You can now sign in with ${name}.\n\nIf this wasn’t you, use “Forgot password” to change your password now, then unlink ${name} in Settings.`,
     }),
     unlinked: (name) => ({
-      subject: `[Mini App Portal] ${name} sign-in disconnected`,
-      text: `${name} was just disconnected from your Mini App Portal account. You can no longer sign in with ${name}.\n\nIf this wasn’t you, use “Forgot password” to change your password now.`,
+      subject: `[Mini App Portal] ${name} sign-in unlinked`,
+      text: `${name} was just unlinked from your Mini App Portal account. You can no longer sign in with ${name}.\n\nIf this wasn’t you, use “Forgot password” to change your password now.`,
     }),
     invite: ({ shop, inviter, role, link, days }) => ({
       subject: `[Mini App Portal] Invitation to join ${shop}`,
@@ -267,7 +287,7 @@ export const MAIL: Record<UserLocale, MailText> = {
         '',
         `Accept the invitation here: ${link}`,
         '',
-        `The link works once, within ${days} days. If you don’t know this shop, ignore this email.`,
+        `You can use this link once. It expires in ${days} days. If you don’t know this shop, ignore this email.`,
       ),
     }),
     plan: {
@@ -277,11 +297,11 @@ export const MAIL: Record<UserLocale, MailText> = {
         '7d': (shop, plan, date) => `[${shop}] The ${plan} plan expires soon (${date})`,
       },
       expired: (shop, plan, date) => [
-        `The ${plan} plan of ${shop} expired on ${date}.`,
+        `${shop}’s ${plan} plan expired on ${date}.`,
         'Your customers’ app and orders still work as usual, but you can’t edit the design, content or photos until you renew.',
       ],
       soon: (shop, plan, date) => [
-        `The ${plan} plan of ${shop} expires on ${date}.`,
+        `${shop}’s ${plan} plan expires on ${date}.`,
         'After that date your customers’ app keeps running, but editing the design, content and photos will be locked. Renew before then to avoid any interruption.',
       ],
       see: 'See your usage',
@@ -329,6 +349,24 @@ export const MAIL: Record<UserLocale, MailText> = {
       phone: 'Sender’s phone number',
       see: 'See feedback',
     },
+    payment: {
+      subject: (amount) => `A payment of ${amount} needs checking`,
+      head: 'Money has arrived, but the system isn’t sure which order it belongs to.',
+      amount: 'Amount',
+      time: 'Time',
+      order: 'Order',
+      reason: 'Reason',
+      reasons: {
+        UNMATCHED: 'No order code found in the transfer note',
+        AMBIGUOUS: 'The transfer note has several order codes',
+        OVERPAID: 'More than the order amount',
+        ORDER_CLOSED: 'The order was canceled',
+        OTHER_ACCOUNT: 'Paid into a different account from the one set up',
+        AMOUNT_MISMATCH: 'The amount received differs from the payment code',
+        ALREADY_MARKED: 'The order was already marked “Money received”, so this may be the same payment',
+      },
+      see: 'See and resolve',
+    },
   },
   'zh-CN': {
     colon: '：',
@@ -363,7 +401,7 @@ export const MAIL: Record<UserLocale, MailText> = {
       text: `您的 Mini App Portal 账号刚刚绑定了一个 ${name} 账号，今后可以使用 ${name} 登录。\n\n如非您本人操作，请立即使用“忘记密码”更改密码，然后在“设置”中解除 ${name} 绑定。`,
     }),
     unlinked: (name) => ({
-      subject: `[Mini App Portal] 已解除 ${name} 登录`,
+      subject: `[Mini App Portal] 已解除 ${name} 绑定`,
       text: `您的 Mini App Portal 账号刚刚解除了 ${name} 绑定，今后无法再使用 ${name} 登录。\n\n如非您本人操作，请立即使用“忘记密码”更改密码。`,
     }),
     invite: ({ shop, inviter, role, link, days }) => ({
@@ -384,11 +422,11 @@ export const MAIL: Record<UserLocale, MailText> = {
       },
       expired: (shop, plan, date) => [
         `店铺 ${shop} 的 ${plan} 套餐已于 ${date} 到期。`,
-        '顾客端应用和订单仍正常运行，但续费之前无法修改店铺装修、内容和图片。',
+        'Mini App 和订单仍正常运行，但续费之前无法修改店铺装修、内容和图片。',
       ],
       soon: (shop, plan, date) => [
         `店铺 ${shop} 的 ${plan} 套餐将于 ${date} 到期。`,
-        '到期后顾客端应用仍会运行，但店铺装修、内容和图片将无法编辑。请提前续费，以免中断。',
+        '到期后 Mini App 仍会运行，但店铺装修、内容和图片将无法编辑。请提前续费，以免中断。',
       ],
       see: '查看资源用量',
       footer: '本邮件由 Mini App Portal 自动发送，无需回复。',
@@ -397,16 +435,16 @@ export const MAIL: Record<UserLocale, MailText> = {
     noReply: '本邮件为自动发送，无需回复。',
     order: {
       paidHead: '该订单款项已全部到账。',
-      newHead: '小程序有新订单。',
+      newHead: 'Mini App 有新订单。',
       paidSubject: (code, total) => `订单 ${code} 已全额到账：${total}`,
       newSubject: (code, total) => `新订单 ${code}：${total}`,
       code: '订单编号',
-      customer: '顾客',
+      customer: '客户',
       money: { subtotal: '商品金额', discount: '优惠', shipping: '配送费' },
-      shippingLater: '尚未计算，请在确认时告知顾客',
+      shippingLater: '待定，请在确认时告知客户',
       shippingFree: '免费',
       total: '合计',
-      pickup: '顾客到店自取',
+      pickup: '客户到店自取',
       payment: '付款',
       paid: '已付款',
       cod: '货到付款',
@@ -419,15 +457,33 @@ export const MAIL: Record<UserLocale, MailText> = {
     booking: {
       remindSubject: '预约即将开始',
       newSubject: '新预约',
-      remindHead: '预约时间快到了，如有需要请致电提醒顾客。',
-      newHead: '小程序有新预约，等待您确认。',
+      remindHead: '预约时间快到了，如有需要请致电提醒客户。',
+      newHead: 'Mini App 有新预约，等待您确认。',
       code: '预约编号',
       time: '预约时间',
       service: '服务',
       staff: '员工',
-      customer: '顾客',
+      customer: '客户',
       see: '查看预约',
     },
-    feedback: { subject: '新的意见反馈', head: '小程序有新的意见反馈。', code: '反馈编号', phone: '提交者电话', see: '查看反馈' },
+    feedback: { subject: '新的意见反馈', head: 'Mini App 有新的意见反馈。', code: '反馈编号', phone: '反馈人电话', see: '查看反馈' },
+    payment: {
+      subject: (amount) => `有一笔 ${amount} 的款项需要核对`,
+      head: '有一笔款项到账，但系统无法确定属于哪个订单。',
+      amount: '金额',
+      time: '时间',
+      order: '订单',
+      reason: '原因',
+      reasons: {
+        UNMATCHED: '转账备注中没有订单编号',
+        AMBIGUOUS: '转账备注中有多个订单编号',
+        OVERPAID: '超过订单金额',
+        ORDER_CLOSED: '订单已取消',
+        OTHER_ACCOUNT: '转入的账户与当前设置的账户不同',
+        AMOUNT_MISMATCH: '收到的金额与付款码金额不同',
+        ALREADY_MARKED: '该订单此前已标记为“已收款”，可能是同一笔款项',
+      },
+      see: '查看并处理',
+    },
   },
 };

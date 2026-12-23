@@ -45,6 +45,6 @@
     "recipients": "收件邮箱",
     "bankCode": "银行",
     "accountNumber": "账号",
-    "accountName": "账户姓名"
+    "accountName": "户名"
   }
 }

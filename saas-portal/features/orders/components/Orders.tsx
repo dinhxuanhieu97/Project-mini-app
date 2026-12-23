@@ -5,21 +5,23 @@ import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import type { ListState } from '../../../lib/pagination';
 import { usePagedList } from '../../../lib/usePagedList';
-import { ORDER_SUMMARY_URL } from '../../alerts/components/NewOrders';
+import { ORDER_SUMMARY_URL, PAYMENT_SUMMARY_URL } from '../../alerts/components/NewOrders';
 import { feedChanged } from '../../alerts/lib/alerts';
-import { STATUS_FILTERS, cancelQuestion, emptyOrders, filterLabel, orderActions, orderPlace, paymentBadge } from '../lib/orders';
+import { STATUS_FILTERS, canReceive, cancelQuestion, emptyOrders, filterLabel, orderActions, orderPlace, paymentBadge } from '../lib/orders';
 import { OrderMoney } from './OrderMoney';
 import { useShop } from '../../../components/layout/Shell';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox, LoadError } from '../../../components/ui/ui';
 import { useFormat } from '../../../lib/i18n/provider';
 import { Loading } from '../../../components/ui/Loading';
+import { Icon } from '../../../components/ui/IconButton';
 
 interface Page extends Paged<ManageOrder> {
   newCount: number;
 }
 
 const BASE = '/api/proxy/manage/orders';
+const PAYMENTS = '/api/proxy/manage/payments';
 const REFRESH_MS = 30_000;
 
 export function Orders() {
@@ -27,7 +29,7 @@ export function Orders() {
   const t = useTranslations('orders');
   const format = useFormat();
   const m = shop.id;
-  const [confirmId, setConfirmId] = useState<string>();
+  const [confirm, setConfirm] = useState<{ id: string; kind: 'cancel' | 'receive' }>();
   const [busy, setBusy] = useState(false);
 
   const fetchPage = useCallback(
@@ -53,9 +55,24 @@ export function Orders() {
 
   const change = (id: string, status: OrderStatus) =>
     run(async () => {
-      setConfirmId(undefined);
+      setConfirm(undefined);
       // Hỏi lại số đếm ở menu cả khi lỗi: lỗi thường do đơn đã bị người khác đổi (S348).
       await api<ManageOrder>(`${BASE}/${id}/status`, { method: 'PUT', json: { status }, merchantId: m }).finally(() => feedChanged(ORDER_SUMMARY_URL));
+      await reload();
+    });
+
+  const receive = (o: ManageOrder) =>
+    run(async () => {
+      setConfirm(undefined);
+      await api<ManageOrder>(`${PAYMENTS}/orders/${o.id}/received`, { method: 'POST', json: { amount: o.total - o.paidAmount }, merchantId: m });
+      feedChanged(PAYMENT_SUMMARY_URL);
+      await reload();
+    });
+
+  const undoReceive = (id: string) =>
+    run(async () => {
+      await api<void>(`${PAYMENTS}/actions/${id}/undo`, { method: 'POST', merchantId: m });
+      feedChanged(PAYMENT_SUMMARY_URL);
       await reload();
     });
 
@@ -63,7 +80,8 @@ export function Orders() {
     <div className="stack stack--wide">
       <div className="head">
         <h1>{t('title')}</h1>
-        <button type="button" className="btn btn--ghost" onClick={() => void reload()}>
+        <button type="button" className="btn btn--ghost btn--icon" onClick={() => void reload()}>
+          <Icon icon="reload" />
           {t('reload')}
         </button>
       </div>
@@ -129,18 +147,36 @@ export function Orders() {
                 ))}
               </ul>
               <OrderMoney order={o} />
-              {confirmId === o.id ? (
+              {o.received && (
+                <p className="actions">
+                  <span className="muted">{t('received.by', { by: o.received.by, amount: format.vnd(o.received.amount), at: format.dateTime(o.received.at) })}</span>
+                  <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => undoReceive(o.received!.id)}>
+                    {t('received.undo')}
+                  </button>
+                </p>
+              )}
+              {confirm?.id === o.id && confirm.kind === 'receive' ? (
+                <div className="actions">
+                  <span>{t('received.ask', { code: o.code, amount: format.vnd(o.total - o.paidAmount) })}</span>
+                  <button type="button" className="btn" disabled={busy} onClick={() => receive(o)}>
+                    {t('received.confirm', { amount: format.vnd(o.total - o.paidAmount) })}
+                  </button>
+                  <button type="button" className="btn btn--ghost" onClick={() => setConfirm(undefined)}>
+                    {t('received.back')}
+                  </button>
+                </div>
+              ) : confirm?.id === o.id ? (
                 <div className="actions">
                   <span>{cancelQuestion(o, t, format)}</span>
                   <button type="button" className="btn btn--danger" disabled={busy} onClick={() => change(o.id, 'cancelled')}>
                     {t('action.cancelled')}
                   </button>
-                  <button type="button" className="btn btn--ghost" onClick={() => setConfirmId(undefined)}>
+                  <button type="button" className="btn btn--ghost" onClick={() => setConfirm(undefined)}>
                     {t('keep')}
                   </button>
                 </div>
               ) : (
-                orderActions(o.status, t, o.fulfillment).length > 0 && (
+                (orderActions(o.status, t, o.fulfillment).length > 0 || canReceive(o)) && (
                   <div className="actions">
                     {orderActions(o.status, t, o.fulfillment).map((a) => (
                       <button
@@ -148,11 +184,16 @@ export function Orders() {
                         type="button"
                         className={a.confirm ? 'btn btn--link' : 'btn'}
                         disabled={busy}
-                        onClick={() => (a.confirm ? setConfirmId(o.id) : change(o.id, a.next))}
+                        onClick={() => (a.confirm ? setConfirm({ id: o.id, kind: 'cancel' }) : change(o.id, a.next))}
                       >
                         {a.label}
                       </button>
                     ))}
+                    {canReceive(o) && (
+                      <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => setConfirm({ id: o.id, kind: 'receive' })}>
+                        {t('received.action')}
+                      </button>
+                    )}
                   </div>
                 )
               )}

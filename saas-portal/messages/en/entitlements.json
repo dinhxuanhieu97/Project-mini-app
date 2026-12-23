@@ -34,7 +34,7 @@
   },
   "source": {
     "addon": "Add-ons",
-    "platform": "Given by the platform"
+    "platform": "Provided by the platform"
   },
   "extra": {
     "until": "Includes +{amount} extra, until {date}.",
@@ -73,25 +73,25 @@
     "fromWallet": "This is taken from your wallet. {left} will be left after the purchase.",
     "replaces": "{name} is waiting for payment and will be replaced by this one.",
     "closed": "Top-ups are not open yet, so you can’t buy this right now. Please come back later.",
-    "verifyFirst": "Verify your email before paying: open the verification email or press “Send the email again” at the top of the page.",
+    "verifyFirst": "Verify your email before paying: open the verification email or select “Send the email again” at the top of the page.",
     "showCode": "Show payment code · {amount}",
     "now": "Buy now",
     "payTitle": "Pay for {name}",
     "scan": "Open your banking app and scan this code. If you are on the phone you pay with, take a screenshot and scan it from your photos, or copy each line. Keep the transfer note exactly as shown.",
-    "auto": "Once you pay, it is added to your shop automatically. There is nothing else to press.",
+    "auto": "Once you pay, it is added to your shop automatically. There is nothing else to do.",
     "until": "You can close this page. The code works until {time}.",
     "cancel": "Cancel this purchase",
     "cancelShort": "Cancel",
     "viewCode": "View code",
     "waiting": "Waiting for payment for <b>{name}</b>, {amount} left to pay.",
-    "cancelled": "Cancelled the purchase of {name}. If you have already sent the money, it will go to your wallet.",
+    "cancelled": "Canceled the purchase of {name}. If you have already sent the money, it will go to your wallet.",
     "doneTitle": "Purchase complete",
     "notDoneTitle": "Not bought yet",
     "result": {
-      "expired": "The purchase of {name} was open for more than 24 hours, so it was closed. If you have sent the money, it is in your wallet: press Buy to buy it again.",
-      "price_changed": "The price of {name} has just changed, so it was not bought automatically. If you have sent the money, it is in your wallet: check the new price, then press Buy.",
+      "expired": "The purchase of {name} was open for more than 24 hours, so it was closed. If you have sent the money, it is in your wallet: select “Buy” to buy it again.",
+      "price_changed": "The price of {name} has just changed, so it was not bought automatically. If you have sent the money, it is in your wallet: check the new price, then select “Buy”.",
       "addon_gone": "{name} is no longer sold, so it couldn’t be bought. If you have sent the money, it is in your wallet and you can use it for another add-on.",
-      "failed": "The money is in your wallet, but {name} couldn’t be added. Press Buy to try again. You don’t need to send more money."
+      "failed": "The money is in your wallet, but {name} couldn’t be added. Select “Buy” to try again. You don’t need to send more money."
     },
     "partial": "You have {received} towards this and still need {rest}. The code below is for the missing amount.",
     "spends": "{name} is still waiting for payment. Buying this uses money from your wallet, so you may need to pay more for {name}."

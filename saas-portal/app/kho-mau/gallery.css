@@ -30,7 +30,8 @@
 .g-facts dd { margin: 4px 0 0; }
 .g-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
 .g-tags li { padding: 3px 10px; border-radius: 999px; background: #f1f5f9; font-size: 12px; color: #334155; }
-.g-show { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 56px; align-items: center; }
+/* Cột chữ giữ ít nhất 288px để nút Dùng mẫu này không bị cắt; thiếu chỗ thì cột điện thoại co lại (S422). */
+.g-show { display: grid; grid-template-columns: minmax(0, 460px) minmax(288px, 1fr); gap: 56px; align-items: center; }
 .g-show__info { display: flex; flex-direction: column; gap: 14px; max-width: 520px; }
 .g-show__info .g-ind { margin: 0; font-size: 13px; color: var(--primary); }
 .g-show__info h1 { margin: 0; font-size: 36px; line-height: 1.2; }
@@ -76,6 +77,8 @@
 }
 /* Kho mẫu trong khung quản trị: khung đã có lề và nền, nên bỏ lề riêng của trang công khai. */
 .g-page--shell .g-wrap { max-width: none; margin: 0; padding: 0; }
+/* Thanh bên đã chiếm chỗ nên hai cột đứng gần nhau hơn (S422). */
+.g-page--shell .g-show { column-gap: 40px; }
 /* Dính sát thanh đầu trang, không chừa khe cho ảnh mẫu lộ ra (S398). Đệm trên thêm 6px để tránh phần nền mờ dần. */
 .g-page--shell .g-filters { top: var(--topbar-bottom); margin: -6px -10px 0; padding: 16px 10px 10px; }
 .g-switch { display: flex; align-items: center; gap: 8px; }

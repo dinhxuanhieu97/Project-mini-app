@@ -19,7 +19,7 @@
       "add": "Add products or services",
       "replace": "Replace the sample content",
       "empty": "Your Mini App has nothing for customers to choose yet.",
-      "left": "{n, plural, one {# sample item} other {# sample items}} not edited yet. Sample names, prices and photos are only examples; once published, your changes show on the web version right away.",
+      "left": "{n, plural, one {# sample item hasn’t} other {# sample items haven’t}} been edited yet. Sample names, prices and photos are only examples; once published, your changes show on the web version right away.",
       "clean": "All sample items have been edited.",
       "addProduct": "Add a product"
     },
@@ -49,6 +49,6 @@
       "action": "Set up email"
     }
   },
-  "publishWarning": "{n, plural, one {# sample item} other {# sample items}} not edited yet. If you publish now, their sample names, prices and photos will show on the web version.",
-  "sampleLeft": "{n, plural, one {# sample item} other {# sample items}} from when the shop was created not edited yet."
+  "publishWarning": "{n, plural, one {# sample item hasn’t} other {# sample items haven’t}} been edited yet. If you publish now, their sample names, prices and photos will show on the web version.",
+  "sampleLeft": "{n, plural, one {# sample item from when you created the shop still needs} other {# sample items from when you created the shop still need}} editing."
 }

@@ -6,9 +6,9 @@
     "storage-5gb": "+5 GB 存储空间",
     "storage-30gb": "+30 GB 存储空间",
     "storage-100gb": "+100 GB 存储空间",
-    "branch-1": "+1 个分店",
-    "branch-5": "+5 个分店",
-    "branch-20": "+20 个分店"
+    "branch-1": "+1 家分店",
+    "branch-5": "+5 家分店",
+    "branch-20": "+20 家分店"
   },
   "limit": {
     "storage_bytes": "图片存储空间",
@@ -58,7 +58,7 @@
     "storage": "图片存储空间",
     "branches": "分店",
     "grant": "增加 {amount} · 有效期 {months} 个月",
-    "branchAmount": "{n, number} 个分店",
+    "branchAmount": "{n, number} 家分店",
     "processing": "正在处理…",
     "buy": "购买",
     "creditPrice": "{credit}，已含增值税"

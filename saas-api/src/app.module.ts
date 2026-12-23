@@ -41,6 +41,7 @@ import { CustomersService } from './customers/customers.service';
 import { OrdersController, PublicOrdersController } from './orders/orders.controller';
 import { OrderOptions, OrdersService } from './orders/orders.service';
 import { PaymentsController, PublicPaymentsController } from './payments/payments.controller';
+import { HandlingService } from './payments/handling.service';
 import { PaymentsService } from './payments/payments.service';
 import { GatewaysController, PublicGatewaysController } from './payments/gateways.controller';
 import { GatewaysService, type GatewayOptions } from './payments/gateways.service';
@@ -153,6 +154,7 @@ export class AppModule {
         { provide: GATEWAY_OPTIONS, useValue: { zalopay: null, momo: null, intervalMs: 0, perIp: 100, ...opts.gateways } satisfies GatewayOptions },
         GatewaysService,
         PaymentChecker,
+        HandlingService,
         PaymentsService,
         { provide: ALERT_OPTIONS, useFactory: () => ({ intervalMs: 0, portalUrl: null, mailer: new SmtpMailSender(), ...opts.alerts }) },
         AlertsService,

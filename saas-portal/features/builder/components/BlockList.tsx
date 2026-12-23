@@ -20,6 +20,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { MAX_BLOCKS, blockName, duplicateBlock, move, newBlock, reorderById } from '../lib/builder';
+import { dragText } from '../lib/drag-text';
 import { BlockEditor } from './BlockEditor';
 import { BlockPicker } from './BlockPicker';
 import { IconButton } from '../../../components/ui/IconButton';
@@ -71,7 +72,11 @@ function SortableBlockItem({
   onConfirm,
 }: ItemProps) {
   const t = useTranslations('builder');
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: b.id, disabled });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: b.id,
+    disabled,
+    attributes: { roleDescription: t('dragging.role') },
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -183,7 +188,7 @@ export function BlockList({ blocks, errors, selected, disabled, shopName, theme,
     <fieldset disabled={disabled}>
       <BlockPicker full={blocks.length >= MAX_BLOCKS} theme={theme} data={data} shopName={shopName} onPick={add} />
       {blocks.length === 0 && <div className="card muted">{t('list.empty')}</div>}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} accessibility={dragText(blocks, t)} onDragEnd={handleDragEnd}>
         <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
           {blocks.map((b, i) => (
             <SortableBlockItem

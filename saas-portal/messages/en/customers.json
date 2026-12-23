@@ -8,9 +8,9 @@
   },
   "tabHelp": {
     "all": "Has placed an order or booking",
-    "new": "First order in the last {days} days",
-    "regular": "{n} or more completed",
-    "lapsed": "Nothing for over {days} days"
+    "new": "First order or booking in the last {days} days",
+    "regular": "{n} or more completed orders or bookings",
+    "lapsed": "No orders or bookings in over {days} days"
   },
   "underOne": "under 1%",
   "sort": {
@@ -18,12 +18,12 @@
     "recentAsc": "Longest since last visit",
     "spentDesc": "Highest spend",
     "spentAsc": "Lowest spend",
-    "visitsDesc": "Most orders",
-    "visitsAsc": "Fewest orders"
+    "visitsDesc": "Most visits",
+    "visitsAsc": "Fewest visits"
   },
   "short": {
-    "billion": "{n}B",
-    "million": "{n}M"
+    "large": "{n}B",
+    "medium": "{n}M"
   },
   "month": {
     "short": "{month}",
@@ -54,7 +54,7 @@
     "all": "No customers yet. Anyone who orders or books will appear here automatically.",
     "search": "No customer matches “{q}”. Try a shorter name or the last few digits of the phone number.",
     "new": "No new customers in the last {days} days.",
-    "regular": "No customer has {n} or more completed yet. Remember to tap “Complete” on finished orders and bookings so they count.",
+    "regular": "No customer has {n} or more completed orders or bookings yet. Remember to select “Complete” on finished orders and bookings so they count.",
     "lapsed": "No customer has been away for more than {days} days."
   },
   "export": "Export {n, plural, one {# customer} other {# customers}} to Excel",
@@ -86,7 +86,7 @@
     "summary": "Revenue and who to call back",
     "revenue": "Revenue from customers, last 30 days",
     "callBack": "Worth calling back",
-    "callHelp": "They bought before but nothing for over {days} days.",
+    "callHelp": "They’ve bought before but haven’t returned in over {days} days.",
     "seeGroup": "See this whole group",
     "callEmpty": "Nobody to call back yet. Past buyers who have been away for more than {days} days will appear here."
   },
@@ -100,7 +100,7 @@
     "saved": "✓ Saved",
     "failed": "Not saved",
     "placeholder": "For example: allergic to lemongrass oil, prefers mornings",
-    "hint": "Saves by itself when you stop typing. Only your shop team can read it; the customer can't.",
+    "hint": "Saves automatically when you stop typing. Only your shop team can read it; the customer can’t.",
     "retry": "Save again"
   },
   "tags": {
@@ -114,19 +114,19 @@
     "saving": "Saving…",
     "attach": "Add this tag",
     "suggestions": "Suggested tags",
-    "quick": "Tap to add quickly:",
+    "quick": "Select to add quickly:",
     "done": "Done"
   },
   "profile": {
-    "customerNote": "Customer's note: {note}",
+    "customerNote": "Customer’s note: {note}",
     "bookingCode": "Code {code}",
     "bookingNote": "Note: {note}",
-    "gone": "This customer isn't in {shop}. They may belong to another of your shops: switch shops at the top of the page, or go back to the list.",
+    "gone": "This customer isn’t in {shop}. They may belong to another of your shops: switch shops at the top of the page, or go back to the list.",
     "loading": "Loading customer details…",
     "copied": "Copied",
     "copy": "Copy number",
     "copiedStatus": "Phone number copied",
-    "copyFailed": "The browser didn't allow copying. Press and hold the phone number to copy it.",
+    "copyFailed": "The browser didn’t allow copying. Press and hold the phone number to copy it.",
     "orderCount": "Completed orders",
     "bookingCount": "Completed bookings",
     "spent": "Total spent",
@@ -135,11 +135,11 @@
     "historyView": "View history",
     "orders": "Orders",
     "bookings": "Bookings",
-    "noOrders": "This customer hasn't placed any orders.",
-    "noBookings": "This customer hasn't made any bookings."
+    "noOrders": "This customer hasn’t placed any orders.",
+    "noBookings": "This customer hasn’t made any bookings."
   },
   "list": {
-    "groups": "Customer groups, tap to filter the list",
+    "groups": "Customer groups, select to filter the list",
     "label": "Customer list",
     "searchLabel": "Search customers by name, phone number or tag",
     "search": "Name, phone or tag",

@@ -121,9 +121,9 @@ describe('Báo đơn mới cho chủ shop', () => {
     await pay(1, 3000);
     expect(await alerts.dispatchDue()).toBe(0);
     await pay(2, 2000);
-    await pay(3, 2000); // chuyển dư: không báo lần nữa
-    expect(await alerts.dispatchDue()).toBe(1);
-    expect(mailer.sent.map((m) => m.message.subject)).toEqual([`[Luna Spa] Đã nhận đủ tiền đơn ${o.code}: 5.000đ`]);
+    await pay(3, 2000); // chuyển dư: không báo đủ tiền lần nữa, chỉ nhắc khoản cần kiểm tra
+    expect(await alerts.dispatchDue()).toBe(2);
+    expect(mailer.sent.map((m) => m.message.subject).sort()).toEqual([`[Luna Spa] Khoản 2.000đ cần kiểm tra`, `[Luna Spa] Đã nhận đủ tiền đơn ${o.code}: 5.000đ`]);
   });
 
   it('gửi lỗi thì thử lại giãn dần rồi bỏ, lỗi hiện cho chủ shop; đơn vẫn đặt được', async () => {

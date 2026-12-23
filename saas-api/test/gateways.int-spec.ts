@@ -421,6 +421,18 @@ describe('Trả qua ZaloPay', () => {
       expect([paid.transfer, paid.gatewayBlocked]).toEqual([undefined, undefined]);
     });
 
+    it('đơn cũ, shop nhận bằng VietinBank có số VA: mã chuyển khoản dùng số VA và có SEVQR, tiền về vẫn khớp', async () => {
+      const s = await zaloShop();
+      const key = (await http.put('/v1/manage/payments/account').set(s.h).send({ bankCode: 'VietinBank', accountNumber: '0000011111', vaNumber: 'VA999', accountName: 'SHOP', password: s.password }).expect(200)).body.webhookKey;
+      const { clientRef } = await order(s, 5000);
+      const t = (await seen(s, clientRef)).transfer!;
+      expect(t).toMatchObject({ accountNumber: 'VA999', amount: 5000 });
+      expect(t.content).toMatch(/^SEVQR DH/);
+      await http.post('/v1/public/webhooks/sepay').query({ merchantId: s.merchantId }).set('authorization', `Apikey ${key}`)
+        .send({ id: 1, transactionDate: '2026-12-24 10:00:00', accountNumber: '0000011111', subAccount: 'VA999', content: t.content, transferType: 'in', transferAmount: 5000 }).expect(200);
+      expect(await seen(s, clientRef)).toMatchObject({ paymentStatus: 'paid', paidAmount: 5000 });
+    });
+
     it('đơn cũ mà shop chưa có tài khoản ngân hàng: chỉ báo là chưa trả được trong Zalo; đơn đã hủy thì thôi', async () => {
       const s = await zaloShop();
       const { clientRef } = await order(s, 5000);
