@@ -1,3 +1,4 @@
+import { translator } from '../../../lib/i18n/messages';
 import { AUTOSAVE_MS, saveStatus, shouldAutosave } from './autosave';
 
 const ok = { dirty: true, valid: true, canEdit: true, busy: false, conflict: false };
@@ -11,7 +12,7 @@ describe('tự lưu', () => {
     expect(shouldAutosave({ ...ok, conflict: true })).toBe(false);
   });
   it('dòng trạng thái nói đúng tình huống', () => {
-    const s = (p: object) => saveStatus({ ...ok, saving: false, failed: false, ...p });
+    const s = (p: object) => translator('vi', 'builder')(`status.${saveStatus({ ...ok, saving: false, failed: false, ...p })}`);
     expect(s({ dirty: false })).toBe('Đã lưu');
     expect(s({ saving: true })).toBe('Đang tự lưu…');
     expect(s({})).toContain('sẽ tự lưu');

@@ -13,6 +13,8 @@ import enCustomers from '../../messages/en/customers.json';
 import enPayments from '../../messages/en/payments.json';
 import enAlerts from '../../messages/en/alerts.json';
 import enShell from '../../messages/en/shell.json';
+import enBuilder from '../../messages/en/builder.json';
+import enTemplates from '../../messages/en/templates.json';
 import viCommon from '../../messages/vi/common.json';
 import viContent from '../../messages/vi/content.json';
 import viErrors from '../../messages/vi/errors.json';
@@ -26,6 +28,8 @@ import viCustomers from '../../messages/vi/customers.json';
 import viPayments from '../../messages/vi/payments.json';
 import viAlerts from '../../messages/vi/alerts.json';
 import viShell from '../../messages/vi/shell.json';
+import viBuilder from '../../messages/vi/builder.json';
+import viTemplates from '../../messages/vi/templates.json';
 import zhCommon from '../../messages/zh-CN/common.json';
 import zhContent from '../../messages/zh-CN/content.json';
 import zhErrors from '../../messages/zh-CN/errors.json';
@@ -39,10 +43,12 @@ import zhCustomers from '../../messages/zh-CN/customers.json';
 import zhPayments from '../../messages/zh-CN/payments.json';
 import zhAlerts from '../../messages/zh-CN/alerts.json';
 import zhShell from '../../messages/zh-CN/shell.json';
+import zhBuilder from '../../messages/zh-CN/builder.json';
+import zhTemplates from '../../messages/zh-CN/templates.json';
 import { TIME_ZONE } from './format';
 import type { Locale } from './locales';
 
-const vi = { common: viCommon, shell: viShell, errors: viErrors, content: viContent, auth: viAuth, members: viMembers, setup: viSetup, overview: viOverview, orders: viOrders, bookings: viBookings, customers: viCustomers, payments: viPayments, alerts: viAlerts };
+const vi = { common: viCommon, shell: viShell, errors: viErrors, content: viContent, auth: viAuth, members: viMembers, setup: viSetup, overview: viOverview, orders: viOrders, bookings: viBookings, customers: viCustomers, payments: viPayments, alerts: viAlerts, builder: viBuilder, templates: viTemplates };
 export type Messages = typeof vi;
 export type Namespace = keyof Messages;
 
@@ -56,8 +62,8 @@ declare module 'use-intl' {
 /** Bản dịch thô từng ngôn ngữ, có thể còn thiếu khóa khi ngôn ngữ chưa mở. */
 export const RAW: Record<Locale, object> = {
   vi,
-  en: { common: enCommon, shell: enShell, errors: enErrors, content: enContent, auth: enAuth, members: enMembers, setup: enSetup, overview: enOverview, orders: enOrders, bookings: enBookings, customers: enCustomers, payments: enPayments, alerts: enAlerts },
-  'zh-CN': { common: zhCommon, shell: zhShell, errors: zhErrors, content: zhContent, auth: zhAuth, members: zhMembers, setup: zhSetup, overview: zhOverview, orders: zhOrders, bookings: zhBookings, customers: zhCustomers, payments: zhPayments, alerts: zhAlerts },
+  en: { common: enCommon, shell: enShell, errors: enErrors, content: enContent, auth: enAuth, members: enMembers, setup: enSetup, overview: enOverview, orders: enOrders, bookings: enBookings, customers: enCustomers, payments: enPayments, alerts: enAlerts, builder: enBuilder, templates: enTemplates },
+  'zh-CN': { common: zhCommon, shell: zhShell, errors: zhErrors, content: zhContent, auth: zhAuth, members: zhMembers, setup: zhSetup, overview: zhOverview, orders: zhOrders, bookings: zhBookings, customers: zhCustomers, payments: zhPayments, alerts: zhAlerts, builder: zhBuilder, templates: zhTemplates },
 };
 
 type Tree = { [key: string]: string | Tree };

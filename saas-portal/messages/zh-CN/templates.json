@@ -1,0 +1,231 @@
+{
+  "loading": "加载中",
+  "loadingAll": "正在加载模板库",
+  "loadingOne": "正在加载模板",
+  "pageTitle": "模板库 · Mini App Portal",
+  "home": "Mini App Portal，返回首页",
+  "toShop": "返回我的店铺",
+  "signIn": "登录",
+  "createShop": "创建店铺",
+  "heading": "为您的店铺选择模板",
+  "lead": "预览并选择适合您行业的模板，然后按需修改颜色、名称和内容。",
+  "loadFailed": "无法加载模板库。请检查网络后重试。",
+  "loadOneFailed": "无法加载此模板。请检查网络后重试。",
+  "missing": "未找到此模板。",
+  "seeAll": "查看所有模板",
+  "search": "搜索模板",
+  "searchHint": "按行业或模板名称搜索",
+  "industries": "行业",
+  "all": "全部",
+  "noMatchQuery": "没有与“{query}”匹配的模板。请尝试其他关键词或行业。",
+  "noMatch": "没有匹配的模板。请尝试其他行业。",
+  "card": {
+    "preview": "预览",
+    "previewOf": "预览 {name}",
+    "use": "使用模板",
+    "useOf": "使用模板 {name}",
+    "pick": "{action}：{name}",
+    "pickCurrent": "{action}：{name}（使用中）",
+    "current": "使用中",
+    "phone": "模板 {name} 的首页"
+  },
+  "detail": {
+    "back": "← 模板库",
+    "free": "免费",
+    "use": "使用此模板 <arrow>›</arrow>",
+    "qr": "在手机上查看模板 {name} 的二维码",
+    "open": "打开示例",
+    "note": "打开 Zalo，点击屏幕顶部的二维码图标并扫码查看模板。示例中无法下单和预约。",
+    "touchNote": "以客户的视角查看模板。示例中无法下单和预约。",
+    "local": "此链接只能在运行测试版的电脑上打开。",
+    "facts": "模板包含",
+    "blocks": "首页已有",
+    "navigation": "导航栏",
+    "sample": "示例内容",
+    "same": "同行业模板",
+    "others": "其他模板"
+  },
+  "fact": {
+    "block": {
+      "quick_actions": "快捷操作按钮",
+      "category_grid": "分类",
+      "product_grid": "商品",
+      "service_grid": "服务",
+      "promotion": "优惠",
+      "news": "资讯"
+    },
+    "services": "{n} 个服务",
+    "products": "{n} 个商品",
+    "categories": "{n} 个分类",
+    "banners": "{n} 个横幅",
+    "promotions": "{n} 个优惠",
+    "separator": "、",
+    "sample": "{items}。您可以修改或删除。"
+  },
+  "create": {
+    "title": "从模板创建店铺",
+    "picked": "已选模板",
+    "change": "更换模板",
+    "another": "将用此模板创建新店铺。现有店铺保持不变。",
+    "limit": "您的套餐最多可拥有 {limit} 个店铺，您已有 {owned} 个。请进入现有店铺进行管理。如需再创建，请先删除一个店铺。",
+    "toCurrent": "返回现有店铺",
+    "shopName": "店铺名称",
+    "shopNameHint": "例如：{name}",
+    "yourName": "您的姓名",
+    "email": "邮箱",
+    "password": "密码（至少 10 个字符）",
+    "creating": "正在创建店铺…",
+    "submit": "创建店铺",
+    "haveAccount": "已有账户？登录",
+    "note": "店铺自带示例内容。发布前请先修改示例内容。",
+    "done": "店铺已创建。修改内容后点击“发布”。",
+    "emailTaken": "此邮箱已注册。请登录或使用其他邮箱。"
+  },
+  "images": {
+    "title": "新的示例图片",
+    "help": "还有 {n} 项使用旧的示例图片。可更换为新照片；名称、价格和您上传的图片保持不变。",
+    "managerOnly": "只有店主或管理员可以更新。",
+    "ask": "更换 {n} 项的旧示例图片？如已发布，新图片会立即显示在网页版上。此操作无法撤销。",
+    "keep": "保留旧图片",
+    "replacing": "正在更换图片…",
+    "replace": "更换图片",
+    "update": "更新示例图片",
+    "done": "已更新 {n} 项的图片。图片仅供参考，有实拍图后请替换为店铺的真实图片。"
+  },
+  "industry": {
+    "spa-salon": "水疗 / 美发",
+    "thoi-trang": "服装",
+    "f-b": "餐饮",
+    "sieu-thi": "超市",
+    "ban-le": "零售",
+    "bat-dong-san": "房地产",
+    "y-te": "医疗",
+    "van-tai": "交通运输"
+  },
+  "catalog": {
+    "nha-to-am": {
+      "name": "温馨之家",
+      "summary": "按房间展示家具和装饰品，方便客户为家挑选。"
+    },
+    "tram-cong-nghe": {
+      "name": "科技驿站",
+      "summary": "销售笔记本电脑、显示器和电脑配件，含折扣价、使用技巧和 Zalo 聊天按钮。"
+    },
+    "bep-vui": {
+      "name": "快乐厨房",
+      "summary": "销售锅具、刀具砧板、餐具和厨房电器，折扣商品置于页面顶部。"
+    },
+    "dien-may-sang": {
+      "name": "明亮电器",
+      "summary": "按八个分类销售冰箱、洗衣机、电视和家用电器。"
+    },
+    "tu-do": {
+      "name": "衣橱",
+      "summary": "按八个分类展示男女服装、鞋履和配饰，方便客户快速挑选。"
+    },
+    "nha-boss": {
+      "name": "主子之家",
+      "summary": "分类销售猫狗食品、玩具和用品，并有咨询店铺的按钮。"
+    },
+    "pho-dien": {
+      "name": "潮流街",
+      "summary": "展示中性色调的男女服装、鞋和包，首页直接显示优惠。"
+    },
+    "be-bong": {
+      "name": "棉花宝贝",
+      "summary": "分类销售婴幼儿服装、玩具和用品，并有优惠卡片。"
+    },
+    "spa": {
+      "name": "木香水疗",
+      "summary": "介绍服务、接受按时段预约，并向老客户发送优惠。"
+    },
+    "thoi-trang": {
+      "name": "阳光精品店",
+      "summary": "按分类展示商品，支持送货上门和银行转账。"
+    },
+    "fnb": {
+      "name": "街角厨房",
+      "summary": "图文菜单、点餐购物车，以及新订单提醒。"
+    },
+    "sieu-thi-mini": {
+      "name": "绿色迷你超市",
+      "summary": "多种日用必需品分类，当日送达，货到付款。"
+    },
+    "the-thao": {
+      "name": "Sport 247",
+      "summary": "按运动项目销售体育用品，提供优惠和送货上门。"
+    },
+    "linh-kien-dien-tu": {
+      "name": "电路板 68",
+      "summary": "分类销售电路板、传感器、LED 灯和电子元件。"
+    },
+    "vai-va-pho": {
+      "name": "布与街",
+      "summary": "分类展示外套、毛衣、衬衫和包，方便客户挑选。"
+    },
+    "gao-dong-que": {
+      "name": "乡村大米",
+      "summary": "按种类销售大米和糯米，按袋标价，方便客户为家常饭挑选。"
+    },
+    "tiem-la-lanh": {
+      "name": "好叶小铺",
+      "summary": "展示清洁和个人护理用品，方便客户查找和下单。"
+    },
+    "tiem-som-mai": {
+      "name": "清晨小铺",
+      "summary": "分类展示牙刷、洗手用品、毛巾和水瓶。"
+    },
+    "tiem-vay-may": {
+      "name": "云裙小铺",
+      "summary": "按款式和场合展示连衣裙，方便客户挑选。"
+    },
+    "lanh-studio": {
+      "name": "亚麻工作室",
+      "summary": "分类展示女装、包、鞋和配饰，方便客户搭配。"
+    },
+    "suong-beauty": {
+      "name": "晨露美妆",
+      "summary": "分类展示化妆品和护理用品，方便客户挑选和下单。"
+    },
+    "an-cu": {
+      "name": "安居置业",
+      "summary": "按类型展示租房信息，并通过 Zalo 接受看房联系。"
+    },
+    "dat-lanh": {
+      "name": "新居",
+      "summary": "介绍楼盘项目、示例认筹金额，并通过 Zalo 提供咨询。"
+    },
+    "song-xanh": {
+      "name": "碧河公寓",
+      "summary": "介绍河畔公寓、示例认筹金额，并通过 Zalo 提供咨询。"
+    },
+    "phong-kham-tam-duc": {
+      "name": "心德诊所",
+      "summary": "介绍家庭诊疗服务，按时段预约，并通过 Zalo 接受咨询。"
+    },
+    "phong-kham-nang-am": {
+      "name": "暖阳诊所",
+      "summary": "介绍诊疗服务和体检套餐，接受预约，并通过 Zalo 提供咨询。"
+    },
+    "da-khoa-la-non": {
+      "name": "嫩叶医疗",
+      "summary": "介绍诊疗服务、接受预约，并指导客户就诊前的准备。"
+    },
+    "nha-xe-duong-may": {
+      "name": "云路客运",
+      "summary": "展示线路和发车时间，接受订座，并通过 Zalo 提供咨询。"
+    },
+    "gio-nha": {
+      "name": "家庭菜篮",
+      "summary": "分类销售水果、糕点、饮料和厨房用品，首页直接显示优惠。"
+    },
+    "cho-nha-minh": {
+      "name": "自家菜市",
+      "summary": "销售肉类、海鲜、香菜和调味品，含购物快捷入口和挑选新鲜食材的技巧。"
+    },
+    "showroom-duong-moi": {
+      "name": "新路车行",
+      "summary": "介绍各款车型，接受看车和试驾预约，并通过 Zalo 报价。"
+    }
+  }
+}

@@ -2,8 +2,10 @@
 import { Block, themeVars, type BlockData } from '@saas/blocks';
 import type { AppConfig, BlockType, RawBlock } from '@saas/schema';
 import { useMemo, useState } from 'react';
-import { VARIANT_LABELS, newBlock } from '../lib/builder';
+import { useTranslations } from 'use-intl';
+import { newBlock, variantLabel } from '../lib/builder';
 import { pickerSections } from '../lib/block-picker';
+import { SAMPLE_ACTIONS } from '../lib/shop-text';
 import { withSamples } from '../lib/sample-data';
 
 interface Props {
@@ -27,9 +29,11 @@ function Shot({ block, theme, data }: { block: RawBlock; theme: AppConfig['theme
 
 /** Hộp "Thêm khối": tìm kiếm, nhóm, hình thật của từng kiểu. Mở ngay trên trang, Esc để đóng. */
 export function BlockPicker({ full, theme, data, shopName, onPick }: Props) {
+  const t = useTranslations('builder');
+  const common = useTranslations('common');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const sections = useMemo(() => pickerSections(query), [query]);
+  const sections = useMemo(() => pickerSections(query, t), [query, t]);
   const shown = useMemo(() => withSamples(data), [data]);
 
   const close = () => {
@@ -41,24 +45,24 @@ export function BlockPicker({ full, theme, data, shopName, onPick }: Props) {
     return (
       <div className="card actions">
         <button type="button" className="btn" disabled={full} aria-expanded={false} onClick={() => setOpen(true)}>
-          + Thêm khối
+          {t('picker.open')}
         </button>
-        {full && <span className="muted">Đã đủ số khối tối đa.</span>}
+        {full && <span className="muted">{t('picker.full')}</span>}
       </div>
     );
   }
   return (
-    <div className="card picker" role="group" aria-label="Chọn khối muốn thêm" onKeyDown={(e) => e.key === 'Escape' && close()}>
+    <div className="card picker" role="group" aria-label={t('picker.label')} onKeyDown={(e) => e.key === 'Escape' && close()}>
       <div className="actions">
-        <input type="search" aria-label="Tìm loại khối" placeholder="Tìm khối: sản phẩm, ưu đãi, zalo…" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus style={{ flex: 1, width: 'auto' }} />
+        <input type="search" aria-label={t('picker.search')} placeholder={t('picker.placeholder')} value={query} onChange={(e) => setQuery(e.target.value)} autoFocus style={{ flex: 1, width: 'auto' }} />
         <button type="button" className="btn btn--ghost" aria-expanded onClick={close}>
-          Đóng
+          {common('close')}
         </button>
       </div>
-      {sections.length === 0 && <p className="muted">Không có khối nào khớp “{query}”.</p>}
+      {sections.length === 0 && <p className="muted">{t('picker.empty', { query })}</p>}
       {sections.map((s) => (
-        <section key={s.group} aria-label={s.group}>
-          <h3 className="picker__group">{s.group}</h3>
+        <section key={s.group} aria-label={s.label}>
+          <h3 className="picker__group">{s.label}</h3>
           {s.items.map((i) => (
             <div key={i.type} className="picker__type">
               <p>
@@ -67,15 +71,10 @@ export function BlockPicker({ full, theme, data, shopName, onPick }: Props) {
               </p>
               <ul className="picker__list">
                 {i.variants.map((variant) => {
-                  const name = i.variants.length > 1 ? (VARIANT_LABELS[variant] ?? variant) : i.label;
+                  const name = i.variants.length > 1 ? variantLabel(variant, t) : i.label;
                   const block = newBlock(i.type, [], shopName, variant);
                   if (i.type === 'quick_actions' && (variant === 'scroll' || variant === 'feature')) {
-                    const items = ['Đặt lịch', 'Sản phẩm', 'Ưu đãi', 'Tin tức', 'Cá nhân'].map((label, index) => ({
-                      label,
-                      icon: (['calendar', 'bag', 'gift', 'news', 'user'] as const)[index],
-                      link: { kind: 'page', page: 'home' },
-                    }));
-                    block.props = { ...block.props, items };
+                    block.props = { ...block.props, items: SAMPLE_ACTIONS };
                   }
                   return (
                     <li key={variant} className="picker__item">
@@ -84,7 +83,7 @@ export function BlockPicker({ full, theme, data, shopName, onPick }: Props) {
                       <button
                         type="button"
                         className="picker__choose"
-                        aria-label={`Thêm ${i.label}, ${name}${i.type === 'membership' ? ' (Mẫu)' : ''}`}
+                        aria-label={t(i.type === 'membership' ? 'picker.addSample' : 'picker.add', { block: i.label, variant: name })}
                         onClick={() => {
                           onPick(i.type, variant);
                           close();

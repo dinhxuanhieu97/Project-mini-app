@@ -1,8 +1,11 @@
+'use client';
 import type { TemplateView } from '@saas/schema';
 import Link from 'next/link';
+import { useTranslations } from 'use-intl';
 import { HoverActionCard } from '@saas/ui';
 import { templateScene } from '../lib/templates';
 import { PhonePreview } from './TemplatePhone';
+import { useTemplateText } from './useTemplateText';
 
 /** Chế độ chọn mẫu cho cửa hàng đang có: thẻ chỉ có một nút, không tạo cửa hàng mới. */
 export interface PickAction {
@@ -13,34 +16,37 @@ export interface PickAction {
 }
 
 /** Hiệu ứng thẻ (nền, rê chuột hiện nút) nằm ở `HoverActionCard`; ở đây chỉ ghép nội dung của mẫu. */
-export function TemplateCard({ template: t, pick }: { template: TemplateView; pick?: PickAction }) {
+export function TemplateCard({ template, pick }: { template: TemplateView; pick?: PickAction }) {
+  const t = useTranslations('templates.card');
+  const { name, industry, summary } = useTemplateText()(template);
+  const page = `/kho-mau/${template.slug}`;
   return (
     <HoverActionCard
       linkAs={Link}
-      title={t.name}
-      summary={t.summary}
-      badge={t.industry}
-      backdropUrl={templateScene(t)}
-      tone={{ primary: t.config.theme.primaryColor, background: t.config.theme.backgroundColor }}
-      cover={pick ? { label: `${pick.label}: ${t.name}`, onClick: pick.onPick } : { label: `Xem trước ${t.name}`, href: `/kho-mau/${t.slug}` }}
+      title={name}
+      summary={summary}
+      badge={industry}
+      backdropUrl={templateScene(template)}
+      tone={{ primary: template.config.theme.primaryColor, background: template.config.theme.backgroundColor }}
+      cover={pick ? { label: t('pick', { action: pick.label, name }), onClick: pick.onPick } : { label: t('previewOf', { name }), href: page }}
       actions={
         pick ? (
-          <button type="button" className="btn" onClick={pick.onPick} aria-label={`${pick.label}: ${t.name}${pick.current ? ' (đang dùng)' : ''}`}>
-            {pick.current ? 'Đang dùng' : pick.label}
+          <button type="button" className="btn" onClick={pick.onPick} aria-label={t(pick.current ? 'pickCurrent' : 'pick', { action: pick.label, name })}>
+            {pick.current ? t('current') : pick.label}
           </button>
         ) : (
           <>
-            <Link className="btn" href={`/kho-mau/${t.slug}/tao`} aria-label={`Dùng mẫu ${t.name}`}>
-              Dùng mẫu
+            <Link className="btn" href={`${page}/tao`} aria-label={t('useOf', { name })}>
+              {t('use')}
             </Link>
-            <Link className="btn btn--ghost" href={`/kho-mau/${t.slug}`} aria-label={`Xem trước ${t.name}`}>
-              Xem trước
+            <Link className="btn btn--ghost" href={page} aria-label={t('previewOf', { name })}>
+              {t('preview')}
             </Link>
           </>
         )
       }
     >
-      <PhonePreview template={t} width={230} fit="host" framed />
+      <PhonePreview template={template} width={230} fit="host" framed />
     </HoverActionCard>
   );
 }

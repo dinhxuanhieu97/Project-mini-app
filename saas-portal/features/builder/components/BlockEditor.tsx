@@ -4,17 +4,20 @@ import { BLOCK_DEFINITIONS, isBlockType, type BlockProps, type RawBlock } from '
 import { ImagePickerField } from './ImagePickerField';
 import { LevelSelect, RADIUS_LEVELS, SHADOW_LEVELS, SPACE_LEVELS } from './LevelSelect';
 import Link from 'next/link';
+import { useMemo } from 'react';
+import { useTranslations } from 'use-intl';
 import { blockSource } from '../lib/block-source';
-import { BLOCK_META, VARIANT_LABELS, getProp, move, setProp, type Props } from '../lib/builder';
+import { blockMeta, getProp, move, setProp, variantLabel, type Props } from '../lib/builder';
 import { FieldInput, OptionalColor } from './fields';
 import { IconButton } from '../../../components/ui/IconButton';
 import { ShopLogoField } from './ShopLogoField';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 
 export function BlockEditor({ block, data, onChange }: { block: RawBlock; data: BlockData | undefined; onChange: (next: RawBlock) => void }) {
-  if (!isBlockType(block.type)) return <p className="muted">Loại khối này không còn được hỗ trợ. Hãy xóa khối.</p>;
-  const meta = BLOCK_META[block.type];
-  const source = blockSource(block.type, data);
+  const t = useTranslations('builder');
+  const meta = useMemo(() => (isBlockType(block.type) ? blockMeta(block.type, t) : null), [block.type, t]);
+  if (!meta || !isBlockType(block.type)) return <p className="muted">{t('editor.unsupported')}</p>;
+  const source = blockSource(block.type, data, t);
   const setProps = (props: Props) => onChange({ ...block, props });
   const look = (block.props.style ?? {}) as NonNullable<BlockProps<'news'>['style']>;
   const setLook = (key: string, value: unknown) => setProps(setProp(block.props, `style.${key}`, value));
@@ -48,54 +51,57 @@ export function BlockEditor({ block, data, onChange }: { block: RawBlock; data: 
           />
         )}
         {variants.length > 1 && (
-          <SelectMenu label="Kiểu hiển thị" value={block.variant} options={variants.map((v) => ({ value: v, label: VARIANT_LABELS[v] ?? v }))} onChange={(variant) => onChange({ ...block, variant })} />
+          <SelectMenu label={t('editor.variant')} value={block.variant} options={variants.map((v) => ({ value: v, label: variantLabel(v, t) }))} onChange={(variant) => onChange({ ...block, variant })} />
         )}
         {meta.fields.map((f) => (
           <FieldInput key={f.key} field={f} props={block.props} onChange={setProps} />
         ))}
         {meta.items && (
           <>
-            {items.map((item, i) => (
+            {items.map((item, i) => {
+              const name = t('editor.itemNth', { item: meta.items!.label, n: i + 1 });
+              return (
               <div className="sub-item" key={i}>
                 <div className="actions">
                   <strong style={{ flex: 1 }}>
-                    {meta.items!.label} {i + 1}
+                    {name}
                   </strong>
-                  <IconButton icon="up" tip="Đưa lên" aria-label={`Đưa ${meta.items!.label} ${i + 1} lên`} disabled={i === 0} onClick={() => setItems(move(items, i, i - 1))} />
-                  <IconButton icon="down" tip="Đưa xuống" aria-label={`Đưa ${meta.items!.label} ${i + 1} xuống`} disabled={i === items.length - 1} onClick={() => setItems(move(items, i, i + 1))} />
-                  <IconButton icon="trash" tip="Xóa" aria-label={`Xóa ${meta.items!.label} ${i + 1}`} disabled={items.length === 1} onClick={() => setItems(items.filter((_, n) => n !== i))} />
+                  <IconButton icon="up" tip={t('move.up')} aria-label={t('move.upItem', { name })} disabled={i === 0} onClick={() => setItems(move(items, i, i - 1))} />
+                  <IconButton icon="down" tip={t('move.down')} aria-label={t('move.downItem', { name })} disabled={i === items.length - 1} onClick={() => setItems(move(items, i, i + 1))} />
+                  <IconButton icon="trash" tip={t('move.delete')} aria-label={t('move.deleteItem', { name })} disabled={items.length === 1} onClick={() => setItems(items.filter((_, n) => n !== i))} />
                 </div>
                 {meta.items!.fields.map((f) => (
                   <FieldInput key={f.key} field={f} props={item} onChange={(next) => setItems(items.map((x, n) => (n === i ? next : x)))} />
                 ))}
               </div>
-            ))}
+              );
+            })}
             <button type="button" className="btn btn--ghost" disabled={items.length >= meta.items.max} onClick={() => setItems([...items, meta.items!.create()])}>
-              Thêm {meta.items.label.toLowerCase()}
+              {meta.items.addLabel}
             </button>
           </>
         )}
         <details>
-          <summary>Khung và màu của khối</summary>
+          <summary>{t('editor.look')}</summary>
           <div className="stack">
             <button type="button" className="btn btn--ghost" disabled={!block.props.style} onClick={() => setProps(setProp(block.props, 'style', undefined))}>
-              Về mặc định
+              {t('editor.reset')}
             </button>
             {(
               [
-                ['style.titleColor', 'Màu tiêu đề'],
-                ['style.accentColor', 'Màu nhấn'],
-                ['style.background', 'Màu nền khối'],
+                ['style.titleColor', 'editor.titleColor'],
+                ['style.accentColor', 'editor.accentColor'],
+                ['style.background', 'editor.background'],
               ] as const
             ).map(([key, label]) => (
-              <OptionalColor key={key} label={label} value={getProp(block.props, key) as string | undefined} onChange={(v) => setProps(setProp(block.props, key, v))} />
+              <OptionalColor key={key} label={t(label)} value={getProp(block.props, key) as string | undefined} onChange={(v) => setProps(setProp(block.props, key, v))} />
             ))}
-            <OptionalColor label="Màu nền chuyển xuống" value={look.backgroundTo} onChange={(v) => setLook('backgroundTo', v)} />
-            <ImagePickerField label="Ảnh nền khối" value={look.backgroundImage} onChange={(v) => setLook('backgroundImage', v)} />
-            <LevelSelect label="Góc khối" levels={RADIUS_LEVELS} value={look.radius} onChange={(v) => setLook('radius', v)} />
-            <LevelSelect label="Khoảng cách với khối khác" levels={SPACE_LEVELS} value={look.margin} onChange={(v) => setLook('margin', v)} />
-            <LevelSelect label="Khoảng đệm bên trong" levels={SPACE_LEVELS} value={look.padding} onChange={(v) => setLook('padding', v)} />
-            <LevelSelect label="Đổ bóng" levels={SHADOW_LEVELS} value={look.shadow} onChange={(v) => setLook('shadow', v)} />
+            <OptionalColor label={t('editor.backgroundTo')} value={look.backgroundTo} onChange={(v) => setLook('backgroundTo', v)} />
+            <ImagePickerField label={t('editor.backgroundImage')} value={look.backgroundImage} onChange={(v) => setLook('backgroundImage', v)} />
+            <LevelSelect label={t('editor.radius')} levels={RADIUS_LEVELS} value={look.radius} onChange={(v) => setLook('radius', v)} />
+            <LevelSelect label={t('editor.margin')} levels={SPACE_LEVELS} value={look.margin} onChange={(v) => setLook('margin', v)} />
+            <LevelSelect label={t('editor.padding')} levels={SPACE_LEVELS} value={look.padding} onChange={(v) => setLook('padding', v)} />
+            <LevelSelect label={t('editor.shadow')} levels={SHADOW_LEVELS} value={look.shadow} onChange={(v) => setLook('shadow', v)} />
           </div>
         </details>
       </div>

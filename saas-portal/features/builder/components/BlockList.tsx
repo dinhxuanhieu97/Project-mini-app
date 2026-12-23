@@ -1,6 +1,6 @@
 'use client';
 import type { BlockData } from '@saas/blocks';
-import { isBlockType, type AppConfig, type BlockType, type RawBlock } from '@saas/schema';
+import type { AppConfig, BlockType, RawBlock } from '@saas/schema';
 import {
   DndContext,
   KeyboardSensor,
@@ -18,7 +18,8 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useState } from 'react';
-import { BLOCK_META, MAX_BLOCKS, duplicateBlock, move, newBlock, reorderById } from '../lib/builder';
+import { useTranslations } from 'use-intl';
+import { MAX_BLOCKS, blockName, duplicateBlock, move, newBlock, reorderById } from '../lib/builder';
 import { BlockEditor } from './BlockEditor';
 import { BlockPicker } from './BlockPicker';
 import { IconButton } from '../../../components/ui/IconButton';
@@ -69,6 +70,7 @@ function SortableBlockItem({
   onDuplicate,
   onConfirm,
 }: ItemProps) {
+  const t = useTranslations('builder');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: b.id, disabled });
 
   const style = {
@@ -77,8 +79,8 @@ function SortableBlockItem({
     opacity: isDragging ? 0.5 : undefined,
   };
 
-  const label = isBlockType(b.type) ? BLOCK_META[b.type].label : b.type;
-  const name = `${label} (vị trí ${i + 1})`;
+  const label = blockName(b.type, t);
+  const name = t('list.named', { block: label, n: i + 1 });
   const summary = String(b.props.title ?? '');
 
   return (
@@ -91,10 +93,10 @@ function SortableBlockItem({
       <div className="block-item__head">
         <span
           className="grip"
-          data-tip="Kéo để đổi vị trí"
+          data-tip={t('list.drag')}
           {...attributes}
           {...listeners}
-          aria-label={`Kéo để đổi vị trí ${name}`}
+          aria-label={t('list.dragItem', { name })}
           aria-disabled={disabled || undefined}
         >
           ⠿
@@ -103,41 +105,41 @@ function SortableBlockItem({
           type="button"
           className="block-item__title"
           aria-expanded={open}
-          aria-label={`Sửa ${name}`}
+          aria-label={t('list.edit', { name })}
           onClick={() => onSelect(open ? null : b.id)}
         >
           <strong>{label}</strong>
           <small>
-            {b.hidden ? 'Đang ẩn' : summary || 'Đang hiện'}
-            {errs && ` · ${errs.length} lỗi`}
+            {b.hidden ? t('list.hidden') : summary || t('list.shown')}
+            {errs && ` · ${t('list.errors', { n: errs.length })}`}
           </small>
         </button>
-        <IconButton icon="up" tip="Đưa lên" aria-label={`Đưa ${name} lên`} disabled={i === 0} onClick={() => onMove(i, i - 1)} />
-        <IconButton icon="down" tip="Đưa xuống" aria-label={`Đưa ${name} xuống`} disabled={i === total - 1} onClick={() => onMove(i, i + 1)} />
+        <IconButton icon="up" tip={t('move.up')} aria-label={t('move.upItem', { name })} disabled={i === 0} onClick={() => onMove(i, i - 1)} />
+        <IconButton icon="down" tip={t('move.down')} aria-label={t('move.downItem', { name })} disabled={i === total - 1} onClick={() => onMove(i, i + 1)} />
         <IconButton
           icon={b.hidden ? 'eyeOff' : 'eye'}
-          tip={b.hidden ? 'Hiện khối' : 'Ẩn khối'}
-          aria-label={`${b.hidden ? 'Hiện' : 'Ẩn'} ${name}`}
+          tip={t(b.hidden ? 'list.show' : 'list.hide')}
+          aria-label={t(b.hidden ? 'list.showItem' : 'list.hideItem', { name })}
           onClick={() => onChange({ ...b, hidden: !b.hidden })}
         />
         <IconButton
           icon="copy"
-          tip="Nhân bản"
-          aria-label={`Nhân bản ${name}`}
+          tip={t('list.copy')}
+          aria-label={t('list.copyItem', { name })}
           disabled={total >= MAX_BLOCKS}
           onClick={() => onDuplicate(b.id)}
         />
         {confirm === b.id ? (
           <>
             <button type="button" className="btn btn--danger" onClick={() => onDelete(b.id)}>
-              Xóa khối
+              {t('list.delete')}
             </button>
             <button type="button" className="btn btn--ghost" onClick={() => onConfirm(null)}>
-              Giữ
+              {t('list.keep')}
             </button>
           </>
         ) : (
-          <IconButton icon="trash" tip="Xóa khối" aria-label={`Xóa ${name}`} onClick={() => onConfirm(b.id)} />
+          <IconButton icon="trash" tip={t('list.delete')} aria-label={t('move.deleteItem', { name })} onClick={() => onConfirm(b.id)} />
         )}
       </div>
       {errs && (
@@ -155,6 +157,7 @@ function SortableBlockItem({
 }
 
 export function BlockList({ blocks, errors, selected, disabled, shopName, theme, data, onSelect, onChange }: Props) {
+  const t = useTranslations('builder');
   const [confirm, setConfirm] = useState<string | null>(null);
 
   const sensors = useSensors(
@@ -179,7 +182,7 @@ export function BlockList({ blocks, errors, selected, disabled, shopName, theme,
   return (
     <fieldset disabled={disabled}>
       <BlockPicker full={blocks.length >= MAX_BLOCKS} theme={theme} data={data} shopName={shopName} onPick={add} />
-      {blocks.length === 0 && <div className="card muted">Trang chủ chưa có khối nào.</div>}
+      {blocks.length === 0 && <div className="card muted">{t('list.empty')}</div>}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
           {blocks.map((b, i) => (

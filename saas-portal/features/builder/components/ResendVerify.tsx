@@ -1,10 +1,12 @@
 'use client';
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { ErrorBox } from '../../../components/ui/ui';
 
 /** Gửi lại thư xác minh ngay tại nút Xuất bản (S227). Đã xác minh rồi thì tải lại trang. */
 export function ResendVerify() {
+  const t = useTranslations('builder.verify');
   const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
   const [error, setError] = useState<unknown>();
 
@@ -21,11 +23,11 @@ export function ResendVerify() {
     }
   }
 
-  if (state === 'sent') return <span>Đã gửi lại thư xác minh. Kiểm tra hộp thư, cả mục thư rác.</span>;
+  if (state === 'sent') return <span>{t('sent')}</span>;
   return (
     <>
       <button type="button" className="btn btn--ghost" onClick={resend} disabled={state === 'busy'}>
-        {state === 'busy' ? 'Đang gửi…' : 'Gửi lại thư xác minh'}
+        {t(state === 'busy' ? 'sending' : 'resend')}
       </button>
       {error ? <ErrorBox error={error} /> : null}
     </>

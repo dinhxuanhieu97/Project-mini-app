@@ -8,6 +8,7 @@ import { sampleReminder } from '../../setup/lib/setup';
 
 /** Hiện từ lúc đổi mẫu tới khi xuất bản hoặc quay lại (còn cả khi tải lại trang). */
 export function SwitchedNotice({ merchantId, disabled, onRestore }: { merchantId: string; disabled: boolean; onRestore: () => void }) {
+  const t = useTranslations('builder.switched');
   const setup = useTranslations('setup');
   const [asking, setAsking] = useState(false);
   const [status, setStatus] = useState<SetupStatus>();
@@ -20,7 +21,7 @@ export function SwitchedNotice({ merchantId, disabled, onRestore }: { merchantId
   const samples = status && sampleReminder(status, setup);
   return (
     <section className="card switched" aria-labelledby="switched-title">
-      <strong id="switched-title">Đã đổi mẫu trong bản nháp.</strong>
+      <strong id="switched-title">{t('title')}</strong>
       {samples && (
         <p className="muted">
           {samples.text} <Link href={samples.href}>{samples.label}</Link>
@@ -28,20 +29,20 @@ export function SwitchedNotice({ merchantId, disabled, onRestore }: { merchantId
       )}
       {asking ? (
         <div role="group" aria-labelledby="switched-ask">
-          <p id="switched-ask">Quay lại giao diện trước khi đổi mẫu? Những chỗ bạn sửa trong trang Giao diện sau khi đổi mẫu sẽ mất. Hàng và đơn không ảnh hưởng.</p>
+          <p id="switched-ask">{t('ask')}</p>
           <div className="actions">
             <button type="button" className="btn btn--ghost" onClick={() => setAsking(false)} disabled={disabled} autoFocus>
-              Giữ mẫu mới
+              {t('keep')}
             </button>
             <button type="button" className="btn" onClick={onRestore} disabled={disabled}>
-              Quay lại giao diện cũ
+              {t('restore')}
             </button>
           </div>
         </div>
       ) : (
         <div className="actions">
           <button type="button" className="btn btn--ghost" onClick={() => setAsking(true)} disabled={disabled}>
-            Quay lại giao diện cũ
+            {t('restore')}
           </button>
         </div>
       )}

@@ -1,15 +1,17 @@
 import { AppConfig, defaultAppConfig } from '@saas/schema';
+import { translator } from '../../../lib/i18n/messages';
 import { describePublish } from './publish-diff';
 
+const t = translator('vi', 'builder');
 const base = (): AppConfig => AppConfig.parse(defaultAppConfig('Shop A'));
 
 describe('so bản nháp với bản đang chạy khi xuất bản', () => {
   it('chưa xuất bản lần nào: báo lần đầu', () => {
-    expect(describePublish(null, base())).toEqual([expect.stringContaining('Lần xuất bản đầu tiên')]);
+    expect(describePublish(null, base(), t)).toEqual([expect.stringContaining('Lần xuất bản đầu tiên')]);
   });
 
   it('không đổi gì thì rỗng', () => {
-    expect(describePublish(base(), base())).toEqual([]);
+    expect(describePublish(base(), base(), t)).toEqual([]);
   });
 
   it('màu, điều hướng và tính năng', () => {
@@ -18,7 +20,7 @@ describe('so bản nháp với bản đang chạy khi xuất bản', () => {
     draft.theme.primaryColor = '#112233';
     draft.navigation.items = draft.navigation.items.slice(0, 2);
     draft.features.miniChat = true;
-    const lines = describePublish(live, draft);
+    const lines = describePublish(live, draft, t);
     expect(lines).toContain(`Màu thương hiệu: ${live.theme.primaryColor} → #112233`);
     expect(lines.some((l) => l.startsWith('Thanh điều hướng:'))).toBe(true);
     expect(lines).toContain('Chat với shop: bật');
@@ -35,7 +37,7 @@ describe('so bản nháp với bản đang chạy khi xuất bản', () => {
     const removed = d.splice(2, 1)[0]!;
     d.reverse();
     d.push({ id: 'moi', type: 'news', variant: 'list', props: { title: 'Tin tức' } } as never);
-    const lines = describePublish(live, draft);
+    const lines = describePublish(live, draft, t);
     expect(lines.some((l) => l.startsWith('Xóa khối'))).toBe(true);
     expect(lines.some((l) => l.startsWith('Thêm khối'))).toBe(true);
     expect(lines.some((l) => l.startsWith('Ẩn khối'))).toBe(true);
@@ -48,6 +50,6 @@ describe('so bản nháp với bản đang chạy khi xuất bản', () => {
     const live = base();
     const draft = base();
     draft.pages.home.blocks[0]!.variant = live.pages.home.blocks[0]!.variant + '-x';
-    expect(describePublish(live, draft)).toEqual([expect.stringContaining('Đổi kiểu hiển thị khối')]);
+    expect(describePublish(live, draft, t)).toEqual([expect.stringContaining('Đổi kiểu hiển thị khối')]);
   });
 });

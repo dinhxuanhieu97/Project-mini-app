@@ -1,0 +1,628 @@
+{
+  "title": "Giao diện",
+  "tab": {
+    "blocks": "Khối trang chủ",
+    "theme": "Màu sắc",
+    "nav": "Điều hướng",
+    "history": "Lịch sử phiên bản"
+  },
+  "bar": {
+    "undo": "Hoàn tác",
+    "undoTip": "Hoàn tác (Ctrl/Cmd+Z)",
+    "redo": "Làm lại",
+    "redoTip": "Làm lại (Ctrl/Cmd+Shift+Z)",
+    "discard": "Bỏ thay đổi",
+    "switch": "Đổi mẫu",
+    "save": "Lưu nháp",
+    "publish": "Xuất bản",
+    "savePublish": "Lưu và xuất bản"
+  },
+  "status": {
+    "saving": "Đang tự lưu…",
+    "saved": "Đã lưu",
+    "dirty": "Có thay đổi chưa lưu",
+    "invalid": "Có thay đổi chưa lưu (còn lỗi nên chưa tự lưu)",
+    "failed": "Chưa tự lưu được, sẽ thử lại khi bạn sửa tiếp. Bấm Lưu nháp để thử ngay",
+    "soon": "Có thay đổi, sẽ tự lưu sau ít giây"
+  },
+  "notice": {
+    "draftSaved": "Đã lưu nháp. Bấm Xuất bản để cập nhật bản web.",
+    "published": "Đã xuất bản phiên bản {version}.",
+    "restored": "Đã khôi phục phiên bản {version}. Bản nháp giữ nguyên.",
+    "templateRestored": "Đã quay lại giao diện cũ. Bản web vẫn như đang chạy.",
+    "draftLoaded": "Đã tải bản nháp mới nhất."
+  },
+  "gate": {
+    "colorPending": "Còn màu chưa bấm OK. Bấm OK để áp dụng màu rồi mới lưu hoặc xuất bản.",
+    "verifyEmail": "Xác minh email trước khi xuất bản. Chưa thấy thư thì bấm \"Gửi lại thư xác minh\"."
+  },
+  "verify": {
+    "sent": "Đã gửi lại thư xác minh. Kiểm tra hộp thư, cả mục thư rác.",
+    "sending": "Đang gửi…",
+    "resend": "Gửi lại thư xác minh"
+  },
+  "release": {
+    "changed": "Bản web vừa được thay đổi ở nơi khác. Hãy kiểm tra số phiên bản rồi xác nhận lại.",
+    "draftConflict": "Chưa xuất bản vì bản nháp vừa được sửa ở nơi khác. Hãy tải bản nháp mới nhất, kiểm tra lại rồi xác nhận xuất bản.",
+    "loadLatest": "Tải bản nháp mới nhất",
+    "loadLatestDiscard": "Tải bản nháp mới nhất (bỏ thay đổi của bạn)"
+  },
+  "errors": {
+    "notSaved": "Chưa lưu được vì còn lỗi.",
+    "blocks": "{n} khối cần sửa."
+  },
+  "history": {
+    "empty": "Chưa xuất bản lần nào.",
+    "help": "Bạn có thể dùng lại một phiên bản cũ. Bản nháp đang sửa giữ nguyên.",
+    "version": "Phiên bản {version}",
+    "current": "Đang dùng",
+    "restore": "Khôi phục phiên bản {version}"
+  },
+  "publish": {
+    "title": "Xuất bản giao diện mới?",
+    "restoreTitle": "Khôi phục phiên bản?",
+    "shop": "Cửa hàng <b>{shop}</b>",
+    "version": "Phiên bản {version}",
+    "noVersion": "Chưa có phiên bản",
+    "newVersion": "bản mới",
+    "effect": "Khách mở link web sẽ thấy giao diện mới. Link và mã QR giữ nguyên.",
+    "restoreEffect": "Khách mở link web sẽ thấy phiên bản {version}. Link và mã QR giữ nguyên.",
+    "draftKept": "Bản nháp đang sửa giữ nguyên.",
+    "back": "Quay lại",
+    "publishing": "Đang xuất bản…",
+    "anyway": "Vẫn xuất bản",
+    "confirm": "Xuất bản",
+    "restoring": "Đang khôi phục…",
+    "restoreAnyway": "Vẫn khôi phục",
+    "restore": "Khôi phục phiên bản",
+    "comparing": "Đang so với bản đang chạy…",
+    "compareFailed": "Chưa tải được bản đang chạy. Bạn thử lại nhé.",
+    "changes": "Thay đổi so với bản đang chạy",
+    "first": "Nội dung xuất bản",
+    "same": "Giao diện giống bản đang chạy. Thao tác này sẽ tạo thêm một phiên bản.",
+    "done": "Đã xuất bản. Bản web đã cập nhật.",
+    "using": "Đang dùng phiên bản {version}.",
+    "openWeb": "Mở bản web",
+    "copy": "Sao chép link",
+    "copied": "Đã sao chép link.",
+    "copyFailed": "Không sao chép được. Bạn mở bản web rồi sao chép địa chỉ nhé."
+  },
+  "diff": {
+    "first": "Lần xuất bản đầu tiên: toàn bộ giao diện hiện tại sẽ lên bản web.",
+    "theme": {
+      "primaryColor": "Màu thương hiệu",
+      "textColor": "Màu chữ",
+      "backgroundColor": "Màu nền",
+      "radius": "Độ bo góc"
+    },
+    "logo": "Logo: đã đổi",
+    "change": "{label}: {from} → {to}",
+    "none": "không có",
+    "nav": "Thanh điều hướng: {from} → {to}",
+    "navShow": "Thanh điều hướng: {from} → {to} (hiện chữ dưới biểu tượng)",
+    "navHide": "Thanh điều hướng: {from} → {to} (ẩn chữ dưới biểu tượng)",
+    "feature": {
+      "miniChat": "Chat với shop",
+      "miniGame": "Mini game"
+    },
+    "on": "{name}: bật",
+    "off": "{name}: tắt",
+    "removed": "Xóa khối {name}",
+    "added": "Thêm khối {name} (vị trí {n})",
+    "hidden": "Ẩn khối {name} (vị trí {n})",
+    "shown": "Hiện khối {name} (vị trí {n})",
+    "variant": "Đổi kiểu hiển thị khối {name} (vị trí {n})",
+    "edited": "Sửa nội dung khối {name} (vị trí {n})",
+    "order": "Đổi thứ tự các khối trên trang chủ"
+  },
+  "phone": {
+    "qr": "Mã QR xem thử bản nháp",
+    "open": "Mở bản xem thử",
+    "touchNote": "Xem bản nháp như khách sẽ thấy. Khách chưa thấy bản nháp này. Link hết hạn lúc {time}.",
+    "note": "Mở Zalo, bấm biểu tượng QR ở đầu màn hình rồi quét mã. Khách chưa thấy bản nháp này. Mã hết hạn lúc {time}.",
+    "copy": "Sao chép link xem thử",
+    "copied": "Đã sao chép link xem thử.",
+    "copyFailed": "Không sao chép được. Bạn có thể mở bản xem thử rồi sao chép địa chỉ trên trình duyệt.",
+    "download": "Tải QR PNG",
+    "downloaded": "Đã gửi ảnh QR đến mục tải xuống.",
+    "downloadFailed": "Không tải được ảnh QR. Hãy thử lại hoặc sao chép link xem thử.",
+    "local": "Link này chỉ mở được trên máy đang chạy bản thử.",
+    "expired": "Mã đã hết hạn. Tạo mã mới để tiếp tục xem thử.",
+    "creating": "Đang tạo mã…",
+    "createNew": "Tạo mã mới",
+    "create": "Tạo mã xem thử"
+  },
+  "preview": {
+    "title": "Xem trước bản nháp",
+    "vietnamese": "Khách của shop vẫn thấy tiếng Việt.",
+    "broken": "Sửa lỗi ở phần giao diện chung hoặc điều hướng để xem trước.",
+    "pages": "Chọn trang để xem trước",
+    "device": "Trang này hiện theo đơn hàng của từng khách nên không xem trước được.",
+    "feedback": "Người dân chọn chủ đề, ghi nội dung, thêm ảnh nếu có rồi bấm “Gửi phản ánh”. Bật nhận và sửa chủ đề ở trang Phản ánh.",
+    "lookup": "Người dân nhập mã biên nhận và 4 số cuối điện thoại để xem hồ sơ đã xong chưa, ngày nào đến nhận. Thêm hồ sơ ở trang Hồ sơ."
+  },
+  "block": {
+    "header": "Đầu trang",
+    "banner": "Banner",
+    "quick_actions": "Thao tác nhanh",
+    "category_grid": "Danh mục",
+    "product_grid": "Sản phẩm",
+    "service_grid": "Dịch vụ",
+    "promotion": "Ưu đãi",
+    "cta_oa": "Kêu gọi quan tâm OA",
+    "news": "Tin tức",
+    "benefits": "Cam kết",
+    "partners": "Đối tác",
+    "membership": "Thẻ thành viên",
+    "cta": "Kêu gọi hành động"
+  },
+  "picker": {
+    "open": "+ Thêm khối",
+    "full": "Đã đủ số khối tối đa.",
+    "label": "Chọn khối muốn thêm",
+    "search": "Tìm loại khối",
+    "placeholder": "Tìm khối: sản phẩm, ưu đãi, zalo…",
+    "empty": "Không có khối nào khớp “{query}”.",
+    "add": "Thêm {block}, {variant}",
+    "addSample": "Thêm {block}, {variant} (Mẫu)",
+    "group": {
+      "start": "Mở đầu",
+      "sell": "Bán hàng",
+      "content": "Nội dung",
+      "connect": "Kết nối"
+    },
+    "description": {
+      "cta": "Tiêu đề, mô tả và một nút lớn để khách làm ngay.",
+      "header": "Tên cửa hàng, khẩu hiệu và ô tìm kiếm ở đầu trang.",
+      "banner": "Ảnh lớn trượt ngang để giới thiệu ưu đãi, sự kiện.",
+      "quick_actions": "Hàng nút tròn đi nhanh tới đặt lịch, sản phẩm, liên hệ.",
+      "category_grid": "Lưới danh mục để khách chọn nhóm hàng.",
+      "product_grid": "Lưới sản phẩm mới, nổi bật hoặc theo danh mục.",
+      "service_grid": "Danh sách dịch vụ có thời lượng, giá và nút đặt lịch.",
+      "promotion": "Thẻ ưu đãi, voucher, giảm giá (chỉ hiển thị).",
+      "news": "Tin tức, bài viết mới của cửa hàng.",
+      "partners": "Logo thương hiệu, đối tác đồng hành cùng cửa hàng.",
+      "benefits": "Các cam kết, lý do khách nên chọn cửa hàng.",
+      "membership": "Thẻ thành viên để khách đăng nhập và theo dõi điểm.",
+      "cta_oa": "Kêu gọi quan tâm hoặc chat với Zalo OA của cửa hàng."
+    },
+    "keywords": {
+      "cta": "kêu gọi nút đặt ngay liên hệ",
+      "header": "tên logo tìm kiếm đầu trang",
+      "banner": "ảnh slide quảng cáo",
+      "quick_actions": "nút lối tắt biểu tượng",
+      "category_grid": "nhóm hàng danh mục",
+      "product_grid": "hàng bán giá mua",
+      "service_grid": "đặt lịch liệu trình spa",
+      "promotion": "khuyến mãi voucher giảm giá",
+      "news": "bài viết blog tin",
+      "partners": "đối tác thương hiệu logo hãng",
+      "benefits": "cam kết lợi ích uy tín",
+      "membership": "hội viên tích điểm thẻ",
+      "cta_oa": "zalo oa chat quan tâm"
+    }
+  },
+  "variant": {
+    "feature": "Mục đầu nổi bật",
+    "image-cards": "Ảnh phủ tên danh mục",
+    "grid-3": "Ba sản phẩm mỗi hàng",
+    "ticket": "Vé ưu đãi",
+    "compact": "Thẻ gọn một dòng",
+    "h1": "Kiểu 1 (nền sáng)",
+    "h2": "Kiểu 2 (nền màu)",
+    "h3": "Kiểu 3",
+    "h4": "Kiểu 4 (nền màu)",
+    "h5": "Kiểu 5",
+    "16:9": "Tỉ lệ 16:9",
+    "2:3": "Tỉ lệ 2:3",
+    "1:1": "Vuông",
+    "3:1": "Dải ngang 3:1",
+    "16:9-peek": "16:9, lộ ảnh kế",
+    "icon-square": "Biểu tượng ô vuông",
+    "icon-circle": "Biểu tượng tròn",
+    "icon-plain": "Biểu tượng không nền",
+    "image-labeled": "Ảnh có chữ",
+    "card-horizontal": "Thẻ ngang",
+    "grid": "Lưới",
+    "scroll": "Cuộn ngang",
+    "chips": "Nhãn",
+    "grid-2": "Lưới 2 cột",
+    "list": "Danh sách",
+    "cards": "Thẻ",
+    "vouchers": "Phiếu giảm giá",
+    "banner": "Dải màu",
+    "card": "Thẻ",
+    "follow": "Nút quan tâm",
+    "chat": "Nút chat",
+    "row": "Một hàng"
+  },
+  "icon": {
+    "home": "Nhà",
+    "grid": "Lưới",
+    "chat": "Bong bóng chat",
+    "cart": "Giỏ hàng",
+    "user": "Người dùng",
+    "sparkle": "Lấp lánh",
+    "drop": "Giọt nước",
+    "hand": "Bàn tay",
+    "leaf": "Chiếc lá",
+    "zap": "Tia sét",
+    "message": "Tin nhắn",
+    "calendar": "Lịch",
+    "clipboard": "Phiếu",
+    "gift": "Quà",
+    "tag": "Nhãn giá",
+    "star": "Ngôi sao",
+    "shield": "Khiên",
+    "award": "Huy chương",
+    "headset": "Tai nghe",
+    "pin": "Ghim bản đồ",
+    "news": "Tờ tin",
+    "percent": "Phần trăm",
+    "bag": "Túi mua sắm",
+    "crown": "Vương miện",
+    "clock": "Đồng hồ",
+    "heart": "Trái tim",
+    "search": "Kính lúp"
+  },
+  "prop": {
+    "title": "Tiêu đề mục",
+    "hideTitle": "Ẩn tiêu đề",
+    "hideSeeAll": "Ẩn \"Xem tất cả\"",
+    "limit": "Số mục tối đa",
+    "source": {
+      "limit": "Số mục tối đa",
+      "kind": "Lấy sản phẩm",
+      "categoryId": "Danh mục"
+    },
+    "subtitle": "Dòng phụ",
+    "description": "Mô tả",
+    "icon": "Biểu tượng",
+    "link": "Bấm vào thì mở",
+    "hidden": "Ẩn mục này",
+    "label": "Chữ",
+    "autoplay": "Tự chuyển ảnh",
+    "intervalMs": "Thời gian mỗi ảnh (mili giây)",
+    "columns": "Số cột",
+    "verified": "Dấu đã xác thực",
+    "showSearch": "Hiện ô tìm kiếm",
+    "searchPlaceholder": "Chữ gợi ý trong ô tìm kiếm",
+    "buttonLabel": "Chữ trên nút",
+    "action": "Bấm nút thì",
+    "showSold": "Hiện số đã bán",
+    "showRating": "Hiện điểm đánh giá",
+    "iconUrl": "Ảnh biểu tượng"
+  },
+  "option": {
+    "source": {
+      "kind": {
+        "latest": "Mới nhất",
+        "featured": "Nổi bật",
+        "category": "Theo danh mục"
+      }
+    },
+    "action": {
+      "follow": "Quan tâm OA",
+      "chat": "Chat với OA"
+    }
+  },
+  "form": {
+    "header": {
+      "fields": {
+        "title": "Tên hiển thị",
+        "subtitle": "Khẩu hiệu",
+        "verified": "Dấu đã xác thực"
+      }
+    },
+    "quick_actions": {
+      "item": "Nút",
+      "add": "Thêm nút",
+      "items": {
+        "hidden": "Ẩn nút này",
+        "iconUrl": "Ảnh nút"
+      }
+    },
+    "cta_oa": {
+      "fields": {
+        "title": "Tên OA"
+      }
+    },
+    "benefits": {
+      "item": "Cam kết",
+      "add": "Thêm cam kết",
+      "items": {
+        "title": "Tiêu đề",
+        "description": "Mô tả",
+        "iconUrl": "Ảnh biểu tượng"
+      }
+    },
+    "partners": {
+      "item": "Đối tác",
+      "add": "Thêm đối tác",
+      "items": {
+        "name": "Tên",
+        "imageUrl": "Logo"
+      }
+    },
+    "membership": {
+      "fields": {
+        "title": "Tiêu đề"
+      }
+    },
+    "cta": {
+      "fields": {
+        "title": "Tiêu đề",
+        "subtitle": "Mô tả",
+        "buttonLabel": "Chữ trên nút",
+        "link": "Bấm vào thì mở",
+        "imageUrl": "Ảnh"
+      }
+    }
+  },
+  "field": {
+    "default": "Mặc định",
+    "custom": "Tùy chỉnh",
+    "call": "Gọi điện cho cửa hàng",
+    "categoryGone": "Danh mục đã xóa",
+    "categoryPick": "Chọn danh mục…",
+    "linkCurrent": "Liên kết hiện tại",
+    "noPhone": "Chưa có số điện thoại. <link>Nhập ở Thông tin cửa hàng</link>",
+    "toDefault": "Về mặc định",
+    "isDefault": "Đang mặc định"
+  },
+  "level": {
+    "shadow": {
+      "none": "Không",
+      "sm": "Nhẹ",
+      "md": "Vừa",
+      "lg": "Đậm"
+    },
+    "radius": {
+      "none": "Vuông",
+      "sm": "Bo nhẹ",
+      "md": "Bo vừa",
+      "lg": "Bo tròn"
+    },
+    "space": {
+      "none": "Sát",
+      "sm": "Hẹp",
+      "md": "Vừa",
+      "lg": "Rộng"
+    },
+    "size": {
+      "sm": "Nhỏ",
+      "md": "Vừa",
+      "lg": "Lớn"
+    },
+    "border": {
+      "on": "Có",
+      "off": "Không"
+    }
+  },
+  "move": {
+    "up": "Đưa lên",
+    "down": "Đưa xuống",
+    "delete": "Xóa",
+    "upItem": "Đưa {name} lên",
+    "downItem": "Đưa {name} xuống",
+    "deleteItem": "Xóa {name}"
+  },
+  "list": {
+    "empty": "Trang chủ chưa có khối nào.",
+    "named": "{block} (vị trí {n})",
+    "drag": "Kéo để đổi vị trí",
+    "dragItem": "Kéo để đổi vị trí {name}",
+    "edit": "Sửa {name}",
+    "hidden": "Đang ẩn",
+    "shown": "Đang hiện",
+    "errors": "{n} lỗi",
+    "show": "Hiện khối",
+    "hide": "Ẩn khối",
+    "showItem": "Hiện {name}",
+    "hideItem": "Ẩn {name}",
+    "copy": "Nhân bản",
+    "copyItem": "Nhân bản {name}",
+    "delete": "Xóa khối",
+    "keep": "Giữ"
+  },
+  "tools": {
+    "label": "Thao tác với khối {name}",
+    "up": "Đưa khối {name} lên trong khung xem trước",
+    "down": "Đưa khối {name} xuống trong khung xem trước",
+    "hide": "Ẩn khối {name} trong khung xem trước",
+    "delete": "Xóa khối {name} trong khung xem trước"
+  },
+  "editor": {
+    "unsupported": "Loại khối này không còn được hỗ trợ. Hãy xóa khối.",
+    "variant": "Kiểu hiển thị",
+    "itemNth": "{item} {n}",
+    "look": "Khung và màu của khối",
+    "reset": "Về mặc định",
+    "titleColor": "Màu tiêu đề",
+    "accentColor": "Màu nhấn",
+    "background": "Màu nền khối",
+    "backgroundTo": "Màu nền chuyển xuống",
+    "backgroundImage": "Ảnh nền khối",
+    "radius": "Góc khối",
+    "margin": "Khoảng cách với khối khác",
+    "padding": "Khoảng đệm bên trong",
+    "shadow": "Đổ bóng"
+  },
+  "source": {
+    "hint": "Ảnh và nội dung của khối này thêm ở mục “{menu}”. Nếu đã xuất bản, nội dung đổi ngay trên bản web.",
+    "banner": {
+      "menu": "Banner",
+      "shown": "Đang hiện: {n} banner.",
+      "none": "Chưa có banner nào đang hiện.",
+      "add": "Thêm banner",
+      "manage": "Quản lý banner"
+    },
+    "category": {
+      "menu": "Danh mục",
+      "shown": "Đang hiện: {n} danh mục.",
+      "none": "Chưa có danh mục nào đang hiện.",
+      "add": "Thêm danh mục",
+      "manage": "Quản lý danh mục"
+    },
+    "product": {
+      "menu": "Sản phẩm",
+      "shown": "Đang hiện: {n} sản phẩm.",
+      "none": "Chưa có sản phẩm nào đang hiện.",
+      "add": "Thêm sản phẩm",
+      "manage": "Quản lý sản phẩm"
+    },
+    "service": {
+      "menu": "Dịch vụ",
+      "shown": "Đang hiện: {n} dịch vụ.",
+      "none": "Chưa có dịch vụ nào đang hiện.",
+      "add": "Thêm dịch vụ",
+      "manage": "Quản lý dịch vụ"
+    },
+    "promotion": {
+      "menu": "Ưu đãi",
+      "shown": "Đang hiện: {n} ưu đãi.",
+      "none": "Chưa có ưu đãi nào đang hiện.",
+      "add": "Thêm ưu đãi",
+      "manage": "Quản lý ưu đãi"
+    },
+    "post": {
+      "menu": "Tin tức",
+      "shown": "Đang hiện: {n} tin tức.",
+      "none": "Chưa có tin tức nào đang hiện.",
+      "add": "Thêm tin tức",
+      "manage": "Quản lý tin tức"
+    }
+  },
+  "theme": {
+    "primary": "Màu thương hiệu",
+    "text": "Màu chữ",
+    "card": "Màu nền thẻ",
+    "radius": "Bo góc: {radius}px",
+    "page": "Nền Trang chủ",
+    "pageKind": {
+      "none": "Mặc định",
+      "color": "Một màu",
+      "gradient": "Chuyển màu",
+      "image": "Ảnh (giữ nguyên)"
+    },
+    "pageColor": "Màu nền",
+    "pageFrom": "Màu phía trên",
+    "pageTo": "Màu phía dưới",
+    "features": "Tính năng đi kèm",
+    "unsupported": "Chưa hỗ trợ ở phiên bản Mini App hiện tại (cần Zalo OA và bản được Zalo duyệt).",
+    "feature": {
+      "miniChat": {
+        "label": "Chat với shop",
+        "hint": "Nút chat nổi trên thanh menu. Cần nhập mã Zalo OA trong Thông tin cửa hàng."
+      },
+      "miniGame": {
+        "label": "Mini game",
+        "hint": "Trò chơi nhỏ tặng ưu đãi cho khách."
+      }
+    }
+  },
+  "nav": {
+    "title": "Thanh menu",
+    "edit": "Sửa Thanh menu",
+    "bottom": "Luôn ở dưới cùng",
+    "summary": "{n} mục: {items}",
+    "presets": "Mẫu thanh menu",
+    "preset": {
+      "default": "Mặc định",
+      "floating": "Nổi bo tròn",
+      "brand": "Nền màu thương hiệu",
+      "dark": "Nền tối"
+    },
+    "look": "Chỉnh màu, cỡ và khung",
+    "background": "Màu nền thanh",
+    "color": "Màu mục thường",
+    "activeColor": "Màu mục đang chọn",
+    "activeBackground": "Nền mục đang chọn",
+    "activeRadius": "Góc mục đang chọn",
+    "labelSize": "Cỡ chữ",
+    "iconSize": "Cỡ biểu tượng",
+    "radius": "Góc thanh",
+    "margin": "Khoảng cách với mép",
+    "shadow": "Đổ bóng",
+    "border": "Đường viền",
+    "help": "Từ 2 đến 5 mục, luôn có Trang chủ.",
+    "labels": "Hiện chữ dưới biểu tượng",
+    "item": "Mục {n}",
+    "upItem": "Đưa mục {n} lên",
+    "downItem": "Đưa mục {n} xuống",
+    "deleteItem": "Xóa mục {n}",
+    "page": "Mở trang",
+    "label": "Chữ hiển thị *",
+    "add": "Thêm mục"
+  },
+  "logo": {
+    "legacy": "Khối này đang dùng một ảnh riêng thay cho logo cửa hàng (cài trước khi gộp logo).",
+    "useShop": "Dùng logo cửa hàng",
+    "locked": "Gói đang bị khóa nên chưa đổi được logo cửa hàng.",
+    "managerOnly": "Chỉ chủ shop hoặc quản trị viên đổi được logo cửa hàng.",
+    "label": "Logo cửa hàng",
+    "hint": "Dùng chung cho Đầu trang, trang Giới thiệu và khối OA. Nếu đã xuất bản, logo đổi ngay trên bản web. Nên dùng ảnh vuông.",
+    "loading": "Đang tải logo…",
+    "saved": "Đã lưu logo cửa hàng."
+  },
+  "switch": {
+    "managerOnly": "Chỉ chủ cửa hàng hoặc quản lý mới đổi được mẫu.",
+    "done": "Đã đổi sang mẫu {name}. Mẫu mới sẽ lên bản web khi bạn xuất bản.",
+    "doneImported": "Đã đổi sang mẫu {name}. Hàng mẫu đã thêm vào kho ở trạng thái ẩn. Mẫu mới sẽ lên bản web khi bạn xuất bản.",
+    "another": "← Chọn mẫu khác",
+    "tryTitle": "Cửa hàng của bạn với mẫu {name}",
+    "compare": "So giao diện",
+    "next": "Mẫu mới",
+    "current": "Đang dùng",
+    "building": "Đang dựng thử với hàng của bạn…",
+    "changes": "Sẽ đổi",
+    "changesText": "Màu sắc, nền, thứ tự và kiểu các khối ở trang chủ, kiểu thanh menu. Màu bạn chọn riêng cho từng khối sẽ theo mẫu mới.",
+    "keeps": "Giữ nguyên",
+    "keepsText": "Sản phẩm, dịch vụ, đơn hàng, lịch hẹn, khách, ảnh, banner, chữ và các nút bạn đã đặt.",
+    "import": "Nhập dữ liệu từ mẫu",
+    "importText": "Thêm sản phẩm, dịch vụ, danh mục, banner và ưu đãi của mẫu vào kho, ở trạng thái ẩn. Hàng đang có giữ nguyên. Bạn tự bật những mục muốn dùng. “Quay lại giao diện cũ” không gỡ các mục này.",
+    "help": "Mẫu mới sẽ lên bản web khi bạn xuất bản. Không ưng thì quay lại giao diện cũ được.",
+    "using": "Đang đổi…",
+    "use": "Dùng giao diện này",
+    "back": "← Quay lại trang Giao diện",
+    "title": "Chọn mẫu mới",
+    "lead": "Bấm một mẫu để xem thử với hàng của bạn. Hàng, đơn, lịch và khách giữ nguyên.",
+    "try": "Xem thử"
+  },
+  "switched": {
+    "title": "Đã đổi mẫu trong bản nháp.",
+    "ask": "Quay lại giao diện trước khi đổi mẫu? Những chỗ bạn sửa trong trang Giao diện sau khi đổi mẫu sẽ mất. Hàng và đơn không ảnh hưởng.",
+    "keep": "Giữ mẫu mới",
+    "restore": "Quay lại giao diện cũ"
+  },
+  "check": {
+    "at": "{where}: {message}",
+    "itemField": "{item} {n} › {field}",
+    "item": "Mục",
+    "block": "Khối",
+    "nav": "Thanh điều hướng",
+    "navItem": "Điều hướng, mục {n}",
+    "theme": "Giao diện chung",
+    "config": "Cấu hình",
+    "issue": {
+      "required": "Chưa nhập",
+      "number": "Phải là số",
+      "min": "Tối thiểu {n, number}",
+      "max": "Tối đa {n, number}",
+      "maxChars": "Tối đa {n, number} ký tự",
+      "minItems": "Tối thiểu {n, number} mục",
+      "maxItems": "Tối đa {n, number} mục",
+      "invalid": "Giá trị không hợp lệ"
+    },
+    "schema": {
+      "category": "Nguồn \"category\" cần categoryId",
+      "pageOnce": "Mỗi trang chỉ xuất hiện một lần",
+      "navHome": "Thanh điều hướng phải có Trang chủ",
+      "color": "Màu phải ở dạng #RRGGBB hoặc #RRGGBBAA",
+      "image": "Ảnh phải là đường dẫn https",
+      "blockType": "Loại khối không hỗ trợ",
+      "blockVariant": "Kiểu hiển thị không có cho khối này",
+      "feature": "Phiên bản Mini App hiện tại chưa hỗ trợ"
+    }
+  }
+}
