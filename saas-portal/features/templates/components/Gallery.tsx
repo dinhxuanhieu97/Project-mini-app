@@ -6,6 +6,9 @@ import { filterTemplates, industries } from '../lib/templates';
 import { useTemplateText } from './useTemplateText';
 import { TemplateCard, type PickAction } from './TemplateCard';
 
+/** Số thẻ vẽ sẵn từ máy chủ, đủ hàng đầu ở màn rộng nhất. */
+const FIRST_ROW = 4;
+
 /** Danh sách mẫu có tìm kiếm và lọc ngành. Dùng chung cho Kho mẫu và bước chọn mẫu mới của cửa hàng đang có (`pick`). */
 export function Gallery({ templates, pick }: { templates: TemplateView[]; pick?: (t: TemplateView) => PickAction }) {
   const t = useTranslations('templates');
@@ -31,8 +34,8 @@ export function Gallery({ templates, pick }: { templates: TemplateView[]; pick?:
       </div>
       {shown.length ? (
         <div className="g-grid">
-          {shown.map((x) => (
-            <TemplateCard key={x.slug} template={x} pick={pick?.(x)} />
+          {shown.map((x, i) => (
+            <TemplateCard key={x.slug} template={x} pick={pick?.(x)} eager={i < FIRST_ROW} />
           ))}
         </div>
       ) : (

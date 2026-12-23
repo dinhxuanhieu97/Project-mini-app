@@ -18,6 +18,8 @@
 .g-phone { margin: 0 auto; overflow: hidden; text-align: left; }
 .g-phone .phone__frame { width: 375px; height: 760px; background: #fff; }
 .g-phone .phone__scroll { scrollbar-width: none; }
+/* Khung không cuộn: `clip` không tạo vùng cuộn, nên trình duyệt không tải trước ảnh nằm dưới mép khung (S412). */
+.g-phone:not(.g-phone--scroll) .phone__scroll { overflow: clip; min-height: 0; }
 .g-phone .phone__scroll [data-block-id] { cursor: default; }
 .g-ind { font-size: 12px; color: var(--muted); font-weight: 600; }
 .g-sum { margin: 0; color: var(--muted); font-size: 13px; }

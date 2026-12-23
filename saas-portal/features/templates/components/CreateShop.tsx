@@ -62,7 +62,7 @@ export function CreateShop({ template }: { template: TemplateView }) {
       <h1>{t('create.title')}</h1>
       <div className="g-picked">
         <div className="g-mini">
-          <PhonePreview template={template} width={64} framed />
+          <PhonePreview template={template} width={64} framed firstScreen />
         </div>
         <div>
           <span className="g-ind">{t('create.picked')}</span>
