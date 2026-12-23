@@ -386,6 +386,8 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .block-item__head { display: flex; gap: 6px; align-items: center; padding: 8px 10px; flex-wrap: wrap; }
 .block-item__title { flex: 1; min-width: 140px; font: inherit; text-align: left; background: none; border: 0; padding: 4px 0; cursor: pointer; }
 .block-item__title small { display: block; color: var(--muted); }
+/* Tên khối tiếng Anh dài hơn chỗ trống trên điện thoại: tên một hàng, nút hàng dưới. */
+@media (max-width: 480px) { :lang(en) .block-item__head > .grip + .block-item__title { flex-basis: calc(100% - 40px); } }
 .block-item__body { border-top: 1px solid var(--border); padding: 12px; }
 .grip { cursor: grab; color: var(--muted); user-select: none; padding: 0 2px; }
 .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: var(--text); cursor: pointer; }
