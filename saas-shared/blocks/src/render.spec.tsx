@@ -216,6 +216,25 @@ describe('kiểu thanh menu và khung khối (S183)', () => {
     expect(html).toContain('width="24"');
   });
 
+  it.each(['raised', 'notch'] as const)('kiểu %s có nút giữa khi số mục lẻ, vẽ như thường khi số mục chẵn (S401)', (shape) => {
+    const pages = ['home', 'products', 'cart', 'promotions', 'account'] as const;
+    const draw = (n: number) =>
+      renderToStaticMarkup(<BottomNav navigation={{ showLabels: true, items: pages.slice(0, n).map((p) => ({ page: p, label: p })), style: { shape } }} current="home" onSelect={() => undefined} badges={{ cart: 2 }} />);
+    for (const n of [3, 5]) {
+      const buttons = draw(n).split('<button').slice(1);
+      expect(draw(n)).toContain(`blk-nav--${shape}`);
+      expect(buttons.map((b) => b.includes('blk-nav__item--center'))).toEqual(pages.slice(0, n).map((_, i) => i === (n - 1) / 2));
+    }
+    for (const n of [2, 4]) expect(draw(n)).not.toMatch(/blk-nav--|--center/);
+  });
+
+  it('thanh lõm vẽ nền ở lớp riêng nên không gắn nền, viền, bóng lên khung (S401)', () => {
+    const config = validConfig(defaultAppConfig('x'));
+    const navigation = { showLabels: true, items: config.navigation.items.slice(0, 3), style: { shape: 'notch' as const, background: '#0f172a', radius: 16, margin: 8, shadow: 'md' as const, border: true } };
+    const html = renderToStaticMarkup(<BottomNav navigation={navigation} current="home" onSelect={() => undefined} />);
+    expect(html).toContain('style="--nav-radius:16px;--nav-margin:8px;--nav-bg:#0f172a"');
+  });
+
   it('khung khối áp bo góc, lề và ảnh nền', () => {
     const block = { id: 'c', type: 'news', variant: 'list', hidden: false, props: { title: 'Tin', hideTitle: false, hideSeeAll: false, limit: 5, style: { radius: 20, margin: 8, padding: 4, shadow: 'none', backgroundImage: 'https://a.vn/x y.jpg' } } };
     const data: BlockData = { products: [] };

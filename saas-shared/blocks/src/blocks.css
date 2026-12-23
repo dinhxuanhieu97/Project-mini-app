@@ -323,6 +323,45 @@
 }
 .blk-root .blk-nav__item--active { color: var(--nav-active, var(--blk-primary)); background: var(--nav-active-bg, var(--blk-tint-2)); }
 .blk-nav__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--nav-label, 12px); white-space: nowrap; }
+/* Ba kiểu dáng (S401). Mục đang mở không có ô nền: đã có gạch chân hoặc nút giữa làm điểm nhấn. */
+.blk-root :is(.blk-nav--underline, .blk-nav--raised, .blk-nav--notch) .blk-nav__item--active { background: none; font-weight: 600; }
+.blk-nav--underline .blk-nav__item { position: relative; }
+.blk-nav--underline .blk-nav__item--active::after {
+  content: ''; position: absolute; bottom: 0; left: 50%; width: 24px; height: 3px; margin-left: -12px;
+  border-radius: 3px; background: var(--nav-active, var(--blk-primary));
+}
+/* Nút giữa: nền là màu mục đang chọn, biểu tượng là màu nền thanh, nên luôn đọc được ở cả ba màu. */
+.blk-nav--raised, .blk-nav--notch { position: relative; z-index: 2; }
+.blk-nav__item--center .blk-nav__icon-wrap {
+  align-items: center; justify-content: center; border-radius: 50%;
+  background: var(--nav-active, var(--blk-primary)); color: var(--nav-bg, #fff);
+}
+.blk-nav__item--center .blk-nav__icon { width: 24px; height: 24px; }
+.blk-nav__item--center .blk-count { top: -2px; left: auto; right: -4px; box-shadow: 0 0 0 2px var(--nav-bg, #fff); }
+.blk-nav--raised .blk-nav__item--center .blk-nav__icon-wrap {
+  width: 48px; height: 48px; margin: -28px 0 calc(var(--nav-icon, 20px) - 20px); box-shadow: 0 0 0 4px var(--nav-bg, #fff);
+}
+.blk-nav--notch .blk-nav__item--center .blk-nav__icon-wrap { width: 44px; height: 44px; margin: -34px 0 calc(var(--nav-icon, 20px) - 10px); box-shadow: 0 0 0 2px var(--nav-bg, #fff); }
+/* Thanh lõm chồng lên cuối trang 30px để chỗ khoét nhìn xuyên thấy nội dung, không phải một mảng trống. */
+.blk-nav--notch {
+  margin: calc(var(--nav-margin, 0px) - 30px) var(--nav-margin, 0px) var(--nav-margin, 0px);
+  background: none; border-top: 0; filter: drop-shadow(0 -1px 3px rgba(15, 23, 42, 0.16));
+}
+/* Các mảnh mặt nạ chồng lên nhau vài px để không lộ đường nối ở tỉ lệ thu phóng lẻ. */
+.blk-nav--notch::before {
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 28'%3E%3Cpath d='M0 0C11 0 18.6 2.2 23.2 11A28 28 0 0 0 72.8 11C77.4 2.2 85 0 96 0V28H0Z'/%3E%3C/svg%3E") center top / 96px 28px no-repeat,
+    linear-gradient(#000 0 0) center bottom / 104px calc(100% - 26.5px) no-repeat,
+    linear-gradient(#000 0 0) left / calc(50% - 45px) 100% no-repeat,
+    linear-gradient(#000 0 0) right / calc(50% - 45px) 100% no-repeat;
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: var(--nav-radius, 0);
+  background: var(--nav-bg, #fff); -webkit-mask: var(--cut); mask: var(--cut);
+}
+/* Chừa chỗ ở cuối mọi trang để nút giữa không che nội dung hay thanh Đặt hàng. */
+.blk-root:has(.blk-nav--raised) { --nav-lift: 24px; }
+.blk-root:has(.blk-nav--notch) { --nav-lift: 54px; }
+.blk-root:has(.blk-nav--raised, .blk-nav--notch) :is(.blk-page, .rt-scroll > :last-child, .blk-catalog__rail) { padding-bottom: calc(16px + var(--nav-lift)); }
+.blk-root:has(.blk-nav--raised, .blk-nav--notch) .blk-catalog__grid-wrap { padding-bottom: calc(24px + var(--nav-lift)); }
+.blk-root:has(.blk-nav--raised, .blk-nav--notch) .rt-buybar { padding-bottom: calc(10px + var(--nav-lift)); }
 /* Máy hẹp: năm mục vẫn đủ chỗ cho nhãn dài như "Sản phẩm" (S390). */
 @media (max-width: 340px) {
   .blk-nav { gap: 0; padding-inline: 2px; }
@@ -460,7 +499,8 @@
 .blk-fab { position: relative; height: 0; z-index: 5; }
 .blk-root .blk-fab__button { position: absolute; right: 12px; bottom: 12px; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--blk-primary); color: #fff; box-shadow: var(--blk-shadow-md); }
 /* Chừa chỗ để nút chat không che nội dung cuối trang. */
-.blk-root:has(.blk-fab) .blk-page { padding-bottom: 72px; }
+.blk-root:has(.blk-fab) .blk-page { padding-bottom: calc(72px + var(--nav-lift, 0px)); }
+.blk-root:has(.blk-nav--notch) .blk-fab__button { bottom: 42px; }
 
 /* Kêu gọi hành động (S188) */
 .blk-callout { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }

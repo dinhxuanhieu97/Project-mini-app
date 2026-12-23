@@ -1,4 +1,4 @@
-import type { AppConfig, BlockProps, BlockType, BuiltinIcon, RawBlock, SystemPage } from '@saas/schema';
+import { navCenter, type AppConfig, type BlockProps, type BlockType, type BuiltinIcon, type RawBlock, type SystemPage } from '@saas/schema';
 import type { CSSProperties, ReactElement } from 'react';
 import {
   BannerBlock,
@@ -159,15 +159,23 @@ export function ChatBubble({ onClick }: { onClick: () => void }) {
 }
 
 /** Chỉ gắn những gì chủ shop đã chọn; còn lại để blocks.css lo. */
-function navStyle(s: AppConfig['navigation']['style']): CSSProperties | undefined {
+function navStyle(s: AppConfig['navigation']['style'], notched: boolean): CSSProperties | undefined {
   if (!s) return undefined;
   const px = (n: number | undefined) => (n === undefined ? undefined : `${n}px`);
+  // Thanh lõm vẽ nền ở lớp riêng để khoét được, nên viền và bóng hình chữ nhật không dùng được.
+  const frame: Record<string, string | undefined> = notched
+    ? { '--nav-radius': px(s.radius), '--nav-margin': px(s.margin) }
+    : {
+        background: s.background,
+        borderRadius: px(s.radius),
+        margin: px(s.margin),
+        border: s.border === undefined ? undefined : s.border ? '1px solid var(--blk-border)' : 'none',
+        boxShadow: shadowCss(s.shadow),
+      };
   return {
-    background: s.background,
-    borderRadius: px(s.radius),
-    margin: px(s.margin),
-    border: s.border === undefined ? undefined : s.border ? '1px solid var(--blk-border)' : 'none',
-    boxShadow: shadowCss(s.shadow),
+    ...frame,
+    '--nav-bg': s.background,
+    '--nav-icon': px(s.iconSize),
     '--nav-color': s.color,
     '--nav-active': s.activeColor,
     '--nav-active-bg': s.activeBackground,
@@ -189,13 +197,16 @@ export function BottomNav({
   badges?: Partial<Record<SystemPage, number>>;
 }) {
   const look = navigation.style;
+  const center = navCenter(navigation);
+  // Số mục chẵn thì không có mục ở giữa: vẽ như thanh thường, không bỏ trống chỗ khoét.
+  const shape = look?.shape === 'underline' || center !== null ? look?.shape : undefined;
   return (
-    <nav className="blk-nav" aria-label="Điều hướng chính" style={navStyle(look)}>
-      {navigation.items.map((item) => (
+    <nav className={shape ? `blk-nav blk-nav--${shape}` : 'blk-nav'} aria-label="Điều hướng chính" style={navStyle(look, shape === 'notch')}>
+      {navigation.items.map((item, i) => (
         <button
           key={item.page}
           type="button"
-          className={item.page === current ? 'blk-nav__item blk-nav__item--active' : 'blk-nav__item'}
+          className={`blk-nav__item${item.page === current ? ' blk-nav__item--active' : ''}${i === center ? ' blk-nav__item--center' : ''}`}
           aria-current={item.page === current ? 'page' : undefined}
           aria-label={badges?.[item.page] ? `${item.label}, ${badges[item.page]} món` : item.label}
           onClick={() => onSelect(item.page)}
