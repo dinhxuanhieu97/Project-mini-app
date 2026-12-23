@@ -18,7 +18,7 @@ import { ProductStock } from './ProductStock';
 import { ProductVariants } from './ProductVariants';
 import { StockEditor } from './StockEditor';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
+import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 import { Loading } from '../../../components/ui/Loading';
 
@@ -66,6 +66,8 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
   useUnsaved(!!editing && JSON.stringify(editing) !== opened);
   const [confirmId, setConfirmId] = useState<string>();
   const [error, setError] = useState<unknown>();
+  // Lỗi tải (khác lỗi thao tác): có nút Thử lại.
+  const [loadError, setLoadError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
 
   const [categories, setCategories] = useState<Item[]>([]);
@@ -87,14 +89,15 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
     setItems(list);
     setTrash(trashed);
   }, [base, isProduct, m]);
-  useEffect(() => {
-    load().catch(setError);
-  }, [load]);
-  useEffect(() => {
+  // Thử lại phải tải cả danh mục và sản phẩm để chọn trong biểu mẫu, không chỉ danh sách.
+  const reload = useCallback(() => {
+    setLoadError(undefined);
     const list = (k: ContentKind) => api<Item[]>(`/api/proxy/manage/content/${k}`, { merchantId: m });
-    if (hasParent || hasLink) list('category').then(setCategories).catch(setError);
-    if (hasLink) list('product').then(setProducts).catch(setError);
-  }, [hasParent, hasLink, m]);
+    load().catch(setLoadError);
+    if (hasParent || hasLink) list('category').then(setCategories).catch(setLoadError);
+    if (hasLink) list('product').then(setProducts).catch(setLoadError);
+  }, [load, hasParent, hasLink, m]);
+  useEffect(() => reload(), [reload]);
 
   // Danh mục vừa sửa thì cây phải mới theo.
   const tree = categoryOptions(kind === 'category' ? (items ?? []) : categories);
@@ -238,13 +241,11 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
         )}
       </div>
       {kind === 'product' && !editing && <ProductCsv
-          onImported={() => {
-            load().catch(setError);
-            // Nhập CSV có thể tạo danh mục mới.
-            api<Item[]>('/api/proxy/manage/content/category', { merchantId: m }).then(setCategories).catch(setError);
-          }}
+          // Tải lại cả danh mục: nhập CSV có thể tạo danh mục mới.
+          onImported={reload}
         />}
       <ErrorBox error={error} labels={fieldLabels(kind, t)} />
+      {loadError !== undefined && <LoadError error={loadError} onRetry={reload} />}
       {isProduct && (
         <div className="notice-top">
           <StatusNotice onDismiss={() => setNotice(undefined)}>
@@ -342,7 +343,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
 
       {isProduct && items && (items.length > 0 || trash.length > 0) && <StatusTabs view={view} counts={countStatus(items, trash.length)} onChange={setView} />}
       {!items ? (
-        !error && <Loading count={6} size="m" />
+        !error && loadError === undefined && <Loading count={6} size="m" />
       ) : isProduct && view === 'trash' ? (
         <ProductTrash
           items={trash}

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
+import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { api } from '../../../lib/client';
 import { canChangeRole, canRemove, eventText, invitableRoles, type Invite, type Member, type MemberEvent, type Role } from '../lib/members';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
@@ -113,7 +113,18 @@ export function Members() {
           {done}
         </StatusNotice>
       )}
-      <ErrorBox error={error} />
+      {/* Chưa có dữ liệu mà lỗi là lỗi tải: cho thử lại. */}
+      {error !== undefined && !data ? (
+        <LoadError
+          error={error}
+          onRetry={() => {
+            setError(undefined);
+            void load();
+          }}
+        />
+      ) : (
+        <ErrorBox error={error} />
+      )}
 
       <div className={roles.length > 0 ? 'page-side' : 'stack'}>
         {roles.length > 0 && (
