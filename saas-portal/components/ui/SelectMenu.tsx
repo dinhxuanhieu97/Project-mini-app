@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useTranslations } from 'use-intl';
 import { matchTyped, placeMenu, selectKey } from '../../lib/select';
 
 /** Tên ô vừa mất focus trong form, kể cả ô chọn tự dựng (nút mang `data-field`). */
@@ -41,6 +42,7 @@ interface Props {
  * nút mang `data-field` để form biết ô nào vừa mất focus (xem `fieldName`).
  */
 export function SelectMenu({ name, label, hideLabel, options, value: controlled, defaultValue, onChange, placeholder, required, disabled, children, ...aria }: Props) {
+  const t = useTranslations('common');
   const id = useId();
   const [own, setOwn] = useState(defaultValue ?? (placeholder === undefined ? (options[0]?.value ?? '') : ''));
   const value = controlled ?? own;
@@ -226,7 +228,7 @@ export function SelectMenu({ name, label, hideLabel, options, value: controlled,
       </div>
       {missing && (
         <p className="field-error" role="alert">
-          Chọn một mục trong danh sách.
+          {t('select.missing')}
         </p>
       )}
       {children}

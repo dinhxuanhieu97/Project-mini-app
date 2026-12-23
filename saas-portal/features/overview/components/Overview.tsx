@@ -3,6 +3,7 @@ import { ZaloPreviewCard } from './ZaloPreviewCard';
 import type { AppConfig } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { checkConfig } from '../../builder/lib/builder';
 import { api, ApiFail, isPublishReplace, isRevisionConflict } from '../../../lib/client';
 import { Preview } from '../../builder/components/Preview';
@@ -10,13 +11,14 @@ import { useBlockData } from '../../builder/components/useBlockData';
 import { PublishConfirm } from '../../builder/components/PublishConfirm';
 import { LiveFrame } from './LiveFrame';
 import { PublishedDialog } from '../../builder/components/PublishedDialog';
-import { currentVersion, RELEASE_CHANGED, RELEASE_DRAFT_CONFLICT, type Release } from '../../builder/lib/releases';
+import { currentVersion, type Release } from '../../builder/lib/releases';
 import { PublishWarning } from '../../setup/components/PublishWarning';
 import { SampleImages } from '../../templates/components/SampleImages';
 import { SetupGuide } from '../../setup/components/SetupGuide';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { DeviceFrame } from '../../../components/ui/DeviceFrame';
+import { useFormat } from '../../../lib/i18n/provider';
 
 interface Draft {
   revision: number;
@@ -24,6 +26,9 @@ interface Draft {
 }
 export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
   const { shop, canEdit } = useShop();
+  const t = useTranslations('overview');
+  const common = useTranslations('common');
+  const format = useFormat();
   const base = `/api/proxy/manage/apps/${shop.appId}`;
   const m = shop.id;
   const [draft, setDraft] = useState<Draft>();
@@ -73,10 +78,10 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
     const latest = await api<Release[]>(`${base}/releases`, { merchantId: m });
     if (currentVersion(latest) !== live?.version) {
       setReleases(latest);
-      throw new Error(RELEASE_CHANGED);
+      throw new Error(t('releaseChanged'));
     }
     const r = await api<Release>(`${base}/releases`, { method: 'POST', merchantId: m, json: { revision: draft!.revision, replaceOtherShop: !!replaceWarning } }).catch((e) => {
-      if (isRevisionConflict(e)) throw new ApiFail(409, 'REVISION_CONFLICT', RELEASE_DRAFT_CONFLICT);
+      if (isRevisionConflict(e)) throw new ApiFail(409, 'REVISION_CONFLICT', t('draftConflict'));
       throw e;
     });
     setReleases([r, ...latest.map((release) => ({ ...release, published: false }))]);
@@ -85,7 +90,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
     setConfirming(false);
     setReplaceWarning(undefined);
     setPublished(true);
-    return `Đã xuất bản phiên bản ${r.version}.`;
+    return t('published', { version: r.version });
   }
 
   const publish = () => run(release);
@@ -94,13 +99,13 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
     if (!conflict) setConfirming(true);
   };
 
-  if (!draft) return error ? <LoadError error={error} /> : <p>Đang tải…</p>;
+  if (!draft) return error ? <LoadError error={error} /> : <p>{common('loading')}</p>;
   const appUrl = `${runtimeUrl}/?merchantId=${shop.id}`;
 
   return (
     <div className="overview">
       <div className="stack">
-        <h1>Tổng quan</h1>
+        <h1>{t('title')}</h1>
         <SetupGuide version={live?.version ?? 0} onPublish={askPublish} unsaved={false} busy={busy || conflict} />
         <SampleImages
           onUpdated={() => {
@@ -116,12 +121,12 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
               await load();
               setError(undefined);
             } catch {
-              setError(new ApiFail(409, 'REVISION_CONFLICT', 'Chưa tải được bản nháp mới nhất. Hãy kiểm tra kết nối rồi thử tải lại.'));
+              setError(new ApiFail(409, 'REVISION_CONFLICT', t('reloadFailed')));
             } finally {
               setBusy(false);
             }
           }} disabled={busy}>
-            Tải bản nháp mới nhất
+            {t('loadLatest')}
           </button>
         )}
         {notice && (
@@ -135,49 +140,49 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
           <PublishConfirm base={base} merchantId={m} draft={draft.config} shopName={shop.name} liveVersion={live?.version} busy={busy} onConfirm={publish} warning={replaceWarning} onCancel={() => { setConfirming(false); setReplaceWarning(undefined); }} />
         )}
         <section className="card">
-          <h2>Bản web</h2>
+          <h2>{t('web.title')}</h2>
           <p className="muted">
-            {live ? `Đang dùng phiên bản ${live.version} · ${new Date(live.createdAt).toLocaleString('vi-VN')}.` : 'Chưa xuất bản.'}
+            {live ? t('web.current', { version: live.version, at: format.dateTime(live.createdAt) }) : t('web.none')}
           </p>
-          <p className="muted">Sửa giao diện xong, bấm Xuất bản để cập nhật bản web. Banner, dịch vụ, ưu đãi và tin tức đổi ngay khi lưu.</p>
+          <p className="muted">{t('web.help')}</p>
           <PublishWarning version={live?.version ?? 0} />
           <div className="actions">
             <button type="button" className="btn" onClick={askPublish} disabled={!canEdit || busy || conflict}>
-              Xuất bản
+              {t('publish')}
             </button>
             {live && (
               <button type="button" className="btn btn--ghost" onClick={() => setShowQr(true)}>
-                Mã QR bản web
+                {t('web.qr')}
               </button>
             )}
           </div>
         </section>
         <ZaloPreviewCard runtimeUrl={runtimeUrl} />
         <section className="card">
-          <h2>Màu và tên cửa hàng</h2>
-          <p className="muted">Đổi màu thương hiệu, tên hiển thị và khẩu hiệu ở trang Giao diện.</p>
+          <h2>{t('brand.title')}</h2>
+          <p className="muted">{t('brand.help')}</p>
           <Link href="/builder" className="btn btn--ghost">
-            Mở Giao diện
+            {t('brand.open')}
           </Link>
         </section>
       </div>
       <div className="preview">
         <div className="preview__bar">
-          <div className="view-switch" role="group" aria-label="Chọn bản xem trước">
+          <div className="view-switch" role="group" aria-label={t('preview.group')}>
             <button type="button" aria-pressed={view === 'draft'} onClick={() => setView('draft')}>
-              Bản nháp
+              {t('preview.draft')}
             </button>
             <button type="button" aria-pressed={view === 'live'} onClick={() => setView('live')}>
-              Bản web
+              {t('preview.live')}
             </button>
           </div>
           {view === 'live' && live && (
             <div className="preview__links">
               <button type="button" className="btn btn--ghost" onClick={() => setPreview((n) => n + 1)}>
-                Tải lại
+                {t('preview.reload')}
               </button>
               <a className="btn btn--ghost" href={appUrl} target="_blank" rel="noreferrer">
-                Mở tab mới
+                {t('preview.newTab')}
               </a>
             </div>
           )}
@@ -189,7 +194,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
             <LiveFrame key={preview} src={appUrl} />
           </DeviceFrame>
         ) : (
-          <div className="preview__empty">Chưa xuất bản. Chọn “Bản nháp” để xem giao diện đã lưu.</div>
+          <div className="preview__empty">{t('preview.empty')}</div>
         )}
       </div>
     </div>

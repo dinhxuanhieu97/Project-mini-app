@@ -1,0 +1,54 @@
+{
+  "hidden": "The getting-started steps are hidden.",
+  "show": "Show again",
+  "title": "Getting started",
+  "progress": "{done} / {total} required steps",
+  "hide": "Hide getting started",
+  "bar": "Progress of required steps",
+  "all": "Required steps done. You can also set up the optional items below.",
+  "optional": "Optional",
+  "done": "done",
+  "notDone": "not done",
+  "saveFirst": "Save your changes on the Design page first, then publish.",
+  "fix": {
+    "product": "Edit products",
+    "service": "Edit services"
+  },
+  "step": {
+    "content": {
+      "add": "Add products or services",
+      "replace": "Replace the sample content",
+      "empty": "Your Mini App has nothing for customers to choose yet.",
+      "left": "{n, plural, one {# sample item} other {# sample items}} not edited yet. Sample names, prices and photos are only examples; once published, your changes show on the web version right away.",
+      "clean": "All sample items have been edited.",
+      "addProduct": "Add a product"
+    },
+    "booking": {
+      "title": "Turn on bookings",
+      "on": "Customers can book in the Mini App.",
+      "off": "Customers can’t book yet. Check your opening days and hours, choose “Take bookings in the Mini App”, then save.",
+      "action": "Booking settings"
+    },
+    "publish": {
+      "title": "Publish",
+      "done": "The web version is published.",
+      "todo": "Publish to get your first web version."
+    },
+    "bank": {
+      "title": "Add a bank account for transfers",
+      "done": "Customers can pay by bank transfer when ordering.",
+      "todo": "Until this is set up, customers can only pay on delivery.",
+      "ownerOnly": "Until this is set up, customers can only pay on delivery. Only the shop owner can set it up.",
+      "action": "Add account"
+    },
+    "email": {
+      "title": "Turn on emails for new orders and bookings",
+      "done": "New orders and bookings are sent to your email.",
+      "todo": "Until this is on, you only see new orders and bookings while the Portal is open.",
+      "ownerOnly": "Until this is on, you only see new orders and bookings while the Portal is open. Only the shop owner can set it up.",
+      "action": "Set up email"
+    }
+  },
+  "publishWarning": "{n, plural, one {# sample item} other {# sample items}} not edited yet. If you publish now, their sample names, prices and photos will show on the web version.",
+  "sampleLeft": "{n, plural, one {# sample item} other {# sample items}} from when the shop was created not edited yet."
+}

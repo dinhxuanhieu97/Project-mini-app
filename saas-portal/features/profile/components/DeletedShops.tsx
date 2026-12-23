@@ -5,8 +5,9 @@ import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { api } from '../../../lib/client';
 import { FLASH_KEY, SHOP_KEY } from '../../../lib/session-keys';
 import { PurgeWarning, ShopConfirm } from './ShopConfirm';
+import { viFormat } from '../../../lib/i18n/format';
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+const day = viFormat.date;
 
 /** Cửa hàng đã xóa còn khôi phục được, ở trang Cài đặt. Không có thì không hiện gì. */
 export function DeletedShops() {

@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { InputIcon } from '../../../components/ui/InputIcon';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useTranslations } from 'use-intl';
 import { ProductBrand } from '../../../components/ui/ProductBrand';
 import { ErrorBox } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
-import { LegalNotice } from '../../../components/ui/LegalPage';
+import { LegalNotice } from '../../../components/ui/LegalNotice';
 import { ApiFail, api } from '../../../lib/client';
 import { FLASH_KEY, SHOP_KEY } from '../../../lib/session-keys';
 import { afterLogin } from '../../templates/lib/templates';
@@ -19,18 +20,25 @@ interface Pending {
   next: string | null;
 }
 
-const OTP_FIELD = (
-  <label className="field">
-    <span>Mã 6 số trong ứng dụng xác thực</span>
-    <InputIcon icon="otp">
-      <input name="otp" autoComplete="one-time-code" maxLength={9} required autoFocus />
-    </InputIcon>
-    <small className="muted">Mất điện thoại? Nhập một mã dự phòng dạng xxxx-xxxx.</small>
-  </label>
-);
+const strong = { b: (text: ReactNode) => <strong className="auth__email">{text}</strong> };
+
+function OtpField() {
+  const t = useTranslations('auth');
+  return (
+    <label className="field">
+      <span>{t('otp')}</span>
+      <InputIcon icon="otp">
+        <input name="otp" autoComplete="one-time-code" maxLength={9} required autoFocus />
+      </InputIcon>
+      <small className="muted">{t('otpHint')}</small>
+    </label>
+  );
+}
 
 /** Bước còn lại sau khi Google/Facebook xác nhận: đặt tên cửa hàng, nối tài khoản cũ, hoặc nhập mã 2FA. */
 export function ContinueLogin() {
+  const t = useTranslations('auth');
+  const common = useTranslations('common');
   const [p, setP] = useState<Pending>();
   const [needOtp, setNeedOtp] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -51,7 +59,7 @@ export function ContinueLogin() {
       if (p.step === 'signup') {
         const r = await api<{ merchants: { id: string }[] }>('/api/auth/oauth/signup', { method: 'POST', json: { ...fields, ...(templateSlug ? { templateSlug } : {}) } });
         localStorage.setItem(SHOP_KEY, r.merchants[0]!.id);
-        if (templateSlug) sessionStorage.setItem(FLASH_KEY, 'Đã tạo cửa hàng. Sửa nội dung rồi bấm Xuất bản.');
+        if (templateSlug) sessionStorage.setItem(FLASH_KEY, t('continue.created'));
         window.location.replace(templateSlug ? '/builder' : '/');
       } else {
         await api(`/api/auth/oauth/${p.step === 'otp' ? 'otp' : 'confirm'}`, { method: 'POST', json: fields });
@@ -64,38 +72,38 @@ export function ContinueLogin() {
     }
   }
 
-  const name = p ? PROVIDER_NAME[p.provider] : '';
+  const provider = p ? PROVIDER_NAME[p.provider] : '';
   return (
     <div className="center">
       <form className="card auth" onSubmit={submit} method="post">
         <ProductBrand />
-        <h1>{!p ? 'Đăng nhập' : p.step === 'signup' ? 'Tạo cửa hàng' : p.step === 'password' ? `Nối ${name} với tài khoản của bạn` : 'Nhập mã xác thực'}</h1>
-        {!p && !error && <p role="status">Đang tải…</p>}
+        <h1>{!p ? t('signIn') : p.step === 'signup' ? t('createShop') : p.step === 'password' ? t('continue.linkTitle', { provider }) : t('continue.otpTitle')}</h1>
+        {!p && !error && <p role="status">{common('loading')}</p>}
 
         {p?.step === 'signup' && (
           <>
             <p className="muted">
-              {name} đã xác nhận{p.email ? <> <strong className="auth__email">{p.email}</strong></> : ''}. Còn một bước: đặt tên cửa hàng.
+              {p.email ? t.rich('continue.confirmedEmail', { ...strong, provider, email: p.email }) : t('continue.confirmed', { provider })}
             </p>
             <label className="field">
-              <span>Tên cửa hàng</span>
+              <span>{t('shopName')}</span>
               <InputIcon icon="shop">
-                <input name="shopName" required maxLength={120} placeholder="Ví dụ: Tiệm Hoa Mộc" autoFocus />
+                <input name="shopName" required maxLength={120} placeholder={t('shopExample')} autoFocus />
               </InputIcon>
             </label>
             <label className="field">
-              <span>Tên của bạn</span>
+              <span>{t('yourName')}</span>
               <InputIcon icon="user">
                 <input name="name" required maxLength={120} autoComplete="name" defaultValue={p.name ?? ''} />
               </InputIcon>
             </label>
             {!p.email && (
               <label className="field">
-                <span>Email</span>
+                <span>{t('email')}</span>
                 <InputIcon icon="email">
                   <input name="email" type="email" required autoComplete="email" />
                 </InputIcon>
-                <small className="muted">{name} không gửi email của bạn. Cần email để nhận thư của cửa hàng và lấy lại tài khoản.</small>
+                <small className="muted">{t('continue.noEmail', { provider })}</small>
               </label>
             )}
           </>
@@ -104,38 +112,38 @@ export function ContinueLogin() {
         {p?.step === 'password' && (
           <>
             <p className="muted">
-              Email <strong className="auth__email">{p.email}</strong> đã có tài khoản Mini App Portal. Nhập mật khẩu Portal một lần để nối; lần sau bấm {name} là vào.
+              {t.rich('continue.exists', { ...strong, provider, email: p.email ?? '' })}
             </p>
             <input className="sr-only" name="" type="email" autoComplete="username" defaultValue={p.email ?? ''} tabIndex={-1} aria-hidden="true" readOnly />
             <label className="field">
-              <span>Mật khẩu Mini App Portal</span>
+              <span>{t('continue.portalPassword')}</span>
               <InputIcon icon="password">
                 <PasswordInput name="password" required autoComplete="current-password" />
               </InputIcon>
             </label>
-            {needOtp && OTP_FIELD}
+            {needOtp && <OtpField />}
             <Link className="auth__forgot" href="/forgot-password">
-              Quên hoặc chưa từng đặt mật khẩu?
+              {t('continue.forgot')}
             </Link>
           </>
         )}
 
         {p?.step === 'otp' && (
           <>
-            <p className="muted">{name} đã xác nhận. Tài khoản của bạn bật xác thực 2 lớp nên cần thêm mã.</p>
-            {OTP_FIELD}
+            <p className="muted">{t('continue.needOtp', { provider })}</p>
+            <OtpField />
           </>
         )}
 
         <ErrorBox error={error} />
         {p && (
           <button className="btn" disabled={busy}>
-            {busy ? 'Đang gửi…' : p.step === 'signup' ? 'Tạo cửa hàng' : p.step === 'password' ? 'Nối và đăng nhập' : 'Đăng nhập'}
+            {t(busy ? 'sending' : p.step === 'signup' ? 'createShop' : p.step === 'password' ? 'continue.linkAndSignIn' : 'signIn')}
           </button>
         )}
-        {p?.step === 'signup' && <LegalNotice action="tạo cửa hàng" />}
+        {p?.step === 'signup' && <LegalNotice action="createShop" />}
         <Link className="auth__gallery" href="/login">
-          Quay lại trang đăng nhập
+          {t('continue.back')}
         </Link>
       </form>
     </div>

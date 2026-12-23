@@ -1,9 +1,11 @@
 'use client';
 import { MAX_GALLERY, type ContentKind, type StockLevel } from '@saas/schema';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { ApiFail, api } from '../../../lib/client';
 import { confirmLeave } from '../../../lib/dirty';
-import { KINDS, LINK_OPTIONS, categoryOptions, contentLinkOptions, fieldLabels, toData, toForm, type FormValues } from '../../../lib/forms';
+import { kindDef, linkOptions as pageLinkOptions, categoryOptions, contentLinkOptions, fieldLabels, toData, toForm, type FormValues } from '../../../lib/forms';
+import { vnToday } from '../../../lib/i18n/format';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { refreshStock, toStockForm, toStockInput, type StockForm } from '../lib/stock';
 import { toVariantData, toVariantRows, type VariantRow } from '../lib/variants';
@@ -43,11 +45,10 @@ interface Editing {
   visible: boolean;
 }
 
-const today = () => new Date().toLocaleDateString('en-CA');
-
 export function ContentManager({ kind }: { kind: ContentKind }) {
   const { shop, canEdit } = useShop();
-  const def = KINDS[kind];
+  const t = useTranslations('content');
+  const def = useMemo(() => kindDef(kind, t), [kind, t]);
   const base = `/api/proxy/manage/content/${kind}`;
   const m = shop.id;
   const [items, setItems] = useState<Item[]>();
@@ -61,6 +62,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
 
   const [categories, setCategories] = useState<Item[]>([]);
   const [products, setProducts] = useState<Item[]>([]);
+  const hasParent = !!def.parent;
   const hasLink = def.fields.some((f) => f.type === 'link');
 
   const load = useCallback(() => api<Item[]>(base, { merchantId: m }).then(setItems), [base, m]);
@@ -69,20 +71,20 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
   }, [load]);
   useEffect(() => {
     const list = (k: ContentKind) => api<Item[]>(`/api/proxy/manage/content/${k}`, { merchantId: m });
-    if (def.parent || hasLink) list('category').then(setCategories).catch(setError);
+    if (hasParent || hasLink) list('category').then(setCategories).catch(setError);
     if (hasLink) list('product').then(setProducts).catch(setError);
-  }, [def.parent, hasLink, m]);
+  }, [hasParent, hasLink, m]);
 
   // Danh mục vừa sửa thì cây phải mới theo.
   const tree = categoryOptions(kind === 'category' ? (items ?? []) : categories);
   const parentLabel = (id: string | null) => tree.find((c) => c.id === id)?.label;
-  const linkOptions = [...LINK_OPTIONS, ...contentLinkOptions(categories, products)];
+  const linkOptions = [...pageLinkOptions(t), ...contentLinkOptions(categories, products, t)];
   // Danh mục chỉ 2 cấp: chỉ chọn được danh mục chính, và mục đang có con thì phải ở cấp chính.
   const hasChildren = kind === 'category' && !!editing?.id && (items ?? []).some((i) => i.parentId === editing.id);
   const parentChoices = kind === 'category' ? (hasChildren ? [] : tree.filter((c) => c.root && c.id !== editing?.id)) : tree;
 
   // Danh mục xếp theo cây: danh mục con nằm ngay dưới danh mục chính.
-  const rows = kind === 'category' ? tree.flatMap((t) => items?.filter((i) => i.id === t.id) ?? []) : (items ?? []);
+  const rows = kind === 'category' ? tree.flatMap((c) => items?.filter((i) => i.id === c.id) ?? []) : (items ?? []);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -101,7 +103,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
     if (!confirmLeave()) return;
     setError(undefined);
     const fields = toForm(kind, item?.data);
-    if (!item && kind === 'post') fields.publishedAt = today();
+    if (!item && kind === 'post') fields.publishedAt = vnToday();
     const next: Editing = {
       id: item?.id,
       title: item?.title ?? '',
@@ -190,7 +192,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
             api<Item[]>('/api/proxy/manage/content/category', { merchantId: m }).then(setCategories).catch(setError);
           }}
         />}
-      <ErrorBox error={error} labels={fieldLabels(kind)} />
+      <ErrorBox error={error} labels={fieldLabels(kind, t)} />
 
       {editing && (
         <form className="card" onSubmit={save}>

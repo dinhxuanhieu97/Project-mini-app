@@ -1,0 +1,40 @@
+{
+  "title": "Overview",
+  "published": "Version {version} published.",
+  "releaseChanged": "The web version was just changed elsewhere. Check the version number and confirm again.",
+  "draftConflict": "Not published because the draft was just edited elsewhere. Load the latest draft, check it, then confirm publishing.",
+  "reloadFailed": "Couldn't load the latest draft. Check your connection and try again.",
+  "loadLatest": "Load the latest draft",
+  "publish": "Publish",
+  "web": {
+    "title": "Web version",
+    "current": "Version {version} is in use · {at}.",
+    "none": "Not published yet.",
+    "help": "After editing the design, tap Publish to update the web version. Banners, services, offers and news change as soon as you save.",
+    "qr": "Web version QR code"
+  },
+  "brand": {
+    "title": "Shop colour and name",
+    "help": "Change the brand colour, display name and slogan on the Design page.",
+    "open": "Open Design"
+  },
+  "preview": {
+    "group": "Choose what to preview",
+    "draft": "Draft",
+    "live": "Web version",
+    "reload": "Reload",
+    "newTab": "Open in new tab",
+    "frame": "Mini App preview",
+    "empty": "Not published yet. Choose “Draft” to see the saved design.",
+    "loading": "Loading the web version…",
+    "failed": "Couldn’t load the web version",
+    "failedHelp": "Check your internet connection, then press Try again. If it still doesn’t load, your customers may not be able to open the shop either."
+  },
+  "zalo": {
+    "title": "Open to customers on Zalo",
+    "editor": "Not open on Zalo yet. You can create a code to preview the saved draft.",
+    "staff": "Not open on Zalo yet. The owner or a manager can create a preview code.",
+    "trial": "Trial inside Zalo: not available yet",
+    "pending": "The platform is completing registration with Zalo. You don't need to do anything yet."
+  }
+}

@@ -1,5 +1,6 @@
 /** Phần thuần của đăng nhập Google, Facebook (kiểm thử được). */
 import { afterLogin } from '../../templates/lib/templates';
+import type { T } from '../../../lib/i18n/messages';
 
 export type Provider = 'google' | 'facebook';
 export const PROVIDER_NAME: Record<Provider, string> = { google: 'Google', facebook: 'Facebook' };
@@ -27,24 +28,15 @@ export function landing(kind: FlowKind, r: { ok: boolean; body: Record<string, u
 /** Mẫu đã chọn ở Kho mẫu trước khi sang trang đăng nhập. */
 export const templateOf = (next: string | null | undefined) => /^\/(?:kho-mau|mau)\/([a-z0-9-]{1,40})\/tao$/.exec(next ?? '')?.[1];
 
-const MESSAGES: Record<string, string> = {
-  OAUTH_EXPIRED: 'Lượt đăng nhập đã hết hạn. Bấm lại nút Google hoặc Facebook để thử lại.',
-  OAUTH_FAILED: 'Chưa đăng nhập được bằng cách này. Thử lại, hoặc dùng email và mật khẩu.',
-  IDENTITY_EXISTS: 'Tài khoản Portal của bạn đã nối với một tài khoản Google hoặc Facebook khác. Đăng nhập bằng mật khẩu, vào Cài đặt gỡ tài khoản cũ rồi nối lại.',
-  TOO_MANY_REQUESTS: 'Bạn thử quá nhiều lần. Chờ 15 phút rồi thử lại.',
-  UPSTREAM: 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.',
-};
-const LINK_MESSAGES: Record<string, string> = {
-  CANCELLED: 'Bạn chưa nối tài khoản nào. Bấm "Nối" để làm lại.',
-  OAUTH_EXPIRED: 'Lượt nối đã hết hạn. Bấm "Nối" để làm lại.',
-  OAUTH_FAILED: 'Chưa nối được. Bấm "Nối" để thử lại.',
-  IDENTITY_TAKEN: 'Tài khoản Google hoặc Facebook này đã nối với một tài khoản Mini App Portal khác.',
-  IDENTITY_EXISTS: 'Bạn đã nối một tài khoản khác. Gỡ tài khoản đó trước rồi nối lại.',
-};
+const LOGIN_CODES = ['OAUTH_EXPIRED', 'OAUTH_FAILED', 'IDENTITY_EXISTS', 'TOO_MANY_REQUESTS', 'UPSTREAM'] as const;
+/** Khi nối thêm từ trang Cài đặt, các mã này có câu riêng; mã còn lại dùng câu của đăng nhập. */
+const LINK_CODES = ['CANCELLED', 'OAUTH_EXPIRED', 'OAUTH_FAILED', 'IDENTITY_TAKEN', 'IDENTITY_EXISTS'] as const;
 
 /** Câu báo cho `?loi=`. Mã lạ chỉ ra câu chung: không hiện chữ lấy từ địa chỉ trang. */
-export function errorText(kind: FlowKind, code: string | null): string | undefined {
+export function errorText(kind: FlowKind, code: string | null, t: T<'auth'>): string | undefined {
   if (!code || (code === 'CANCELLED' && kind === 'login')) return undefined;
-  const all = kind === 'link' ? { ...MESSAGES, ...LINK_MESSAGES } : MESSAGES;
-  return Object.hasOwn(all, code) ? all[code] : all.OAUTH_FAILED;
+  const link = kind === 'link' && LINK_CODES.find((c) => c === code);
+  if (link) return t(`oauth.link.${link}`);
+  const login = LOGIN_CODES.find((c) => c === code);
+  return login ? t(`oauth.login.${login}`) : t(`oauth.${kind}.OAUTH_FAILED`);
 }

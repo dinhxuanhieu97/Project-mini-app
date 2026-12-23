@@ -1,0 +1,160 @@
+{
+  "title": "客户",
+  "tab": {
+    "all": "全部客户",
+    "new": "新客户",
+    "regular": "熟客",
+    "lapsed": "久未回访"
+  },
+  "tabHelp": {
+    "all": "下过订单或预约",
+    "new": "最近 {days} 天内首次下单",
+    "regular": "完成 {n} 次及以上",
+    "lapsed": "超过 {days} 天未再下单"
+  },
+  "underOne": "不足 1%",
+  "sort": {
+    "recentDesc": "最近优先",
+    "recentAsc": "最久未回访优先",
+    "spentDesc": "消费最多优先",
+    "spentAsc": "消费最少优先",
+    "visitsDesc": "次数最多优先",
+    "visitsAsc": "次数最少优先"
+  },
+  "short": {
+    "billion": "{n}十亿",
+    "million": "{n}百万"
+  },
+  "month": {
+    "short": "{month}",
+    "title": "{month}"
+  },
+  "trend": {
+    "noBefore": "此前 30 天没有收入",
+    "none": "暂无已完成的订单或预约",
+    "same": "与此前 30 天持平",
+    "up": "比此前 30 天增长 {p}%",
+    "down": "比此前 30 天下降 {p}%"
+  },
+  "ago": {
+    "never": "暂无",
+    "today": "今天",
+    "yesterday": "昨天",
+    "days": "{n} 天前",
+    "months": "{n} 个月前",
+    "years": "{n} 年前"
+  },
+  "noPhone": "无电话号码",
+  "visit": {
+    "orders": "{n} 个订单",
+    "bookings": "{n} 次预约",
+    "none": "暂无完成记录"
+  },
+  "empty": {
+    "all": "暂无客户。下单或预约的客户会自动显示在这里。",
+    "search": "没有匹配“{q}”的客户。请试试更短的姓名或电话号码末几位。",
+    "new": "最近 {days} 天没有新客户。",
+    "regular": "暂无完成 {n} 次及以上的客户。请记得对已办完的订单和预约点击“完成”，才会计入。",
+    "lapsed": "没有超过 {days} 天未回访的客户。"
+  },
+  "export": "导出 {n, number} 位客户到 Excel",
+  "history": {
+    "orders": "当前显示最新的 {shown} 个订单，共 {total} 个。",
+    "bookings": "当前显示最新的 {shown} 条预约，共 {total} 条。"
+  },
+  "suggest": {
+    "regular": "熟客",
+    "vip": "VIP 客户",
+    "callBack": "需回电",
+    "cancels": "经常取消"
+  },
+  "tagError": {
+    "empty": "请输入标签名称，例如：熟客。",
+    "tooLong": "标签最多 {max} 个字符。请缩短后重新添加。",
+    "duplicate": "该客户已有标签“{tag}”。",
+    "tooMany": "每位客户最多 {max} 个标签。请移除一个后再添加。"
+  },
+  "chart": {
+    "label": "每月收入",
+    "bar": "{month}：合计 {total}，回头客 {back}，新客户 {fresh}",
+    "backLine": "回头客：{amount}",
+    "freshLine": "新客户：{amount}",
+    "back": "回头客",
+    "fresh": "新客户"
+  },
+  "insights": {
+    "summary": "收入与建议回访客户",
+    "revenue": "近 30 天客户收入",
+    "callBack": "建议回访",
+    "callHelp": "曾经消费，但超过 {days} 天未再下单。",
+    "seeGroup": "查看整个分组",
+    "callEmpty": "暂时无人需要回访。超过 {days} 天未回访的老客户会显示在这里。"
+  },
+  "call": "拨打",
+  "callName": "致电 {name}",
+  "callPhone": "拨打 {phone}",
+  "note": {
+    "title": "备注",
+    "typing": "正在输入…",
+    "saving": "正在保存…",
+    "saved": "✓ 已保存",
+    "failed": "未保存",
+    "placeholder": "例如：对香茅精油过敏，喜欢上午服务",
+    "hint": "输入完自动保存。仅店铺成员可见，客户看不到。",
+    "retry": "重新保存"
+  },
+  "tags": {
+    "title": "标签",
+    "added": "已添加标签 {tag}",
+    "removed": "已移除标签 {tag}",
+    "remove": "移除标签 {tag}",
+    "add": "添加标签",
+    "name": "标签名称",
+    "placeholder": "例如：喜欢少糖的茶",
+    "saving": "正在保存…",
+    "attach": "贴上标签",
+    "suggestions": "推荐标签",
+    "quick": "点击快速添加：",
+    "done": "完成"
+  },
+  "profile": {
+    "customerNote": "客户留言：{note}",
+    "bookingCode": "编号 {code}",
+    "bookingNote": "备注：{note}",
+    "gone": "在 {shop} 找不到该客户。客户可能属于您的另一家店铺：请在页面顶部切换店铺，或返回列表。",
+    "loading": "正在加载客户信息…",
+    "copied": "已复制",
+    "copy": "复制号码",
+    "copiedStatus": "电话号码已复制",
+    "copyFailed": "浏览器不允许复制。请长按电话号码进行复制。",
+    "orderCount": "已完成订单",
+    "bookingCount": "已完成预约",
+    "spent": "累计消费",
+    "last": "最近一次",
+    "history": "历史记录",
+    "historyView": "查看历史",
+    "orders": "订单",
+    "bookings": "预约",
+    "noOrders": "该客户还没有下过订单。",
+    "noBookings": "该客户还没有预约过。"
+  },
+  "list": {
+    "groups": "客户分组，点击筛选列表",
+    "label": "客户列表",
+    "searchLabel": "按姓名、电话或标签搜索客户",
+    "search": "搜索姓名、电话或标签",
+    "sort": "排序",
+    "exporting": "正在导出…",
+    "exported": "已将 {n, number} 位客户导出到 khach-hang.csv。请用 Excel 打开。",
+    "exportFailed": "错误 {status}",
+    "loading": "正在加载客户…",
+    "searching": "正在搜索…",
+    "seeAll": "查看全部客户",
+    "colCustomer": "客户",
+    "colPhone": "电话号码",
+    "colDone": "已完成",
+    "colSpent": "累计消费",
+    "colLast": "最近一次",
+    "colCall": "拨打"
+  }
+}

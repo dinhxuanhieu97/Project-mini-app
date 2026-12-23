@@ -1,0 +1,40 @@
+{
+  "title": "Tổng quan",
+  "published": "Đã xuất bản phiên bản {version}.",
+  "releaseChanged": "Bản web vừa được thay đổi ở nơi khác. Hãy kiểm tra số phiên bản rồi xác nhận lại.",
+  "draftConflict": "Chưa xuất bản vì bản nháp vừa được sửa ở nơi khác. Hãy tải bản nháp mới nhất, kiểm tra lại rồi xác nhận xuất bản.",
+  "reloadFailed": "Chưa tải được bản nháp mới nhất. Hãy kiểm tra kết nối rồi thử tải lại.",
+  "loadLatest": "Tải bản nháp mới nhất",
+  "publish": "Xuất bản",
+  "web": {
+    "title": "Bản web",
+    "current": "Đang dùng phiên bản {version} · {at}.",
+    "none": "Chưa xuất bản.",
+    "help": "Sửa giao diện xong, bấm Xuất bản để cập nhật bản web. Banner, dịch vụ, ưu đãi và tin tức đổi ngay khi lưu.",
+    "qr": "Mã QR bản web"
+  },
+  "brand": {
+    "title": "Màu và tên cửa hàng",
+    "help": "Đổi màu thương hiệu, tên hiển thị và khẩu hiệu ở trang Giao diện.",
+    "open": "Mở Giao diện"
+  },
+  "preview": {
+    "group": "Chọn bản xem trước",
+    "draft": "Bản nháp",
+    "live": "Bản web",
+    "reload": "Tải lại",
+    "newTab": "Mở tab mới",
+    "frame": "Xem trước Mini App",
+    "empty": "Chưa xuất bản. Chọn “Bản nháp” để xem giao diện đã lưu.",
+    "loading": "Đang tải bản web…",
+    "failed": "Chưa tải được bản web",
+    "failedHelp": "Kiểm tra kết nối mạng rồi bấm Thử lại. Nếu vẫn không được, có thể khách cũng chưa mở được cửa hàng."
+  },
+  "zalo": {
+    "title": "Mở cho khách trên Zalo",
+    "editor": "Chưa mở trên Zalo. Bạn có thể tạo mã để xem thử bản nháp đã lưu.",
+    "staff": "Chưa mở trên Zalo. Chủ cửa hàng hoặc quản lý tạo được mã xem thử.",
+    "trial": "Bản thử trong Zalo: chưa có",
+    "pending": "Nền tảng đang hoàn tất đăng ký với Zalo. Bạn chưa cần làm gì."
+  }
+}

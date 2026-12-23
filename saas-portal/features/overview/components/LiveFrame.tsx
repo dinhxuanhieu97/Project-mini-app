@@ -1,6 +1,7 @@
 'use client';
 import { APP_OPENED } from '@saas/schema';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 /** Quá thời gian này mà app chưa báo đã mở thì coi như không tải được. */
 const OPEN_WAIT_MS = 10_000;
@@ -9,12 +10,14 @@ export const openedBy = (event: Pick<MessageEvent, 'source' | 'data'>, frame: Wi
   !!frame && event.source === frame && event.data === APP_OPENED;
 
 export function LiveNotice({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
-  if (!failed) return <div className="live-frame__notice" role="status">Đang tải bản web…</div>;
+  const t = useTranslations('overview.preview');
+  const tc = useTranslations('common');
+  if (!failed) return <div className="live-frame__notice" role="status">{t('loading')}</div>;
   return (
     <div className="live-frame__notice" role="alert">
-      <strong>Chưa tải được bản web</strong>
-      <p>Kiểm tra kết nối mạng rồi bấm Thử lại. Nếu vẫn không được, có thể khách cũng chưa mở được cửa hàng.</p>
-      <button type="button" className="btn" onClick={onRetry}>Thử lại</button>
+      <strong>{t('failed')}</strong>
+      <p>{t('failedHelp')}</p>
+      <button type="button" className="btn" onClick={onRetry}>{tc('retry')}</button>
     </div>
   );
 }
@@ -24,6 +27,7 @@ export function LiveNotice({ failed, onRetry }: { failed: boolean; onRetry: () =
  * nên chờ app tự báo đã mở. App báo muộn (mạng chậm) thì lời báo lỗi tự mất.
  */
 export function LiveFrame({ src }: { src: string }) {
+  const t = useTranslations('overview.preview');
   const frame = useRef<HTMLIFrameElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<'loading' | 'open' | 'failed'>('loading');
@@ -45,7 +49,7 @@ export function LiveFrame({ src }: { src: string }) {
 
   return (
     <div className="live-frame">
-      <iframe key={attempt} ref={frame} src={src} title="Xem trước Mini App" inert={state !== 'open'} />
+      <iframe key={attempt} ref={frame} src={src} title={t('frame')} inert={state !== 'open'} />
       {state !== 'open' && <LiveNotice failed={state === 'failed'} onRetry={() => setAttempt((n) => n + 1)} />}
     </div>
   );

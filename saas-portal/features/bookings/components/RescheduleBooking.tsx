@@ -1,6 +1,7 @@
 'use client';
 import { type BookingSettings, type ManageBooking } from '@saas/schema';
 import { useEffect, useState, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { checkReschedule, shopDateRange, vnParts } from '../lib/bookings';
 import { api } from '../../../lib/client';
 import { useFormUnsaved } from '../../../lib/useUnsaved';
@@ -31,6 +32,7 @@ export function RescheduleBooking({
   const now = vnParts(previous.startsAt);
   const active = staff.filter((s) => s.active);
   const unsaved = useFormUnsaved();
+  const t = useTranslations('bookings');
   useEffect(() => {
     onDirtyChange(unsaved.dirty);
     return () => onDirtyChange(false);
@@ -40,7 +42,7 @@ export function RescheduleBooking({
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const value = (name: string) => String(f.get(name) ?? '');
-    const checked = checkReschedule({ date: value('date'), time: value('time'), staffId: value('staffId') }, previous);
+    const checked = checkReschedule({ date: value('date'), time: value('time'), staffId: value('staffId') }, previous, t);
     if ('error' in checked) return setError(new Error(checked.error));
     setBusy(true);
     setError(undefined);
@@ -56,25 +58,25 @@ export function RescheduleBooking({
     <form className="stack" onSubmit={submit} onChange={unsaved.onChange}>
       <div className="pair">
         <label className="field">
-          <span>Ngày mới</span>
+          <span>{t('move.date')}</span>
           <input type="date" name="date" required defaultValue={now.date} min={range.min} max={range.max} disabled={busy} />
         </label>
         <label className="field">
-          <span>Giờ mới</span>
+          <span>{t('move.time')}</span>
           <input type="time" name="time" required defaultValue={now.time} disabled={busy} />
         </label>
       </div>
       {active.length > 0 && (
-        <SelectMenu name="staffId" label="Nhân viên" defaultValue="" disabled={busy}
-          options={[{ value: '', label: 'Giữ người cũ nếu rảnh' }, ...active.map((s) => ({ value: s.id, label: s.name }))]} />
+        <SelectMenu name="staffId" label={t('move.staff')} defaultValue="" disabled={busy}
+          options={[{ value: '', label: t('move.keepStaff') }, ...active.map((s) => ({ value: s.id, label: s.name }))]} />
       )}
       <ErrorBox error={error} />
       <div className="actions">
         <button type="submit" className="btn" disabled={busy}>
-          Lưu giờ mới
+          {t('move.save')}
         </button>
         <button type="button" className="btn btn--ghost" disabled={busy} onClick={onCancel}>
-          Giữ nguyên
+          {t('move.keep')}
         </button>
       </div>
     </form>

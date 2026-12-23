@@ -1,0 +1,85 @@
+/** Toàn bộ chữ của Portal. Chỉ máy chủ và test nạp file này; trình duyệt nhận đúng một ngôn ngữ qua `I18nProvider`. */
+import { createTranslator } from 'use-intl/core';
+import enCommon from '../../messages/en/common.json';
+import enContent from '../../messages/en/content.json';
+import enErrors from '../../messages/en/errors.json';
+import enAuth from '../../messages/en/auth.json';
+import enMembers from '../../messages/en/members.json';
+import enSetup from '../../messages/en/setup.json';
+import enOverview from '../../messages/en/overview.json';
+import enOrders from '../../messages/en/orders.json';
+import enBookings from '../../messages/en/bookings.json';
+import enCustomers from '../../messages/en/customers.json';
+import enPayments from '../../messages/en/payments.json';
+import enAlerts from '../../messages/en/alerts.json';
+import enShell from '../../messages/en/shell.json';
+import viCommon from '../../messages/vi/common.json';
+import viContent from '../../messages/vi/content.json';
+import viErrors from '../../messages/vi/errors.json';
+import viAuth from '../../messages/vi/auth.json';
+import viMembers from '../../messages/vi/members.json';
+import viSetup from '../../messages/vi/setup.json';
+import viOverview from '../../messages/vi/overview.json';
+import viOrders from '../../messages/vi/orders.json';
+import viBookings from '../../messages/vi/bookings.json';
+import viCustomers from '../../messages/vi/customers.json';
+import viPayments from '../../messages/vi/payments.json';
+import viAlerts from '../../messages/vi/alerts.json';
+import viShell from '../../messages/vi/shell.json';
+import zhCommon from '../../messages/zh-CN/common.json';
+import zhContent from '../../messages/zh-CN/content.json';
+import zhErrors from '../../messages/zh-CN/errors.json';
+import zhAuth from '../../messages/zh-CN/auth.json';
+import zhMembers from '../../messages/zh-CN/members.json';
+import zhSetup from '../../messages/zh-CN/setup.json';
+import zhOverview from '../../messages/zh-CN/overview.json';
+import zhOrders from '../../messages/zh-CN/orders.json';
+import zhBookings from '../../messages/zh-CN/bookings.json';
+import zhCustomers from '../../messages/zh-CN/customers.json';
+import zhPayments from '../../messages/zh-CN/payments.json';
+import zhAlerts from '../../messages/zh-CN/alerts.json';
+import zhShell from '../../messages/zh-CN/shell.json';
+import { TIME_ZONE } from './format';
+import type { Locale } from './locales';
+
+const vi = { common: viCommon, shell: viShell, errors: viErrors, content: viContent, auth: viAuth, members: viMembers, setup: viSetup, overview: viOverview, orders: viOrders, bookings: viBookings, customers: viCustomers, payments: viPayments, alerts: viAlerts };
+export type Messages = typeof vi;
+export type Namespace = keyof Messages;
+
+declare module 'use-intl' {
+  interface AppConfig {
+    Messages: Messages;
+    Locale: Locale;
+  }
+}
+
+/** Bản dịch thô từng ngôn ngữ, có thể còn thiếu khóa khi ngôn ngữ chưa mở. */
+export const RAW: Record<Locale, object> = {
+  vi,
+  en: { common: enCommon, shell: enShell, errors: enErrors, content: enContent, auth: enAuth, members: enMembers, setup: enSetup, overview: enOverview, orders: enOrders, bookings: enBookings, customers: enCustomers, payments: enPayments, alerts: enAlerts },
+  'zh-CN': { common: zhCommon, shell: zhShell, errors: zhErrors, content: zhContent, auth: zhAuth, members: zhMembers, setup: zhSetup, overview: zhOverview, orders: zhOrders, bookings: zhBookings, customers: zhCustomers, payments: zhPayments, alerts: zhAlerts },
+};
+
+type Tree = { [key: string]: string | Tree };
+
+function fill(base: Tree, over: Tree): Tree {
+  return Object.fromEntries(
+    Object.entries(base).map(([k, v]) => {
+      const o = over[k];
+      if (typeof v === 'string') return [k, typeof o === 'string' && o ? o : v];
+      return [k, fill(v, typeof o === 'object' ? o : {})];
+    }),
+  );
+}
+
+const FULL = Object.fromEntries(Object.entries(RAW).map(([l, m]) => [l, fill(vi, m as Tree)])) as Record<Locale, Messages>;
+
+/** Chữ của một ngôn ngữ; khóa chưa dịch thì dùng câu tiếng Việt, không để lộ tên khóa. */
+export const messagesOf = (locale: Locale): Messages => FULL[locale];
+
+/** Bộ dịch ngoài React: server component, BFF, test. */
+export const translator = <N extends Namespace>(locale: Locale, namespace: N) =>
+  createTranslator<Messages, N>({ locale, messages: messagesOf(locale), namespace, timeZone: TIME_ZONE } as never);
+
+/** Kiểu của `t` khi truyền vào hàm thuần. */
+export type T<N extends Namespace> = ReturnType<typeof translator<N>>;

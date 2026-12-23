@@ -5,6 +5,7 @@
  * Gọi GET/POST/DELETE /v1/manage/media qua `api()` để luôn gửi kèm x-merchant-id.
  */
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { ApiFail, api } from '../../lib/client';
 import { addToGallery, type PickedImage } from '../../lib/media-pick';
 import { IconButton } from './IconButton';
@@ -39,6 +40,7 @@ export function MediaLibraryDialog({
   onClose: () => void;
   onDeleted?: (item: MediaItem) => void;
 }) {
+  const t = useTranslations('common');
   const { shop } = useShop();
   const merchantId = shop.id;
   const [items, setItems] = useState<MediaItem[]>([]);
@@ -54,11 +56,11 @@ export function MediaLibraryDialog({
     try {
       setItems((await api<{ items: MediaItem[] }>(URL, { merchantId })).items);
     } catch (e) {
-      setError(message(e, 'Không tải được danh sách ảnh. Bấm "Tải lại" để thử lại.'));
+      setError(message(e, t('media.loadFailed')));
     } finally {
       setLoading(false);
     }
-  }, [merchantId]);
+  }, [merchantId, t]);
 
   useEffect(() => {
     void load();
@@ -76,7 +78,7 @@ export function MediaLibraryDialog({
     try {
       for (const file of files) await api(URL, { method: 'POST', file, merchantId });
     } catch (err) {
-      setError(message(err, 'Tải ảnh lên thất bại. Thử lại.'));
+      setError(message(err, t('media.uploadFailed')));
     } finally {
       setUploading(false);
       await load();
@@ -91,7 +93,7 @@ export function MediaLibraryDialog({
     } catch (e) {
       // 404: ảnh đã bị xóa ở nơi khác, coi như xong. 409 MEDIA_IN_USE: giữ ảnh và nói đang dùng ở đâu.
       if (!(e instanceof ApiFail && e.status === 404)) {
-        setError(message(e, 'Không xóa được ảnh. Thử lại.'));
+        setError(message(e, t('media.deleteFailed')));
         return;
       }
     }
@@ -104,21 +106,21 @@ export function MediaLibraryDialog({
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="media-library-title">
         <div className="modal__head">
           <h2 id="media-library-title" className="modal__title">
-            Chọn ảnh
+            {t('media.title')}
           </h2>
-          <IconButton icon="close" tip="Đóng" aria-label="Đóng hộp chọn ảnh" onClick={onClose} />
+          <IconButton icon="close" tip={t('close')} aria-label={t('media.close')} onClick={onClose} />
         </div>
 
         <div className="modal__toolbar">
           <label className="btn" aria-disabled={uploading || undefined}>
-            {uploading ? 'Đang tải lên…' : 'Tải ảnh lên'}
+            {uploading ? t('media.uploading') : t('media.upload')}
             <input ref={fileRef} type="file" multiple accept={ACCEPT} hidden disabled={uploading} onChange={handleUpload} />
           </label>
           <button type="button" className="btn btn--ghost" onClick={() => void load()} disabled={loading}>
-            Tải lại
+            {t('media.reload')}
           </button>
         </div>
-        <small className="muted">JPEG, PNG hoặc WebP, tối đa 3 MB mỗi ảnh. Chọn được nhiều ảnh một lần.</small>
+        <small className="muted">{t('media.hint')}</small>
 
         {error && (
           <div className="alert alert--error" role="alert">
@@ -128,10 +130,10 @@ export function MediaLibraryDialog({
 
         {loading ? (
           <div className="modal__center" role="status">
-            Đang tải ảnh…
+            {t('media.loading')}
           </div>
         ) : items.length === 0 ? (
-          !error && <div className="modal__center">Chưa có ảnh nào. Bấm "Tải ảnh lên" để thêm ảnh đầu tiên.</div>
+          !error && <div className="modal__center">{t('media.empty')}</div>
         ) : (
           <div className="image-picker__grid">
             {items.map((m) => {
@@ -142,7 +144,7 @@ export function MediaLibraryDialog({
                     type="button"
                     className="image-picker__choose"
                     aria-pressed={on}
-                    aria-label={`Chọn ảnh ${formatSize(m.size)}`}
+                    aria-label={t('media.choose', { size: formatSize(m.size) })}
                     title={`${m.contentType} · ${formatSize(m.size)}`}
                     onClick={() => onPick(m)}
                   >
@@ -151,15 +153,15 @@ export function MediaLibraryDialog({
                   {confirm === m.id ? (
                     <div className="image-picker__confirm">
                       <button type="button" className="btn btn--danger" onClick={() => void handleDelete(m)}>
-                        Xóa ảnh
+                        {t('media.delete')}
                       </button>
                       <button type="button" className="btn btn--ghost" onClick={() => setConfirm(null)}>
-                        Giữ
+                        {t('media.keep')}
                       </button>
                     </div>
                   ) : (
                     <span className="image-picker__delete">
-                      <IconButton icon="trash" tip="Xóa ảnh" aria-label={`Xóa ảnh ${formatSize(m.size)}`} onClick={() => setConfirm(m.id)} />
+                      <IconButton icon="trash" tip={t('media.delete')} aria-label={t('media.deleteLabel', { size: formatSize(m.size) })} onClick={() => setConfirm(m.id)} />
                     </span>
                   )}
                 </div>
@@ -184,6 +186,7 @@ export function ImagePicker({
   hint?: string;
   onPick: (item: MediaItem | undefined) => void;
 }) {
+  const t = useTranslations('common');
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   return (
@@ -192,17 +195,17 @@ export function ImagePicker({
       <div className="image-picker">
         {url ? (
           <div className="image-picker__preview">
-            <img src={url} alt={`${label} đang chọn`} />
+            <img src={url} alt={t('media.current', { label })} />
             <button type="button" className="btn btn--ghost" onClick={() => onPick(undefined)}>
-              Bỏ ảnh
+              {t('media.clear')}
             </button>
             <button type="button" className="btn btn--ghost" onClick={() => setOpen(true)}>
-              Đổi ảnh
+              {t('media.change')}
             </button>
           </div>
         ) : (
           <button type="button" className="btn btn--ghost" onClick={() => setOpen(true)}>
-            Chọn ảnh…
+            {t('media.pick')}
           </button>
         )}
       </div>
@@ -234,6 +237,7 @@ export function GalleryPicker({
   max: number;
   onChange: (next: PickedImage[]) => void;
 }) {
+  const t = useTranslations('common');
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   return (
@@ -245,14 +249,14 @@ export function GalleryPicker({
         {items.map((g, i) => (
           <div key={g.id} className="thumb">
             <img src={g.url} alt={`${label} ${i + 1}`} />
-            <button type="button" className="btn btn--link" aria-label={`Bỏ ${label.toLowerCase()} ${i + 1}`} onClick={() => onChange(items.filter((x) => x.id !== g.id))}>
-              Bỏ
+            <button type="button" className="btn btn--link" aria-label={t('media.removeNth', { label: label.toLowerCase(), n: i + 1 })} onClick={() => onChange(items.filter((x) => x.id !== g.id))}>
+              {t('media.remove')}
             </button>
           </div>
         ))}
         {items.length < max && (
           <button type="button" className="btn btn--ghost" onClick={() => setOpen(true)}>
-            Thêm ảnh…
+            {t('media.add')}
           </button>
         )}
       </div>

@@ -12,9 +12,9 @@ import '@saas/blocks/src/blocks.css';
 import { BottomNav, ChatBubble, HomePage, themeVars, type BlockData } from '@saas/blocks';
 import type { AppConfig, RawBlock, SystemPage } from '@saas/schema';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { BlockTools } from './BlockTools';
 import { PreviewPage } from './PreviewPage';
-import { PAGE_LABELS } from '../../../lib/forms';
 import { DeviceFrame } from '../../../components/ui/DeviceFrame';
 import { statusTone } from '../../../lib/device';
 import { NAV_BLOCK_ID, previewPages } from '../lib/builder';
@@ -33,6 +33,7 @@ type Props = {
 };
 
 export function Preview({ config, data, selected = null, onSelect, title = 'Xem trước bản nháp', onBlocksChange, shopName = '' }: Props) {
+  const pageName = useTranslations('content.page');
   const scroll = useRef<HTMLDivElement>(null);
   const selectedSelector = `.phone__scroll [data-block-id="${selected?.replace(/[^a-zA-Z0-9_-]/g, '')}"]`;
   const [toolsTop, setToolsTop] = useState<number | null>(null);
@@ -122,7 +123,7 @@ export function Preview({ config, data, selected = null, onSelect, title = 'Xem 
         <div className="tabs phone__pages" role="group" aria-label="Chọn trang để xem trước">
           {previewPages(config.navigation).map((p) => (
             <button key={p} type="button" aria-pressed={page === p} onClick={() => setPage(p)}>
-              {PAGE_LABELS[p]}
+              {pageName(p)}
             </button>
           ))}
         </div>

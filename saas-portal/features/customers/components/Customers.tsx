@@ -3,6 +3,8 @@ import { CUSTOMER_TABS, type CustomerOverview, type CustomerPage, type CustomerS
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useTranslations } from 'use-intl';
+import { useFormat } from '../../../lib/i18n/provider';
 import { api } from '../../../lib/client';
 import { anchorOf, peekSpot, restoreAnchor, saveSpot, settleSpot } from '../../../lib/returnSpot';
 import { useWide } from '../../../lib/useWide';
@@ -12,7 +14,7 @@ import { InputIcon } from '../../../components/ui/InputIcon';
 import { Pagination } from '../../../components/ui/Pagination';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
-import { DEFAULT_FILTER, SORT_OPTIONS, TAB_HELP, TAB_LABELS, daysAgo, emptyCustomers, exportLabel, initial, listQuery, nextSort, readFilter, shareText, showPhone, viDay, visitText, vnd, type CustomerFilter } from '../lib/customers';
+import { DEFAULT_FILTER, daysAgo, emptyCustomers, exportLabel, initial, listQuery, nextSort, readFilter, shareText, showPhone, sortOptions, tabHelp, tabLabel, viDay, visitText, type CustomerFilter } from '../lib/customers';
 import { CustomerInsights } from './CustomerInsights';
 
 const BASE = '/api/proxy/manage/customers';
@@ -54,16 +56,23 @@ function SortHeader({ by, filter, num, onSort, children }: { by: CustomerSort; f
   );
 }
 
-const CallLink = ({ c }: { c: CustomerSummary }) =>
-  c.phone && (
-    <a className="customer-call" href={`tel:${c.phone}`} aria-label={`Gọi ${c.name}`} title={`Gọi ${showPhone(c.phone)}`}>
-      <Icon icon="phone" />
-    </a>
+function CallLink({ c }: { c: CustomerSummary }) {
+  const t = useTranslations('customers');
+  return (
+    c.phone && (
+      <a className="customer-call" href={`tel:${c.phone}`} aria-label={t('callName', { name: c.name })} title={t('callPhone', { phone: showPhone(c.phone, t) })}>
+        <Icon icon="phone" />
+      </a>
+    )
   );
+}
 
 export function Customers() {
   const { shop, userId } = useShop();
   const router = useRouter();
+  const t = useTranslations('customers');
+  const format = useFormat();
+  const { vnd } = format;
   const m = shop.id;
   const wide = useWide();
   const spotKey = `${userId}:${m}`;
@@ -137,7 +146,7 @@ export function Customers() {
     setDone(undefined);
     try {
       const res = await fetch(`${BASE}/export?${apiQuery(filter)}`, { headers: { 'x-merchant-id': m } });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message ?? `Lỗi ${res.status}`);
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message ?? t('list.exportFailed', { status: res.status }));
       // Dùng blob, không dùng text(): text() bỏ mất dấu BOM và Excel sẽ hiện sai dấu tiếng Việt.
       const url = window.URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
@@ -145,7 +154,7 @@ export function Customers() {
       a.download = 'khach-hang.csv';
       a.click();
       window.URL.revokeObjectURL(url);
-      setDone(`Đã tải ${count.toLocaleString('vi-VN')} khách vào file khach-hang.csv. Mở file bằng Excel.`);
+      setDone(t('list.exported', { n: count }));
     } catch (e) {
       setActionError(e);
     } finally {
@@ -171,46 +180,46 @@ export function Customers() {
 
   return (
     <div className="stack stack--wide customers" onClickCapture={keepSpot}>
-      <h1>Khách hàng</h1>
+      <h1>{t('title')}</h1>
       <StatusNotice onDismiss={() => setDone(undefined)}>{done}</StatusNotice>
       <ErrorBox error={actionError} />
       {never ? (
-        <div className="card muted" role="status">{emptyCustomers('all', '')}</div>
+        <div className="card muted" role="status">{emptyCustomers('all', '', t)}</div>
       ) : (
         <>
-          <div className="customer-kpis" role="group" aria-label="Nhóm khách, bấm để lọc danh sách">
-            {CUSTOMER_TABS.map((t) => (
-              <button key={t} type="button" className="customer-kpi" aria-pressed={filter?.tab === t} onClick={() => filter && change({ ...filter, q: search.trim(), tab: t, page: 1 })}>
-                <span className="customer-kpi__label">{TAB_LABELS[t]}</span>
+          <div className="customer-kpis" role="group" aria-label={t('list.groups')}>
+            {CUSTOMER_TABS.map((tab) => (
+              <button key={tab} type="button" className="customer-kpi" aria-pressed={filter?.tab === tab} onClick={() => filter && change({ ...filter, q: search.trim(), tab, page: 1 })}>
+                <span className="customer-kpi__label">{tabLabel(tab, t)}</span>
                 <span className="customer-kpi__value">
-                  {page ? page.counts[t].toLocaleString('vi-VN') : '…'}
-                  {page && t !== 'all' && <small>{shareText(page.counts[t], page.counts.all)}</small>}
+                  {page ? format.number(page.counts[tab]) : '…'}
+                  {page && tab !== 'all' && <small>{shareText(page.counts[tab], page.counts.all, t)}</small>}
                 </span>
-                <span className="customer-kpi__help">{TAB_HELP[t]}</span>
+                <span className="customer-kpi__help">{tabHelp(tab, t)}</span>
               </button>
             ))}
           </div>
           <div className="customers__body">
             <CustomerInsights merchantId={m} open={wide} kept={overview} href={(c) => `/customers/${c.id}${back}`} onSeeAll={() => { setSearch(''); change({ ...DEFAULT_FILTER, size: filter?.size ?? DEFAULT_FILTER.size, tab: 'lapsed', sort: 'spent' }); }} />
-            <section ref={listTop} className="customers__main" aria-label="Danh sách khách">
+            <section ref={listTop} className="customers__main" aria-label={t('list.label')}>
               <div className="customers__tools">
                 <div className="field customers__search" role="search">
-                  <label htmlFor="customer-search" className="sr-only">Tìm khách theo tên, số điện thoại hoặc nhãn</label>
+                  <label htmlFor="customer-search" className="sr-only">{t('list.searchLabel')}</label>
                   <InputIcon icon="search">
-                    <input id="customer-search" type="search" value={search} maxLength={80} autoComplete="off" placeholder="Tìm tên, số điện thoại hoặc nhãn" onChange={(e) => setSearch(e.target.value)} />
+                    <input id="customer-search" type="search" value={search} maxLength={80} autoComplete="off" placeholder={t('list.search')} onChange={(e) => setSearch(e.target.value)} />
                   </InputIcon>
                 </div>
                 {!wide && filter && (
                   <div className="customers__sort">
                     <SelectMenu
-                      label="Sắp xếp" hideLabel options={SORT_OPTIONS} value={`${filter.sort}.${filter.dir}`}
+                      label={t('list.sort')} hideLabel options={sortOptions(t)} value={`${filter.sort}.${filter.dir}`}
                       onChange={(v) => { const [sort, dir] = v.split('.') as [CustomerSort, CustomerFilter['dir']]; change({ ...filter, sort, dir, page: 1 }); }}
                     />
                   </div>
                 )}
                 {shop.role !== 'STAFF' && total > 0 && (
                   <button type="button" className="btn btn--ghost customers__export" disabled={!!busy || stale} onClick={() => void exportFile()}>
-                    <Icon icon="download" /> {busy === 'export' ? 'Đang tải…' : exportLabel(total)}
+                    <Icon icon="download" /> {busy === 'export' ? t('list.exporting') : exportLabel(total, t)}
                   </button>
                 )}
               </div>
@@ -218,14 +227,14 @@ export function Customers() {
                 <LoadError error={error} onRetry={() => void load()} />
               ) : !page || !filter ? (
                 <div className="customers__loading" role="status">
-                  <span className="sr-only">Đang tải khách hàng…</span>
+                  <span className="sr-only">{t('list.loading')}</span>
                   {[0, 1, 2, 3, 4, 5].map((n) => <span key={n} aria-hidden="true" />)}
                 </div>
               ) : !page.items.length ? (
                 <div className="card customers__empty" role="status">
-                  <p>{stale ? 'Đang tìm…' : emptyCustomers(filter.tab, filter.q)}</p>
+                  <p>{stale ? t('list.searching') : emptyCustomers(filter.tab, filter.q, t)}</p>
                   {!stale && (
-                    <button type="button" className="btn btn--ghost" onClick={() => { setSearch(''); change(DEFAULT_FILTER); }}>Xem tất cả khách</button>
+                    <button type="button" className="btn btn--ghost" onClick={() => { setSearch(''); change(DEFAULT_FILTER); }}>{t('list.seeAll')}</button>
                   )}
                 </div>
               ) : wide ? (
@@ -233,12 +242,12 @@ export function Customers() {
                   <table className="table">
                     <thead>
                       <tr>
-                        <th scope="col">Khách</th>
-                        <th scope="col">Số điện thoại</th>
-                        <SortHeader by="visits" filter={filter} onSort={sortBy}>Đã hoàn thành</SortHeader>
-                        <SortHeader by="spent" filter={filter} num onSort={sortBy}>Tổng đã mua</SortHeader>
-                        <SortHeader by="recent" filter={filter} onSort={sortBy}>Lần gần nhất</SortHeader>
-                        <th scope="col"><span className="sr-only">Gọi</span></th>
+                        <th scope="col">{t('list.colCustomer')}</th>
+                        <th scope="col">{t('list.colPhone')}</th>
+                        <SortHeader by="visits" filter={filter} onSort={sortBy}>{t('list.colDone')}</SortHeader>
+                        <SortHeader by="spent" filter={filter} num onSort={sortBy}>{t('list.colSpent')}</SortHeader>
+                        <SortHeader by="recent" filter={filter} onSort={sortBy}>{t('list.colLast')}</SortHeader>
+                        <th scope="col"><span className="sr-only">{t('list.colCall')}</span></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -254,10 +263,10 @@ export function Customers() {
                               </span>
                             </div>
                           </td>
-                          <td className="customers__nowrap">{showPhone(c.phone)}</td>
-                          <td className={`customers__nowrap${c.orderCount + c.bookingCount ? '' : ' customers__none'}`}>{visitText(c)}</td>
+                          <td className="customers__nowrap">{showPhone(c.phone, t)}</td>
+                          <td className={`customers__nowrap${c.orderCount + c.bookingCount ? '' : ' customers__none'}`}>{visitText(c, t)}</td>
                           <td className={`num${c.spent ? ' customers__spent' : ' customers__none'}`}>{vnd(c.spent)}</td>
-                          <td className="customers__nowrap" title={lastTitle(c)}>{daysAgo(c.lastAt)}</td>
+                          <td className="customers__nowrap" title={lastTitle(c)}>{daysAgo(c.lastAt, t)}</td>
                           <td className="customers__call"><CallLink c={c} /></td>
                         </tr>
                       ))}
@@ -271,8 +280,8 @@ export function Customers() {
                       <span className="customer-avatar" aria-hidden="true">{initial(c.name)}</span>
                       <div className="customer-card__text">
                         <Link href={href(c)}>{c.name}</Link>
-                        <span>{showPhone(c.phone)}</span>
-                        <span className="customer-card__facts">{c.spent > 0 && <strong>{vnd(c.spent)}</strong>} {visitText(c)} · {daysAgo(c.lastAt)}</span>
+                        <span>{showPhone(c.phone, t)}</span>
+                        <span className="customer-card__facts">{c.spent > 0 && <strong>{vnd(c.spent)}</strong>} {visitText(c, t)} · {daysAgo(c.lastAt, t)}</span>
                         <Tags tags={c.tags} />
                       </div>
                       <CallLink c={c} />
@@ -282,7 +291,7 @@ export function Customers() {
               )}
               {page && filter && (
                 <Pagination
-                  page={page.page} size={page.size} total={page.total} noun="khách" disabled={!!busy || stale}
+                  page={page.page} size={page.size} total={page.total} noun="customers" disabled={!!busy || stale}
                   onPage={goTo} onSize={(size) => change({ ...filter, size, page: 1 })}
                 />
               )}

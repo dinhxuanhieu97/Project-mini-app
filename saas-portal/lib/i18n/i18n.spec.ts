@@ -1,0 +1,139 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { COMING_SOON } from '../../features/coming-soon/lib/catalog';
+import { setPage, browserT } from './browser';
+import { LOCALES, localeCookie, openLocales, pickLocale, type Locale } from './locales';
+import { RAW, messagesOf, translator } from './messages';
+
+const PORTAL = join(__dirname, '../..');
+
+/**
+ * Ngôn ngữ đã mở hoặc sắp mở: thiếu khóa thì test đỏ. Bỏ một ngôn ngữ khỏi đây nếu chưa kịp dịch màn mới;
+ * lúc chạy khóa thiếu dùng câu tiếng Việt.
+ */
+const COMPLETE: Locale[] = ['vi', 'en', 'zh-CN'];
+/** Nơi đã chuyển hết chữ sang `messages/`. Chuyển xong một feature thì thêm vào, không bớt đi. */
+const CONVERTED = [
+  'components',
+  'lib',
+  'app/api',
+  'app/layout.tsx',
+  'app/(admin)/account',
+  'app/login',
+  'app/invite',
+  'app/forgot-password',
+  'app/reset-password',
+  'app/verify-email',
+  'features/auth',
+  'features/members',
+  'features/setup',
+  'app/(admin)/page.tsx',
+  'app/(admin)/orders',
+  'app/(admin)/bookings',
+  'app/(admin)/customers',
+  'app/(admin)/payments',
+  'app/(admin)/alerts',
+  'features/overview',
+  'features/orders',
+  'features/bookings',
+  'features/customers',
+  'features/payments',
+  'features/alerts',
+];
+
+const flat = (tree: object, prefix = ''): Record<string, string> =>
+  Object.assign({}, ...Object.entries(tree).map(([k, v]) => (typeof v === 'string' ? { [prefix + k]: v } : flat(v, `${prefix}${k}.`))));
+
+/** Tham số `{n…}` và thẻ `<b>` của một câu, bỏ phần chữ bên trong `plural`. */
+const slots = (text: string) =>
+  [...new Set([...text.matchAll(/\{(\w+)(?=[,}])/g)].map((m) => `{${m[1]}}`).concat([...text.matchAll(/<(\w+)>/g)].map((m) => `<${m[1]}>`)))].sort();
+
+const files = (path: string): string[] =>
+  statSync(join(PORTAL, path)).isDirectory()
+    ? readdirSync(join(PORTAL, path)).flatMap((n) => files(`${path}/${n}`))
+    : /\.tsx?$/.test(path) && !/\.spec\.tsx?$/.test(path) ? [path] : [];
+/** Mã đã bỏ chú thích, giữ số dòng. */
+const code = (path: string) =>
+  readFileSync(join(PORTAL, path), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/(^|\s)\/\/[^\n]*/g, '$1');
+const lines = (paths: string[], bad: RegExp) => paths.flatMap((p) => code(p).split('\n').flatMap((l, i) => (bad.test(l) ? [`${p}:${i + 1}: ${l.trim()}`] : [])));
+
+describe('bộ chữ của Portal', () => {
+  const vi = flat(RAW.vi);
+
+  it.each(LOCALES)('%s không có khóa thừa; ngôn ngữ đã khai là đủ thì không thiếu', (locale) => {
+    const own = flat(RAW[locale]);
+    expect(Object.keys(own).filter((k) => !(k in vi))).toEqual([]);
+    if (COMPLETE.includes(locale)) expect(Object.keys(vi).filter((k) => !own[k])).toEqual([]);
+  });
+
+  it.each(LOCALES)('%s dùng đúng tham số và thẻ của câu tiếng Việt', (locale) => {
+    const own = flat(RAW[locale]);
+    expect(Object.keys(own).filter((k) => String(slots(own[k]!)) !== String(slots(vi[k]!)))).toEqual([]);
+  });
+
+  it.each(LOCALES)('%s: mọi câu đọc được, không lỗi cú pháp', (locale) => {
+    for (const key of Object.keys(vi)) {
+      const [ns, ...rest] = key.split('.');
+      // Theo từng câu: một tên vừa là tham số vừa là thẻ trong cùng câu thì câu đó hỏng thật.
+      const args = Object.fromEntries([...vi[key]!.matchAll(/\{(\w+)/g)].map((m) => [m[1]!, 2]));
+      const tags = Object.fromEntries([...vi[key]!.matchAll(/<(\w+)>/g)].map((m) => [m[1]!, (c: string) => c]));
+      const text = translator(locale, ns as 'common').markup(rest.join('.') as 'retry', { ...args, ...tags } as never);
+      expect(text).not.toContain(key);
+      expect(text).not.toMatch(/[{}<>]/);
+    }
+  });
+
+  it('khóa chưa dịch thì dùng câu tiếng Việt', () => {
+    expect(Object.keys(flat(messagesOf('en')))).toEqual(Object.keys(vi));
+  });
+
+  it('số nhiều tiếng Anh', () => {
+    const t = translator('en', 'shell');
+    expect([t('waiting.orders', { n: 1 }), t('waiting.orders', { n: 1200 })]).toEqual(['1 order to confirm', '1,200 orders to confirm']);
+  });
+
+  it('tên trang sắp ra mắt trên menu khớp với trang', () => {
+    expect(RAW.vi).toMatchObject({ shell: { soon: Object.fromEntries(COMING_SOON.map((p) => [p.slug, p.title])) } });
+  });
+});
+
+describe('chọn ngôn ngữ', () => {
+  it('mặc định chỉ mở tiếng Việt; tên lạ bị bỏ qua', () => {
+    expect(openLocales(undefined)).toEqual(['vi']);
+    expect(openLocales('en, xx')).toEqual(['vi', 'en']);
+    expect(openLocales('zh-CN,en,vi')).toEqual(['vi', 'en', 'zh-CN']);
+  });
+
+  it('chỉ theo lựa chọn đã lưu, và chỉ khi ngôn ngữ đó đang mở', () => {
+    expect(pickLocale('en', ['vi', 'en'])).toBe('en');
+    expect(pickLocale('zh-CN', ['vi', 'en'])).toBe('vi');
+    expect(pickLocale(undefined, ['vi', 'en'])).toBe('vi');
+    expect(pickLocale('../etc', ['vi', 'en'])).toBe('vi');
+  });
+
+  it('cookie giữ một năm, chỉ gửi qua HTTPS khi trang là HTTPS', () => {
+    expect(localeCookie('en', true)).toBe('portal.locale=en; Path=/; Max-Age=31536000; SameSite=Lax; Secure');
+    expect(localeCookie('en', false)).not.toContain('Secure');
+  });
+
+  it('máy chủ không giữ ngôn ngữ của ai: request này không lây sang request khác', () => {
+    setPage('en', messagesOf('en'));
+    expect(browserT('common')('retry')).not.toBe('Try again');
+  });
+});
+
+describe('chốt chặn trong mã', () => {
+  it('nơi đã chuyển không còn chữ tiếng Việt viết thẳng', () => {
+    // Lỗi cấu hình máy chủ chỉ người vận hành đọc; tên ngôn ngữ viết bằng chính tiếng đó.
+    const skip = /^lib\/(env-check|refresh-lock|i18n\/locales)\.ts:|useShop phải nằm trong Shell|new UpstreamError\(/;
+    expect(lines(CONVERTED.flatMap(files), /(?!×)[À-ỹđĐ]/).filter((l) => !skip.test(l) && !/^lib\/i18n\/format\.ts:.*\)}đ`/.test(l))).toEqual([]);
+  });
+
+  it('ngày giờ chỉ định dạng ở lib/i18n/format.ts, nơi luôn đặt giờ Việt Nam (S377)', () => {
+    const all = ['app', 'components', 'features', 'lib'].flatMap(files).filter((p) => p !== 'lib/i18n/format.ts');
+    const found = lines(all, /toLocale(Date|Time)String\(|new Date\(.*\)\.toLocaleString\(|Intl\.DateTimeFormat\(/);
+    expect(found).toEqual([]);
+  });
+});

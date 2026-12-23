@@ -1,0 +1,78 @@
+{
+  "title": "成员",
+  "email": "邮箱",
+  "role": "角色",
+  "hint": {
+    "OWNER": "拥有全部权限，包括收款、Credit 钱包和成员。必须开启两步验证。",
+    "ADMIN": "可编辑店铺装修和内容、处理订单；可邀请员工。",
+    "STAFF": "处理订单和预约；其他部分仅可查看。"
+  },
+  "askLeave": "退出店铺 {shop}？您将无法再进入该店铺。",
+  "staffOnly": "只有店主和管理员可以查看成员列表。",
+  "leave": "退出店铺",
+  "leaveHint": "您将立即失去 {shop} 的访问权限。如需返回，请让店主重新邀请。",
+  "invite": {
+    "title": "邀请成员",
+    "email": "受邀人邮箱",
+    "sending": "正在发送…",
+    "send": "发送邀请",
+    "hint": "受邀人会收到带链接的邮件；没有账户可直接通过该链接注册。",
+    "done": "已向 {email} 发送邀请。链接 7 天内有效。"
+  },
+  "current": {
+    "title": "当前成员（{n}）",
+    "you": "{name}（您）",
+    "twoFactor": "两步验证",
+    "actions": "操作",
+    "roleOf": "{name} 的角色",
+    "roleDone": "已将 {name} 的角色改为{role}。",
+    "on": "已开启",
+    "off": "未开启",
+    "askRemove": "将 {name} 移出店铺？此人会立即失去访问权限。",
+    "removed": "已移除 {name}。",
+    "remove": "移除"
+  },
+  "pending": {
+    "title": "待接受的邀请（{n}）",
+    "empty": "没有待接受的邀请。",
+    "expires": "到期时间",
+    "cancel": "取消邀请",
+    "cancelled": "已取消发给 {email} 的邀请。"
+  },
+  "log": {
+    "title": "操作记录",
+    "someone": "某人",
+    "withRole": "{text}（{role}）",
+    "other": "{actor} {action} {target}",
+    "event": {
+      "member_invited": "{actor} 邀请了 {target}",
+      "invite_revoked": "{actor} 取消了对 {target} 的邀请",
+      "invite_accepted": "{actor} 接受了发给 {target} 的邀请",
+      "member_role_changed": "{actor} 更改了 {target} 的角色",
+      "member_removed": "{actor} 移除了 {target}",
+      "shop_deleted": "{actor} 删除了店铺",
+      "shop_restored": "{actor} 恢复了店铺"
+    }
+  },
+  "join": {
+    "title": "加入店铺邀请",
+    "broken": "链接不完整。请重新打开邀请邮件中的链接。",
+    "opening": "正在打开邀请…",
+    "intro": "您受邀以<b>{role}</b>身份加入 <b>{shop}</b>。邀请已发送至 <b>{email}</b>。",
+    "accepting": "正在接受…",
+    "accept": "接受邀请",
+    "wrongAccount": "您当前以 {current} 登录。请退出后用 {email} 接受邀请。",
+    "signOut": "退出登录",
+    "passwordOf": "{email} 的密码",
+    "otp": "验证器应用中的 6 位验证码（或备用码）",
+    "signingIn": "正在登录…",
+    "signInAccept": "登录并接受邀请",
+    "forgot": "忘记密码？",
+    "social": "平时使用 Google 或 Facebook 登录？请先<login>登录</login>，再重新打开邀请邮件中的链接。",
+    "yourName": "您的姓名",
+    "newPassword": "密码（至少 10 个字符）",
+    "creating": "正在创建…",
+    "createAccept": "创建账户并接受邀请",
+    "toLogin": "前往登录页"
+  }
+}

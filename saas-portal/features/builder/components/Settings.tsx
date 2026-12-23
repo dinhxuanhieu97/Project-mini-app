@@ -1,9 +1,10 @@
 'use client';
+import { useTranslations } from 'use-intl';
 import { RUNTIME_CAPABILITIES, SYSTEM_PAGES, type AppConfig, type SystemPage } from '@saas/schema';
 import { NAV_PRESETS, RUNTIME_VERSION, move, navPresetOf, patchNavStyle } from '../lib/builder';
 import { OptionalColor } from './fields';
 import { LevelSelect, RADIUS_LEVELS, SHADOW_LEVELS, SPACE_LEVELS } from './LevelSelect';
-import { PAGE_LABELS } from '../../../lib/forms';
+import { PAGE_NAMES } from '../lib/page-names';
 import { ColorField } from '../../../components/ui/ColorField';
 import { IconButton } from '../../../components/ui/IconButton';
 import { ShopLogoField } from './ShopLogoField';
@@ -79,6 +80,7 @@ export function ThemeEditor({ config, disabled, onChange }: Edit) {
 }
 
 export function NavEditor({ config, disabled, onChange }: Edit) {
+  const t = useTranslations('content.page');
   const nav = config.navigation;
   const set = (patch: Partial<AppConfig['navigation']>) => onChange({ ...config, navigation: { ...nav, ...patch } });
   const used = new Set(nav.items.map((i) => i.page));
@@ -134,7 +136,7 @@ export function NavEditor({ config, disabled, onChange }: Edit) {
               <IconButton icon="down" tip="Đưa xuống" aria-label={`Đưa mục ${i + 1} xuống`} disabled={i === nav.items.length - 1} onClick={() => set({ items: move(nav.items, i, i + 1) })} />
               <IconButton icon="trash" tip="Xóa" aria-label={`Xóa mục ${i + 1}`} disabled={item.page === 'home' || nav.items.length <= 2} onClick={() => set({ items: nav.items.filter((_, n) => n !== i) })} />
             </div>
-            <SelectMenu label="Mở trang" value={item.page} disabled={item.page === 'home'} options={[item.page, ...free].map((p) => ({ value: p, label: PAGE_LABELS[p] }))} onChange={(page) => put({ page: page as SystemPage })} />
+            <SelectMenu label="Mở trang" value={item.page} disabled={item.page === 'home'} options={[item.page, ...free].map((p) => ({ value: p, label: t(p) }))} onChange={(page) => put({ page: page as SystemPage })} />
             <label className="field">
               <span>Chữ hiển thị *</span>
               <input value={item.label} maxLength={20} onChange={(e) => put({ label: e.target.value })} />
@@ -146,7 +148,7 @@ export function NavEditor({ config, disabled, onChange }: Edit) {
         type="button"
         className="btn btn--ghost"
         disabled={nav.items.length >= 5 || !free.length}
-        onClick={() => set({ items: [...nav.items, { page: free[0]!, label: PAGE_LABELS[free[0]!] }] })}
+        onClick={() => set({ items: [...nav.items, { page: free[0]!, label: PAGE_NAMES[free[0]!] }] })}
       >
         Thêm mục
       </button>

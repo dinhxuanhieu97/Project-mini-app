@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { Icon } from '../../../components/ui/IconButton';
 
 export interface RowMenuItem {
@@ -11,6 +12,7 @@ export interface RowMenuItem {
 /** Nút "⋯" trên một lịch: các việc ít dùng. Đóng bằng Esc (trả focus về nút) hoặc bấm ra ngoài. */
 export function RowMenu({ name, items, disabled }: { name: string; items: RowMenuItem[]; disabled: boolean }) {
   const [open, setOpen] = useState(false);
+  const t = useTranslations('bookings.row');
   const box = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLSpanElement>(null);
@@ -36,7 +38,7 @@ export function RowMenu({ name, items, disabled }: { name: string; items: RowMen
 
   return (
     <span className="row-menu" ref={box}>
-      <button ref={button} type="button" className="btn btn--plain btn--square" aria-label={`Thao tác khác cho lịch của ${name}`} aria-haspopup="true" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>
+      <button ref={button} type="button" className="btn btn--plain btn--square" aria-label={t('more', { name })} aria-haspopup="true" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>
         <Icon icon="more" />
       </button>
       {open && (

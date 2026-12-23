@@ -1,5 +1,6 @@
 'use client';
 import type { Release } from '../lib/releases';
+import { viFormat } from '../../../lib/i18n/format';
 
 export function History({ releases, disabled, onRollback }: { releases: Release[]; disabled: boolean; onRollback: (version: number) => void }) {
   if (!releases.length) return <div className="card muted">Chưa xuất bản lần nào.</div>;
@@ -14,7 +15,7 @@ export function History({ releases, disabled, onRollback }: { releases: Release[
                 Phiên bản {r.version}
                 {r.published && ' · Đang dùng'}
               </strong>
-              <small className="muted">{new Date(r.createdAt).toLocaleString('vi-VN')}</small>
+              <small className="muted">{viFormat.dateTime(r.createdAt)}</small>
             </div>
             {!r.published && !disabled && (
               <button type="button" className="btn btn--ghost" onClick={() => onRollback(r.version)}>

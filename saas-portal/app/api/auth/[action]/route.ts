@@ -13,7 +13,7 @@ const PUBLIC: Record<string, string> = {
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ action: string }> }) {
   const { action } = await ctx.params;
-  if (!checkOrigin(req)) return fail(403, 'BAD_ORIGIN', 'Yêu cầu không hợp lệ');
+  if (!checkOrigin(req)) return fail(req, 403, 'BAD_ORIGIN', 'badOrigin');
 
   if (action === 'logout') {
     await forwardWithSession(req, { method: 'POST', path: 'auth/logout' });
@@ -22,10 +22,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ action: st
     return res;
   }
   const path = Object.hasOwn(PUBLIC, action) ? PUBLIC[action] : undefined;
-  if (!path) return fail(404, 'NOT_FOUND', 'Không tìm thấy');
+  if (!path) return fail(req, 404, 'NOT_FOUND', 'notFound');
 
   const r = await postApi(req, path, await req.text());
-  if (!r) return upstreamDown();
+  if (!r) return upstreamDown(req);
   if (!r.ok || (action !== 'login' && action !== 'register')) return NextResponse.json(r.body, { status: r.status });
   return signedIn(r.body, r.status);
 }

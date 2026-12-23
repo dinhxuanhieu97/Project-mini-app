@@ -1,0 +1,160 @@
+{
+  "title": "Khách hàng",
+  "tab": {
+    "all": "Tất cả khách",
+    "new": "Khách mới",
+    "regular": "Khách quen",
+    "lapsed": "Lâu chưa quay lại"
+  },
+  "tabHelp": {
+    "all": "Từng đặt đơn hoặc lịch",
+    "new": "Đặt lần đầu trong {days} ngày qua",
+    "regular": "Hoàn thành từ {n} lần",
+    "lapsed": "Hơn {days} ngày chưa đặt lại"
+  },
+  "underOne": "dưới 1%",
+  "sort": {
+    "recentDesc": "Gần đây nhất",
+    "recentAsc": "Lâu nhất chưa quay lại",
+    "spentDesc": "Mua nhiều tiền nhất",
+    "spentAsc": "Mua ít tiền nhất",
+    "visitsDesc": "Đặt nhiều lần nhất",
+    "visitsAsc": "Đặt ít lần nhất"
+  },
+  "short": {
+    "billion": "{n} tỷ",
+    "million": "{n} tr"
+  },
+  "month": {
+    "short": "T{month}",
+    "title": "Tháng {month}"
+  },
+  "trend": {
+    "noBefore": "30 ngày trước đó chưa có doanh thu",
+    "none": "Chưa có đơn hoặc lịch hoàn thành",
+    "same": "Bằng 30 ngày trước đó",
+    "up": "Tăng {p}% so với 30 ngày trước đó",
+    "down": "Giảm {p}% so với 30 ngày trước đó"
+  },
+  "ago": {
+    "never": "Chưa có",
+    "today": "Hôm nay",
+    "yesterday": "Hôm qua",
+    "days": "{n} ngày trước",
+    "months": "{n} tháng trước",
+    "years": "{n} năm trước"
+  },
+  "noPhone": "Chưa có số điện thoại",
+  "visit": {
+    "orders": "{n} đơn",
+    "bookings": "{n} lịch",
+    "none": "Chưa hoàn thành"
+  },
+  "empty": {
+    "all": "Chưa có khách. Khách đặt đơn hoặc đặt lịch sẽ tự hiện ở đây.",
+    "search": "Không tìm thấy khách nào khớp “{q}”. Thử tên ngắn hơn hoặc vài số cuối điện thoại.",
+    "new": "Chưa có khách mới trong {days} ngày qua.",
+    "regular": "Chưa có khách nào hoàn thành từ {n} lần. Nhớ bấm “Hoàn thành” cho đơn và lịch đã xong để được tính.",
+    "lapsed": "Không có khách nào quá {days} ngày chưa quay lại."
+  },
+  "export": "Tải {n, number} khách ra Excel",
+  "history": {
+    "orders": "Đang hiện {shown} đơn mới nhất trong tổng số {total}.",
+    "bookings": "Đang hiện {shown} lịch mới nhất trong tổng số {total}."
+  },
+  "suggest": {
+    "regular": "Khách quen",
+    "vip": "Khách VIP",
+    "callBack": "Cần gọi lại",
+    "cancels": "Hay hủy"
+  },
+  "tagError": {
+    "empty": "Nhập tên nhãn, ví dụ: Khách quen.",
+    "tooLong": "Nhãn tối đa {max} ký tự. Rút ngắn rồi thêm lại.",
+    "duplicate": "Khách này đã có nhãn “{tag}”.",
+    "tooMany": "Mỗi khách tối đa {max} nhãn. Bỏ bớt một nhãn rồi thêm lại."
+  },
+  "chart": {
+    "label": "Doanh thu từng tháng",
+    "bar": "{month}: tổng {total}, khách quay lại {back}, khách mới {fresh}",
+    "backLine": "Khách quay lại: {amount}",
+    "freshLine": "Khách mới: {amount}",
+    "back": "Khách quay lại",
+    "fresh": "Khách mới"
+  },
+  "insights": {
+    "summary": "Doanh thu và khách nên gọi lại",
+    "revenue": "Doanh thu từ khách, 30 ngày qua",
+    "callBack": "Nên gọi lại",
+    "callHelp": "Từng mua nhưng hơn {days} ngày chưa đặt lại.",
+    "seeGroup": "Xem cả nhóm này",
+    "callEmpty": "Chưa có ai cần gọi lại. Khách từng mua mà hơn {days} ngày chưa quay lại sẽ hiện ở đây."
+  },
+  "call": "Gọi",
+  "callName": "Gọi {name}",
+  "callPhone": "Gọi {phone}",
+  "note": {
+    "title": "Ghi chú",
+    "typing": "Đang soạn…",
+    "saving": "Đang lưu…",
+    "saved": "✓ Đã lưu",
+    "failed": "Chưa lưu được",
+    "placeholder": "Ví dụ: Dị ứng tinh dầu sả, thích làm buổi sáng",
+    "hint": "Tự lưu khi bạn gõ xong. Chỉ người của cửa hàng đọc được, khách không thấy.",
+    "retry": "Lưu lại"
+  },
+  "tags": {
+    "title": "Nhãn",
+    "added": "Đã gắn nhãn {tag}",
+    "removed": "Đã bỏ nhãn {tag}",
+    "remove": "Bỏ nhãn {tag}",
+    "add": "Thêm nhãn",
+    "name": "Tên nhãn",
+    "placeholder": "Ví dụ: Thích trà ít đường",
+    "saving": "Đang lưu…",
+    "attach": "Gắn nhãn",
+    "suggestions": "Nhãn gợi ý",
+    "quick": "Bấm để gắn nhanh:",
+    "done": "Xong"
+  },
+  "profile": {
+    "customerNote": "Khách dặn: {note}",
+    "bookingCode": "Mã {code}",
+    "bookingNote": "Ghi chú: {note}",
+    "gone": "Không tìm thấy khách này ở {shop}. Khách có thể thuộc cửa hàng khác của bạn: đổi cửa hàng ở đầu trang, hoặc quay lại danh sách.",
+    "loading": "Đang tải thông tin khách…",
+    "copied": "Đã chép",
+    "copy": "Chép số",
+    "copiedStatus": "Đã chép số điện thoại",
+    "copyFailed": "Trình duyệt không cho chép. Nhấn giữ số điện thoại để chép.",
+    "orderCount": "Đơn hoàn thành",
+    "bookingCount": "Lịch hoàn thành",
+    "spent": "Tổng đã mua",
+    "last": "Lần gần nhất",
+    "history": "Lịch sử",
+    "historyView": "Xem lịch sử",
+    "orders": "Đơn hàng",
+    "bookings": "Lịch hẹn",
+    "noOrders": "Khách chưa đặt đơn nào.",
+    "noBookings": "Khách chưa đặt lịch hẹn nào."
+  },
+  "list": {
+    "groups": "Nhóm khách, bấm để lọc danh sách",
+    "label": "Danh sách khách",
+    "searchLabel": "Tìm khách theo tên, số điện thoại hoặc nhãn",
+    "search": "Tìm tên, số điện thoại hoặc nhãn",
+    "sort": "Sắp xếp",
+    "exporting": "Đang tải…",
+    "exported": "Đã tải {n, number} khách vào file khach-hang.csv. Mở file bằng Excel.",
+    "exportFailed": "Lỗi {status}",
+    "loading": "Đang tải khách hàng…",
+    "searching": "Đang tìm…",
+    "seeAll": "Xem tất cả khách",
+    "colCustomer": "Khách",
+    "colPhone": "Số điện thoại",
+    "colDone": "Đã hoàn thành",
+    "colSpent": "Tổng đã mua",
+    "colLast": "Lần gần nhất",
+    "colCall": "Gọi"
+  }
+}

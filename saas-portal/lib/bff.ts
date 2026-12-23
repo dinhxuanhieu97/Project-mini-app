@@ -4,6 +4,8 @@
  */
 import type { RefreshLock } from './refresh-lock';
 import { InMemoryLock } from './refresh-lock';
+import { translator } from './i18n/messages';
+import { DEFAULT_LOCALE, type Locale } from './i18n/locales';
 export interface Tokens {
   accessToken: string;
   refreshToken: string;
@@ -121,6 +123,8 @@ export interface ForwardInput {
   clientIp?: string | null;
   accessToken?: string;
   refreshToken?: string;
+  /** Ngôn ngữ của câu lỗi do chính Portal trả. */
+  locale?: Locale;
 }
 
 export interface ForwardResult {
@@ -145,7 +149,8 @@ export async function forward(
   input: ForwardInput,
 ): Promise<ForwardResult> {
   const fetchFn = deps.fetchFn ?? fetch;
-  const expired = () => json(401, { code: 'UNAUTHENTICATED', message: 'Vui lòng đăng nhập' }, { clear: true });
+  const t = translator(input.locale ?? DEFAULT_LOCALE, 'errors');
+  const expired = () => json(401, { code: 'UNAUTHENTICATED', message: t('signIn') }, { clear: true });
   const call = (accessToken: string) => {
     const headers: Record<string, string> = { authorization: `Bearer ${accessToken}` };
     if (input.contentType) headers['content-type'] = input.contentType;
@@ -177,6 +182,6 @@ export async function forward(
       tokens,
     };
   } catch {
-    return json(502, { code: 'UPSTREAM', message: 'Máy chủ đang gặp sự cố, vui lòng thử lại' });
+    return json(502, { code: 'UPSTREAM', message: t('upstream') });
   }
 }

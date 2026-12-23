@@ -1,0 +1,46 @@
+{
+  "title": "Orders",
+  "reload": "Reload",
+  "waiting": "{n, plural, one {# order is} other {# orders are}} waiting to be confirmed.",
+  "all": "All",
+  "status": {
+    "new": "To confirm",
+    "confirmed": "Confirmed",
+    "shipping": "Delivering",
+    "done": "Completed",
+    "cancelled": "Cancelled"
+  },
+  "loading": "Loading orders…",
+  "empty": "No orders yet. Orders placed in the Mini App will appear here.",
+  "emptyFiltered": "No orders under \"{status}\".",
+  "pickupBadge": "Customer pickup",
+  "note": "Note: {note}",
+  "action": {
+    "confirmed": "Confirm order",
+    "shipping": "Start delivery",
+    "done": "Complete",
+    "cancelled": "Cancel order"
+  },
+  "keep": "Keep order",
+  "money": {
+    "subtotal": "Items",
+    "discount": "Discount",
+    "shipping": "Delivery fee",
+    "unknown": "not set",
+    "free": "Free"
+  },
+  "place": {
+    "delivery": "Deliver to: {address}",
+    "pickupAt": "Pick up at: {name} · {address}",
+    "pickup": "Pick up at the shop"
+  },
+  "payment": {
+    "cod": "Pay on delivery",
+    "unpaid": "Awaiting transfer",
+    "partial": "Underpaid",
+    "paid": "Paid",
+    "partialReceived": "Underpaid · received {amount}"
+  },
+  "cancelAsk": "Cancel order {code}? This can't be undone.",
+  "cancelAskPaid": "Cancel order {code}? This can't be undone. {amount} has been received for it, so you need to refund the customer yourself."
+}

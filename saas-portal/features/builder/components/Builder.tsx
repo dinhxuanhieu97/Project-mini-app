@@ -3,6 +3,7 @@ import type { BlockData } from '@saas/blocks';
 import type { AppConfig } from '@saas/schema';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { AUTOSAVE_MS, saveStatus, shouldAutosave } from '../lib/autosave';
 import { canRedo, canUndo, commit, redo, replacePresent, startHistory, undo, type History as UndoHistory } from '../lib/history';
 import { checkConfig, sameConfig, withBlocks, NAV_BLOCK_ID } from '../lib/builder';
@@ -93,10 +94,11 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
     Promise.all([loadDraft(), loadReleases()]).catch(setError);
   }, [loadDraft, loadReleases]);
 
+  const t = useTranslations('content');
   const catalog = useMemo(() => {
     const categories = (data?.categories ?? []).map((c) => ({ id: c.id, title: c.name, parentId: c.parentId ?? null }));
-    return { categories: categoryOptions(categories), links: contentLinkOptions(categories, (data?.products ?? []).map((p) => ({ id: p.id, title: p.name }))) };
-  }, [data]);
+    return { categories: categoryOptions(categories), links: contentLinkOptions(categories, (data?.products ?? []).map((p) => ({ id: p.id, title: p.name })), t) };
+  }, [data, t]);
   const checked = useMemo(() => config && checkConfig(config), [config]);
   const dirty = !!config && !!saved && !sameConfig(config, saved.config);
 

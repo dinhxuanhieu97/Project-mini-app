@@ -5,6 +5,7 @@ import { KIND_LABEL, TOPUP_PRESETS, creditsFor, formatCredit, formatDelta, parse
 import { BillingSection } from './BillingSection';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError } from '../../../components/ui/ui';
+import { viFormat } from '../../../lib/i18n/format';
 
 /** Ví Credit: số dư, nạp bằng chuyển khoản (tự đối soát), lịch sử biến động. Chỉ OWNER/ADMIN. */
 export function Wallet() {
@@ -135,7 +136,7 @@ export function Wallet() {
               <tbody>
                 {data.ledger.map((l) => (
                   <tr key={l.id}>
-                    <td>{new Date(l.createdAt).toLocaleString('vi-VN')}</td>
+                    <td>{viFormat.dateTime(l.createdAt)}</td>
                     <td>{KIND_LABEL[l.kind]}</td>
                     <td>{l.note}</td>
                     <td className={`num ${l.delta > 0 ? 'wallet-in' : ''}`}>{formatDelta(l.delta)}</td>

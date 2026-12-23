@@ -1,8 +1,10 @@
 'use client';
-import { BOOKING_STATUS_LABELS, type BookingStatus, type ManageBooking } from '@saas/schema';
+import { type BookingStatus, type ManageBooking } from '@saas/schema';
 import type { ReactNode } from 'react';
+import { useTranslations } from 'use-intl';
+import { useFormat } from '../../../lib/i18n/provider';
 import { Icon } from '../../../components/ui/IconButton';
-import { bookingActions, canReschedule, clockTime, timing } from '../lib/bookings';
+import { bookingActions, canReschedule, timing } from '../lib/bookings';
 import { RowMenu } from './RowMenu';
 
 interface Props {
@@ -19,34 +21,36 @@ interface Props {
 
 /** Một lịch: cột giờ, thông tin khách, rồi việc chính, "Gọi" và "⋯". */
 export function BookingRow({ booking: b, busy, onMain, onAsk, onMove, children }: Props) {
+  const t = useTranslations('bookings');
+  const format = useFormat();
   const when = timing(b);
-  const actions = bookingActions(b);
+  const actions = bookingActions(b, t);
   const main = actions.find((a) => !a.confirm);
   const others = [
-    ...(canReschedule(b) ? [{ label: 'Đổi giờ', run: onMove }] : []),
+    ...(canReschedule(b) ? [{ label: t('row.reschedule'), run: onMove }] : []),
     ...actions.filter((a) => a !== main).map((a) => ({ label: a.label, danger: true, run: () => onAsk(a.next) })),
   ];
   return (
     <li className="booking-row">
       <div className="booking-row__time">
-        <strong>{clockTime(b.startsAt)}</strong>
-        <span>{b.durationMin} phút</span>
+        <strong>{format.clock(b.startsAt)}</strong>
+        <span>{t('row.minutes', { n: b.durationMin })}</span>
       </div>
       <div className="booking-row__body">
         <p className="booking-row__name">
           {b.customer.name}
-          {when === 'past' && <span className="badge badge--overdue">Quá giờ</span>}
-          {when === 'soon' && <span className="badge badge--soon">Sắp đến giờ</span>}
-          <span className={`badge badge--${b.status}`}>{BOOKING_STATUS_LABELS[b.status]}</span>
+          {when === 'past' && <span className="badge badge--overdue">{t('row.overdue')}</span>}
+          {when === 'soon' && <span className="badge badge--soon">{t('row.soon')}</span>}
+          <span className={`badge badge--${b.status}`}>{t(`status.${b.status}`)}</span>
         </p>
         <p>
-          {b.serviceName} · {b.price.toLocaleString('vi-VN')}đ{b.staffName && ` · ${b.staffName}`}
+          {b.serviceName} · {format.vnd(b.price)}{b.staffName && ` · ${b.staffName}`}
         </p>
-        {b.note && <p className="booking-row__meta">Ghi chú: {b.note}</p>}
+        {b.note && <p className="booking-row__meta">{t('row.note', { note: b.note })}</p>}
         <p className="booking-row__meta">
-          {b.customer.phone ? `${b.customer.phone} · ` : ''}Mã {b.code}
-          {b.source === 'shop' && ' · Cửa hàng thêm'}
-          {b.rescheduled && ' · Đã đổi giờ'}
+          {b.customer.phone ? `${b.customer.phone} · ` : ''}{t('row.code', { code: b.code })}
+          {b.source === 'shop' && ` · ${t('row.byShop')}`}
+          {b.rescheduled && ` · ${t('row.moved')}`}
         </p>
       </div>
       <div className="booking-row__actions">
@@ -56,8 +60,8 @@ export function BookingRow({ booking: b, busy, onMain, onAsk, onMove, children }
           </button>
         )}
         {b.customer.phone && (
-          <a className="btn btn--plain" href={`tel:${b.customer.phone}`} aria-label={`Gọi ${b.customer.name}`}>
-            <Icon icon="phone" /> Gọi
+          <a className="btn btn--plain" href={`tel:${b.customer.phone}`} aria-label={t('row.callName', { name: b.customer.name })}>
+            <Icon icon="phone" /> {t('row.call')}
           </a>
         )}
         {others.length > 0 && <RowMenu name={b.customer.name} items={others} disabled={busy} />}

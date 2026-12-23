@@ -1,9 +1,9 @@
 import { CONTENT_DATA, CONTENT_KINDS } from '@saas/schema';
-import { KINDS, categoryOptions, toData, toForm } from './forms';
+import { FIELDS, categoryOptions, toData, toForm } from './forms';
 
 describe('form nội dung', () => {
   it('đủ form cho mọi loại', () => {
-    expect(Object.keys(KINDS).sort()).toEqual([...CONTENT_KINDS].sort());
+    expect(Object.keys(FIELDS).sort()).toEqual([...CONTENT_KINDS].sort());
   });
 
   it('chuyển form thành dữ liệu hợp lệ theo schema API', () => {

@@ -1,5 +1,7 @@
+import { translator } from '../../../lib/i18n/messages';
 import { errorText, landing, packFlow, readFlow, templateOf } from './oauth';
 
+const t = translator('vi', 'auth');
 const flow = 'a'.repeat(43);
 
 describe('đăng nhập Google, Facebook ở Portal (S279)', () => {
@@ -24,10 +26,10 @@ describe('đăng nhập Google, Facebook ở Portal (S279)', () => {
   });
 
   it('câu báo lỗi: mã lạ ra câu chung', () => {
-    expect(errorText('login', null)).toBeUndefined();
-    expect(errorText('login', 'CANCELLED')).toBeUndefined();
-    expect(errorText('login', 'constructor')).toMatch(/^Chưa đăng nhập được/);
-    expect(errorText('link', 'CANCELLED')).toMatch(/^Bạn chưa nối/);
+    expect(errorText('login', null, t)).toBeUndefined();
+    expect(errorText('login', 'CANCELLED', t)).toBeUndefined();
+    expect(errorText('login', 'constructor', t)).toMatch(/^Chưa đăng nhập được/);
+    expect(errorText('link', 'CANCELLED', t)).toMatch(/^Bạn chưa nối/);
   });
 
   it('lấy mẫu đã chọn từ Kho mẫu', () => {
