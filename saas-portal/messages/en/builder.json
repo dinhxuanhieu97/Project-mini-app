@@ -23,7 +23,7 @@
     "dirty": "Unsaved changes",
     "invalid": "Unsaved changes (not saved automatically because there are errors)",
     "failed": "Couldn’t save automatically. It will try again on your next edit. Press Save draft to try now",
-    "soon": "Changes will be saved automatically in a few seconds"
+    "soon": "Unsaved, saving soon…"
   },
   "notice": {
     "draftSaved": "Draft saved. Press Publish to update the web version.",

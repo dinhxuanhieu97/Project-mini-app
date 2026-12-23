@@ -247,11 +247,14 @@ export function Shell({ children }: { children: ReactNode }) {
   const [error, setError] = useState<unknown>();
   // Thu gọn sidebar, nhớ lựa chọn giữa các lần mở.
   const [collapsed, setCollapsed] = useState(false);
+  // Chỉ trượt khi người dùng bấm thu gọn; tải trang hay đổi khổ màn hình thì vào chỗ ngay (S408).
+  const [sliding, setSliding] = useState(false);
   useEffect(() => {
     setCollapsed(localStorage.getItem(NAV_COLLAPSED_KEY) === '1');
   }, []);
   function toggleCollapsed() {
     setTip(null);
+    setSliding(true);
     setCollapsed((c) => {
       localStorage.setItem(NAV_COLLAPSED_KEY, c ? '0' : '1');
       return !c;
@@ -590,7 +593,11 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className={`shell${collapsed ? ' shell--collapsed' : ''}`} onClickCapture={guardLinks}>
+    <div
+      className={`shell${collapsed ? ' shell--collapsed' : ''}${sliding ? ' shell--sliding' : ''}`}
+      onClickCapture={guardLinks}
+      onTransitionEnd={(e) => e.target === e.currentTarget && setSliding(false)}
+    >
       <a href="#main" className="skip-link">
         {t('skip')}
       </a>

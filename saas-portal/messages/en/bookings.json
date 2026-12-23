@@ -8,7 +8,7 @@
     "cancelled": "Cancelled"
   },
   "action": {
-    "confirmed": "Confirm booking",
+    "confirmed": "Confirm",
     "done": "Complete",
     "no_show": "No-show",
     "cancelled": "Cancel booking"

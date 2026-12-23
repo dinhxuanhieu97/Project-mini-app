@@ -261,6 +261,8 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
   const publishGate = publishBlock({ pendingColors, emailVerified });
   const errorCount = Object.keys(checked.blockErrors).length;
 
+  const status = saveStatus({ dirty, valid, canEdit, busy, conflict, saving, failed: autoFailed });
+
   return (
     <ReloadBlockData.Provider value={reloadData}>
     <ColorPendingContext.Provider value={reportColor}>
@@ -285,9 +287,9 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
             )}
           </div>
         </div>
-        <div className="toolbar__save">
+        <div className={`toolbar__save${status === 'failed' || status === 'invalid' ? ' toolbar__save--long' : ''}`}>
           <span className="muted" role="status">
-            {t(`status.${saveStatus({ dirty, valid, canEdit, busy, conflict, saving, failed: autoFailed })}`)}
+            {t(`status.${status}`)}
           </span>
           <button type="button" className="btn btn--ghost" disabled={blocked || !dirty || !checked.ok || !!draftGate} onClick={save}>
             {t('bar.save')}
