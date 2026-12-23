@@ -324,10 +324,13 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Cổng thanh toán này chưa mở', 'This payment gateway is not available yet', '该支付渠道尚未开放'],
   ['Thông tin kết nối chưa đúng', 'Some connection details are not right', '连接信息有误'],
   ['Cửa hàng chưa kết nối cổng thanh toán này', 'This shop is not connected to this payment gateway', '店铺尚未连接该支付渠道'],
-  ['Chưa kết nối được tới ZaloPay nên chưa lưu. Thử lại sau vài phút.', 'Couldn’t reach ZaloPay, so nothing was saved. Try again in a few minutes.', '无法连接 ZaloPay，信息未保存。请几分钟后重试。'],
+  ['Chưa kết nối được tới {name} nên chưa lưu. Thử lại sau vài phút.', 'Couldn’t reach {name}, so nothing was saved. Try again in a few minutes.', '无法连接 {name}，信息未保存。请几分钟后重试。'],
   ['ZaloPay không nhận App ID hoặc Key 1 này. Sao chép lại từ trang ZaloPay rồi lưu.', 'ZaloPay refused this App ID or Key 1. Copy them again from the ZaloPay page, then save.', 'ZaloPay 不接受该 App ID 或 Key 1。请从 ZaloPay 页面重新复制后保存。'],
   ['App ID chỉ gồm chữ số, ví dụ 2554', 'The App ID has digits only, for example 2554', 'App ID 只能包含数字，例如 2554'],
-  ['{name} gồm 8–128 ký tự, không dấu cách. Sao chép lại từ trang ZaloPay.', '{name} has 8–128 characters and no spaces. Copy it again from the ZaloPay page.', '{name} 为 8–128 个字符，不含空格。请从 ZaloPay 页面重新复制。'],
+  ['{name} gồm 8–128 ký tự, không dấu cách. Sao chép lại từ trang {provider}.', '{name} has 8–128 characters and no spaces. Copy it again from the {provider} page.', '{name} 为 8–128 个字符，不含空格。请从 {provider} 页面重新复制。'],
+  ['MoMo không nhận ba thông tin này. Sao chép lại từ trang MoMo rồi lưu.', 'MoMo refused these details. Copy all three again from the MoMo page, then save.', 'MoMo 不接受这三项信息。请从 MoMo 页面重新复制后保存。'],
+  ['Partner Code chỉ gồm chữ không dấu và số, không dấu cách', 'Partner Code has only letters and numbers, with no spaces', 'Partner Code 只能包含字母和数字，不含空格'],
+  ['Secret Key đang giống Access Key. Sao chép lại hai khóa.', 'Secret Key is the same as Access Key. Copy both keys again.', 'Secret Key 与 Access Key 相同。请重新复制两个密钥。'],
   ['Key 2 đang giống Key 1. Sao chép lại hai khóa.', 'Key 2 is the same as Key 1. Copy both keys again.', 'Key 2 与 Key 1 相同。请重新复制两个密钥。'],
 
   // Thông báo qua email

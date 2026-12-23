@@ -1,5 +1,5 @@
 'use client';
-import { type BankTransaction, type PaymentAccount } from '@saas/schema';
+import { GATEWAY_LABELS, type BankTransaction, type PaymentAccount } from '@saas/schema';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
@@ -7,7 +7,7 @@ import { useFormUnsaved } from '../../../lib/useUnsaved';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
-import { ZaloPayCard } from './ZaloPayCard';
+import { GatewayCards } from './GatewayCards';
 import { useFormat } from '../../../lib/i18n/provider';
 import { Loading } from '../../../components/ui/Loading';
 
@@ -32,7 +32,7 @@ export function Payments() {
       </div>
       <div className="page-cols">
         {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} userEmail={userEmail} onReady={() => setReady(true)} />}
-        {ready && shop.role !== 'STAFF' && <ZaloPayCard key={shop.id} merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
+        {ready && shop.role !== 'STAFF' && <GatewayCards key={shop.id} merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
         {ready && <Transactions merchantId={shop.id} />}
       </div>
     </div>
@@ -195,7 +195,7 @@ function Transactions({ merchantId }: { merchantId: string }) {
               <span>{t.orderCode ?? '—'}</span>
               <span className="muted">{format.dateTime(t.paidAt)}</span>
               <span className="muted txns__content">
-                {t.source === 'bank' ? `${t.content || tr('txns.noContent')} · ${tr('txns.account', { number: t.accountNumber })}` : tr('txns.gateway', { id: t.content })}
+                {t.source === 'bank' ? `${t.content || tr('txns.noContent')} · ${tr('txns.account', { number: t.accountNumber })}` : tr('txns.gateway', { name: GATEWAY_LABELS[t.source], id: t.content })}
               </span>
               {t.review && <span className="badge badge--pay-unpaid">{tr('txns.review', { reason: tr(`reason.${t.review}`) })}</span>}
             </li>

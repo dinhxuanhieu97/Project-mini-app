@@ -1,8 +1,9 @@
-import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
-import { GATEWAY_LABELS, ZaloPayInput, isGateway, type GatewayList, type GatewayPayment, type GatewayProvider, type GatewayView, type PaymentMethod } from '@saas/schema';
+import { HttpStatus, Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import { GATEWAY_LABELS, GATEWAY_PROVIDERS, MoMoInput, ZaloPayInput, isGateway, type GatewayList, type GatewayPayment, type GatewayProvider, type GatewayView, type PaymentMethod } from '@saas/schema';
 import { randomBytes } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
+import type { ZodError } from 'zod';
 import type { AlertOptions } from '../alerts/alerts.service';
 import { SecretBox } from '../alerts/secret-box';
 import { AuthService } from '../auth/auth.service';
@@ -14,11 +15,14 @@ import type { MediaOptions } from '../content/media.service';
 import { DbService } from '../db/db.service';
 import { ALERT_OPTIONS, GATEWAY_OPTIONS, MEDIA_OPTIONS } from '../tokens';
 import { applyPayment } from './apply';
-import { ZALOPAY_URLS, ZaloPayClient, newTransId, readCallback, type PaidNotice, type ZaloPayEnv, type ZaloPayKeys } from './zalopay';
+import type { Callback, GatewayAdapter, GatewayKeys, PaidNotice } from './gateway-adapter';
+import { MOMO_URLS, MoMoAdapter, readIpn, type MoMoEnv } from './momo';
+import { ZALOPAY_URLS, ZaloPayAdapter, readZaloPayCallback, type ZaloPayEnv } from './zalopay';
 
 export interface GatewayOptions {
-  /** Môi trường ZaloPay do người vận hành đặt cho cả máy chủ; `null` = chưa mở cho shop. */
+  /** Môi trường từng cổng do người vận hành đặt cho cả máy chủ; `null` = chưa mở cho shop. */
   zalopay: ZaloPayEnv | null;
+  momo: MoMoEnv | null;
   /** Chu kỳ tác vụ hỏi lại các khoản đang chờ; dưới 1000 là tắt. */
   intervalMs: number;
   /** Số lần tạo mã tối đa từ một IP trong 10 phút. */
@@ -36,8 +40,8 @@ const LAST_CHECK_AFTER_MS = 60_000;
 /** Cổng không trả lời rõ sau giờ hết hạn: hỏi thưa hơn, tối đa một ngày. */
 const RETRY_LATE_MS = 5 * 60_000;
 const GIVE_UP_MS = 24 * 3600_000;
-/** Yêu cầu song song: lời gọi tạo mã đang chạy lâu hơn mức này thì coi như đã hỏng. */
-const CREATING_MS = 15_000;
+/** Yêu cầu song song: lời gọi tạo mã chạy quá thời gian chờ của cổng thêm mức này thì coi như đã hỏng. */
+const CREATING_GRACE_MS = 5_000;
 const PER_ORDER_PER_HOUR = 12;
 const BATCH = 20;
 
@@ -75,17 +79,35 @@ const gatewayView = (r: any): GatewayView => ({ provider: r.provider, publicId: 
 
 interface DueIntent {
   id: string;
+  provider: GatewayProvider;
   providerRef: string;
   expiresAt: Date;
-  keys: ZaloPayKeys | null;
+  keys: GatewayKeys | null;
 }
+
+/** Tách thông tin shop nhập thành mã công khai, khóa bí mật và mật khẩu xác nhận. */
+const INPUTS: Record<GatewayProvider, (body: unknown) => { ok: true; keys: GatewayKeys; password: string } | { ok: false; error: ZodError }> = {
+  zalopay: (body) => {
+    const r = ZaloPayInput.safeParse(body);
+    if (!r.success) return { ok: false, error: r.error };
+    const { password, appId, ...secrets } = r.data;
+    return { ok: true, password, keys: { publicId: appId, secrets } };
+  },
+  momo: (body) => {
+    const r = MoMoInput.safeParse(body);
+    if (!r.success) return { ok: false, error: r.error };
+    const { password, partnerCode, ...secrets } = r.data;
+    return { ok: true, password, keys: { publicId: partnerCode, secrets } };
+  },
+};
 
 /** Cổng thanh toán bằng tài khoản của chính shop (ADR-007). */
 @Injectable()
 export class GatewaysService {
   private readonly log = new Logger(GatewaysService.name);
   private readonly box: SecretBox;
-  private readonly client: ZaloPayClient | null;
+  /** Chỉ gồm cổng đang mở trên máy chủ. */
+  private readonly adapters: Partial<Record<GatewayProvider, GatewayAdapter>>;
   private readonly limiter: IpLimiter;
 
   constructor(
@@ -96,7 +118,10 @@ export class GatewaysService {
     @Inject(MEDIA_OPTIONS) private readonly urls: MediaOptions,
   ) {
     this.box = new SecretBox(secrets.secretKey, 'gateway-secret-v1');
-    this.client = opts.zalopay ? new ZaloPayClient(ZALOPAY_URLS[opts.zalopay], opts.fetch) : null;
+    this.adapters = {
+      ...(opts.zalopay ? { zalopay: new ZaloPayAdapter(ZALOPAY_URLS[opts.zalopay], opts.fetch) } : {}),
+      ...(opts.momo ? { momo: new MoMoAdapter(MOMO_URLS[opts.momo], opts.fetch) } : {}),
+    };
     this.limiter = new IpLimiter(opts.perIp, 600, () => tooManyRequests());
   }
 
@@ -106,42 +131,43 @@ export class GatewaysService {
 
   /** Cổng khách chọn được lúc đặt đơn. */
   async offered(c: PoolClient): Promise<GatewayProvider[]> {
-    if (!this.client) return [];
-    return (await c.query(`${ACTIVE} ORDER BY provider`)).rows.map((r) => r.provider);
+    const linked = new Set((await c.query(ACTIVE)).rows.map((r) => r.provider));
+    return GATEWAY_PROVIDERS.filter((p) => this.adapters[p] && linked.has(p));
   }
 
   async ready(c: PoolClient, provider: GatewayProvider): Promise<boolean> {
-    return !!this.client && gatewayReady(c, provider);
+    return !!this.adapters[provider] && gatewayReady(c, provider);
   }
 
   list(merchantId: string): Promise<GatewayList> {
     return this.db.withMerchant(merchantId, async (c) => ({
-      available: this.client ? ['zalopay'] : [],
-      sandbox: this.opts.zalopay === 'sandbox',
+      available: GATEWAY_PROVIDERS.filter((p) => this.adapters[p]),
+      sandbox: GATEWAY_PROVIDERS.filter((p) => this.opts[p] === 'sandbox'),
       gateways: (await c.query(`${ACTIVE} ORDER BY provider`)).rows.map(gatewayView),
     }));
   }
 
   async connect(merchantId: string, userId: string, provider: GatewayProvider, body: unknown): Promise<GatewayList> {
-    if (!this.client) throw notFound('Cổng thanh toán này chưa mở');
-    const parsed = ZaloPayInput.safeParse(body);
-    if (!parsed.success) {
+    const adapter = this.adapters[provider];
+    if (!adapter) throw notFound('Cổng thanh toán này chưa mở');
+    const parsed = INPUTS[provider](body);
+    if (!parsed.ok) {
       throw badRequest(
         'Thông tin kết nối chưa đúng',
         parsed.error.issues.map((i) => ({ path: i.path.filter((p): p is string | number => typeof p !== 'symbol'), message: i.message })),
       );
     }
-    const { password, ...keys } = parsed.data;
+    const { keys, password } = parsed;
     await this.auth.confirmPassword(userId, password);
-    const checked = await this.client.checkKeys(keys, newTransId('KIEM-TRA', this.now(), randomBytes(5).toString('hex')));
-    if (checked === 'unreachable') throw new ApiError(HttpStatus.BAD_GATEWAY, 'GATEWAY_UNREACHABLE', 'Chưa kết nối được tới ZaloPay nên chưa lưu. Thử lại sau vài phút.');
-    if (checked === 'rejected') throw new ApiError(HttpStatus.BAD_REQUEST, 'GATEWAY_REJECTED', 'ZaloPay không nhận App ID hoặc Key 1 này. Sao chép lại từ trang ZaloPay rồi lưu.');
+    const checked = await adapter.checkKeys(keys, adapter.newRef('KIEM-TRA', this.now(), randomBytes(5).toString('hex')));
+    if (checked === 'unreachable') throw new ApiError(HttpStatus.BAD_GATEWAY, 'GATEWAY_UNREACHABLE', `Chưa kết nối được tới ${GATEWAY_LABELS[provider]} nên chưa lưu. Thử lại sau vài phút.`);
+    if (checked === 'rejected') throw new ApiError(HttpStatus.BAD_REQUEST, 'GATEWAY_REJECTED', adapter.rejectedText);
     await this.db.withMerchant(merchantId, async (c) => {
       // Hai lượt lưu cùng lúc: lượt sau thay lượt trước, không vướng ràng buộc một dòng đang dùng.
       await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`gateway:${merchantId}:${provider}`]);
       await c.query('UPDATE payment_gateways SET retired_at = now() WHERE provider = $1 AND retired_at IS NULL', [provider]);
       await c.query('INSERT INTO payment_gateways (id, merchant_id, provider, public_id, secrets_enc) VALUES ($1, $2, $3, $4, $5)', [
-        uuidv7(), merchantId, provider, keys.appId, this.box.seal(JSON.stringify({ key1: keys.key1, key2: keys.key2 })),
+        uuidv7(), merchantId, provider, keys.publicId, this.box.seal(JSON.stringify(keys.secrets)),
       ]);
     });
     return this.list(merchantId);
@@ -159,10 +185,10 @@ export class GatewaysService {
     return this.list(merchantId);
   }
 
-  private keysOf(g: { public_id: string; secrets_enc: string | null }): ZaloPayKeys | null {
+  private keysOf(g: { public_id: string; secrets_enc: string | null }): GatewayKeys | null {
     if (!g.secrets_enc) return null;
     try {
-      return { appId: g.public_id, ...(JSON.parse(this.box.open(g.secrets_enc)) as { key1: string; key2: string }) };
+      return { publicId: g.public_id, secrets: JSON.parse(this.box.open(g.secrets_enc)) };
     } catch {
       // Đổi SECRET_KEY thì khóa cũ không mở được: shop phải nối lại.
       this.log.error('Không mở được khóa cổng thanh toán. Kiểm tra SECRET_KEY.');
@@ -172,10 +198,9 @@ export class GatewaysService {
 
   /**
    * Mã trả tiền cho phần còn thiếu của đơn. Gọi lại khi mã còn hạn thì trả đúng mã đó.
-   * Không giữ transaction lúc gọi ZaloPay: cổng chậm không được làm cạn kết nối DB.
+   * Không giữ transaction lúc gọi cổng: cổng chậm không được làm cạn kết nối DB.
    */
   async pay(merchantId: string, ip: string, clientRef: string): Promise<GatewayPayment> {
-    const client = this.client;
     this.limiter.check(ip);
     const plan = await this.db.withMerchant(merchantId, async (c) => {
       await assertLive(c, merchantId);
@@ -183,36 +208,41 @@ export class GatewaysService {
       if (!order) throw notFound('Không tìm thấy đơn hàng');
       const amount = Number(order.total) - Number(order.paid_amount);
       if (order.status === 'cancelled' || order.status === 'done' || amount <= 0) throw new ApiError(HttpStatus.CONFLICT, 'ORDER_CLOSED', 'Đơn này không cần trả thêm tiền.');
-      const g = client && isGateway(order.payment_method) ? (await c.query(`${ACTIVE} AND provider = $1 FOR SHARE`, [order.payment_method])).rows[0] : undefined;
+      const method = order.payment_method as PaymentMethod;
+      const adapter = isGateway(method) ? this.adapters[method] : undefined;
+      const g = adapter ? (await c.query(`${ACTIVE} AND provider = $1 FOR SHARE`, [order.payment_method])).rows[0] : undefined;
       const keys = g && this.keysOf(g);
-      if (!client || !keys) throw unavailable();
+      if (!adapter || !keys) throw unavailable();
 
       const now = this.now();
       const open = await openPayment(c, order, now);
       if (open && open.expiresIn * 1000 > MIN_LEFT_MS) return { open };
       const recent = (await c.query("SELECT status, qr_content, created_at FROM payment_intents WHERE order_id = $1 AND created_at > $2 ORDER BY id DESC", [order.id, new Date(now.getTime() - 3600_000)])).rows;
       if (recent.length >= PER_ORDER_PER_HOUR) throw tooManyRequests();
-      if (recent[0]?.status === 'pending' && !recent[0].qr_content && now.getTime() - new Date(recent[0].created_at).getTime() < CREATING_MS) {
+      if (recent[0]?.status === 'pending' && !recent[0].qr_content && now.getTime() - new Date(recent[0].created_at).getTime() < adapter.timeoutMs + CREATING_GRACE_MS) {
         throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_CREATING', 'Đang tạo mã. Đợi vài giây rồi bấm lại.');
       }
       const id = uuidv7();
-      const transId = newTransId(order.code, now, randomBytes(5).toString('hex'));
+      const ref = adapter.newRef(order.code, now, randomBytes(5).toString('hex'));
       const expiresAt = new Date(now.getTime() + EXPIRES_SECONDS * 1000);
       await c.query(
         `INSERT INTO payment_intents (id, merchant_id, order_id, gateway_id, provider_ref, amount, created_at, expires_at, next_check_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [id, merchantId, order.id, g.id, transId, amount, now, expiresAt, new Date(now.getTime() + CHECK_EVERY_MS)],
+        [id, merchantId, order.id, g.id, ref, amount, now, expiresAt, new Date(now.getTime() + CHECK_EVERY_MS)],
       );
-      return { id, transId, amount, now, expiresAt, keys, code: order.code as string, provider: order.payment_method as GatewayProvider, gateway: g as { id: string; rejected_at: Date | null } };
+      return { id, ref, amount, now, expiresAt, keys, adapter, code: order.code as string, gateway: g as { id: string; rejected_at: Date | null } };
     });
     if (plan.open) return plan.open;
 
     this.limiter.count(ip);
-    const made = await client!.create(plan.keys, {
-      transId: plan.transId,
+    const base = this.urls.publicBaseUrl.replace(/\/$/, '');
+    const provider = plan.adapter.provider;
+    const made = await plan.adapter.create(plan.keys, {
+      ref: plan.ref,
       amount: plan.amount,
       description: `Thanh toán đơn ${plan.code}`,
-      callbackUrl: `${this.urls.publicBaseUrl.replace(/\/$/, '')}/v1/public/webhooks/zalopay?merchantId=${merchantId}`,
+      callbackUrl: `${base}/v1/public/webhooks/${provider}?merchantId=${merchantId}`,
+      returnUrl: `${base}/v1/public/payments/return`,
       expiresInSeconds: EXPIRES_SECONDS,
       now: plan.now,
     });
@@ -224,34 +254,47 @@ export class GatewaysService {
       if (made.ok ? plan.gateway.rejected_at : made.rejected) await c.query('UPDATE payment_gateways SET rejected_at = $2 WHERE id = $1', [plan.gateway.id, made.ok ? null : plan.now]);
     });
     if (!made.ok) {
-      this.log.warn(`${GATEWAY_LABELS[plan.provider]} không tạo được mã cho cửa hàng ${merchantId}${made.rejected ? ': cổng từ chối khóa' : ''}`);
+      this.log.warn(`${GATEWAY_LABELS[provider]} không tạo được mã cho cửa hàng ${merchantId}${made.rejected ? ': cổng từ chối khóa hoặc chưa cấp quyền mã QR' : ''}`);
+      if (made.amount) throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_UNAVAILABLE', `${GATEWAY_LABELS[provider]} không nhận số tiền của đơn này. Đơn đã được lưu, cửa hàng sẽ gọi bạn để thống nhất cách trả tiền.`);
       throw new ApiError(HttpStatus.BAD_GATEWAY, 'GATEWAY_ERROR', 'Chưa tạo được mã trả tiền. Đơn của bạn đã được lưu, bấm Thử lại.');
     }
-    return view(plan.provider, plan.amount, made.qr, plan.expiresAt, this.now());
+    return view(provider, plan.amount, made.qr, plan.expiresAt, this.now());
   }
 
   /** Lời báo của ZaloPay. Mã trả lời theo tài liệu: 1 đã nhận, -1 sai chữ ký, 0 xin báo lại. */
   async zalopayCallback(merchantId: string, body: unknown): Promise<{ return_code: number; return_message: string }> {
-    const refused = { return_code: -1, return_message: 'mac not equal' };
-    const cb = readCallback(body);
-    if (!cb) return refused;
+    const r = await this.receive(merchantId, 'zalopay', readZaloPayCallback(body));
+    if (r === 'ok') return { return_code: 1, return_message: 'success' };
+    return r === 'refused' ? { return_code: -1, return_message: 'mac not equal' } : { return_code: 0, return_message: 'try again' };
+  }
+
+  /** Lời báo của MoMo: nhận rồi thì 204, không tin thì 401, lỗi của mình thì 500. */
+  async momoIpn(merchantId: string, body: unknown): Promise<void> {
+    const r = await this.receive(merchantId, 'momo', readIpn(body));
+    if (r === 'refused') throw new ApiError(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Invalid signature');
+    if (r === 'error') throw new InternalServerErrorException();
+  }
+
+  /** Lời báo thật mà không phải tiền về (hết hạn, khách từ chối) thì nhận và bỏ qua: khoản đang chờ do tác vụ hỏi lại kết luận. */
+  private async receive(merchantId: string, provider: GatewayProvider, cb: Callback | null): Promise<'ok' | 'refused' | 'error'> {
+    if (!cb) return 'refused';
     try {
       return await this.db.withMerchant(merchantId, async (c) => {
         const g = (
           await c.query(
             `SELECT i.id, g.public_id, g.secrets_enc FROM payment_intents i JOIN payment_gateways g ON g.id = i.gateway_id
-             WHERE i.provider_ref = $1 AND g.provider = 'zalopay'`,
-            [cb.transId],
+             WHERE i.provider_ref = $1 AND g.provider = $2`,
+            [cb.ref, provider],
           )
         ).rows[0];
         const keys = g && this.keysOf(g);
-        if (!keys || !cb.verify(keys.key2) || cb.appId !== keys.appId) return refused;
-        await this.settle(c, merchantId, g.id, cb.notice);
-        return { return_code: 1, return_message: 'success' };
+        if (!keys || !cb.verify(keys)) return 'refused';
+        if (cb.notice) await this.settle(c, merchantId, g.id, cb.notice);
+        return 'ok';
       });
     } catch (e) {
-      this.log.error('Ghi nhận tiền từ ZaloPay lỗi', e instanceof Error ? e.stack : String(e));
-      return { return_code: 0, return_message: 'try again' };
+      this.log.error(`Ghi nhận tiền từ ${GATEWAY_LABELS[provider]} lỗi`, e instanceof Error ? e.stack : String(e));
+      return 'error';
     }
   }
 
@@ -271,7 +314,7 @@ export class GatewaysService {
 
   /** Hỏi lại các khoản tới giờ, cho trường hợp lời báo không tới. Trả số khoản đã hỏi. */
   async checkDue(): Promise<number> {
-    if (!this.client) return 0;
+    if (!Object.keys(this.adapters).length) return 0;
     const now = this.now();
     await this.db.pool.query('SELECT clear_retired_gateway_secrets($1)', [now]);
     const shops = (await this.db.pool.query<{ id: string }>('SELECT due_payment_merchants($1, 50) AS id', [now])).rows;
@@ -289,17 +332,18 @@ export class GatewaysService {
   private claim(merchantId: string, now: Date): Promise<DueIntent[]> {
     return this.db.withMerchant(merchantId, async (c) => {
       const { rows } = await c.query(
-        `SELECT i.id, i.provider_ref, i.expires_at, g.public_id, g.secrets_enc FROM payment_intents i JOIN payment_gateways g ON g.id = i.gateway_id
+        `SELECT i.id, i.provider_ref, i.expires_at, g.provider, g.public_id, g.secrets_enc FROM payment_intents i JOIN payment_gateways g ON g.id = i.gateway_id
          WHERE i.next_check_at <= $1 ORDER BY i.next_check_at LIMIT ${BATCH} FOR UPDATE OF i SKIP LOCKED`,
         [now],
       );
       if (rows.length) await c.query('UPDATE payment_intents SET next_check_at = $2 WHERE id = ANY($1::uuid[])', [rows.map((r) => r.id), new Date(now.getTime() + 2 * CHECK_EVERY_MS)]);
-      return rows.map((r) => ({ id: r.id, providerRef: r.provider_ref, expiresAt: new Date(r.expires_at), keys: this.keysOf(r) }));
+      return rows.map((r) => ({ id: r.id, provider: r.provider, providerRef: r.provider_ref, expiresAt: new Date(r.expires_at), keys: this.keysOf(r) }));
     });
   }
 
   private async check(merchantId: string, i: DueIntent): Promise<void> {
-    const r = i.keys ? await this.client!.query(i.keys, i.providerRef) : ({ state: 'unknown' } as const);
+    const adapter = this.adapters[i.provider];
+    const r = i.keys && adapter ? await adapter.query(i.keys, i.providerRef) : ({ state: 'unknown' } as const);
     if (r.state === 'paid') return this.db.withMerchant(merchantId, (c) => this.settle(c, merchantId, i.id, r.notice));
     const now = this.now().getTime();
     const last = i.expiresAt.getTime() + LAST_CHECK_AFTER_MS;

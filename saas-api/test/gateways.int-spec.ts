@@ -119,7 +119,7 @@ describe('Trả qua ZaloPay', () => {
       expect((await order(s, 1000)).res.body.code).toBe('PAYMENT_UNAVAILABLE');
       const saved = await connect(s).expect(200);
       const read = await http.get('/v1/manage/payments/gateways').set(s.h).expect(200);
-      expect(read.body).toEqual({ available: ['zalopay'], sandbox: true, gateways: [{ provider: 'zalopay', publicId: KEYS.appId, connectedAt: expect.any(String), rejected: false }] });
+      expect(read.body).toEqual({ available: ['zalopay'], sandbox: ['zalopay'], gateways: [{ provider: 'zalopay', publicId: KEYS.appId, connectedAt: expect.any(String), rejected: false }] });
       const stored = JSON.stringify(await sql('SELECT * FROM payment_gateways'));
       for (const text of [saved.text, read.text, stored]) for (const k of [KEYS.key1, KEYS.key2]) expect(text).not.toContain(k);
       expect(await options()).toEqual({ bankTransfer: false, gateways: ['zalopay'] });
@@ -412,7 +412,7 @@ describe('ZaloPay chưa mở trên máy chủ', () => {
       await resetDb();
       const http = request(app.getHttpServer());
       const s = await registerShop(http);
-      expect((await http.get('/v1/manage/payments/gateways').set(s.h).expect(200)).body).toEqual({ available: [], sandbox: false, gateways: [] });
+      expect((await http.get('/v1/manage/payments/gateways').set(s.h).expect(200)).body).toEqual({ available: [], sandbox: [], gateways: [] });
       await http.put('/v1/manage/payments/gateways/zalopay').set(s.h).send({ ...KEYS, password: s.password }).expect(404);
     } finally {
       await app.close();

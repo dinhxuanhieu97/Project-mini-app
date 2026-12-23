@@ -40,7 +40,7 @@
     "partial": "Chuyển thiếu",
     "paid": "Đã thanh toán",
     "partialReceived": "Chuyển thiếu · đã nhận {amount}",
-    "gatewayUnpaid": "Chờ trả qua ZaloPay",
+    "gatewayUnpaid": "Chờ trả qua {name}",
     "gatewayPartial": "Trả thiếu · đã nhận {amount}"
   },
   "cancelAsk": "Hủy đơn {code}? Không khôi phục được.",
