@@ -243,6 +243,7 @@ export function App() {
     onAddToCart: (id) => addProduct(id),
     onBook: book,
     onSearch: () => setNav((n) => go(n, { page: 'search', query: '' })),
+    onAsk: oaId ? () => void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg)) : undefined,
     onNavigate: (link) => {
       // Nút trỏ về đúng trang đang mở thì không chồng thêm một lớp vào lịch sử.
       if (link.kind === 'page' && link.page === view.page) return;
