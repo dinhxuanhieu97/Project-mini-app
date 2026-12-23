@@ -2,6 +2,7 @@
  * Chữ của thư gửi người dùng Portal (ADR-006). Thư đi theo ngôn ngữ đã lưu ở tài khoản, không theo header:
  * phần lớn thư do tác vụ nền gửi. Tên cửa hàng, sản phẩm, khách giữ nguyên như dữ liệu.
  */
+import type { PaymentReview } from '@saas/schema';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import { apiLocale } from './i18n';
@@ -92,6 +93,7 @@ export interface MailText {
     see: string;
   };
   feedback: { subject: string; head: string; code: string; phone: string; see: string };
+  payment: { subject(amount: string): string; head: string; amount: string; time: string; order: string; reason: string; reasons: Record<PaymentReview, string>; see: string };
   colon: string;
 }
 
@@ -213,6 +215,24 @@ export const MAIL: Record<UserLocale, MailText> = {
       phone: 'Số điện thoại người gửi',
       see: 'Xem phản ánh',
     },
+    payment: {
+      subject: (amount) => `Khoản ${amount} cần kiểm tra`,
+      head: 'Có một khoản tiền vừa về mà hệ thống chưa chắc là của đơn nào.',
+      amount: 'Số tiền',
+      time: 'Lúc',
+      order: 'Đơn hàng',
+      reason: 'Lý do',
+      reasons: {
+        UNMATCHED: 'Không tìm thấy mã đơn trong nội dung',
+        AMBIGUOUS: 'Nội dung có nhiều mã đơn',
+        OVERPAID: 'Nhiều hơn số tiền của đơn',
+        ORDER_CLOSED: 'Đơn đã hủy',
+        OTHER_ACCOUNT: 'Vào tài khoản khác tài khoản đang cài',
+        AMOUNT_MISMATCH: 'Số tiền nhận khác số tiền của mã',
+        ALREADY_MARKED: 'Đơn đã được bấm "Đã nhận tiền" trước đó, có thể là cùng một khoản',
+      },
+      see: 'Xem và xử lý',
+    },
   },
   en: {
     colon: ': ',
@@ -329,6 +349,24 @@ export const MAIL: Record<UserLocale, MailText> = {
       phone: 'Sender’s phone number',
       see: 'See feedback',
     },
+    payment: {
+      subject: (amount) => `A payment of ${amount} needs checking`,
+      head: 'Money has arrived, but the system isn’t sure which order it belongs to.',
+      amount: 'Amount',
+      time: 'Time',
+      order: 'Order',
+      reason: 'Reason',
+      reasons: {
+        UNMATCHED: 'No order code found in the transfer note',
+        AMBIGUOUS: 'The transfer note has several order codes',
+        OVERPAID: 'More than the order amount',
+        ORDER_CLOSED: 'The order was cancelled',
+        OTHER_ACCOUNT: 'Paid into a different account from the one set up',
+        AMOUNT_MISMATCH: 'The amount received differs from the payment code',
+        ALREADY_MARKED: 'The order was already marked “Money received”, so this may be the same payment',
+      },
+      see: 'See and resolve',
+    },
   },
   'zh-CN': {
     colon: '：',
@@ -429,5 +467,23 @@ export const MAIL: Record<UserLocale, MailText> = {
       see: '查看预约',
     },
     feedback: { subject: '新的意见反馈', head: '小程序有新的意见反馈。', code: '反馈编号', phone: '提交者电话', see: '查看反馈' },
+    payment: {
+      subject: (amount) => `有一笔 ${amount} 的款项需要核对`,
+      head: '有一笔款项到账，但系统无法确定属于哪个订单。',
+      amount: '金额',
+      time: '时间',
+      order: '订单',
+      reason: '原因',
+      reasons: {
+        UNMATCHED: '转账备注中没有订单编号',
+        AMBIGUOUS: '转账备注中有多个订单编号',
+        OVERPAID: '超过订单金额',
+        ORDER_CLOSED: '订单已取消',
+        OTHER_ACCOUNT: '转入的账户与当前设置的账户不同',
+        AMOUNT_MISMATCH: '收到的金额与付款码金额不同',
+        ALREADY_MARKED: '该订单此前已标记为“已收款”，可能是同一笔款项',
+      },
+      see: '查看并处理',
+    },
   },
 };

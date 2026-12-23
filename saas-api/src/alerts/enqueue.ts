@@ -3,12 +3,12 @@ import { v7 as uuidv7 } from 'uuid';
 
 export type OrderAlertType = 'order_new' | 'order_paid';
 export type BookingAlertType = 'booking_new' | 'booking_reminder';
-export type AlertType = OrderAlertType | BookingAlertType | 'feedback_new';
+export type AlertType = OrderAlertType | BookingAlertType | 'feedback_new' | 'payment_review';
 
 /** Cột bật/tắt tương ứng trong alert_settings. */
-export const ALERT_FLAGS = { order_new: 'on_new_order', order_paid: 'on_paid', booking_new: 'on_booking', booking_reminder: 'on_booking', feedback_new: 'on_feedback' } as const;
+export const ALERT_FLAGS = { order_new: 'on_new_order', order_paid: 'on_paid', booking_new: 'on_booking', booking_reminder: 'on_booking', feedback_new: 'on_feedback', payment_review: 'on_paid' } as const;
 
-async function insert(c: PoolClient, merchantId: string, type: AlertType, target: 'order_id' | 'booking_id' | 'feedback_id', targetId: string, now: Date, dueAt?: Date) {
+async function insert(c: PoolClient, merchantId: string, type: AlertType, target: 'order_id' | 'booking_id' | 'feedback_id' | 'payment_id', targetId: string, now: Date, dueAt?: Date) {
   await c.query(
     `INSERT INTO alert_events (id, merchant_id, type, ${target}, created_at, due_at, next_attempt_at)
      SELECT $1::uuid, $2::uuid, $3::text, $4::uuid, $5::timestamptz, $6::timestamptz, $7::timestamptz
@@ -27,6 +27,10 @@ export const enqueueAlert = (c: PoolClient, merchantId: string, type: OrderAlert
 
 export const enqueueFeedbackAlert = (c: PoolClient, merchantId: string, feedbackId: string, now = new Date()) =>
   insert(c, merchantId, 'feedback_new', 'feedback_id', feedbackId, now);
+
+/** Khoản tiền cần người kiểm tra; mỗi khoản một thư. */
+export const enqueuePaymentAlert = (c: PoolClient, merchantId: string, paymentId: string, now = new Date()) =>
+  insert(c, merchantId, 'payment_review', 'payment_id', paymentId, now);
 
 /** Khép thư nhắc đang chờ của một lịch (giờ hẹn đã đổi). */
 export const retireBookingReminder = (c: PoolClient, bookingId: string, now: Date) =>

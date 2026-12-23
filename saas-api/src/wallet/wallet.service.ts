@@ -1,7 +1,8 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { transferPrefix } from '@saas/schema';
 import { ApiError, badRequest } from '../common/errors';
 import { DbService } from '../db/db.service';
-import { SepayWebhook, hashWebhookKey, sepayQrUrl, verifyApiKeyHeader } from '../payments/sepay';
+import { SepayWebhook, hashWebhookKey, paidInto, sepayQrUrl, verifyApiKeyHeader } from '../payments/sepay';
 import { WALLET_OPTIONS } from '../tokens';
 
 /** 1 Credit = 1.000đ (S84). Tiền lẻ dưới 1.000đ không quy đổi. */
@@ -9,7 +10,7 @@ export const CREDIT_VND = 1000;
 
 /** Tài khoản ngân hàng của nền tảng nhận tiền nạp ví. null = chưa cấu hình, tắt nạp. */
 export interface WalletOptions {
-  account: { bankCode: string; accountNumber: string; accountName: string; webhookKeyHash: string } | null;
+  account: { bankCode: string; accountNumber: string; vaNumber?: string; accountName: string; webhookKeyHash: string } | null;
   /** Thuế suất VAT (%) đã gồm trong tiền nạp; null = không chịu thuế. Chốt vào hóa đơn lúc nhận tiền. */
   vatRate: number | null;
 }
@@ -23,9 +24,10 @@ export function parseVatRate(v: string | undefined): number | null {
   return Number(t);
 }
 
-export const platformAccount = (a: { bankCode: string; accountNumber: string; accountName: string; webhookKey: string }) => ({
+export const platformAccount = (a: { bankCode: string; accountNumber: string; vaNumber?: string; accountName: string; webhookKey: string }) => ({
   bankCode: a.bankCode,
   accountNumber: a.accountNumber,
+  ...(a.vaNumber ? { vaNumber: a.vaNumber } : {}),
   accountName: a.accountName,
   webhookKeyHash: hashWebhookKey(a.webhookKey),
 });
@@ -78,18 +80,20 @@ export class WalletService {
       const w = (await c.query('SELECT topup_code, balance FROM wallet_open()')).rows[0];
       const ledger = await c.query('SELECT id, delta, balance_after, kind, note, created_at FROM credit_ledger ORDER BY created_at DESC, id DESC LIMIT $1', [LEDGER_LIMIT]);
       const a = this.opts.account;
+      const number = a && (a.vaNumber ?? a.accountNumber);
+      const content = a && transferPrefix(a.bankCode) + w.topup_code;
       return {
         balance: Number(w.balance),
         creditVnd: CREDIT_VND,
         topupCode: emailVerified ? w.topup_code : null,
         emailVerified,
-        topup: a && emailVerified
+        topup: a && number && content && emailVerified
           ? {
               bankCode: a.bankCode,
-              accountNumber: a.accountNumber,
+              accountNumber: number,
               accountName: a.accountName,
-              content: w.topup_code,
-              qrUrl: sepayQrUrl(a.bankCode, a.accountNumber, amount ?? 0, w.topup_code),
+              content,
+              qrUrl: sepayQrUrl(a.bankCode, number, amount ?? 0, content),
             }
           : null,
         ledger: ledger.rows.map((r) => ({
@@ -118,7 +122,8 @@ export class WalletService {
       key,
       t.providerTxnId,
       t.accountNumber,
-      a.accountNumber,
+      // Hàm DB chỉ so một số tài khoản: tiền vào số VA của nền tảng thì coi số chính SePay báo là đúng.
+      paidInto(t, a) ? t.accountNumber : a.accountNumber,
       t.amount,
       t.content,
       t.referenceCode,

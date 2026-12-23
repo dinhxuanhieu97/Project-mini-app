@@ -5,6 +5,7 @@ export * from './default-config';
 export * from './content';
 export * from './shipping';
 export * from './order';
+export * from './banks';
 export * from './payment';
 export * from './alerts';
 export * from './booking';

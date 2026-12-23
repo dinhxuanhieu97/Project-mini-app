@@ -47,6 +47,10 @@ export function paymentBadge(o: Pick<ManageOrder, 'paymentMethod' | 'paymentStat
   };
 }
 
+/** Đơn trả trước mà còn thiếu tiền thì shop tự ghi nhận được. Đơn trả khi nhận đã có nút Hoàn thành. */
+export const canReceive = (o: Pick<ManageOrder, 'status' | 'paymentMethod' | 'paymentStatus'>) =>
+  o.status !== 'cancelled' && o.paymentMethod !== 'cod' && o.paymentStatus !== 'paid';
+
 /** Câu hỏi trước khi hủy. Đơn đã có tiền thì nhắc shop tự hoàn. */
 export const cancelQuestion = (o: Pick<ManageOrder, 'code' | 'paidAmount'>, t: OT, f: Format) =>
   o.paidAmount > 0 ? t('cancelAskPaid', { code: o.code, amount: f.vnd(o.paidAmount) }) : t('cancelAsk', { code: o.code });

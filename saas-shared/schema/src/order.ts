@@ -159,5 +159,7 @@ export const ManageOrder = OrderReceipt.extend({
   id: z.uuid(),
   customer: z.object({ name: z.string(), phone: z.string(), address: z.string().optional() }),
   note: z.string().optional(),
+  /** Người của shop đã bấm "Đã nhận tiền"; hoàn tác được. */
+  received: z.object({ id: z.uuid(), amount: z.number().int().min(1), by: z.string(), at: z.iso.datetime() }).optional(),
 });
 export type ManageOrder = z.infer<typeof ManageOrder>;

@@ -7,6 +7,8 @@ import { CODE_ALPHABET, CODE_LENGTH, CODE_PREFIX } from '../orders/code';
 export interface BankTransfer {
   providerTxnId: string;
   accountNumber: string;
+  /** Số tài khoản ảo (VA) khách chuyển vào, hoặc mã TKP; null khi tiền vào thẳng tài khoản chính. */
+  subAccount: string | null;
   direction: 'in' | 'out';
   amount: number;
   content: string;
@@ -25,6 +27,14 @@ const amountSchema = z.union([z.number(), z.string().regex(/^\d+(\.0+)?$/)]).tra
   }
   return n;
 });
+
+/** Các số tài khoản (chính và VA) mà tiền này đi vào, viết hoa để so khớp. */
+export const receivingNumbers = (t: Pick<BankTransfer, 'accountNumber' | 'subAccount'>): string[] =>
+  [t.accountNumber, t.subAccount].filter((n): n is string => !!n).map((n) => n.toUpperCase());
+
+/** Tiền vào đúng tài khoản đang cài, theo số chính hoặc số VA. */
+export const paidInto = (t: Pick<BankTransfer, 'accountNumber' | 'subAccount'>, account: { accountNumber: string; vaNumber?: string | null }): boolean =>
+  receivingNumbers(t).some((n) => n === account.accountNumber.toUpperCase() || n === account.vaNumber?.toUpperCase());
 
 /** "2026-11-04 14:02:37" theo giờ Việt Nam (UTC+7) → Date. Trả null nếu không phải thời điểm có thật. */
 export function parseVnDateTime(text: string): Date | null {
@@ -49,6 +59,8 @@ export const SepayWebhook = z
       return date;
     }),
     accountNumber: z.string().regex(/^[0-9A-Za-z]{4,30}$/),
+    // Trường phụ: dạng lạ thì bỏ qua, không vì nó mà từ chối cả giao dịch.
+    subAccount: z.union([z.string(), z.number()]).transform((v) => String(v).trim()).pipe(z.string().max(100)).nullish().catch(null),
     code: z.string().max(100).nullish(),
     content: z.string().max(1000).nullish(),
     transferType: z.enum(['in', 'out']),
@@ -58,6 +70,7 @@ export const SepayWebhook = z
   .transform((p): BankTransfer => ({
     providerTxnId: p.id,
     accountNumber: p.accountNumber,
+    subAccount: p.subAccount || null,
     direction: p.transferType,
     amount: p.transferAmount,
     content: p.content ?? '',

@@ -6,6 +6,7 @@ import { AuthService } from '../auth/auth.service';
 import { ApiError, badRequest } from '../common/errors';
 import { MAIL, localeOfShop, mailTime, mailVnd, type UserLocale } from '../common/mail-text';
 import { DbService } from '../db/db.service';
+import { openPaymentReview } from '../payments/review';
 import { ALERT_OPTIONS } from '../tokens';
 import { ALERT_FLAGS, lockBookings, syncBookingReminders, type AlertType, type BookingAlertType, type OrderAlertType } from './enqueue';
 import { MailMessage, MailSender, SmtpConfig } from './mail-sender';
@@ -130,6 +131,7 @@ interface Claimed {
   order_id: string | null;
   booking_id: string | null;
   feedback_id: string | null;
+  payment_id: string | null;
   attempts: number;
   due_at: Date;
 }
@@ -245,7 +247,7 @@ export class AlertsService {
           `UPDATE alert_events SET attempts = attempts + 1, next_attempt_at = $2
            WHERE id IN (SELECT id FROM alert_events WHERE processed_at IS NULL AND (next_attempt_at IS NULL OR next_attempt_at <= $1)
                         ORDER BY created_at, id LIMIT $3 FOR UPDATE SKIP LOCKED)
-           RETURNING id, type, order_id, booking_id, feedback_id, attempts, due_at`,
+           RETURNING id, type, order_id, booking_id, feedback_id, payment_id, attempts, due_at`,
           [now, new Date(now.getTime() + LEASE_MS), budget],
         );
         return r.rows;
@@ -299,11 +301,35 @@ export class AlertsService {
       const order = await this.alertOrder(c, merchantId, e.order_id!);
       return order && alertMessage(e.type, order, this.opts.portalUrl, locale);
     }
+    if (e.type === 'payment_review') return this.alertPayment(c, merchantId, e.payment_id!, locale);
     if (e.type === 'feedback_new') return this.alertFeedback(c, e.feedback_id!, locale);
     const booking = await this.alertBooking(c, merchantId, e.booking_id!);
     if (!booking || booking.status === 'cancelled') return null;
     if (e.type === 'booking_reminder' && (booking.status !== 'confirmed' || booking.startsAt <= now)) return null;
     return bookingMessage(e.type, booking, this.opts.portalUrl, locale);
+  }
+
+  /** Không ghi nội dung chuyển khoản hay số tài khoản: thư đi qua hộp mail bên ngoài. */
+  private async alertPayment(c: PoolClient, merchantId: string, id: string, locale: UserLocale): Promise<Omit<MailMessage, 'to'> | null> {
+    const p = await openPaymentReview(c, id);
+    if (!p) return null;
+    const shop = (await c.query('SELECT name FROM merchants WHERE id = $1', [merchantId])).rows[0];
+    const { payment: t, colon, noReply } = MAIL[locale];
+    const portal = this.opts.portalUrl?.replace(/\/+$/, '');
+    return {
+      subject: `[${shop.name}] ${t.subject(mailVnd(p.amount, locale))}`,
+      text: [
+        t.head,
+        '',
+        `${t.amount}${colon}${mailVnd(p.amount, locale)}`,
+        `${t.time}${colon}${mailTime(p.paidAt, locale)}`,
+        ...(p.orderCode ? [`${t.order}${colon}${p.orderCode}`] : []),
+        `${t.reason}${colon}${t.reasons[p.review]}`,
+        ...(portal ? ['', `${t.see}${colon}${portal}/payments`] : []),
+        '',
+        noReply,
+      ].join('\n'),
+    };
   }
 
   private async alertFeedback(c: PoolClient, id: string, locale: UserLocale): Promise<Omit<MailMessage, 'to'> | null> {
