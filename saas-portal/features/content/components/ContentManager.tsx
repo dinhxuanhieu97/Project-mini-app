@@ -1,6 +1,6 @@
 'use client';
-import { MAX_GALLERY, type ContentKind, type StockLevel } from '@saas/schema';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { MAX_GALLERY, type ContentKind, type ProductStatus, type StockLevel } from '@saas/schema';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { ApiFail, api } from '../../../lib/client';
 import { confirmLeave } from '../../../lib/dirty';
@@ -9,14 +9,16 @@ import { vnToday } from '../../../lib/i18n/format';
 import { useFormat } from '../../../lib/i18n/provider';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { refreshStock, toStockForm, toStockInput, type StockForm } from '../lib/stock';
+import { countStatus, hiddenByCategory, inView, statusOf, type StatusView } from '../lib/status';
 import { toVariantData, toVariantRows, type VariantRow } from '../lib/variants';
 import { GalleryPicker, ImagePicker } from '../../../components/ui/MediaLibrary';
 import { ProductCsv } from './ProductCsv';
+import { ProductTrash, StatusField, StatusSwitch, StatusTabs } from './ProductStatus';
 import { ProductStock } from './ProductStock';
 import { ProductVariants } from './ProductVariants';
 import { StockEditor } from './StockEditor';
 import { useShop } from '../../../components/layout/Shell';
-import { ErrorBox } from '../../../components/ui/ui';
+import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 
 interface Item {
@@ -29,6 +31,8 @@ interface Item {
   gallery: { id: string; url: string }[];
   sortOrder: number;
   visible: boolean;
+  /** Lúc vào thùng rác; chỉ sản phẩm. */
+  trashedAt?: string | null;
   /** Chỉ có ở sản phẩm; null = không theo dõi. */
   stock?: StockLevel[] | null;
 }
@@ -68,7 +72,20 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
   const hasParent = !!def.parent;
   const hasLink = def.fields.some((f) => f.type === 'link');
 
-  const load = useCallback(() => api<Item[]>(base, { merchantId: m }).then(setItems), [base, m]);
+  const isProduct = kind === 'product';
+  const ts = useTranslations('content.status');
+  const [view, setView] = useState<StatusView>('all');
+  const [trash, setTrash] = useState<Item[]>([]);
+  const [notice, setNotice] = useState<{ text: string; undo?: () => void }>();
+  const undoButton = useRef<HTMLButtonElement>(null);
+  // Dòng vừa bấm biến khỏi danh sách: đưa con trỏ tới Hoàn tác để người dùng bàn phím không bị mất chỗ.
+  useEffect(() => undoButton.current?.focus({ preventScroll: true }), [notice]);
+
+  const load = useCallback(async () => {
+    const [list, trashed] = await Promise.all([api<Item[]>(base, { merchantId: m }), isProduct ? api<Item[]>('/api/proxy/manage/products/trash', { merchantId: m }) : []]);
+    setItems(list);
+    setTrash(trashed);
+  }, [base, isProduct, m]);
   useEffect(() => {
     load().catch(setError);
   }, [load]);
@@ -87,11 +104,12 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
   const parentChoices = kind === 'category' ? (hasChildren ? [] : tree.filter((c) => c.root && c.id !== editing?.id)) : tree;
 
   // Danh mục xếp theo cây: danh mục con nằm ngay dưới danh mục chính.
-  const rows = kind === 'category' ? tree.flatMap((c) => items?.filter((i) => i.id === c.id) ?? []) : (items ?? []);
+  const rows = kind === 'category' ? tree.flatMap((c) => items?.filter((i) => i.id === c.id) ?? []) : (items ?? []).filter(isProduct ? inView(view) : () => true);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError(undefined);
+    setNotice(undefined);
     try {
       await action();
     } catch (e) {
@@ -105,6 +123,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
     // Bấm Sửa mục khác khi đang gõ dở cũng là bỏ nội dung đang gõ.
     if (!confirmLeave()) return;
     setError(undefined);
+    setNotice(undefined);
     const fields = toForm(kind, item?.data);
     if (!item && kind === 'post') fields.publishedAt = vnToday();
     const next: Editing = {
@@ -166,6 +185,21 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
     });
   }
 
+  /** Đổi trạng thái một sản phẩm; `undo` là trạng thái để quay về khi bấm Hoàn tác. */
+  const setStatus = (it: Item, status: ProductStatus, text: string, undo?: ProductStatus) =>
+    run(async () => {
+      await api(`/api/proxy/manage/products/${it.id}/status`, { method: 'PUT', json: { status }, merchantId: m });
+      await load();
+      setNotice({ text, undo: undo && (() => void setStatus(it, undo, ts('undone', { name: it.title }))) });
+    });
+  const sell = (it: Item, on: boolean) =>
+    setStatus(
+      it,
+      on ? 'published' : 'draft',
+      ts(!on ? 'nowDraft' : hiddenByCategory(it.parentId, categories) ? 'nowBlocked' : 'nowPublished', { name: it.title }),
+      statusOf(it),
+    );
+
   const remove = (id: string) =>
     run(async () => {
       // Đóng xác nhận trước: máy chủ từ chối (danh mục còn đang dùng) thì chỉ còn lại thông báo lỗi.
@@ -173,6 +207,8 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
       await api(`${base}/${id}`, { method: 'DELETE', merchantId: m });
       if (editing?.id === id) setEditing(null);
       await load();
+      const gone = trash.find((t) => t.id === id);
+      if (gone) setNotice({ text: ts('purged', { name: gone.title }) });
     });
 
   const set = (patch: Partial<Editing>) => setEditing((cur) => cur && { ...cur, ...patch });
@@ -186,7 +222,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
       ...(kind === 'branch' ? [String(it.data.address)] : []),
       ...(kind === 'category' && it.parentId ? [t('list.childOf', { name: parentLabel(it.parentId) ?? '' })] : []),
       t('list.order', { n: String(it.sortOrder) }),
-      ...(it.visible ? [] : [t('list.hidden')]),
+      ...(isProduct || it.visible ? [] : [t('list.hidden')]),
     ].join(' · ');
   };
 
@@ -208,6 +244,22 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
           }}
         />}
       <ErrorBox error={error} labels={fieldLabels(kind, t)} />
+      {isProduct && (
+        <div className="notice-top">
+          <StatusNotice onDismiss={() => setNotice(undefined)}>
+            {notice && (
+              <>
+                {notice.text}{' '}
+                {notice.undo && (
+                  <button type="button" className="btn btn--link" ref={undoButton} onClick={notice.undo}>
+                    {ts('undo')}
+                  </button>
+                )}
+              </>
+            )}
+          </StatusNotice>
+        </div>
+      )}
 
       {editing && (
         <form className="card" onSubmit={save}>
@@ -270,9 +322,13 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
               <span>{t('form.order')}</span>
               <input inputMode="numeric" value={editing.sortOrder} onChange={(e) => set({ sortOrder: e.target.value.replace(/\D/g, '') })} />
             </label>
-            <label className="check">
-              <input type="checkbox" checked={editing.visible} onChange={(e) => set({ visible: e.target.checked })} /> {t('form.visible')}
-            </label>
+            {isProduct ? (
+              <StatusField on={editing.visible} onChange={(visible) => set({ visible })} />
+            ) : (
+              <label className="check">
+                <input type="checkbox" checked={editing.visible} onChange={(e) => set({ visible: e.target.checked })} /> {t('form.visible')}
+              </label>
+            )}
             <div className="actions">
               <button className="btn">{busy ? common('saving') : common('saveButton')}</button>
               <button type="button" className="btn btn--ghost" onClick={() => setEditing(null)}>
@@ -283,10 +339,21 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
         </form>
       )}
 
+      {isProduct && items && (items.length > 0 || trash.length > 0) && <StatusTabs view={view} counts={countStatus(items, trash.length)} onChange={setView} />}
       {!items ? (
         !error && <p>{common('loading')}</p>
+      ) : isProduct && view === 'trash' ? (
+        <ProductTrash
+          items={trash}
+          canEdit={canEdit}
+          busy={busy}
+          onRestore={(it) => setStatus(it, 'draft', ts('restored', { name: it.title }))}
+          onDelete={(it) => remove(it.id)}
+        />
       ) : items.length === 0 ? (
         <div className="card muted">{def.empty}</div>
+      ) : rows.length === 0 && view !== 'all' ? (
+        <div className="card muted">{ts(view === 'published' ? 'emptyPublished' : 'emptyDraft')}</div>
       ) : (
         <ul className={kind === 'category' ? 'list' : 'list list--cols'}>
           {rows.map((it) => (
@@ -297,7 +364,9 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                 <small className="muted">
                   {detail(it)}
                 </small>
+                {isProduct && it.visible && hiddenByCategory(it.parentId, categories) && <small className="sell__blocked">{ts('categoryHidden')}</small>}
               </div>
+              {isProduct && <StatusSwitch title={it.title} on={it.visible} canEdit={canEdit} disabled={busy || editing?.id === it.id} onChange={(on) => sell(it, on)} />}
               {canEdit &&
                 (confirmId === it.id ? (
                   <div className="actions">
@@ -313,9 +382,21 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                     <button type="button" className="btn btn--ghost" onClick={() => open(it)} aria-label={t('list.editItem', { name: it.title })}>
                       {t('list.edit')}
                     </button>
-                    <button type="button" className="btn btn--danger" onClick={() => setConfirmId(it.id)} aria-label={t('list.deleteItem', { name: it.title })}>
-                      {t('list.delete')}
-                    </button>
+                    {isProduct ? (
+                      <button
+                        type="button"
+                        className="btn btn--ghost"
+                        disabled={busy || editing?.id === it.id}
+                        onClick={() => setStatus(it, 'trash', ts('nowTrashed', { name: it.title }), statusOf(it))}
+                        aria-label={ts('toTrash', { name: it.title })}
+                      >
+                        {ts('delete')}
+                      </button>
+                    ) : (
+                      <button type="button" className="btn btn--danger" onClick={() => setConfirmId(it.id)} aria-label={t('list.deleteItem', { name: it.title })}>
+                        {t('list.delete')}
+                      </button>
+                    )}
                   </div>
                 ))}
               {kind === 'product' && (

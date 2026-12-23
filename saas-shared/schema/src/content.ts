@@ -134,6 +134,11 @@ export interface StockLevel {
   quantity: number;
 }
 
+/** Đang bán, bản nháp (chỉ cửa hàng thấy), thùng rác (khôi phục được). */
+export const PRODUCT_STATUSES = ['published', 'draft', 'trash'] as const;
+export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
+export const ProductStatusInput = z.object({ status: z.enum(PRODUCT_STATUSES) }).strict();
+
 export const ContentInput = z
   .object({
     title: ShortText.min(1),

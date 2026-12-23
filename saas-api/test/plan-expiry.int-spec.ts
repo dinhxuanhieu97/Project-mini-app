@@ -59,6 +59,7 @@ describe('Hết hạn gói: khóa mềm', () => {
       http.post(`/v1/manage/apps/${s.appId}/releases/1/rollback`).set(s.h),
       http.post('/v1/manage/content/banner').set(s.h).send({ title: 'B', data: {} }),
       http.put(`/v1/manage/content/product/${p.id}`).set(s.h).send({ title: 'Serum 2', data: { price: 1 } }),
+      http.put(`/v1/manage/products/${p.id}/status`).set(s.h).send({ status: 'draft' }),
       http.delete(`/v1/manage/content/product/${p.id}`).set(s.h),
       http.post('/v1/manage/media').set(s.h).set('content-type', 'image/png').send(png),
       http.post('/v1/manage/products/import').set(s.h).send({ csv: 'Tên sản phẩm;Giá bán\nA;1000' }),

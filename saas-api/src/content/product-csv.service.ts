@@ -77,7 +77,7 @@ export class ProductCsvService {
         const parent = cats.find((x) => x.id === cat.parentId);
         return parent ? `${parent.title} > ${cat.title}` : cat.title;
       };
-      const r = await c.query("SELECT title, data, parent_id, sort_order, visible FROM content_items WHERE kind = 'product' ORDER BY sort_order, created_at, id");
+      const r = await c.query("SELECT title, data, parent_id, sort_order, visible FROM content_items WHERE kind = 'product' AND trashed_at IS NULL ORDER BY sort_order, created_at, id");
       const rows: ExportRow[] = r.rows.map((x) => ({
         title: x.title,
         category: label(x.parent_id),
@@ -119,7 +119,7 @@ export class ProductCsvService {
       await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`category:${merchantId}`]);
       const cats = await this.categories(c);
       const existing = (
-        await c.query("SELECT id, title, data, parent_id, sort_order, visible FROM content_items WHERE kind = 'product' ORDER BY sort_order, created_at, id")
+        await c.query("SELECT id, title, data, parent_id, sort_order, visible FROM content_items WHERE kind = 'product' AND trashed_at IS NULL ORDER BY sort_order, created_at, id")
       ).rows.map((x): Existing => ({ id: x.id, title: x.title, data: x.data, parentId: x.parent_id, sortOrder: x.sort_order, visible: x.visible }));
 
       const byTitle = new Map<string, Existing[]>();
