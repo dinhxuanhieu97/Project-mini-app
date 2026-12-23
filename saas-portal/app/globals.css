@@ -318,6 +318,9 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .page-side > * { min-width: 0; }
 @media (min-width: 1200px) { .page-side { grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr); } }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* Câu phụ dài thì xuống dòng nguyên câu, tiêu đề không gãy. */
+.head--wrap { flex-wrap: wrap; gap: 4px 12px; }
+.head--wrap h1 { white-space: nowrap; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .save-status { font-size: 13px; font-weight: 600; }
 .save-status--ok { color: var(--success, #067647); }
@@ -628,10 +631,14 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .usage--full .usage__bar span { background: #dc2626; }
 
 .addon-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.addon { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--border); }
+/* Mọi hàng cùng một kiểu theo bề ngang thẻ: không để riêng hàng có giá dài bị rớt xuống (S405). */
+.addon-list { container-type: inline-size; }
+.addon { display: grid; align-items: center; gap: 12px 16px; padding: 12px 0; border-top: 1px solid var(--border); }
 .addon:first-child { border-top: 0; }
-.addon > :first-child { flex: 1 1 150px; min-width: 0; }
-.addon__buy { display: flex; align-items: center; gap: 12px; }
+.addon__buy { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@container (min-width: 400px) {
+  .addon { grid-template-columns: minmax(0, 1fr) auto; }
+}
 
 .grant-list { list-style: none; margin: 0; padding: 0; }
 .grant { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--border); }
@@ -668,7 +675,10 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .ptx__modes { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 .ptx__modes legend { font-weight: 600; margin-bottom: 4px; }
 .ptx__shop { color: #166534; font-weight: 600; }
-.addon__price { display: grid; text-align: right; }
+.addon__price { display: grid; }
+@container (min-width: 400px) {
+  .addon__price { text-align: right; }
+}
 .billing-form { max-width: none; }
 .billing-form__type { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 .billing-form__type legend { font-weight: 600; margin-bottom: 4px; }
@@ -897,6 +907,8 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 /* Form cài đặt email: nhóm theo công việc, giữ vùng nhấn trên mobile. */
 .alert-email { gap: var(--space-6); }
 .alert-email__group { gap: var(--space-4); }
+/* Lưới đặt ở khối bên trong, không đặt ở `fieldset`: `legend` rộng 100% trong khối dạng lưới làm WebKit tràn ngang (S406). */
+.alert-email__fields { display: flex; flex-direction: column; gap: var(--space-4); }
 .alert-email__group legend {
   width: 100%;
   padding: var(--space-4) 0 0;
@@ -1235,8 +1247,8 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 }
 @media (max-width: 1199px) { .customer__cols { display: grid; gap: var(--space-4); } }
 @media (min-width: 1200px) {
-  .alert-email__group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; align-items: start; }
-  .alert-email__group > :is(legend, .check, .alert-email__smtp, .alert-email__options, .field:has(textarea)) { grid-column: 1 / -1; }
+  .alert-email__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; align-items: start; }
+  .alert-email__fields > :is(.check, .alert-email__smtp, .field:has(textarea)) { grid-column: 1 / -1; }
   .alert-email__options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; }
 }
 @media (min-width: 1200px) {

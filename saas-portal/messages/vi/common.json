@@ -21,6 +21,24 @@
   "select": {
     "missing": "Chọn một mục trong danh sách."
   },
+  "field": {
+    "missing": "Chưa nhập ô này.",
+    "check": "Đánh dấu vào ô này để tiếp tục.",
+    "email": "Email chưa đúng. Ví dụ: ten@gmail.com",
+    "url": "Đường dẫn chưa đúng. Ví dụ: https://tencuahang.vn",
+    "tooShort": "Cần ít nhất {min} ký tự, bạn mới nhập {now}.",
+    "tooLong": "Tối đa {max} ký tự.",
+    "digits": "Nhập đủ {count} chữ số.",
+    "format": "Nội dung chưa đúng. Kiểm tra lại ô này.",
+    "min": "Nhập từ {min} trở lên.",
+    "max": "Nhập tối đa {max}.",
+    "minDate": "Chọn từ ngày {min} trở đi.",
+    "maxDate": "Chọn trước hoặc đúng ngày {max}.",
+    "number": "Chỉ nhập số.",
+    "whole": "Nhập số tròn, không có phần lẻ.",
+    "date": "Chọn đủ ngày, tháng, năm.",
+    "time": "Chọn đủ giờ và phút."
+  },
   "device": {
     "scaled": "Đang thu nhỏ còn {percent}% cho vừa màn hình của bạn"
   },

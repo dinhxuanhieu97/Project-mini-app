@@ -10,8 +10,9 @@ import { afterLogin } from '../../templates/lib/templates';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { LocaleSwitch } from '../../../components/ui/LocaleSwitch';
 import { LegalNotice } from '../../../components/ui/LegalNotice';
-import { LOGIN_EMAIL_KEY } from '../../../lib/session-keys';
+import { LOGIN_DRAFT_KEY, LOGIN_EMAIL_KEY } from '../../../lib/session-keys';
 import { SocialButtons } from './SocialButtons';
+import { draftOf, readDraft, type LoginDraft } from '../lib/login-draft';
 import { errorText, type Provider } from '../lib/oauth';
 
 export function LoginForm({ providers }: { providers: Provider[] }) {
@@ -22,6 +23,8 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
   /** Tài khoản đã bật 2FA: mật khẩu đúng thì hỏi thêm mã (API trả OTP_REQUIRED). */
   const [needOtp, setNeedOtp] = useState(false);
   const [remember, setRemember] = useState(true);
+  const [draft, setDraft] = useState<LoginDraft>();
+  const form = useRef<HTMLFormElement>(null);
   const email = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -36,9 +39,19 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
       url.searchParams.delete('loi');
       window.history.replaceState(null, '', url.pathname + url.search);
     }
-    const saved = localStorage.getItem(LOGIN_EMAIL_KEY);
+    // Vừa đổi ngôn ngữ: lấy lại chữ đang gõ dở. Đọc xong xóa để lần vào sau không gặp chữ cũ.
+    const kept = readDraft(sessionStorage.getItem(LOGIN_DRAFT_KEY));
+    sessionStorage.removeItem(LOGIN_DRAFT_KEY);
+    if (kept) {
+      setDraft(kept);
+      setMode(kept.mode);
+      setRemember(kept.remember);
+    }
+    const saved = kept ? kept.email : localStorage.getItem(LOGIN_EMAIL_KEY);
     if (saved && email.current && !email.current.value) email.current.value = saved;
   }, [t]);
+
+  const keepDraft = () => form.current && sessionStorage.setItem(LOGIN_DRAFT_KEY, JSON.stringify(draftOf(mode, remember, new FormData(form.current))));
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -59,7 +72,7 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
 
   return (
     <div className="center">
-      <form className="card auth" onSubmit={submit} method="post">
+      <form ref={form} className="card auth" onSubmit={submit} method="post">
         <ProductBrand />
         <h1>{t(mode === 'login' ? 'signIn' : 'createShop')}</h1>
         {mode === 'register' && (
@@ -67,13 +80,13 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
             <label className="field">
               <span>{t('yourName')}</span>
               <InputIcon icon="user">
-                <input name="name" required maxLength={120} autoComplete="name" />
+                <input name="name" required maxLength={120} autoComplete="name" defaultValue={draft?.name} />
               </InputIcon>
             </label>
             <label className="field">
               <span>{t('shopName')}</span>
               <InputIcon icon="shop">
-                <input name="shopName" required maxLength={120} />
+                <input name="shopName" required maxLength={120} defaultValue={draft?.shopName} />
               </InputIcon>
             </label>
           </>
@@ -132,7 +145,7 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
         <Link className="auth__gallery" href="/kho-mau">
           {t('login.templates')}
         </Link>
-        <LocaleSwitch />
+        <LocaleSwitch keep={keepDraft} />
       </form>
     </div>
   );

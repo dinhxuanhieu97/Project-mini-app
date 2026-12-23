@@ -1,6 +1,7 @@
 'use client';
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { IntlProvider, useLocale, useMessages } from 'use-intl';
+import { watchFields } from '../field-messages';
 import { setPage } from './browser';
 import { TIME_ZONE, createFormat } from './format';
 import type { Locale } from './locales';
@@ -12,6 +13,7 @@ export const useOpenLocales = () => useContext(OpenLocales);
 
 export function I18nProvider({ locale, messages, open = [], children }: { locale: Locale; messages: Messages; open?: readonly Locale[]; children?: ReactNode }) {
   setPage(locale, messages);
+  useEffect(() => watchFields(document), []);
   return (
     <OpenLocales.Provider value={open}>
       <IntlProvider locale={locale} messages={messages} timeZone={TIME_ZONE}>
