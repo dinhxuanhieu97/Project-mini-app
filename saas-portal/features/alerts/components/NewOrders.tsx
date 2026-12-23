@@ -1,9 +1,10 @@
 'use client';
 import type { BookingSummary, FeedbackSummary, OrderSummary } from '@saas/schema';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useFormat } from '../../../lib/i18n/provider';
 import { newArrival, onFeedChanged } from '../lib/alerts';
-import { bookingTime } from '../../bookings/lib/bookings';
 import { api } from '../../../lib/client';
 
 const POLL_MS = 20_000;
@@ -59,20 +60,40 @@ function useFeed<T extends { id: string; status: string }>(url: string, merchant
       clearInterval(timer);
       stop();
     };
-    // `describe` là hàm cố định khai ở ngoài component.
+    // `describe` được giữ cố định bằng useCallback; chỉ đổi khi đổi ngôn ngữ, mà đổi ngôn ngữ là tải lại trang.
   }, [url, merchantId, describe]);
 
   return { count, arrived, dismiss: () => setArrived(undefined) };
 }
 
-const orderArrival = (o: NonNullable<OrderSummary['latest']>): Arrival => ({ tag: o.code, title: 'Đơn mới', detail: `${o.total.toLocaleString('vi-VN')}đ`, href: '/orders', action: 'Xem đơn' });
-const bookingArrival = (b: NonNullable<BookingSummary['latest']>): Arrival => ({ tag: b.code, title: 'Lịch hẹn mới', detail: `${b.serviceName}, ${bookingTime(b.startsAt)}`, href: '/bookings', action: 'Xem lịch' });
+export function useNewOrders(merchantId: string | undefined) {
+  const t = useTranslations('alerts.arrival');
+  const { vnd } = useFormat();
+  const describe = useCallback(
+    (o: NonNullable<OrderSummary['latest']>): Arrival => ({ tag: o.code, title: t('order'), detail: vnd(o.total), href: '/orders', action: t('viewOrder') }),
+    [t, vnd],
+  );
+  return useFeed(ORDER_SUMMARY_URL, merchantId, describe);
+}
 
-const feedbackArrival = (f: NonNullable<FeedbackSummary['latest']>): Arrival => ({ tag: f.code, title: 'Phản ánh mới', detail: 'Chờ xử lý', href: '/feedback', action: 'Xem phản ánh' });
+export function useNewBookings(merchantId: string | undefined) {
+  const t = useTranslations('alerts.arrival');
+  const { bookingTime } = useFormat();
+  const describe = useCallback(
+    (b: NonNullable<BookingSummary['latest']>): Arrival => ({ tag: b.code, title: t('booking'), detail: `${b.serviceName}, ${bookingTime(b.startsAt)}`, href: '/bookings', action: t('viewBooking') }),
+    [t, bookingTime],
+  );
+  return useFeed(BOOKING_SUMMARY_URL, merchantId, describe);
+}
 
-export const useNewOrders = (merchantId: string | undefined) => useFeed(ORDER_SUMMARY_URL, merchantId, orderArrival);
-export const useNewBookings = (merchantId: string | undefined) => useFeed(BOOKING_SUMMARY_URL, merchantId, bookingArrival);
-export const useNewFeedback = (merchantId: string | undefined) => useFeed(FEEDBACK_SUMMARY_URL, merchantId, feedbackArrival);
+export function useNewFeedback(merchantId: string | undefined) {
+  const t = useTranslations('alerts.arrival');
+  const describe = useCallback(
+    (f: NonNullable<FeedbackSummary['latest']>): Arrival => ({ tag: f.code, title: t('feedback'), detail: t('waiting'), href: '/feedback', action: t('viewFeedback') }),
+    [t],
+  );
+  return useFeed(FEEDBACK_SUMMARY_URL, merchantId, describe);
+}
 
 function notify(a: Arrival) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || localStorage.getItem(BROWSER_NOTIFY_KEY) !== '1') return;
@@ -84,6 +105,7 @@ function notify(a: Arrival) {
 }
 
 export function ArrivalBanner({ arrival, onClose }: { arrival: Arrival; onClose: () => void }) {
+  const t = useTranslations('alerts.arrival');
   return (
     <div className="arrival" role="status">
       <span>
@@ -93,7 +115,7 @@ export function ArrivalBanner({ arrival, onClose }: { arrival: Arrival; onClose:
         {arrival.action}
       </Link>
       <button type="button" className="btn btn--link" onClick={onClose}>
-        Đóng
+        {t('close')}
       </button>
     </div>
   );

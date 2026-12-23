@@ -1,3 +1,6 @@
+import { viFormat, type Format } from '../../../lib/i18n/format';
+import type { T } from '../../../lib/i18n/messages';
+
 /** Hiển thị hạn mức của cửa hàng (API `manage/entitlements/summary`). Mã thuần, có test. */
 
 export interface UsageRow {
@@ -35,17 +38,17 @@ export interface UsageSummary {
 export const RENEW_NOTICE_DAYS = 30;
 const DAY = 86_400_000;
 
-const date = (iso: string) => new Date(iso).toLocaleDateString('vi-VN');
+const { date } = viFormat;
 
 /** Nhắc gia hạn hoặc báo khóa mềm; null khi gói không hết hạn hoặc còn xa. */
-export function planNotice(plan: PlanInfo, now: Date): { tone: 'error' | 'warn'; text: string } | null {
+export function planNotice(plan: PlanInfo, now: Date, t: T<'alerts'>, f: Format): { tone: 'error' | 'warn'; text: string } | null {
   if (!plan.expiresAt) return null;
   if (plan.locked || new Date(plan.expiresAt) <= now) {
-    return { tone: 'error', text: `Gói ${plan.name} đã hết hạn ngày ${date(plan.expiresAt)}. Ứng dụng của khách và đơn hàng vẫn hoạt động, nhưng chưa sửa được giao diện, nội dung, ảnh cho đến khi gia hạn.` };
+    return { tone: 'error', text: t('plan.expired', { name: plan.name, date: f.date(plan.expiresAt) }) };
   }
   const days = Math.ceil((new Date(plan.expiresAt).getTime() - now.getTime()) / DAY);
   if (days > RENEW_NOTICE_DAYS) return null;
-  return { tone: 'warn', text: `Gói ${plan.name} hết hạn ngày ${date(plan.expiresAt)} (còn ${days} ngày). Gia hạn để không bị khóa chỉnh sửa.` };
+  return { tone: 'warn', text: t('plan.expiring', { name: plan.name, date: f.date(plan.expiresAt), days }) };
 }
 
 /** "Hết hạn 06/12/2027" hoặc "Không hết hạn". */
@@ -97,7 +100,7 @@ export function describe(r: UsageRow): string {
 /** Dòng giải thích phần cộng thêm: "Gồm +5 GB đến 03/12/2027" hoặc không hết hạn. */
 export function extraNote(r: UsageRow): string | null {
   if (r.extra <= 0) return null;
-  const until = r.extraExpiresAt ? `đến ${new Date(r.extraExpiresAt).toLocaleDateString('vi-VN')}` : 'không hết hạn';
+  const until = r.extraExpiresAt ? `đến ${date(r.extraExpiresAt)}` : 'không hết hạn';
   return `Gồm +${formatAmount(r, r.extra)} cấp thêm, ${until}.`;
 }
 

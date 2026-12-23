@@ -2,12 +2,15 @@
 import Link from 'next/link';
 import { InputIcon } from '../../components/ui/InputIcon';
 import { useState, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { ProductBrand } from '../../components/ui/ProductBrand';
 import { ErrorBox, StatusNotice } from '../../components/ui/ui';
 import { api } from '../../lib/client';
 
 /** Quên mật khẩu (T2). Kết quả giống nhau dù email có tài khoản hay không. */
 export default function ForgotPasswordPage() {
+  const t = useTranslations('auth.forgot');
+  const auth = useTranslations('auth');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [sentTo, setSentTo] = useState<string>();
@@ -37,16 +40,16 @@ export default function ForgotPasswordPage() {
     <div className="center">
       <form className="card auth" onSubmit={submit} method="post">
         <ProductBrand />
-        <h1>Quên mật khẩu</h1>
+        <h1>{t('title')}</h1>
         {sentTo ? (
           <>
             <div className="alert alert--ok" role="status">
-              Nếu {sentTo} có tài khoản, thư đặt lại mật khẩu sẽ tới trong vài phút. Kiểm tra hộp thư, cả mục thư rác. Liên kết dùng được 30 phút.
+              {t('sent', { email: sentTo })}
             </div>
-            <StatusNotice>{resent && 'Đã yêu cầu gửi lại. Thư mới sẽ thay thư trước, hãy mở thư mới nhất.'}</StatusNotice>
+            <StatusNotice>{resent && t('resent')}</StatusNotice>
             <ErrorBox error={error} />
             <button className="btn btn--ghost" disabled={busy}>
-              {busy ? 'Đang gửi lại…' : 'Gửi lại thư'}
+              {t(busy ? 'resending' : 'resend')}
             </button>
             <button
               type="button"
@@ -58,26 +61,26 @@ export default function ForgotPasswordPage() {
                 setResent(false);
               }}
             >
-              Nhập email khác
+              {t('other')}
             </button>
           </>
         ) : (
           <>
-            <p className="muted">Nhập email đăng nhập. Chúng tôi gửi liên kết để bạn đặt mật khẩu mới.</p>
+            <p className="muted">{t('intro')}</p>
             <label className="field">
-              <span>Email</span>
+              <span>{auth('email')}</span>
               <InputIcon icon="email">
                 <input name="email" type="email" required autoComplete="email" defaultValue={email} disabled={busy} />
               </InputIcon>
             </label>
             <ErrorBox error={error} />
             <button className="btn" disabled={busy}>
-              {busy ? 'Đang gửi…' : 'Gửi liên kết đặt lại'}
+              {t(busy ? 'sending' : 'send')}
             </button>
           </>
         )}
         <Link className="auth__gallery" href="/login">
-          Quay lại đăng nhập
+          {t('back')}
         </Link>
       </form>
     </div>

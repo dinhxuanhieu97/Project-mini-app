@@ -1,0 +1,153 @@
+{
+  "banner": {
+    "title": "Banners",
+    "titleLabel": "Title",
+    "addLabel": "Add banner",
+    "empty": "No banners yet.",
+    "fields": {
+      "subtitle": "Subtitle",
+      "link": "When tapped, open"
+    }
+  },
+  "service": {
+    "title": "Services",
+    "titleLabel": "Service name",
+    "addLabel": "Add service",
+    "empty": "No services yet.",
+    "fields": {
+      "price": "Price (đ)",
+      "originalPrice": "Original price (đ)",
+      "sessions": "Sessions",
+      "durationMin": "Duration (minutes)"
+    },
+    "hints": {
+      "originalPrice": "Leave empty if there is no discount"
+    }
+  },
+  "promotion": {
+    "title": "Offers",
+    "titleLabel": "Offer name",
+    "addLabel": "Add offer",
+    "empty": "No offers yet.",
+    "fields": {
+      "label": "Lead-in line",
+      "highlight": "Highlight",
+      "note": "Note",
+      "ctaLabel": "Button text",
+      "link": "Button opens"
+    },
+    "hints": {
+      "label": "Example: Giảm đến (Up to)",
+      "highlight": "Example: 30%"
+    }
+  },
+  "post": {
+    "title": "News",
+    "titleLabel": "Post title",
+    "addLabel": "Write a post",
+    "empty": "No posts yet.",
+    "fields": {
+      "tag": "Tag",
+      "publishedAt": "Publish date",
+      "body": "Content"
+    }
+  },
+  "branch": {
+    "title": "Branches",
+    "titleLabel": "Branch name",
+    "addLabel": "Add branch",
+    "empty": "No branches yet. Add an address so customers know where to go.",
+    "fields": {
+      "address": "Address",
+      "phone": "Phone number",
+      "hours": "Opening hours"
+    },
+    "hints": {
+      "hours": "Example: 9:00–20:00"
+    }
+  },
+  "category": {
+    "title": "Categories",
+    "titleLabel": "Category name",
+    "addLabel": "Add category",
+    "empty": "No categories yet. Create one so customers find products faster.",
+    "parent": "Inside category",
+    "parentNone": "None (main category)"
+  },
+  "product": {
+    "title": "Products",
+    "titleLabel": "Product name",
+    "addLabel": "Add product",
+    "empty": "No products yet. Add the first one so customers see it in the Mini App.",
+    "parent": "Category",
+    "parentNone": "Uncategorized",
+    "fields": {
+      "price": "Price (đ)",
+      "originalPrice": "Original price (đ)",
+      "unit": "Unit",
+      "featured": "Featured product",
+      "description": "Product description",
+      "variants": "Variants"
+    },
+    "hints": {
+      "originalPrice": "Leave empty if there is no discount",
+      "unit": "Example: Chai 30ml (30 ml bottle)"
+    }
+  },
+  "status": {
+    "label": "Filter by status",
+    "all": "All ({n})",
+    "publishedTab": "On sale ({n})",
+    "draftTab": "Drafts ({n})",
+    "trashTab": "Trash ({n})",
+    "published": "On sale",
+    "draft": "Draft",
+    "emptyPublished": "No products on sale. Turn on the switch of a draft so customers can see it.",
+    "emptyDraft": "No drafts. Products you take off sale appear here, and only your shop sees them.",
+    "emptyTrash": "The trash is empty. Products you delete appear here and can be restored.",
+    "sell": "Sell {name}",
+    "sellThis": "Sell this product",
+    "onHelp": "Customers can see and order it once you save.",
+    "offHelp": "Only your shop sees it. Turn it on when you want to sell.",
+    "categoryHidden": "Customers can’t see it because its category is hidden",
+    "trashedOn": "Deleted on {date}",
+    "forever": "Once deleted for good, it can’t be recovered.",
+    "delete": "Delete",
+    "toTrash": "Move {name} to the trash",
+    "restore": "Restore",
+    "restoreItem": "Restore {name}",
+    "purge": "Delete for good",
+    "purgeItem": "Delete {name} for good",
+    "confirmPurge": "Confirm: delete for good",
+    "keep": "Keep",
+    "undo": "Undo",
+    "nowDraft": "“{name}” is now a draft. Customers no longer see it.",
+    "nowPublished": "“{name}” is on sale.",
+    "nowBlocked": "“{name}” is on sale, but customers can’t see it because its category is hidden.",
+    "nowTrashed": "Moved “{name}” to the trash.",
+    "restored": "Restored “{name}” as a draft. Turn on the switch to sell it again.",
+    "undone": "Undone for “{name}”.",
+    "purged": "Deleted “{name}” for good."
+  },
+  "page": {
+    "home": "Home",
+    "products": "Products",
+    "services": "Services",
+    "news": "News",
+    "cart": "Cart",
+    "account": "Account",
+    "promotions": "Offers",
+    "branches": "Branches",
+    "orders": "Orders",
+    "about": "About",
+    "feedback": "Feedback",
+    "lookup": "Application lookup"
+  },
+  "link": {
+    "page": "{page} page",
+    "followOa": "Follow the Zalo OA",
+    "chatOa": "Chat with the Zalo OA",
+    "category": "Category: {name}",
+    "product": "Product: {name}"
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "retry": "Try again",
+  "loading": "Loading…",
+  "cancel": "Cancel",
+  "close": "Close",
+  "language": "Language",
+  "notice": {
+    "close": "Dismiss",
+    "closeLabel": "Dismiss the result message"
+  },
+  "save": {
+    "failed": "Not saved. See the error at the top of the page.",
+    "saved": "✓ Saved",
+    "dirty": "Unsaved changes"
+  },
+  "leave": "You have unsaved changes. Leave and discard them?",
+  "password": {
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "select": {
+    "missing": "Choose an item from the list."
+  },
+  "device": {
+    "scaled": "Scaled to {percent}% to fit your screen"
+  },
+  "color": {
+    "confirm": "Press OK to use this color.",
+    "invalid": "That color code is not valid. Example: #2242E2.",
+    "palette": "Color picker: {label}",
+    "code": "Color code: {label}",
+    "ok": "OK"
+  },
+  "pagination": {
+    "label": "Pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {page}",
+    "size": "Rows per page",
+    "perPage": "{size} / page",
+    "count": {
+      "customers": "<range>{first, number} to {last, number} of </range>{total, plural, one {# customer} other {# customers}}",
+      "bookings": "<range>{first, number} to {last, number} of </range>{total, plural, one {# booking} other {# bookings}}",
+      "feedback": "<range>{first, number} to {last, number} of </range>{total, plural, one {# feedback item} other {# feedback items}}",
+      "dossiers": "<range>{first, number} to {last, number} of </range>{total, plural, one {# application} other {# applications}}",
+      "orders": "<range>{first, number} to {last, number} of </range>{total, plural, one {# order} other {# orders}}"
+    }
+  },
+  "media": {
+    "title": "Choose an image",
+    "close": "Close the image library",
+    "upload": "Upload images",
+    "uploading": "Uploading…",
+    "reload": "Reload",
+    "hint": "JPEG, PNG or WebP, up to 3 MB each. You can choose several at once.",
+    "loading": "Loading images…",
+    "empty": "No images yet. Press \"Upload images\" to add the first one.",
+    "loadFailed": "Could not load your images. Press \"Reload\" to try again.",
+    "uploadFailed": "Upload failed. Try again.",
+    "deleteFailed": "Could not delete the image. Try again.",
+    "choose": "Choose image, {size}",
+    "delete": "Delete image",
+    "deleteLabel": "Delete image, {size}",
+    "keep": "Keep",
+    "current": "{label}, selected",
+    "clear": "Remove image",
+    "change": "Change image",
+    "pick": "Choose image…",
+    "add": "Add image…",
+    "remove": "Remove",
+    "removeNth": "Remove {label} {n}"
+  },
+  "scan": {
+    "eyebrow": "View on a phone",
+    "desktop": "Scan with the Zalo app",
+    "touch": "Open on this phone"
+  },
+  "guide": {
+    "title": "Scan to open the shop on a phone",
+    "open": "<b>Open the Zalo app</b> on your phone",
+    "tap": "Tap the <b>QR icon</b> at the top of the screen",
+    "scan": "<b>Scan the QR code</b> on this screen",
+    "note": "The shop is not open on Zalo Mini App yet, so this code opens the web version.",
+    "qrLabel": "QR code that opens the web version of {name}",
+    "caption": "Scan to open the web version"
+  },
+  "legal": {
+    "terms": "Terms of service",
+    "privacy": "Data policy",
+    "signIn": "Sign in",
+    "version": "Version {version}, updated {updated}",
+    "vietnameseOnly": "This document is available in Vietnamese only.",
+    "agree": {
+      "register": "By signing up, you agree to the <terms>Terms of service</terms> and <privacy>Data policy</privacy>.",
+      "createShop": "By creating a shop, you agree to the <terms>Terms of service</terms> and <privacy>Data policy</privacy>.",
+      "createAccount": "By creating an account, you agree to the <terms>Terms of service</terms> and <privacy>Data policy</privacy>."
+    }
+  },
+  "quantity": {
+    "less": "Decrease {label} by 1",
+    "more": "Increase {label} by 1"
+  }
+}

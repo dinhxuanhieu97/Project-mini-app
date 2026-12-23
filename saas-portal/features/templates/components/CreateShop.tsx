@@ -8,7 +8,7 @@ import { FLASH_KEY, SHOP_KEY } from '../../../lib/session-keys';
 import { ErrorBox } from '../../../components/ui/ui';
 import { PhonePreview } from './TemplatePhone';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
-import { LegalNotice } from '../../../components/ui/LegalPage';
+import { LegalNotice } from '../../../components/ui/LegalNotice';
 import { shopLimitMessage, type ShopQuota } from '../lib/shop-limit';
 
 export function CreateShop({ template }: { template: TemplateView }) {
@@ -106,7 +106,7 @@ export function CreateShop({ template }: { template: TemplateView }) {
       <button className="btn" disabled={busy || !!limitMessage}>
         {busy ? 'Đang tạo cửa hàng…' : 'Tạo cửa hàng'}
       </button>
-      <LegalNotice action="tạo cửa hàng" />
+      <LegalNotice action="createShop" />
       {!signedIn && (
         <Link className="btn btn--link" href={`/login?tiep=/kho-mau/${template.slug}/tao`}>
           Đã có tài khoản? Đăng nhập

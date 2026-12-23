@@ -1,0 +1,153 @@
+{
+  "banner": {
+    "title": "Banner",
+    "titleLabel": "Tiêu đề",
+    "addLabel": "Thêm banner",
+    "empty": "Chưa có banner.",
+    "fields": {
+      "subtitle": "Dòng phụ",
+      "link": "Bấm vào thì mở"
+    }
+  },
+  "service": {
+    "title": "Dịch vụ",
+    "titleLabel": "Tên dịch vụ",
+    "addLabel": "Thêm dịch vụ",
+    "empty": "Chưa có dịch vụ.",
+    "fields": {
+      "price": "Giá bán (đ)",
+      "originalPrice": "Giá gốc (đ)",
+      "sessions": "Số buổi",
+      "durationMin": "Thời lượng (phút)"
+    },
+    "hints": {
+      "originalPrice": "Để trống nếu không giảm giá"
+    }
+  },
+  "promotion": {
+    "title": "Ưu đãi",
+    "titleLabel": "Tên ưu đãi",
+    "addLabel": "Thêm ưu đãi",
+    "empty": "Chưa có ưu đãi.",
+    "fields": {
+      "label": "Dòng dẫn",
+      "highlight": "Nội dung nổi bật",
+      "note": "Ghi chú",
+      "ctaLabel": "Chữ trên nút",
+      "link": "Nút mở"
+    },
+    "hints": {
+      "label": "Ví dụ: Giảm đến",
+      "highlight": "Ví dụ: 30%"
+    }
+  },
+  "post": {
+    "title": "Tin tức",
+    "titleLabel": "Tiêu đề bài",
+    "addLabel": "Viết bài mới",
+    "empty": "Chưa có bài viết.",
+    "fields": {
+      "tag": "Nhãn",
+      "publishedAt": "Ngày đăng",
+      "body": "Nội dung"
+    }
+  },
+  "branch": {
+    "title": "Chi nhánh",
+    "titleLabel": "Tên chi nhánh",
+    "addLabel": "Thêm chi nhánh",
+    "empty": "Chưa có chi nhánh. Thêm địa chỉ để khách biết nơi đến.",
+    "fields": {
+      "address": "Địa chỉ",
+      "phone": "Số điện thoại",
+      "hours": "Giờ mở cửa"
+    },
+    "hints": {
+      "hours": "Ví dụ: 9:00–20:00"
+    }
+  },
+  "category": {
+    "title": "Danh mục",
+    "titleLabel": "Tên danh mục",
+    "addLabel": "Thêm danh mục",
+    "empty": "Chưa có danh mục. Tạo danh mục để khách tìm sản phẩm nhanh hơn.",
+    "parent": "Nằm trong danh mục",
+    "parentNone": "Không (danh mục chính)"
+  },
+  "product": {
+    "title": "Sản phẩm",
+    "titleLabel": "Tên sản phẩm",
+    "addLabel": "Thêm sản phẩm",
+    "empty": "Chưa có sản phẩm. Thêm sản phẩm đầu tiên để khách thấy trong Mini App.",
+    "parent": "Danh mục",
+    "parentNone": "Chưa phân loại",
+    "fields": {
+      "price": "Giá bán (đ)",
+      "originalPrice": "Giá gốc (đ)",
+      "unit": "Quy cách",
+      "featured": "Sản phẩm nổi bật",
+      "description": "Mô tả sản phẩm",
+      "variants": "Biến thể"
+    },
+    "hints": {
+      "originalPrice": "Để trống nếu không giảm giá",
+      "unit": "Ví dụ: Chai 30ml"
+    }
+  },
+  "status": {
+    "label": "Lọc theo trạng thái",
+    "all": "Tất cả ({n})",
+    "publishedTab": "Đang bán ({n})",
+    "draftTab": "Bản nháp ({n})",
+    "trashTab": "Thùng rác ({n})",
+    "published": "Đang bán",
+    "draft": "Bản nháp",
+    "emptyPublished": "Chưa có sản phẩm đang bán. Gạt công tắc ở một bản nháp để khách thấy.",
+    "emptyDraft": "Không có bản nháp. Sản phẩm tắt bán sẽ nằm ở đây, chỉ cửa hàng thấy.",
+    "emptyTrash": "Thùng rác trống. Sản phẩm bạn xóa sẽ nằm ở đây và khôi phục được.",
+    "sell": "Bán {name}",
+    "sellThis": "Bán sản phẩm này",
+    "onHelp": "Lưu xong là khách thấy và đặt được.",
+    "offHelp": "Chỉ cửa hàng thấy. Bật lên khi muốn bán.",
+    "categoryHidden": "Khách chưa thấy vì danh mục đang ẩn",
+    "trashedOn": "Xóa ngày {date}",
+    "forever": "Xóa hẳn thì không lấy lại được.",
+    "delete": "Xóa",
+    "toTrash": "Chuyển {name} vào thùng rác",
+    "restore": "Khôi phục",
+    "restoreItem": "Khôi phục {name}",
+    "purge": "Xóa hẳn",
+    "purgeItem": "Xóa hẳn {name}",
+    "confirmPurge": "Xác nhận xóa hẳn",
+    "keep": "Giữ lại",
+    "undo": "Hoàn tác",
+    "nowDraft": "“{name}” đã về Bản nháp, khách không còn thấy.",
+    "nowPublished": "“{name}” đang bán.",
+    "nowBlocked": "“{name}” đang bán, nhưng khách chưa thấy vì danh mục của nó đang ẩn.",
+    "nowTrashed": "Đã chuyển “{name}” vào Thùng rác.",
+    "restored": "Đã khôi phục “{name}” vào Bản nháp. Gạt công tắc để bán lại.",
+    "undone": "Đã hoàn tác cho “{name}”.",
+    "purged": "Đã xóa hẳn “{name}”."
+  },
+  "page": {
+    "home": "Trang chủ",
+    "products": "Sản phẩm",
+    "services": "Dịch vụ",
+    "news": "Tin tức",
+    "cart": "Giỏ hàng",
+    "account": "Cá nhân",
+    "promotions": "Ưu đãi",
+    "branches": "Chi nhánh",
+    "orders": "Đơn hàng",
+    "about": "Giới thiệu",
+    "feedback": "Phản ánh",
+    "lookup": "Tra cứu hồ sơ"
+  },
+  "link": {
+    "page": "Trang {page}",
+    "followOa": "Quan tâm Zalo OA",
+    "chatOa": "Chat với Zalo OA",
+    "category": "Danh mục: {name}",
+    "product": "Sản phẩm: {name}"
+  }
+}

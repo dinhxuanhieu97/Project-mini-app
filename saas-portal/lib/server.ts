@@ -1,5 +1,8 @@
 /** Phần phụ thuộc Next: đọc/ghi cookie phiên. Chỉ chạy ở máy chủ. */
 import { NextResponse, type NextRequest } from 'next/server';
+import { LOCALE_COOKIE, pickLocale } from './i18n/locales';
+import { translator, type T } from './i18n/messages';
+import { serverLocales } from './i18n/server';
 import { clientIp, cookieAges, createRefresher, forward, sameOrigin, type ForwardInput, type ForwardResult, type Tokens, withoutTokens } from './bff';
 
 export const API_URL = (process.env.API_URL ?? 'http://localhost:4100').replace(/\/$/, '');
@@ -40,7 +43,7 @@ export async function postApi(req: NextRequest, path: string, body: string): Pro
   }
 }
 
-export const upstreamDown = () => fail(502, 'UPSTREAM', 'Máy chủ đang gặp sự cố, vui lòng thử lại');
+export const upstreamDown = (req: NextRequest) => fail(req, 502, 'UPSTREAM', 'upstream');
 
 /** Đăng nhập xong: token vào cookie, trình duyệt chỉ nhận phần còn lại. */
 export function signedIn(body: Record<string, unknown>, status: number): NextResponse {
@@ -49,7 +52,11 @@ export function signedIn(body: Record<string, unknown>, status: number): NextRes
   return res;
 }
 
-export const fail = (status: number, code: string, message: string) => NextResponse.json({ code, message }, { status });
+const localeOf = (req: NextRequest) => pickLocale(req.cookies.get(LOCALE_COOKIE)?.value, serverLocales());
+
+/** Lỗi do chính Portal trả, theo ngôn ngữ người dùng đã chọn. */
+export const fail = (req: NextRequest, status: number, code: string, message: Parameters<T<'errors'>>[0]) =>
+  NextResponse.json({ code, message: translator(localeOf(req), 'errors')(message) }, { status });
 
 export function checkOrigin(req: NextRequest) {
   return sameOrigin(req.method, req.headers.get('origin'), req.headers.get('host'));
@@ -58,8 +65,8 @@ export function checkOrigin(req: NextRequest) {
 /** IP trình duyệt (xem clientIp trong bff.ts). */
 export const clientIpOf = (req: NextRequest) => clientIp(req.headers.get('x-forwarded-for'));
 
-export function forwardWithSession(req: NextRequest, input: Omit<ForwardInput, 'accessToken' | 'refreshToken' | 'clientIp'>) {
-  return forward({ apiUrl: API_URL, refresh }, { ...input, clientIp: clientIpOf(req), accessToken: req.cookies.get(ACCESS)?.value, refreshToken: req.cookies.get(REFRESH)?.value });
+export function forwardWithSession(req: NextRequest, input: Omit<ForwardInput, 'accessToken' | 'refreshToken' | 'clientIp' | 'locale'>) {
+  return forward({ apiUrl: API_URL, refresh }, { ...input, locale: localeOf(req), clientIp: clientIpOf(req), accessToken: req.cookies.get(ACCESS)?.value, refreshToken: req.cookies.get(REFRESH)?.value });
 }
 
 export function toResponse(r: ForwardResult): NextResponse {

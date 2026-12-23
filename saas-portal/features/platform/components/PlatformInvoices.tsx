@@ -5,9 +5,10 @@ import { api } from '../../../lib/client';
 import { formatCredit, formatVnd } from '../../wallet/lib/wallet';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
+import { viFormat } from '../../../lib/i18n/format';
 
 const SERIES_KEY = 'platform.invoiceSeries';
-const date = (iso: string) => new Date(iso).toLocaleDateString('vi-VN');
+const { date } = viFormat;
 
 /** Quản trị nền tảng: hóa đơn tiền nạp chờ xuất (S84). Xuất trên phần mềm hóa đơn điện tử rồi ghi số vào đây. */
 export function PlatformInvoices() {
@@ -98,7 +99,7 @@ export function PlatformInvoices() {
                       {i.history.map((h) => (
                         <li key={h.at}>
                           <small className="muted">
-                            {REVISION_TEXT[h.action]}: {invoiceRef(h.series, h.no, h.issuedOn)}. Lý do: {h.reason} · {h.by}, {new Date(h.at).toLocaleString('vi-VN')}
+                            {REVISION_TEXT[h.action]}: {invoiceRef(h.series, h.no, h.issuedOn)}. Lý do: {h.reason} · {h.by}, {viFormat.dateTime(h.at)}
                           </small>
                         </li>
                       ))}

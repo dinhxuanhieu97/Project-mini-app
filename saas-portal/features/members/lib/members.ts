@@ -1,11 +1,6 @@
-export type Role = 'OWNER' | 'ADMIN' | 'STAFF';
+import type { T } from '../../../lib/i18n/messages';
 
-export const ROLE_LABEL: Record<Role, string> = { OWNER: 'Chủ cửa hàng', ADMIN: 'Quản lý', STAFF: 'Nhân viên' };
-export const ROLE_HINT: Record<Role, string> = {
-  OWNER: 'Toàn quyền, kể cả thanh toán, ví Credit và thành viên. Phải bật xác thực 2 lớp.',
-  ADMIN: 'Sửa giao diện, nội dung, xử lý đơn; mời được Nhân viên.',
-  STAFF: 'Xử lý đơn hàng và lịch hẹn; các phần khác chỉ xem.',
-};
+export type Role = 'OWNER' | 'ADMIN' | 'STAFF';
 
 export interface Member {
   userId: string;
@@ -42,12 +37,19 @@ export function canChangeRole(me: Role, target: Member, members: Member[]): bool
   return me === 'OWNER' && !(target.role === 'OWNER' && ownerCount(members) <= 1);
 }
 
-export const EVENT_LABEL: Record<string, string> = {
-  member_invited: 'mời',
-  invite_revoked: 'hủy lời mời',
-  invite_accepted: 'nhận lời mời',
-  member_role_changed: 'đổi vai trò',
-  member_removed: 'gỡ',
-  shop_deleted: 'xóa cửa hàng',
-  shop_restored: 'khôi phục cửa hàng',
-};
+export interface MemberEvent {
+  action: string;
+  createdAt: string;
+  role: Role | null;
+  targetEmail: string | null;
+  actorName: string | null;
+  targetName: string | null;
+}
+
+/** Một dòng nhật ký. Mỗi hành động là một câu trọn vì trật tự từ mỗi ngôn ngữ một khác; hành động lạ thì hiện mã. */
+export function eventText(e: MemberEvent, t: T<'members'>, role: T<'shell'>): string {
+  const args = { actor: e.actorName ?? t('log.someone'), target: e.targetName ?? e.targetEmail ?? '' };
+  const key = `log.event.${e.action}` as 'log.event.member_invited';
+  const text = t.has(key) ? t(key, args) : t('log.other', { ...args, action: e.action });
+  return e.role ? t('log.withRole', { text, role: role(`role.${e.role}`) }) : text;
+}

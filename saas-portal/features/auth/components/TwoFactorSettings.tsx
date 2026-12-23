@@ -1,9 +1,12 @@
 'use client';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useTranslations } from 'use-intl';
 import { ErrorBox, LoadError } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { api } from '../../../lib/client';
 import { qrModel } from '../../../lib/qr';
+
+const strong = { b: (text: ReactNode) => <strong>{text}</strong> };
 
 interface Me {
   user: { email: string; emailVerified?: boolean; twoFactorEnabled?: boolean };
@@ -12,6 +15,9 @@ interface Me {
 
 /** Xác thực 2 lớp ở trang Cài đặt (BR-070): công tắc bật/tắt, tùy người dùng; mã dự phòng, tạo lại mã. */
 export function TwoFactorSettings() {
+  const t = useTranslations('auth.twoFactor');
+  const common = useTranslations('common');
+  const auth = useTranslations('auth');
   const [me, setMe] = useState<Me>();
   const [setup, setSetup] = useState<{ secret: string; otpauthUri: string }>();
   const [codes, setCodes] = useState<string[]>();
@@ -63,7 +69,7 @@ export function TwoFactorSettings() {
     await load();
   }
 
-  if (!me) return error ? <LoadError error={error} /> : <p role="status">Đang tải…</p>;
+  if (!me) return error ? <LoadError error={error} /> : <p role="status">{common('loading')}</p>;
   const on = !!me.user.twoFactorEnabled;
   // Chưa xác minh email thì chưa bật được (S211); dải nhắc ở đầu trang có nút gửi lại thư.
   const needsEmail = !on && me.user.emailVerified === false;
@@ -81,13 +87,13 @@ export function TwoFactorSettings() {
     <section className="card stack">
       <div className="switch-row">
         <div className="switch-row__text">
-          <h2 id="tfa-title">Xác thực 2 lớp khi đăng nhập</h2>
+          <h2 id="tfa-title">{t('title')}</h2>
           <p className="muted" id="tfa-desc">
-            Bật thì mỗi lần đăng nhập cần thêm mã 6 số từ ứng dụng xác thực trên điện thoại (Google Authenticator, Microsoft Authenticator…). Không muốn nhập mã mỗi lần thì tắt.
+            {t('intro')}
           </p>
           {needsEmail && (
             <p id="tfa-need-email">
-              <strong>Xác minh email trước để bật.</strong> Mở thư xác minh, hoặc bấm “Gửi lại thư xác minh” ở đầu trang.
+              {t.rich('needEmail', strong)}
             </p>
           )}
         </div>
@@ -105,14 +111,14 @@ export function TwoFactorSettings() {
 
       {codes && (
         <div className="alert alert--warn" role="status">
-          <strong>Lưu {codes.length} mã dự phòng này ở nơi an toàn.</strong> Mất điện thoại thì nhập một mã thay cho mã 6 số; mỗi mã dùng một lần. Mã chỉ hiện lần này.
+          {t.rich('saveCodes', { ...strong, n: codes.length })}
           <pre className="recovery-codes">{codes.join('\n')}</pre>
           <div className="actions">
             <button type="button" className="btn btn--ghost" onClick={() => void navigator.clipboard?.writeText(codes.join('\n'))}>
-              Sao chép
+              {t('copy')}
             </button>
             <button type="button" className="btn btn--ghost" onClick={() => setCodes(undefined)}>
-              Tôi đã lưu
+              {t('saved')}
             </button>
           </div>
         </div>
@@ -123,23 +129,23 @@ export function TwoFactorSettings() {
       {!on && setup && (
         <form className="stack" onSubmit={enable}>
           <ol className="steps">
-            <li>Mở ứng dụng xác thực, chọn thêm tài khoản và quét mã QR.</li>
-            <li>Nhập mã 6 số ứng dụng hiện ra.</li>
+            <li>{t('step1')}</li>
+            <li>{t('step2')}</li>
           </ol>
-          <Qr text={setup.otpauthUri} />
+          <Qr text={setup.otpauthUri} label={t('qr')} />
           <small className="muted">
-            Không quét được? Nhập tay khóa: <code>{setup.secret}</code>
+            {t.rich('manual', { secret: setup.secret, code: (text) => <code>{text}</code> })}
           </small>
           <label className="field">
-            <span>Mã 6 số</span>
+            <span>{t('code')}</span>
             <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required autoFocus />
           </label>
           <div className="actions">
             <button className="btn" disabled={busy}>
-              {busy ? 'Đang kiểm…' : 'Xác nhận và bật'}
+              {t(busy ? 'checking' : 'enable')}
             </button>
             <button type="button" className="btn btn--ghost" onClick={() => setSetup(undefined)}>
-              Hủy
+              {common('cancel')}
             </button>
           </div>
         </form>
@@ -148,28 +154,28 @@ export function TwoFactorSettings() {
       {on && mode === 'idle' && (
         <div className="actions">
           <button type="button" className="btn btn--ghost" onClick={() => setMode('regenerate')}>
-            Tạo mã dự phòng mới
+            {t('newCodes')}
           </button>
         </div>
       )}
 
       {on && mode !== 'idle' && (
         <form className="stack" onSubmit={confirm}>
-          {mode === 'disable' && <p className="muted">Nhập mật khẩu và mã để tắt. Tắt xong, đăng nhập chỉ cần mật khẩu.</p>}
+          {mode === 'disable' && <p className="muted">{t('disableHint')}</p>}
           <label className="field">
-            <span>Mật khẩu</span>
+            <span>{auth('password')}</span>
             <PasswordInput name="password" required autoComplete="current-password" />
           </label>
           <label className="field">
-            <span>Mã 6 số hoặc mã dự phòng</span>
+            <span>{t('anyCode')}</span>
             <input name="code" autoComplete="one-time-code" maxLength={9} required />
           </label>
           <div className="actions">
             <button className={mode === 'disable' ? 'btn btn--danger' : 'btn'} disabled={busy}>
-              {mode === 'disable' ? 'Tắt xác thực 2 lớp' : 'Tạo mã mới'}
+              {t(mode === 'disable' ? 'disable' : 'create')}
             </button>
             <button type="button" className="btn btn--ghost" onClick={() => setMode('idle')}>
-              Hủy
+              {common('cancel')}
             </button>
           </div>
         </form>
@@ -178,10 +184,10 @@ export function TwoFactorSettings() {
   );
 }
 
-function Qr({ text }: { text: string }) {
+function Qr({ text, label }: { text: string; label: string }) {
   const { size, path } = qrModel(text);
   return (
-    <svg className="totp-qr" viewBox={`-2 -2 ${size + 4} ${size + 4}`} role="img" aria-label="Mã QR thiết lập xác thực 2 lớp">
+    <svg className="totp-qr" viewBox={`-2 -2 ${size + 4} ${size + 4}`} role="img" aria-label={label}>
       <rect x={-2} y={-2} width={size + 4} height={size + 4} fill="#fff" />
       <path d={path} fill="#000" />
     </svg>

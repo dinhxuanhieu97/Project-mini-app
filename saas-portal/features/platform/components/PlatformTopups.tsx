@@ -4,10 +4,11 @@ import { api } from '../../../lib/client';
 import { RESOLUTION_TEXT, REVIEW_TEXT, codesIn, normalizeCode, type PlatformTopup } from '../lib/platform';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
+import { viFormat } from '../../../lib/i18n/format';
 
 type Mode = 'assign' | 'REFUNDED' | 'IGNORED';
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
-const time = (iso: string) => new Date(iso).toLocaleString('vi-VN');
+const time = viFormat.dateTime;
 
 /** Quản trị nền tảng: tiền vào tài khoản nền tảng mà không tự khớp được ví nào (S83). */
 export function PlatformTopups() {

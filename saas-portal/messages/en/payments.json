@@ -1,0 +1,45 @@
+{
+  "title": "Payments",
+  "account": {
+    "loading": "Loading the receiving account…",
+    "title": "Receiving account",
+    "intro": "Customers transfer straight into this account; the platform never holds the money.",
+    "none": "Until this is set up, the Mini App only offers pay on delivery.",
+    "ownerOnly": "Only the shop owner can change this.",
+    "bankCode": "Bank code",
+    "bankCodeExample": "For example MBBank, Vietcombank, ACB",
+    "number": "Account number",
+    "name": "Account holder name",
+    "password": "Login password (to confirm the change)",
+    "processing": "Processing…",
+    "save": "Save account",
+    "rotate": "Create a new webhook key",
+    "saved": "Receiving account saved.",
+    "savedChanged": "Receiving account saved. Customers who ordered earlier may still transfer to the old account {old}. Keep the old account on SePay until those orders are finished."
+  },
+  "sepay": {
+    "title": "Connect SePay so orders turn “Paid” by themselves",
+    "link": "On SePay, link the same bank account as above.",
+    "webhook": "Add a webhook for incoming transactions, with this address:",
+    "apiKey": "Choose “API Key” authentication and paste your shop's webhook key.",
+    "code": "If payment code recognition is on: prefix DH, followed by 6 characters of letters and digits.",
+    "keyOnce": "Webhook key (shown only once, copy it now):",
+    "keyHidden": "The webhook key is only shown when created. If you lose it, create a new one and update it on SePay."
+  },
+  "txns": {
+    "title": "Recent money received",
+    "reload": "Reload",
+    "loading": "Loading transactions…",
+    "empty": "SePay hasn't reported any transactions yet.",
+    "noContent": "No description",
+    "account": "Acct {number}",
+    "review": "Please check: {reason}"
+  },
+  "reason": {
+    "UNMATCHED": "No order code found in the description",
+    "AMBIGUOUS": "The description has several order codes",
+    "OVERPAID": "More than the order amount",
+    "ORDER_CLOSED": "The order was cancelled",
+    "OTHER_ACCOUNT": "Went to a different account from the one set up"
+  }
+}

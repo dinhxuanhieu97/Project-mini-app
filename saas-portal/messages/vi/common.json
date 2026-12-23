@@ -1,0 +1,103 @@
+{
+  "retry": "Thử lại",
+  "loading": "Đang tải…",
+  "cancel": "Hủy",
+  "close": "Đóng",
+  "language": "Ngôn ngữ",
+  "notice": {
+    "close": "Đóng thông báo",
+    "closeLabel": "Đóng thông báo kết quả"
+  },
+  "save": {
+    "failed": "Chưa lưu được. Xem lỗi ở đầu trang.",
+    "saved": "✓ Đã lưu",
+    "dirty": "Có thay đổi chưa lưu"
+  },
+  "leave": "Bạn có thay đổi chưa lưu. Rời đi và bỏ thay đổi?",
+  "password": {
+    "show": "Hiện mật khẩu",
+    "hide": "Ẩn mật khẩu"
+  },
+  "select": {
+    "missing": "Chọn một mục trong danh sách."
+  },
+  "device": {
+    "scaled": "Đang thu nhỏ còn {percent}% cho vừa màn hình của bạn"
+  },
+  "color": {
+    "confirm": "Bấm OK để dùng màu này.",
+    "invalid": "Mã màu chưa đúng. Ví dụ: #2242E2.",
+    "palette": "Bảng màu: {label}",
+    "code": "Mã màu: {label}",
+    "ok": "OK"
+  },
+  "pagination": {
+    "label": "Phân trang",
+    "previous": "Trang trước",
+    "next": "Trang sau",
+    "page": "Trang {page}",
+    "size": "Số dòng mỗi trang",
+    "perPage": "{size} / trang",
+    "count": {
+      "customers": "<range>{first, number} tới {last, number} trong </range>{total, number} khách",
+      "bookings": "<range>{first, number} tới {last, number} trong </range>{total, number} lịch",
+      "feedback": "<range>{first, number} tới {last, number} trong </range>{total, number} phản ánh",
+      "dossiers": "<range>{first, number} tới {last, number} trong </range>{total, number} hồ sơ",
+      "orders": "<range>{first, number} tới {last, number} trong </range>{total, number} đơn"
+    }
+  },
+  "media": {
+    "title": "Chọn ảnh",
+    "close": "Đóng hộp chọn ảnh",
+    "upload": "Tải ảnh lên",
+    "uploading": "Đang tải lên…",
+    "reload": "Tải lại",
+    "hint": "JPEG, PNG hoặc WebP, tối đa 3 MB mỗi ảnh. Chọn được nhiều ảnh một lần.",
+    "loading": "Đang tải ảnh…",
+    "empty": "Chưa có ảnh nào. Bấm \"Tải ảnh lên\" để thêm ảnh đầu tiên.",
+    "loadFailed": "Không tải được danh sách ảnh. Bấm \"Tải lại\" để thử lại.",
+    "uploadFailed": "Tải ảnh lên thất bại. Thử lại.",
+    "deleteFailed": "Không xóa được ảnh. Thử lại.",
+    "choose": "Chọn ảnh {size}",
+    "delete": "Xóa ảnh",
+    "deleteLabel": "Xóa ảnh {size}",
+    "keep": "Giữ",
+    "current": "{label} đang chọn",
+    "clear": "Bỏ ảnh",
+    "change": "Đổi ảnh",
+    "pick": "Chọn ảnh…",
+    "add": "Thêm ảnh…",
+    "remove": "Bỏ",
+    "removeNth": "Bỏ {label} {n}"
+  },
+  "scan": {
+    "eyebrow": "Xem trên điện thoại",
+    "desktop": "Quét bằng ứng dụng Zalo",
+    "touch": "Mở ngay trên điện thoại này"
+  },
+  "guide": {
+    "title": "Quét mã để mở cửa hàng trên điện thoại",
+    "open": "<b>Mở ứng dụng Zalo</b> trên điện thoại",
+    "tap": "Bấm vào <b>biểu tượng QR</b> ở đầu màn hình",
+    "scan": "<b>Quét mã QR</b> trên màn hình này",
+    "note": "Cửa hàng chưa mở trên Zalo Mini App, nên mã này mở bản web.",
+    "qrLabel": "Mã QR mở bản web của {name}",
+    "caption": "Quét QR để mở bản web"
+  },
+  "legal": {
+    "terms": "Điều khoản dịch vụ",
+    "privacy": "Chính sách dữ liệu",
+    "signIn": "Đăng nhập",
+    "version": "Phiên bản {version}, cập nhật {updated}",
+    "vietnameseOnly": "Văn bản này chỉ có bản tiếng Việt.",
+    "agree": {
+      "register": "Bằng việc đăng ký, bạn đồng ý với <terms>Điều khoản dịch vụ</terms> và <privacy>Chính sách dữ liệu</privacy>.",
+      "createShop": "Bằng việc tạo cửa hàng, bạn đồng ý với <terms>Điều khoản dịch vụ</terms> và <privacy>Chính sách dữ liệu</privacy>.",
+      "createAccount": "Bằng việc tạo tài khoản, bạn đồng ý với <terms>Điều khoản dịch vụ</terms> và <privacy>Chính sách dữ liệu</privacy>."
+    }
+  },
+  "quantity": {
+    "less": "Bớt 1 {label}",
+    "more": "Thêm 1 {label}"
+  }
+}

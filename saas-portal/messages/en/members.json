@@ -1,0 +1,78 @@
+{
+  "title": "Members",
+  "email": "Email",
+  "role": "Role",
+  "hint": {
+    "OWNER": "Full access, including payments, the Credit wallet and members. Must turn on two-step verification.",
+    "ADMIN": "Edits the design and content, handles orders; can invite Staff.",
+    "STAFF": "Handles orders and bookings; everything else is view-only."
+  },
+  "askLeave": "Leave {shop}? You will no longer have access to this shop.",
+  "staffOnly": "Only the Owner and Managers can see the member list.",
+  "leave": "Leave shop",
+  "leaveHint": "You will lose access to {shop} right away. To come back, ask the owner to invite you again.",
+  "invite": {
+    "title": "Invite a member",
+    "email": "Their email",
+    "sending": "Sending…",
+    "send": "Send invitation",
+    "hint": "They get an email with a link. If they don’t have an account, they can sign up from that link.",
+    "done": "Invitation sent to {email}. The link works for 7 days."
+  },
+  "current": {
+    "title": "Current members ({n})",
+    "you": "{name} (you)",
+    "twoFactor": "2-step login",
+    "actions": "Actions",
+    "roleOf": "Role of {name}",
+    "roleDone": "{name} is now {role}.",
+    "on": "On",
+    "off": "Off",
+    "askRemove": "Remove {name} from the shop? They will lose access right away.",
+    "removed": "{name} removed.",
+    "remove": "Remove"
+  },
+  "pending": {
+    "title": "Pending invitations ({n})",
+    "empty": "No pending invitations.",
+    "expires": "Expires",
+    "cancel": "Cancel invitation",
+    "cancelled": "Invitation to {email} cancelled."
+  },
+  "log": {
+    "title": "Activity log",
+    "someone": "Someone",
+    "withRole": "{text} ({role})",
+    "other": "{actor} {action} {target}",
+    "event": {
+      "member_invited": "{actor} invited {target}",
+      "invite_revoked": "{actor} cancelled the invitation to {target}",
+      "invite_accepted": "{actor} accepted the invitation sent to {target}",
+      "member_role_changed": "{actor} changed the role of {target}",
+      "member_removed": "{actor} removed {target}",
+      "shop_deleted": "{actor} deleted the shop",
+      "shop_restored": "{actor} restored the shop"
+    }
+  },
+  "join": {
+    "title": "Invitation to join a shop",
+    "broken": "This link is incomplete. Open the link in the invitation email again.",
+    "opening": "Opening the invitation…",
+    "intro": "You’re invited to join <b>{shop}</b> as <b>{role}</b>. The invitation was sent to <b>{email}</b>.",
+    "accepting": "Accepting…",
+    "accept": "Accept invitation",
+    "wrongAccount": "You’re signed in as {current}. Sign out to accept the invitation as {email}.",
+    "signOut": "Sign out",
+    "passwordOf": "Password for {email}",
+    "otp": "6-digit code from your authenticator app (or a backup code)",
+    "signingIn": "Signing in…",
+    "signInAccept": "Sign in and accept",
+    "forgot": "Forgot password?",
+    "social": "Do you usually use Google or Facebook? <login>Sign in</login> first, then open the link in the invitation email again.",
+    "yourName": "Your name",
+    "newPassword": "Password (at least 10 characters)",
+    "creating": "Creating…",
+    "createAccept": "Create account and accept",
+    "toLogin": "Go to sign in"
+  }
+}

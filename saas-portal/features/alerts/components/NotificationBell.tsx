@@ -2,13 +2,14 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useFormat } from '../../../lib/i18n/provider';
 import { NavIcon } from '../../../components/ui/NavIcon';
 import { api } from '../../../lib/client';
 import { badgeText, buildNotices, groupNotices, markRead, parseRead, readKey, type InvoiceReminder, type NoticeHistoryItem, type PlanReminder } from '../lib/notifications';
 
 type Permission = NotificationPermission | 'unsupported';
 const POLL_MS = 20_000;
-const localTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 export function NotificationBell({ merchantId, userId, plan, invoices }: { merchantId: string; userId: string; plan?: PlanReminder | null; invoices?: InvoiceReminder }) {
   const path = usePathname();
@@ -25,6 +26,11 @@ export function NotificationBell({ merchantId, userId, plan, invoices }: { merch
   const panelId = useId();
   const titleId = useId();
   const storageKey = readKey(userId, merchantId);
+  const t = useTranslations('alerts');
+  const orders = useTranslations('orders');
+  const bookings = useTranslations('bookings');
+  const common = useTranslations('common');
+  const { stamp } = useFormat();
 
   useEffect(() => {
     try {
@@ -89,11 +95,11 @@ export function NotificationBell({ merchantId, userId, plan, invoices }: { merch
     };
   }, [open]);
 
-  const items = buildNotices(history ?? [], plan, invoices);
+  const items = buildNotices(history ?? [], { alerts: t, orders, bookings }, plan, invoices);
   const { fresh, seen } = groupNotices(items, read);
   const newCount = fresh.length;
-  const groups = [{ title: 'Chưa đọc', items: fresh, unread: true }];
-  if (!onlyUnread) groups.push({ title: 'Đã đọc', items: seen, unread: false });
+  const groups = [{ title: t('bell.unread'), items: fresh, unread: true }];
+  if (!onlyUnread) groups.push({ title: t('bell.read'), items: seen, unread: false });
   const saveRead = (ids: string[]) => {
     let next = markRead(items, read, ids);
     try {
@@ -115,7 +121,7 @@ export function NotificationBell({ merchantId, userId, plan, invoices }: { merch
         ref={trigger}
         type="button"
         className="shell-btn bell__btn"
-        aria-label={newCount ? `Thông báo, ${newCount} chưa đọc` : 'Thông báo'}
+        aria-label={newCount ? t('bell.labelUnread', { n: newCount }) : t('bell.label')}
         aria-haspopup="dialog"
         aria-controls={open ? panelId : undefined}
         aria-expanded={open}
@@ -134,37 +140,37 @@ export function NotificationBell({ merchantId, userId, plan, invoices }: { merch
         <div ref={panel} id={panelId} className="bell__panel" role="dialog" aria-labelledby={titleId} tabIndex={-1}>
           <div className="bell__head">
             <div>
-              <h2 id={titleId} className="bell__title">Thông báo</h2>
-              {(newCount > 0 || history !== null) && <p className="bell__sub" role="status">{newCount ? `${newCount} thông báo chưa đọc` : 'Không có thông báo chưa đọc'}</p>}
+              <h2 id={titleId} className="bell__title">{t('bell.label')}</h2>
+              {(newCount > 0 || history !== null) && <p className="bell__sub" role="status">{newCount ? t('bell.count', { n: newCount }) : t('bell.noneUnread')}</p>}
             </div>
             <div className="bell__actions">
-              <button type="button" className="bell__pill" disabled={!newCount} onClick={readAll}>Đọc tất cả</button>
-              <Link href="/alerts" className="bell__pill bell__pill--on" onClick={() => setOpen(false)}>Xem tất cả</Link>
+              <button type="button" className="bell__pill" disabled={!newCount} onClick={readAll}>{t('bell.readAll')}</button>
+              <Link href="/alerts" className="bell__pill bell__pill--on" onClick={() => setOpen(false)}>{t('bell.seeAll')}</Link>
             </div>
           </div>
-          <div className="bell__filters" role="group" aria-label="Lọc thông báo">
-            <button type="button" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>Tất cả</button>
+          <div className="bell__filters" role="group" aria-label={t('bell.filter')}>
+            <button type="button" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>{t('bell.all')}</button>
             <button type="button" aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>
-              Chưa đọc {newCount > 0 && <span className="bell__filter-count">{badgeText(newCount)}</span>}
+              {t('bell.unread')} {newCount > 0 && <span className="bell__filter-count">{badgeText(newCount)}</span>}
             </button>
           </div>
           <div className="bell__body">
             {failed && (
               <div className="bell__load">
-                <span role="alert">Không tải được lịch sử thông báo.</span>
-                <button type="button" className="bell__pill" onClick={() => { setFailed(false); setRefresh((value) => value + 1); }}>Thử lại</button>
+                <span role="alert">{t('bell.failed')}</span>
+                <button type="button" className="bell__pill" onClick={() => { setFailed(false); setRefresh((value) => value + 1); }}>{common('retry')}</button>
               </div>
             )}
-            {!failed && history === null && <p className="bell__load" role="status">Đang tải thông báo…</p>}
+            {!failed && history === null && <p className="bell__load" role="status">{t('bell.loading')}</p>}
             {history !== null && !failed && items.length === 0 && (
               <div className="bell__empty">
                 <span className="bell__empty-icon" aria-hidden="true"><NavIcon href="/alerts" size={24} /></span>
-                <p>Chưa có thông báo</p>
-                <small>Đơn hàng và lịch hẹn mới sẽ xuất hiện tại đây.</small>
+                <p>{t('bell.empty')}</p>
+                <small>{t('bell.emptyHint')}</small>
               </div>
             )}
             {onlyUnread && items.length > 0 && newCount === 0 && (
-              <p className="bell__empty">Bạn đã đọc hết thông báo.</p>
+              <p className="bell__empty">{t('bell.allRead')}</p>
             )}
             {groups.filter((group) => group.items.length > 0).map((group) => (
               <div key={group.title} className="bell__group" role="group" aria-label={group.title}>
@@ -186,7 +192,7 @@ export function NotificationBell({ merchantId, userId, plan, invoices }: { merch
                         <span className="bell__item-icon"><NavIcon href={item.href} size={17} /></span>
                         <span>
                           <b>{item.title}</b>
-                          <small>{item.detail}{item.at && <> · <time dateTime={item.at}>{localTime.format(new Date(item.at))}</time></>}</small>
+                          <small>{item.detail}{item.at && <> · <time dateTime={item.at}>{stamp(item.at)}</time></>}</small>
                         </span>
                         {group.unread && <span className="bell__dot" aria-hidden="true" />}
                       </Link>
@@ -199,8 +205,8 @@ export function NotificationBell({ merchantId, userId, plan, invoices }: { merch
           {perm !== 'granted' && (
             <p className="bell__foot">
               {perm === 'default' ? (
-                <>Chưa bật thông báo trình duyệt. <Link href="/alerts" onClick={() => setOpen(false)}>Bật ở trang Thông báo</Link></>
-              ) : perm === 'denied' ? 'Thông báo đang bị chặn. Bật lại trong cài đặt trình duyệt.' : 'Trình duyệt này không hỗ trợ thông báo.'}
+                <>{t('bell.notEnabled')} <Link href="/alerts" onClick={() => setOpen(false)}>{t('bell.enable')}</Link></>
+              ) : perm === 'denied' ? t('bell.denied') : t('bell.unsupported')}
             </p>
           )}
         </div>

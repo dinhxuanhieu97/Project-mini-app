@@ -1,3 +1,5 @@
+import { viFormat } from '../../../lib/i18n/format';
+
 /** Thông tin xuất hóa đơn và hóa đơn tiền nạp (API `manage/billing`, `platform/invoices`). Mã thuần, có test. */
 
 export interface BillingProfile {
@@ -41,7 +43,7 @@ export const REVISION_TEXT: Record<RevisionAction, string> = {
 
 /** "số 1, ký hiệu 1C26TAA, ngày 06/12/2026". */
 export const invoiceRef = (series: string, no: string, issuedOn: string) =>
-  `số ${no}, ký hiệu ${series}, ngày ${new Date(`${issuedOn}T00:00:00`).toLocaleDateString('vi-VN')}`;
+  `số ${no}, ký hiệu ${series}, ngày ${viFormat.day(issuedOn)}`;
 
 export const STATUS_TEXT: Record<Invoice['status'], string> = { PENDING: 'Chờ xuất', ISSUED: 'Đã xuất' };
 

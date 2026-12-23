@@ -2,6 +2,7 @@
 import type { SetupStatus } from '@saas/schema';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { nextStep, setupProgress, setupSteps, type SetupStep } from '../lib/setup';
 import { useShop } from '../../../components/layout/Shell';
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function SetupGuide({ version, onPublish, unsaved, busy }: Props) {
+  const t = useTranslations('setup');
   const { shop, canEdit } = useShop();
   const [status, setStatus] = useState<SetupStatus>();
   const [error, setError] = useState<unknown>();
@@ -47,16 +49,16 @@ export function SetupGuide({ version, onPublish, unsaved, busy }: Props) {
   if (status.hidden) {
     return (
       <div className="alert" role="status">
-        Đang ẩn các bước bắt đầu.{' '}
+        {t('hidden')}{' '}
         <button type="button" className="btn btn--link" onClick={() => void hide(false)} disabled={saving}>
-          Hiện lại
+          {t('show')}
         </button>
         <ErrorBox error={error} />
       </div>
     );
   }
 
-  const steps = setupSteps(status, shop.role === 'OWNER');
+  const steps = setupSteps(status, shop.role === 'OWNER', t);
   const { done, total, all } = setupProgress(steps);
   const next = nextStep(steps);
   const current = open === undefined ? next : open;
@@ -64,21 +66,21 @@ export function SetupGuide({ version, onPublish, unsaved, busy }: Props) {
   return (
     <section className="setup" aria-labelledby="setup-title">
       <div className="setup__head">
-        <h2 id="setup-title">Các bước bắt đầu</h2>
+        <h2 id="setup-title">{t('title')}</h2>
         <span>
-          {done} / {total} bước cần thiết
+          {t('progress', { done, total })}
         </span>
-        <button type="button" className="setup__close" aria-label="Ẩn các bước bắt đầu" onClick={() => void hide(true)} disabled={saving}>
+        <button type="button" className="setup__close" aria-label={t('hide')} onClick={() => void hide(true)} disabled={saving}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
         </button>
       </div>
       <ErrorBox error={error} />
-      <div className={all ? 'setup__bar setup__bar--all' : 'setup__bar'} role="progressbar" aria-label="Tiến độ các bước cần thiết" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+      <div className={all ? 'setup__bar setup__bar--all' : 'setup__bar'} role="progressbar" aria-label={t('bar')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
         <i style={{ width: `${total ? (done / total) * 100 : 100}%` }} />
       </div>
-      {all && <p className="setup__all">Xong các bước cần thiết. Bạn có thể cài thêm các mục không bắt buộc bên dưới.</p>}
+      {all && <p className="setup__all">{t('all')}</p>}
       <ul>
           {steps.map((s) => {
             const expanded = current === s.id;
@@ -94,8 +96,8 @@ export function SetupGuide({ version, onPublish, unsaved, busy }: Props) {
                   </i>
                   <span>
                     {s.title}
-                    {s.optional && !s.done && <small> · Không bắt buộc</small>}
-                    <span className="sr-only">{s.done ? ' (đã xong)' : ' (chưa xong)'}</span>
+                    {s.optional && !s.done && <small> · {t('optional')}</small>}
+                    <span className="sr-only">{` (${t(s.done ? 'done' : 'notDone')})`}</span>
                   </span>
                   <svg className="setup__chevron" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="m6 9 6 6 6-6" />
@@ -106,7 +108,7 @@ export function SetupGuide({ version, onPublish, unsaved, busy }: Props) {
                     <p>{s.why}</p>
                     {!s.done && s.action && ('publish' in s.action ? (
                       unsaved ? (
-                        <p>Lưu thay đổi ở trang Giao diện trước rồi xuất bản.</p>
+                        <p>{t('saveFirst')}</p>
                       ) : (
                         <button type="button" className={s.id === next ? 'btn' : 'btn btn--ghost'} onClick={onPublish} disabled={busy}>
                           {s.action.label}

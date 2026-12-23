@@ -1,16 +1,18 @@
 'use client';
 import { MAX_GALLERY, type ContentKind, type ProductStatus, type StockLevel } from '@saas/schema';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { ApiFail, api } from '../../../lib/client';
 import { confirmLeave } from '../../../lib/dirty';
-import { KINDS, LINK_OPTIONS, categoryOptions, contentLinkOptions, fieldLabels, toData, toForm, type FormValues } from '../../../lib/forms';
+import { kindDef, linkOptions as pageLinkOptions, categoryOptions, contentLinkOptions, fieldLabels, toData, toForm, type FormValues } from '../../../lib/forms';
+import { vnToday } from '../../../lib/i18n/format';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { refreshStock, toStockForm, toStockInput, type StockForm } from '../lib/stock';
 import { countStatus, hiddenByCategory, inView, statusOf, type StatusView } from '../lib/status';
 import { toVariantData, toVariantRows, type VariantRow } from '../lib/variants';
 import { GalleryPicker, ImagePicker } from '../../../components/ui/MediaLibrary';
 import { ProductCsv } from './ProductCsv';
-import { EMPTY_VIEW, ProductTrash, StatusField, StatusSwitch, StatusTabs } from './ProductStatus';
+import { ProductTrash, StatusField, StatusSwitch, StatusTabs } from './ProductStatus';
 import { ProductStock } from './ProductStock';
 import { ProductVariants } from './ProductVariants';
 import { StockEditor } from './StockEditor';
@@ -47,11 +49,10 @@ interface Editing {
   visible: boolean;
 }
 
-const today = () => new Date().toLocaleDateString('en-CA');
-
 export function ContentManager({ kind }: { kind: ContentKind }) {
   const { shop, canEdit } = useShop();
-  const def = KINDS[kind];
+  const t = useTranslations('content');
+  const def = useMemo(() => kindDef(kind, t), [kind, t]);
   const base = `/api/proxy/manage/content/${kind}`;
   const m = shop.id;
   const [items, setItems] = useState<Item[]>();
@@ -65,9 +66,11 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
 
   const [categories, setCategories] = useState<Item[]>([]);
   const [products, setProducts] = useState<Item[]>([]);
+  const hasParent = !!def.parent;
   const hasLink = def.fields.some((f) => f.type === 'link');
 
   const isProduct = kind === 'product';
+  const ts = useTranslations('content.status');
   const [view, setView] = useState<StatusView>('all');
   const [trash, setTrash] = useState<Item[]>([]);
   const [notice, setNotice] = useState<{ text: string; undo?: () => void }>();
@@ -85,20 +88,20 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
   }, [load]);
   useEffect(() => {
     const list = (k: ContentKind) => api<Item[]>(`/api/proxy/manage/content/${k}`, { merchantId: m });
-    if (def.parent || hasLink) list('category').then(setCategories).catch(setError);
+    if (hasParent || hasLink) list('category').then(setCategories).catch(setError);
     if (hasLink) list('product').then(setProducts).catch(setError);
-  }, [def.parent, hasLink, m]);
+  }, [hasParent, hasLink, m]);
 
   // Danh mục vừa sửa thì cây phải mới theo.
   const tree = categoryOptions(kind === 'category' ? (items ?? []) : categories);
   const parentLabel = (id: string | null) => tree.find((c) => c.id === id)?.label;
-  const linkOptions = [...LINK_OPTIONS, ...contentLinkOptions(categories, products)];
+  const linkOptions = [...pageLinkOptions(t), ...contentLinkOptions(categories, products, t)];
   // Danh mục chỉ 2 cấp: chỉ chọn được danh mục chính, và mục đang có con thì phải ở cấp chính.
   const hasChildren = kind === 'category' && !!editing?.id && (items ?? []).some((i) => i.parentId === editing.id);
   const parentChoices = kind === 'category' ? (hasChildren ? [] : tree.filter((c) => c.root && c.id !== editing?.id)) : tree;
 
   // Danh mục xếp theo cây: danh mục con nằm ngay dưới danh mục chính.
-  const rows = kind === 'category' ? tree.flatMap((t) => items?.filter((i) => i.id === t.id) ?? []) : (items ?? []).filter(isProduct ? inView(view) : () => true);
+  const rows = kind === 'category' ? tree.flatMap((c) => items?.filter((i) => i.id === c.id) ?? []) : (items ?? []).filter(isProduct ? inView(view) : () => true);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -119,7 +122,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
     setError(undefined);
     setNotice(undefined);
     const fields = toForm(kind, item?.data);
-    if (!item && kind === 'post') fields.publishedAt = today();
+    if (!item && kind === 'post') fields.publishedAt = vnToday();
     const next: Editing = {
       id: item?.id,
       title: item?.title ?? '',
@@ -184,17 +187,13 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
     run(async () => {
       await api(`/api/proxy/manage/products/${it.id}/status`, { method: 'PUT', json: { status }, merchantId: m });
       await load();
-      setNotice({ text, undo: undo && (() => void setStatus(it, undo, `Đã hoàn tác cho “${it.title}”.`)) });
+      setNotice({ text, undo: undo && (() => void setStatus(it, undo, ts('undone', { name: it.title }))) });
     });
   const sell = (it: Item, on: boolean) =>
     setStatus(
       it,
       on ? 'published' : 'draft',
-      !on
-        ? `“${it.title}” đã về Bản nháp, khách không còn thấy.`
-        : hiddenByCategory(it.parentId, categories)
-          ? `“${it.title}” đang bán, nhưng khách chưa thấy vì danh mục của nó đang ẩn.`
-          : `“${it.title}” đang bán.`,
+      ts(!on ? 'nowDraft' : hiddenByCategory(it.parentId, categories) ? 'nowBlocked' : 'nowPublished', { name: it.title }),
       statusOf(it),
     );
 
@@ -206,7 +205,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
       if (editing?.id === id) setEditing(null);
       await load();
       const gone = trash.find((t) => t.id === id);
-      if (gone) setNotice({ text: `Đã xóa hẳn “${gone.title}”.` });
+      if (gone) setNotice({ text: ts('purged', { name: gone.title }) });
     });
 
   const set = (patch: Partial<Editing>) => setEditing((cur) => cur && { ...cur, ...patch });
@@ -229,7 +228,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
             api<Item[]>('/api/proxy/manage/content/category', { merchantId: m }).then(setCategories).catch(setError);
           }}
         />}
-      <ErrorBox error={error} labels={fieldLabels(kind)} />
+      <ErrorBox error={error} labels={fieldLabels(kind, t)} />
       {isProduct && (
         <div className="notice-top">
           <StatusNotice onDismiss={() => setNotice(undefined)}>
@@ -238,7 +237,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                 {notice.text}{' '}
                 {notice.undo && (
                   <button type="button" className="btn btn--link" ref={undoButton} onClick={notice.undo}>
-                    Hoàn tác
+                    {ts('undo')}
                   </button>
                 )}
               </>
@@ -333,13 +332,13 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
           items={trash}
           canEdit={canEdit}
           busy={busy}
-          onRestore={(it) => setStatus(it, 'draft', `Đã khôi phục “${it.title}” vào Bản nháp. Gạt công tắc để bán lại.`)}
+          onRestore={(it) => setStatus(it, 'draft', ts('restored', { name: it.title }))}
           onDelete={(it) => remove(it.id)}
         />
       ) : items.length === 0 ? (
         <div className="card muted">{def.empty}</div>
       ) : rows.length === 0 && view !== 'all' ? (
-        <div className="card muted">{EMPTY_VIEW[view]}</div>
+        <div className="card muted">{ts(view === 'published' ? 'emptyPublished' : 'emptyDraft')}</div>
       ) : (
         <ul className={kind === 'category' ? 'list' : 'list list--cols'}>
           {rows.map((it) => (
@@ -354,7 +353,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                   Thứ tự {it.sortOrder}
                   {!isProduct && !it.visible && ' · Đang ẩn'}
                 </small>
-                {isProduct && it.visible && hiddenByCategory(it.parentId, categories) && <small className="sell__blocked">Khách chưa thấy vì danh mục đang ẩn</small>}
+                {isProduct && it.visible && hiddenByCategory(it.parentId, categories) && <small className="sell__blocked">{ts('categoryHidden')}</small>}
               </div>
               {isProduct && <StatusSwitch title={it.title} on={it.visible} canEdit={canEdit} disabled={busy || editing?.id === it.id} onChange={(on) => sell(it, on)} />}
               {canEdit &&
@@ -377,10 +376,10 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                         type="button"
                         className="btn btn--ghost"
                         disabled={busy || editing?.id === it.id}
-                        onClick={() => setStatus(it, 'trash', `Đã chuyển “${it.title}” vào Thùng rác.`, statusOf(it))}
-                        aria-label={`Chuyển ${it.title} vào thùng rác`}
+                        onClick={() => setStatus(it, 'trash', ts('nowTrashed', { name: it.title }), statusOf(it))}
+                        aria-label={ts('toTrash', { name: it.title })}
                       >
-                        Xóa
+                        {ts('delete')}
                       </button>
                     ) : (
                       <button type="button" className="btn btn--danger" onClick={() => setConfirmId(it.id)} aria-label={`Xóa ${it.title}`}>

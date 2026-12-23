@@ -1,6 +1,7 @@
 'use client';
 import type { AlertSettings } from '@saas/schema';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { SMTP_PRESETS, parseRecipients, presetFor, type SmtpPresetId } from '../lib/alerts';
 import { api } from '../../../lib/client';
 import { BROWSER_NOTIFY_KEY } from './NewOrders';
@@ -9,19 +10,21 @@ import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
+import { useFormat } from '../../../lib/i18n/provider';
 
 const BASE = '/api/proxy/manage/alerts';
 
 export function Alerts() {
   const { shop } = useShop();
+  const t = useTranslations('alerts');
   return (
     <div className="stack stack--wide">
       <div className="head">
-        <h1>Thông báo</h1>
+        <h1>{t('title')}</h1>
       </div>
       <Browser />
       {shop.role === 'STAFF' ? (
-        <div className="card muted">Chủ cửa hàng hoặc quản trị viên cài thông báo qua email.</div>
+        <div className="card muted">{t('staff')}</div>
       ) : (
         <Email merchantId={shop.id} isOwner={shop.role === 'OWNER'} />
       )}
@@ -31,6 +34,7 @@ export function Alerts() {
 
 function Browser() {
   const [state, setState] = useState<'unsupported' | 'blocked' | 'on' | 'off'>('off');
+  const t = useTranslations('alerts.browser');
   const read = useCallback(() => {
     if (typeof Notification === 'undefined') return setState('unsupported');
     if (Notification.permission === 'denied') return setState('blocked');
@@ -46,18 +50,18 @@ function Browser() {
 
   return (
     <section className="card stack">
-      <h2>Trên Portal đang mở</h2>
-      <p className="muted">Đơn mới và lịch hẹn mới hiện ở đầu trang, kèm số đang chờ cạnh mục Đơn hàng, Lịch hẹn và trên tên thẻ trình duyệt. Portal kiểm tra 20 giây một lần.</p>
+      <h2>{t('title')}</h2>
+      <p className="muted">{t('intro')}</p>
       {state === 'unsupported' ? (
-        <p>Trình duyệt này không hỗ trợ thông báo.</p>
+        <p>{t('unsupported')}</p>
       ) : state === 'blocked' ? (
-        <p>Trình duyệt đang chặn thông báo từ trang này. Mở cài đặt trang của trình duyệt để cho phép.</p>
+        <p>{t('blocked')}</p>
       ) : (
         <div className="actions">
           <button type="button" className={state === 'on' ? 'btn btn--ghost' : 'btn'} onClick={() => void toggle()}>
-            {state === 'on' ? 'Tắt thông báo trình duyệt' : 'Bật thông báo trình duyệt'}
+            {t(state === 'on' ? 'turnOff' : 'turnOn')}
           </button>
-          {state === 'on' && <span className="muted">Đang bật trên máy này.</span>}
+          {state === 'on' && <span className="muted">{t('on')}</span>}
         </div>
       )}
     </section>
@@ -73,6 +77,8 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
   const busy = pending !== undefined;
   const fieldId = useId();
   const unsaved = useFormUnsaved();
+  const t = useTranslations('alerts.email');
+  const format = useFormat();
 
   const load = useCallback((mode: 'settings' | 'delivery') => {
     api<{ settings: AlertSettings | null }>(BASE, { merchantId }).then((d) => {
@@ -91,7 +97,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
   }, [merchantId]);
   useEffect(() => load('settings'), [load]);
 
-  if (!data) return error ? <LoadError error={error} /> : <p>Đang tải cài đặt email…</p>;
+  if (!data) return error ? <LoadError error={error} /> : <p>{t('loading')}</p>;
   const s = data.settings;
   const chosen = SMTP_PRESETS.find((p) => p.id === preset);
 
@@ -139,7 +145,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
       setData(r);
       unsaved.clear();
       (form.elements.namedItem('smtpPassword') as HTMLInputElement).value = '';
-      setNotice('Đã lưu. Bấm “Gửi thư thử” để kiểm tra.');
+      setNotice(t('saved'));
     } catch (err) {
       setError(err);
     } finally {
@@ -166,10 +172,10 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
 
   return (
     <section className="card stack">
-      <h2>Qua email, cả khi không mở Portal</h2>
+      <h2>{t('title')}</h2>
       <p className="muted">
-        Thư gửi bằng tài khoản email của cửa hàng. Thư có tên khách, số điện thoại đã che bớt, món hoặc dịch vụ; không có địa chỉ.
-        {!isOwner && ' Chỉ chủ cửa hàng được thay đổi.'}
+        {t('intro')}
+        {!isOwner && ` ${t('ownerOnly')}`}
       </p>
       <form
         key={s ? JSON.stringify([s.smtpHost, s.smtpUser, s.recipients]) : 'new'}
@@ -179,63 +185,63 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
         onChange={(e) => { setNotice(undefined); unsaved.onChange(e); }}
       >
         <fieldset className="alert-email__group">
-          <legend>Cấu hình gửi</legend>
-          {check('enabled', 'Bật gửi email', s?.enabled ?? true)}
-          <SelectMenu label="Dịch vụ email" value={preset} disabled={!isOwner || busy} onChange={(v) => setPreset(v as SmtpPresetId)}
-            options={[...SMTP_PRESETS.map((p) => ({ value: p.id, label: p.label })), { value: 'custom', label: 'Máy chủ khác' }]} />
+          <legend>{t('config')}</legend>
+          {check('enabled', t('enabled'), s?.enabled ?? true)}
+          <SelectMenu label={t('service')} value={preset} disabled={!isOwner || busy} onChange={(v) => setPreset(v as SmtpPresetId)}
+            options={[...SMTP_PRESETS.map((p) => ({ value: p.id, label: p.label })), { value: 'custom', label: t('other') }]} />
           {preset === 'custom' && (
             <div className="alert-email__smtp">
-              {input('smtpHost', 'Máy chủ gửi mail (SMTP)', { defaultValue: s?.smtpHost, required: true, placeholder: 'smtp.tenmien.vn' })}
-              <SelectMenu name="smtpPort" label="Cổng" defaultValue={String(s?.smtpPort ?? 465)} disabled={!isOwner || busy}
+              {input('smtpHost', t('host'), { defaultValue: s?.smtpHost, required: true, placeholder: 'smtp.tenmien.vn' })}
+              <SelectMenu name="smtpPort" label={t('port')} defaultValue={String(s?.smtpPort ?? 465)} disabled={!isOwner || busy}
                 options={[{ value: '465', label: '465 (SSL)' }, { value: '587', label: '587 (STARTTLS)' }]} />
             </div>
           )}
-          {input('smtpUser', 'Email gửi', { type: 'email', autoComplete: 'section-smtp username', defaultValue: s?.smtpUser, required: true })}
-          {input('smtpPassword', preset === 'gmail' ? 'Mật khẩu ứng dụng Gmail' : 'Mật khẩu email gửi', {
+          {input('smtpUser', t('from'), { type: 'email', autoComplete: 'section-smtp username', defaultValue: s?.smtpUser, required: true })}
+          {input('smtpPassword', t(preset === 'gmail' ? 'gmailPassword' : 'password'), {
             type: 'password',
             autoComplete: 'section-smtp new-password',
             required: !s,
-            placeholder: s ? 'Đã lưu, để trống nếu không đổi' : undefined,
+            placeholder: s ? t('passwordKept') : undefined,
             maxLength: 200,
           })}
-          {input('fromName', 'Tên người gửi (không bắt buộc)', { defaultValue: s?.fromName, maxLength: 80 })}
+          {input('fromName', t('sender'), { defaultValue: s?.fromName, maxLength: 80 })}
           <div className="field">
-            <label htmlFor={`${fieldId}-recipients`}>Email nhận</label>
-            <p className="alert-email__hint" id={`${fieldId}-recipients-hint`}>Mỗi dòng một địa chỉ, tối đa 5.</p>
+            <label htmlFor={`${fieldId}-recipients`}>{t('recipients')}</label>
+            <p className="alert-email__hint" id={`${fieldId}-recipients-hint`}>{t('recipientsHint')}</p>
             <textarea id={`${fieldId}-recipients`} name="recipients" aria-describedby={`${fieldId}-recipients-hint`} rows={3} required disabled={!isOwner || busy} defaultValue={s?.recipients.join('\n')} />
           </div>
         </fieldset>
         <fieldset className="alert-email__group">
-          <legend>Sự kiện gửi email</legend>
+          <legend>{t('events')}</legend>
           <div className="alert-email__options">
-            {check('onNewOrder', 'Báo khi có đơn mới', s?.onNewOrder ?? true)}
-            {check('onPaid', 'Báo khi đơn nhận đủ tiền chuyển khoản', s?.onPaid ?? true)}
-            {check('onBooking', 'Báo lịch hẹn mới và nhắc trước giờ hẹn', s?.onBooking ?? true)}
-            {check('onFeedback', 'Báo khi có phản ánh mới', s?.onFeedback ?? true)}
+            {check('onNewOrder', t('onNewOrder'), s?.onNewOrder ?? true)}
+            {check('onPaid', t('onPaid'), s?.onPaid ?? true)}
+            {check('onBooking', t('onBooking'), s?.onBooking ?? true)}
+            {check('onFeedback', t('onFeedback'), s?.onFeedback ?? true)}
           </div>
         </fieldset>
         {isOwner && (
           <fieldset className="alert-email__group">
-            <legend>Xác nhận thay đổi</legend>
-            {input('password', 'Mật khẩu đăng nhập', { type: 'password', autoComplete: 'current-password', required: true, maxLength: 128 })}
+            <legend>{t('confirm')}</legend>
+            {input('password', t('loginPassword'), { type: 'password', autoComplete: 'current-password', required: true, maxLength: 128 })}
           </fieldset>
         )}
         <ErrorBox error={error} />
-        {s?.lastError && <div className="alert alert--error">Lần gửi gần nhất bị lỗi: {s.lastError}</div>}
-        {s?.lastSentAt && !s.lastError && <p className="muted">Gửi thành công gần nhất: {new Date(s.lastSentAt).toLocaleString('vi-VN')}</p>}
+        {s?.lastError && <div className="alert alert--error">{t('lastError', { error: s.lastError })}</div>}
+        {s?.lastSentAt && !s.lastError && <p className="muted">{t('lastSent', { at: format.dateTime(s.lastSentAt) })}</p>}
         {isOwner && (
           <div className="actions">
             <button type="submit" className="btn" disabled={busy}>
-              {pending === 'save' ? 'Đang lưu…' : 'Lưu cài đặt email'}
+              {t(pending === 'save' ? 'saving' : 'save')}
             </button>
             {s && (
               <button
                 type="button"
                 className="btn btn--ghost"
                 disabled={busy}
-                onClick={() => void run(async () => `Đã gửi thư thử tới ${(await api<{ sentTo: string[] }>(`${BASE}/test`, { method: 'POST', merchantId })).sentTo.join(', ')}.`)}
+                onClick={() => void run(async () => t('testSent', { list: (await api<{ sentTo: string[] }>(`${BASE}/test`, { method: 'POST', merchantId })).sentTo.join(', ') }))}
               >
-                {pending === 'test' ? 'Đang gửi thư thử…' : 'Gửi thư thử'}
+                {t(pending === 'test' ? 'testing' : 'test')}
               </button>
             )}
           </div>

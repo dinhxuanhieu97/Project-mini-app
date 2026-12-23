@@ -2,11 +2,13 @@
 import type { SetupStatus } from '@saas/schema';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { sampleReminder } from '../../setup/lib/setup';
 
 /** Hiện từ lúc đổi mẫu tới khi xuất bản hoặc quay lại (còn cả khi tải lại trang). */
 export function SwitchedNotice({ merchantId, disabled, onRestore }: { merchantId: string; disabled: boolean; onRestore: () => void }) {
+  const setup = useTranslations('setup');
   const [asking, setAsking] = useState(false);
   const [status, setStatus] = useState<SetupStatus>();
 
@@ -15,7 +17,7 @@ export function SwitchedNotice({ merchantId, disabled, onRestore }: { merchantId
     api<SetupStatus>('/api/proxy/manage/setup', { merchantId }).then(setStatus, () => undefined);
   }, [merchantId]);
 
-  const samples = status && sampleReminder(status);
+  const samples = status && sampleReminder(status, setup);
   return (
     <section className="card switched" aria-labelledby="switched-title">
       <strong id="switched-title">Đã đổi mẫu trong bản nháp.</strong>

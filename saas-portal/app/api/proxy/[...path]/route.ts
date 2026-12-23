@@ -6,9 +6,9 @@ const MAX_BODY = 4 * 1024 * 1024;
 
 async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
-  if (!allowedPath(path)) return fail(404, 'NOT_FOUND', 'Không tìm thấy');
-  if (!checkOrigin(req)) return fail(403, 'BAD_ORIGIN', 'Yêu cầu không hợp lệ');
-  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return fail(413, 'FILE_TOO_LARGE', 'Ảnh quá lớn');
+  if (!allowedPath(path)) return fail(req, 404, 'NOT_FOUND', 'notFound');
+  if (!checkOrigin(req)) return fail(req, 403, 'BAD_ORIGIN', 'badOrigin');
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return fail(req, 413, 'FILE_TOO_LARGE', 'imageTooLarge');
   const body = req.method === 'GET' ? undefined : await req.arrayBuffer();
   return toResponse(
     await forwardWithSession(req, {

@@ -1,18 +1,23 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { LEGAL_DRAFT_NOTICE, type LegalDoc } from '@saas/schema';
+import { getLocale } from '../../lib/i18n/server';
+import { translator } from '../../lib/i18n/messages';
 import { ProductBrand } from './ProductBrand';
 
-/** Trang công khai hiển thị một văn bản pháp lý (T6). Nội dung lấy từ `@saas/schema` legal.ts. */
-export function LegalPage({ doc }: { doc: LegalDoc }) {
+/** Trang công khai hiển thị một văn bản pháp lý (T6). Nội dung lấy từ `@saas/schema` legal.ts, chỉ có tiếng Việt (Q15). */
+export async function LegalPage({ doc }: { doc: LegalDoc }) {
+  const locale = await getLocale();
+  const t = translator(locale, 'common');
   return (
     <div className="center">
       <article className="card legal">
         <ProductBrand />
         <h1>{doc.title}</h1>
         <p className="muted">
-          Phiên bản {doc.version}, cập nhật {doc.updated}
+          {t('legal.version', { version: doc.version, updated: doc.updated })}
         </p>
+        {locale !== 'vi' && <div className="alert">{t('legal.vietnameseOnly')}</div>}
         {doc.draft && (
           <div className="alert alert--warn" role="note">
             {LEGAL_DRAFT_NOTICE}
@@ -26,7 +31,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
           </section>
         ))}
         <p className="legal__links">
-          <Link href="/dieu-khoan">Điều khoản dịch vụ</Link> · <Link href="/chinh-sach-du-lieu">Chính sách dữ liệu</Link> · <Link href="/login">Đăng nhập</Link>
+          <Link href="/dieu-khoan">{t('legal.terms')}</Link> · <Link href="/chinh-sach-du-lieu">{t('legal.privacy')}</Link> · <Link href="/login">{t('legal.signIn')}</Link>
         </p>
       </article>
     </div>
@@ -50,13 +55,4 @@ function LegalBody({ body }: { body: string[] }) {
   }
   flush();
   return <>{out}</>;
-}
-
-/** Câu đồng ý dưới nút đăng ký. */
-export function LegalNotice({ action = 'đăng ký' }: { action?: string }) {
-  return (
-    <p className="muted legal-notice">
-      Bằng việc {action}, bạn đồng ý với <Link href="/dieu-khoan">Điều khoản dịch vụ</Link> và <Link href="/chinh-sach-du-lieu">Chính sách dữ liệu</Link>.
-    </p>
-  );
 }

@@ -1,3 +1,5 @@
+import { browserT } from './i18n/browser';
+
 /** Gọi API qua proxy của Portal. Token nằm trong cookie HttpOnly, mã ở trình duyệt không chạm tới. */
 export class ApiFail extends Error {
   constructor(
@@ -26,13 +28,13 @@ export async function api<T>(
   try {
     res = await fetch(url, { method: opts.method ?? 'GET', headers, body: opts.file ?? (opts.json !== undefined ? JSON.stringify(opts.json) : undefined) });
   } catch {
-    throw new ApiFail(0, 'NETWORK', 'Không kết nối được máy chủ');
+    throw new ApiFail(0, 'NETWORK', browserT('errors')('network'));
   }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && url.startsWith('/api/proxy/')) window.location.replace('/login');
-    throw new ApiFail(res.status, body.code ?? 'ERROR', body.message ?? `Lỗi ${res.status}`, body.issues);
+    throw new ApiFail(res.status, body.code ?? 'ERROR', body.message ?? browserT('errors')('status', { status: res.status }), body.issues);
   }
   return body as T;
 }

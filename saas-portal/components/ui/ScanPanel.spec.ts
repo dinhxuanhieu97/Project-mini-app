@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderText as renderToStaticMarkup } from '../../lib/i18n/testing';
 import { ScanPanel } from './ScanPanel';
 import { ShowcaseStage } from './ShowcaseStage';
 

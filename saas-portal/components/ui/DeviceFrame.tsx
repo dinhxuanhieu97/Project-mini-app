@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useTranslations } from 'use-intl';
 import { PhoneMockup, type PhoneMockupProps } from '@saas/ui';
 import { DEVICE, OUTER, deviceScale } from '../../lib/device';
 
 /** Đặt nội dung vào màn hình điện thoại cỡ chuẩn rồi thu nhỏ theo tỉ lệ cho vừa chỗ trống. Phần tử cha phải có chiều cao. */
 export function DeviceFrame({ children, status }: { children: ReactNode; status?: PhoneMockupProps['status'] }) {
+  const t = useTranslations('common');
   const room = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
 
@@ -31,7 +33,7 @@ export function DeviceFrame({ children, status }: { children: ReactNode; status?
           </div>
         </div>
       </div>
-      {percent > 0 && percent < 100 && <small className="device__note">Đang thu nhỏ còn {percent}% cho vừa màn hình của bạn</small>}
+      {percent > 0 && percent < 100 && <small className="device__note">{t('device.scaled', { percent })}</small>}
     </>
   );
 }

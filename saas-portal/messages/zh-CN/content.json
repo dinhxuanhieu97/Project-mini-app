@@ -1,0 +1,153 @@
+{
+  "banner": {
+    "title": "横幅",
+    "titleLabel": "标题",
+    "addLabel": "添加横幅",
+    "empty": "还没有横幅。",
+    "fields": {
+      "subtitle": "副标题",
+      "link": "点击后打开"
+    }
+  },
+  "service": {
+    "title": "服务",
+    "titleLabel": "服务名称",
+    "addLabel": "添加服务",
+    "empty": "还没有服务。",
+    "fields": {
+      "price": "售价 (đ)",
+      "originalPrice": "原价 (đ)",
+      "sessions": "次数",
+      "durationMin": "时长（分钟）"
+    },
+    "hints": {
+      "originalPrice": "无折扣时请留空"
+    }
+  },
+  "promotion": {
+    "title": "优惠",
+    "titleLabel": "优惠名称",
+    "addLabel": "添加优惠",
+    "empty": "还没有优惠。",
+    "fields": {
+      "label": "引导语",
+      "highlight": "突出内容",
+      "note": "备注",
+      "ctaLabel": "按钮文字",
+      "link": "按钮打开"
+    },
+    "hints": {
+      "label": "例如：Giảm đến（最高优惠）",
+      "highlight": "例如：30%"
+    }
+  },
+  "post": {
+    "title": "资讯",
+    "titleLabel": "文章标题",
+    "addLabel": "撰写新文章",
+    "empty": "还没有文章。",
+    "fields": {
+      "tag": "标签",
+      "publishedAt": "发布日期",
+      "body": "内容"
+    }
+  },
+  "branch": {
+    "title": "分店",
+    "titleLabel": "分店名称",
+    "addLabel": "添加分店",
+    "empty": "还没有分店。添加地址，让客户知道去哪里。",
+    "fields": {
+      "address": "地址",
+      "phone": "电话号码",
+      "hours": "营业时间"
+    },
+    "hints": {
+      "hours": "例如：9:00–20:00"
+    }
+  },
+  "category": {
+    "title": "分类",
+    "titleLabel": "分类名称",
+    "addLabel": "添加分类",
+    "empty": "还没有分类。创建分类，让客户更快找到商品。",
+    "parent": "上级分类",
+    "parentNone": "无（一级分类）"
+  },
+  "product": {
+    "title": "商品",
+    "titleLabel": "商品名称",
+    "addLabel": "添加商品",
+    "empty": "还没有商品。添加第一个商品，客户即可在 Mini App 中看到。",
+    "parent": "分类",
+    "parentNone": "未分类",
+    "fields": {
+      "price": "售价 (đ)",
+      "originalPrice": "原价 (đ)",
+      "unit": "规格",
+      "featured": "推荐商品",
+      "description": "商品描述",
+      "variants": "款式"
+    },
+    "hints": {
+      "originalPrice": "无折扣时请留空",
+      "unit": "例如：Chai 30ml（30 毫升/瓶）"
+    }
+  },
+  "status": {
+    "label": "按状态筛选",
+    "all": "全部（{n}）",
+    "publishedTab": "在售（{n}）",
+    "draftTab": "草稿（{n}）",
+    "trashTab": "回收站（{n}）",
+    "published": "在售",
+    "draft": "草稿",
+    "emptyPublished": "暂无在售商品。打开草稿商品的开关，顾客即可看到。",
+    "emptyDraft": "没有草稿。停售的商品会放在这里，仅店铺可见。",
+    "emptyTrash": "回收站为空。删除的商品会放在这里，可以恢复。",
+    "sell": "出售 {name}",
+    "sellThis": "出售此商品",
+    "onHelp": "保存后顾客即可看到并下单。",
+    "offHelp": "仅店铺可见。想出售时再打开。",
+    "categoryHidden": "分类已隐藏，顾客暂时看不到",
+    "trashedOn": "删除于 {date}",
+    "forever": "彻底删除后无法找回。",
+    "delete": "删除",
+    "toTrash": "将 {name} 移到回收站",
+    "restore": "恢复",
+    "restoreItem": "恢复 {name}",
+    "purge": "彻底删除",
+    "purgeItem": "彻底删除 {name}",
+    "confirmPurge": "确认彻底删除",
+    "keep": "保留",
+    "undo": "撤销",
+    "nowDraft": "“{name}”已转为草稿，顾客不再看到。",
+    "nowPublished": "“{name}”已在售。",
+    "nowBlocked": "“{name}”已在售，但所属分类已隐藏，顾客暂时看不到。",
+    "nowTrashed": "已将“{name}”移到回收站。",
+    "restored": "已将“{name}”恢复为草稿。打开开关即可重新出售。",
+    "undone": "已撤销对“{name}”的操作。",
+    "purged": "已彻底删除“{name}”。"
+  },
+  "page": {
+    "home": "首页",
+    "products": "商品",
+    "services": "服务",
+    "news": "资讯",
+    "cart": "购物车",
+    "account": "我的",
+    "promotions": "优惠",
+    "branches": "分店",
+    "orders": "订单",
+    "about": "关于我们",
+    "feedback": "意见反馈",
+    "lookup": "办件查询"
+  },
+  "link": {
+    "page": "{page}页面",
+    "followOa": "关注 Zalo OA",
+    "chatOa": "与 Zalo OA 聊天",
+    "category": "分类：{name}",
+    "product": "商品：{name}"
+  }
+}
