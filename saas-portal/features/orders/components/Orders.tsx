@@ -14,6 +14,7 @@ import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox, LoadError } from '../../../components/ui/ui';
 import { useFormat } from '../../../lib/i18n/provider';
 import { Loading } from '../../../components/ui/Loading';
+import { Icon } from '../../../components/ui/IconButton';
 
 interface Page extends Paged<ManageOrder> {
   newCount: number;
@@ -63,7 +64,8 @@ export function Orders() {
     <div className="stack stack--wide">
       <div className="head">
         <h1>{t('title')}</h1>
-        <button type="button" className="btn btn--ghost" onClick={() => void reload()}>
+        <button type="button" className="btn btn--ghost btn--icon" onClick={() => void reload()}>
+          <Icon icon="reload" />
           {t('reload')}
         </button>
       </div>

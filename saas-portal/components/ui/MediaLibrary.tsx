@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'reac
 import { useTranslations } from 'use-intl';
 import { ApiFail, api } from '../../lib/client';
 import { addToGallery, type PickedImage } from '../../lib/media-pick';
-import { IconButton } from './IconButton';
+import { Icon, IconButton } from './IconButton';
 import { useShop } from '../layout/Shell';
 
 export interface MediaItem extends PickedImage {
@@ -116,7 +116,8 @@ export function MediaLibraryDialog({
             {uploading ? t('media.uploading') : t('media.upload')}
             <input ref={fileRef} type="file" multiple accept={ACCEPT} hidden disabled={uploading} onChange={handleUpload} />
           </label>
-          <button type="button" className="btn btn--ghost" onClick={() => void load()} disabled={loading}>
+          <button type="button" className="btn btn--ghost btn--icon" onClick={() => void load()} disabled={loading}>
+            <Icon icon="reload" />
             {t('media.reload')}
           </button>
         </div>
