@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { MAIL, localeOfShop, mailDate, type UserLocale } from '../common/mail-text';
 import { DbService } from '../db/db.service';
 import { ALERT_OPTIONS } from '../tokens';
 import { ALERT_MAX_ATTEMPTS, type AlertOptions } from './alerts.service';
@@ -9,21 +10,13 @@ export type ReminderKind = '7d' | '1d' | 'expired';
 const LEASE_MS = 5 * 60_000;
 const BATCH = 10;
 
-const vnDate = (d: Date) => new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
-
 /** Nội dung thư nhắc gia hạn. Không chứa dữ liệu khách của shop. */
-export function reminderMessage(kind: ReminderKind, shopName: string, planName: string, expiresAt: Date, portalUrl: string | null): Omit<MailMessage, 'to'> {
-  const date = vnDate(expiresAt);
-  const subject =
-    kind === 'expired' ? `[${shopName}] Gói ${planName} đã hết hạn, chỉnh sửa đang bị khóa`
-    : kind === '1d' ? `[${shopName}] Gói ${planName} hết hạn ngày mai (${date})`
-    : `[${shopName}] Gói ${planName} sắp hết hạn (${date})`;
-  const body =
-    kind === 'expired'
-      ? [`Gói ${planName} của cửa hàng ${shopName} đã hết hạn ngày ${date}.`, 'Ứng dụng của khách và đơn hàng vẫn hoạt động bình thường, nhưng chưa sửa được giao diện, nội dung và ảnh cho đến khi gia hạn.']
-      : [`Gói ${planName} của cửa hàng ${shopName} hết hạn ngày ${date}.`, 'Sau ngày này ứng dụng của khách vẫn chạy, nhưng giao diện, nội dung và ảnh sẽ bị khóa chỉnh sửa. Gia hạn trước để không gián đoạn.'];
-  const text = [...body, ...(portalUrl ? ['', `Xem tài nguyên: ${portalUrl.replace(/\/+$/, '')}/usage`] : []), '', 'Thư tự động từ Mini App Portal, không cần trả lời.'].join('\n');
-  return { subject, text };
+export function reminderMessage(kind: ReminderKind, shopName: string, planName: string, expiresAt: Date, portalUrl: string | null, locale: UserLocale = 'vi'): Omit<MailMessage, 'to'> {
+  const { colon, plan } = MAIL[locale];
+  const date = mailDate(expiresAt, locale);
+  const body = plan[kind === 'expired' ? 'expired' : 'soon'](shopName, planName, date);
+  const text = [...body, ...(portalUrl ? ['', `${plan.see}${colon}${portalUrl.replace(/\/+$/, '')}/usage`] : []), '', plan.footer].join('\n');
+  return { subject: plan.subject[kind](shopName, planName, date), text };
 }
 
 interface Claimed {
@@ -95,9 +88,9 @@ export class PlanRemindersService {
       const owners = (
         await c.query(`SELECT u.email FROM merchant_members mm JOIN users u ON u.id = mm.user_id WHERE mm.merchant_id = $1 AND mm.role = 'OWNER' ORDER BY u.email`, [merchantId])
       ).rows.map((x) => x.email as string);
-      return { m, owners };
+      return { m, owners, locale: await localeOfShop(c, merchantId) };
     });
-    const { m, owners } = info;
+    const { m, owners, locale } = info;
     // Đã gia hạn (hạn khác mốc đã xếp) hoặc shop bị tạm ngưng: không gửi nữa.
     if (!m || m.status !== 'active' || !m.same_expiry) {
       await this.finish(merchantId, r, 'Bỏ qua: hạn gói đã đổi.');
@@ -109,7 +102,7 @@ export class PlanRemindersService {
     }
     let error: string | null = null;
     try {
-      await this.opts.mailer.send(this.opts.platformSmtp!, { to: owners.slice(0, 5), ...reminderMessage(r.kind, m.name, m.plan_name, new Date(r.expires_at), this.opts.portalUrl) });
+      await this.opts.mailer.send(this.opts.platformSmtp!, { to: owners.slice(0, 5), ...reminderMessage(r.kind, m.name, m.plan_name, new Date(r.expires_at), this.opts.portalUrl, locale) });
     } catch (e) {
       error = (e instanceof Error ? e.message : 'Gửi email thất bại.').slice(0, 300);
     }

@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, Ip, Post, UseGuards } from '@nestjs/common';
+import { localeOfRequest } from '../common/mail-text';
 import { MembersService } from '../members/members.service';
 import { AccountService } from './account.service';
 import { Auth, AuthContext, AuthGuard } from './auth.guard';
@@ -17,8 +18,8 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(201)
-  register(@Body() body: unknown, @Ip() ip: string, @Headers('user-agent') ua?: string) {
-    return this.auth.register(body, ua, ip);
+  register(@Body() body: unknown, @Ip() ip: string, @Headers('user-agent') ua?: string, @Headers('x-locale') locale?: string) {
+    return this.auth.register(body, ua, ip, localeOfRequest(locale));
   }
 
   @Post('login')
@@ -44,6 +45,14 @@ export class AuthController {
   @UseGuards(AuthGuard)
   me(@Auth() a: AuthContext) {
     return this.auth.me(a.userId);
+  }
+
+  /** Ngôn ngữ của tài khoản: dùng cho thư và khi đăng nhập ở máy khác. */
+  @Post('locale')
+  @HttpCode(200)
+  @UseGuards(AuthGuard)
+  setLocale(@Auth() a: AuthContext, @Body() body: unknown) {
+    return this.auth.setLocale(a.userId, body);
   }
 
   /** Quên mật khẩu: luôn 202 dù email có tài khoản hay không. */

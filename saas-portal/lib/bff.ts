@@ -72,6 +72,7 @@ const SEGMENT = /^[A-Za-z0-9_-]{1,64}$/;
 const AUTH_PATHS = new Set([
   'auth/me',
   'auth/email/resend',
+  'auth/locale',
   'auth/2fa/setup',
   'auth/2fa/enable',
   'auth/2fa/disable',
@@ -111,6 +112,9 @@ export function sameOrigin(method: string, origin: string | null, host: string |
   }
 }
 
+/** API chỉ dịch câu lỗi khi có header này; tiếng Việt là mặc định nên không gửi. */
+export const localeHeader = (locale: Locale | undefined): Record<string, string> => (locale && locale !== DEFAULT_LOCALE ? { 'x-locale': locale } : {});
+
 export interface ForwardInput {
   method: string;
   /** Đường dẫn sau /v1/, ví dụ "manage/content/service". */
@@ -123,7 +127,7 @@ export interface ForwardInput {
   clientIp?: string | null;
   accessToken?: string;
   refreshToken?: string;
-  /** Ngôn ngữ của câu lỗi do chính Portal trả. */
+  /** Ngôn ngữ của câu lỗi, cả do Portal lẫn do API trả. */
   locale?: Locale;
 }
 
@@ -156,6 +160,7 @@ export async function forward(
     if (input.contentType) headers['content-type'] = input.contentType;
     if (input.merchantId) headers['x-merchant-id'] = input.merchantId;
     if (input.clientIp) headers['x-forwarded-for'] = input.clientIp;
+    Object.assign(headers, localeHeader(input.locale));
     return fetchFn(`${deps.apiUrl}/v1/${input.path}${input.search ?? ''}`, {
       method: input.method,
       headers,

@@ -1,18 +1,22 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
-import { KIND_LABEL, TOPUP_PRESETS, creditsFor, formatCredit, formatDelta, parseAmount, type WalletView } from '../lib/wallet';
+import { TOPUP_PRESETS, creditsFor, formatCredit, formatDelta, parseAmount, type WalletView } from '../lib/wallet';
 import { BillingSection } from './BillingSection';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError } from '../../../components/ui/ui';
-import { viFormat } from '../../../lib/i18n/format';
+import { useFormat } from '../../../lib/i18n/provider';
 
 /** Ví Credit: số dư, nạp bằng chuyển khoản (tự đối soát), lịch sử biến động. Chỉ OWNER/ADMIN. */
 export function Wallet() {
   const { shop, isManager } = useShop();
+  const t = useTranslations('wallet');
+  const common = useTranslations('common');
+  const format = useFormat();
   const [data, setData] = useState<WalletView>();
   const [error, setError] = useState<unknown>();
-  const [input, setInput] = useState('500.000');
+  const [input, setInput] = useState(() => format.number(500_000));
   const [checking, setChecking] = useState(false);
   const amount = parseAmount(input);
   const validAmount = amount !== null && !Number.isNaN(amount) ? amount : undefined;
@@ -24,8 +28,8 @@ export function Wallet() {
 
   useEffect(() => {
     if (!isManager) return;
-    const t = setTimeout(() => load(validAmount).then(setData).catch(setError), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => load(validAmount).then(setData).catch(setError), 300);
+    return () => clearTimeout(timer);
   }, [load, validAmount, isManager]);
 
   async function recheck() {
@@ -40,107 +44,107 @@ export function Wallet() {
     }
   }
 
-  if (!isManager) return <div className="alert">Chỉ chủ cửa hàng hoặc quản trị viên xem được ví Credit.</div>;
-  if (!data) return error ? <LoadError error={error} /> : <p role="status">Đang tải…</p>;
+  if (!isManager) return <div className="alert">{t('managersOnly')}</div>;
+  if (!data) return error ? <LoadError error={error} /> : <p role="status">{common('loading')}</p>;
 
   return (
     <div className="stack stack--wide">
       <div className="head">
-        <h1>Ví Credit</h1>
-        <span className="muted">1 Credit = 1.000đ, đã gồm VAT</span>
+        <h1>{t('title')}</h1>
+        <span className="muted">{t('rate')}</span>
       </div>
       {error ? <ErrorBox error={error} /> : null}
       <div className="page-cols">
         <div className="stack">
           <section className="card wallet-balance">
-            <span className="muted">Số dư</span>
-            <strong className="wallet-balance__value">{formatCredit(data.balance)}</strong>
-            <a href="/addons">Dùng để mua tiện ích</a>
+            <span className="muted">{t('balance')}</span>
+            <strong className="wallet-balance__value">{formatCredit(data.balance, format)}</strong>
+            <a href="/addons">{t('useForAddons')}</a>
           </section>
 
           <section className="card">
-            <h2>Nạp Credit</h2>
+            <h2>{t('topup.title')}</h2>
             {!data.emailVerified ? (
-              <p className="muted">Xác minh email để nạp Credit: mở thư xác minh hoặc bấm "Gửi lại thư xác minh" ở đầu trang.</p>
+              <p className="muted">{t('topup.verifyFirst')}</p>
             ) : !data.topup ? (
-              <p className="muted">Nền tảng chưa mở nạp tiền. Vui lòng quay lại sau.</p>
+              <p className="muted">{t('topup.closed')}</p>
             ) : (
               <div className="topup">
                 <div className="stack">
                   <label className="field">
-                    <span>Số tiền muốn nạp</span>
+                    <span>{t('topup.amount')}</span>
                     <input inputMode="numeric" value={input} onChange={(e) => setInput(e.target.value)} aria-invalid={amount !== null && Number.isNaN(amount)} />
                   </label>
                   {amount !== null && Number.isNaN(amount) ? (
-                    <small className="field-error">Nhập số tiền chẵn nghìn đồng, ví dụ 500.000.</small>
+                    <small className="field-error">{t('topup.invalid', { example: format.number(500_000) })}</small>
                   ) : (
-                    validAmount && <small className="muted">Nhận {formatCredit(creditsFor(validAmount))}</small>
+                    validAmount && <small className="muted">{t('topup.receive', { credit: formatCredit(creditsFor(validAmount), format) })}</small>
                   )}
                   <div className="topup__presets">
                     {TOPUP_PRESETS.map((p) => (
-                      <button key={p} type="button" className="btn btn--ghost" aria-pressed={validAmount === p} onClick={() => setInput(p.toLocaleString('vi-VN'))}>
-                        {p.toLocaleString('vi-VN')}
+                      <button key={p} type="button" className="btn btn--ghost" aria-pressed={validAmount === p} onClick={() => setInput(format.number(p))}>
+                        {format.number(p)}
                       </button>
                     ))}
                   </div>
                   <dl className="topup__info">
-                    <dt>Ngân hàng</dt>
+                    <dt>{t('topup.bank')}</dt>
                     <dd>{data.topup.bankCode}</dd>
-                    <dt>Số tài khoản</dt>
+                    <dt>{t('topup.account')}</dt>
                     <dd>
                       <strong>{data.topup.accountNumber}</strong>
                     </dd>
-                    <dt>Chủ tài khoản</dt>
+                    <dt>{t('topup.holder')}</dt>
                     <dd>{data.topup.accountName}</dd>
-                    <dt>Nội dung</dt>
+                    <dt>{t('topup.content')}</dt>
                     <dd>
                       <strong className="topup__code">{data.topup.content}</strong>{' '}
                       <button type="button" className="btn btn--ghost" onClick={() => navigator.clipboard?.writeText(data.topup!.content)}>
-                        Chép
+                        {t('topup.copy')}
                       </button>
                     </dd>
                   </dl>
                   <p className="muted">
-                    Ghi đúng nội dung để hệ thống tự cộng Credit. Mỗi cửa hàng có một mã riêng, dùng được cho mọi lần nạp. Tiền về thì số dư tự cập nhật, thường trong vài phút.
+                    {t('topup.contentHelp')}
                   </p>
                   <p className="muted">
-                    Mỗi lần nạp có một hóa đơn điện tử, gửi tới email ở mục Hóa đơn bên dưới. Credit chỉ dùng trong Mini App Portal, không đổi lại thành tiền và không hoàn lại.
+                    {t('topup.invoiceHelp')}
                   </p>
                   <div>
                     <button type="button" className="btn" onClick={recheck} disabled={checking}>
-                      {checking ? 'Đang kiểm tra…' : 'Tôi đã chuyển, kiểm tra số dư'}
+                      {checking ? t('topup.checking') : t('topup.recheck')}
                     </button>
                   </div>
                 </div>
-                {validAmount && <img className="topup__qr" src={data.topup.qrUrl} alt={`Mã QR chuyển ${validAmount.toLocaleString('vi-VN')}đ, nội dung ${data.topup.content}`} width={220} height={220} />}
+                {validAmount && <img className="topup__qr" src={data.topup.qrUrl} alt={t('topup.qr', { amount: format.vnd(validAmount), content: data.topup.content })} width={220} height={220} />}
               </div>
             )}
           </section>
         </div>
         <BillingSection />
         <section className="card table-scroll">
-          <h2>Lịch sử</h2>
+          <h2>{t('history.title')}</h2>
           {data.ledger.length === 0 ? (
-            <p className="muted">Chưa có giao dịch nào.</p>
+            <p className="muted">{t('history.empty')}</p>
           ) : (
             <table className="table">
               <thead>
                 <tr>
-                  <th>Thời gian</th>
-                  <th>Loại</th>
-                  <th>Nội dung</th>
-                  <th className="num">Biến động</th>
-                  <th className="num">Số dư</th>
+                  <th>{t('history.time')}</th>
+                  <th>{t('history.kind')}</th>
+                  <th>{t('history.note')}</th>
+                  <th className="num">{t('history.delta')}</th>
+                  <th className="num">{t('balance')}</th>
                 </tr>
               </thead>
               <tbody>
                 {data.ledger.map((l) => (
                   <tr key={l.id}>
-                    <td>{viFormat.dateTime(l.createdAt)}</td>
-                    <td>{KIND_LABEL[l.kind]}</td>
+                    <td>{format.dateTime(l.createdAt)}</td>
+                    <td>{t(`kind.${l.kind}`)}</td>
                     <td>{l.note}</td>
-                    <td className={`num ${l.delta > 0 ? 'wallet-in' : ''}`}>{formatDelta(l.delta)}</td>
-                    <td className="num">{l.balanceAfter.toLocaleString('vi-VN')}</td>
+                    <td className={`num ${l.delta > 0 ? 'wallet-in' : ''}`}>{formatDelta(l.delta, format)}</td>
+                    <td className="num">{format.number(l.balanceAfter)}</td>
                   </tr>
                 ))}
               </tbody>

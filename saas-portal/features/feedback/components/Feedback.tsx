@@ -1,7 +1,8 @@
 'use client';
-import { DEFAULT_FEEDBACK_TOPICS, FEEDBACK_STATUS_LABELS, type FeedbackSettings, type FeedbackStatus, type FeedbackSummary, type ManageFeedback, type Paged } from '@saas/schema';
+import { DEFAULT_FEEDBACK_TOPICS, type FeedbackSettings, type FeedbackStatus, type FeedbackSummary, type ManageFeedback, type Paged } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { ApiFail, api } from '../../../lib/client';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { confirmDiscard } from '../../../lib/dirty';
@@ -14,9 +15,9 @@ import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { FEEDBACK_SUMMARY_URL } from '../../alerts/components/NewOrders';
 import { feedChanged } from '../../alerts/lib/alerts';
 import {
-  MAX_TOPICS, REPLY_COPY, REPLY_MAX, STATUS_FILTERS, canHandle, checkSettings, emptyFeedback, feedbackActions, formatPhone, replyError, settingsInput,
+  MAX_TOPICS, REPLY_MAX, STATUS_FILTERS, canHandle, checkSettings, emptyFeedback, feedbackActions, filterLabel, formatPhone, replyError, settingsInput,
 } from '../lib/feedback';
-import { viFormat } from '../../../lib/i18n/format';
+import { useFormat } from '../../../lib/i18n/provider';
 
 interface Page extends Paged<ManageFeedback> {
   /** Số phiếu "Mới" của cả cửa hàng (không chỉ trang đang tải). */
@@ -25,11 +26,10 @@ interface Page extends Paged<ManageFeedback> {
 
 const BASE = '/api/proxy/manage/feedback';
 const REFRESH_MS = 30_000;
-const FILTERS = STATUS_FILTERS.map((f) => f.value);
-const when = viFormat.dateMinute;
 
 /** Ảnh phản ánh không có đường dẫn công khai: đọc qua proxy có phiên đăng nhập rồi hiện từ bộ nhớ. */
 function TicketImage({ merchantId, ticketId, imageId, label }: { merchantId: string; ticketId: string; imageId: string; label: string }) {
+  const t = useTranslations('feedback');
   const [src, setSrc] = useState<string>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -48,8 +48,8 @@ function TicketImage({ merchantId, ticketId, imageId, label }: { merchantId: str
       if (url) URL.revokeObjectURL(url);
     };
   }, [merchantId, ticketId, imageId]);
-  if (failed) return <span className="feedback__img feedback__img--missing">Không tải được ảnh</span>;
-  if (!src) return <span className="feedback__img feedback__img--loading" aria-label={`Đang tải ${label}`} />;
+  if (failed) return <span className="feedback__img feedback__img--missing">{t('image.failed')}</span>;
+  if (!src) return <span className="feedback__img feedback__img--loading" aria-label={t('image.loading', { label })} />;
   return (
     <a href={src} target="_blank" rel="noreferrer" className="feedback__img">
       <img src={src} alt={label} />
@@ -58,6 +58,8 @@ function TicketImage({ merchantId, ticketId, imageId, label }: { merchantId: str
 }
 
 function Settings({ merchantId, settings, turnOn, onSaved, onClose }: { merchantId: string; settings: FeedbackSettings; turnOn: boolean; onSaved: (s: FeedbackSettings) => void; onClose: () => void }) {
+  const t = useTranslations('feedback');
+  const common = useTranslations('common');
   // Mở từ nút "Bật nhận phản ánh" thì ô đã đánh dấu sẵn, chủ chỉ còn bấm Lưu (S346).
   const [enabled, setEnabled] = useState(settings.enabled || turnOn);
   const [topics, setTopics] = useState<string[]>(settings.topics);
@@ -66,7 +68,7 @@ function Settings({ merchantId, settings, turnOn, onSaved, onClose }: { merchant
   const [checked, setChecked] = useState(false);
   const dirty = enabled !== settings.enabled || topics.join('\n') !== settings.topics.join('\n');
   useUnsaved(dirty);
-  const problems = checkSettings(enabled, topics);
+  const problems = checkSettings(topics, t);
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -89,30 +91,30 @@ function Settings({ merchantId, settings, turnOn, onSaved, onClose }: { merchant
 
   return (
     <form className="card stack feedback-settings" onSubmit={save} noValidate>
-      <h2>Cài đặt nhận phản ánh</h2>
+      <h2>{t('settings.title')}</h2>
       <label className="check">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
-        <span>Nhận phản ánh từ người dân qua Mini App</span>
+        <span>{t('settings.enable')}</span>
       </label>
-      {enabled && !settings.enabled && <p className="muted">Bấm “Lưu cài đặt” để bắt đầu nhận phản ánh.</p>}
+      {enabled && !settings.enabled && <p className="muted">{t('settings.pressSave')}</p>}
       <fieldset className="feedback-settings__topics">
-        <legend>Chủ đề người dân chọn khi gửi</legend>
+        <legend>{t('settings.topics')}</legend>
         <ol className="feedback-settings__list">
-          {topics.map((t, n) => {
+          {topics.map((topic, n) => {
             const rowError = checked ? problems.rows[n] : undefined;
             return (
               <li key={n}>
                 <div className="feedback-settings__row">
                   <input
-                    aria-label={`Chủ đề ${n + 1}`}
-                    value={t}
+                    aria-label={t('settings.topic', { n: n + 1 })}
+                    value={topic}
                     maxLength={120}
                     aria-invalid={!!rowError}
                     aria-describedby={rowError ? `topic-${n}-error` : undefined}
                     onChange={(e) => setTopics((list) => list.map((x, i) => (i === n ? e.target.value : x)))}
                   />
                   <button type="button" className="btn btn--ghost" disabled={topics.length <= 1} onClick={() => setTopics((list) => list.filter((_, i) => i !== n))}>
-                    Xóa
+                    {t('settings.delete')}
                   </button>
                 </div>
                 {rowError && (
@@ -127,20 +129,20 @@ function Settings({ merchantId, settings, turnOn, onSaved, onClose }: { merchant
         {checked && problems.list && <p className="field-error">{problems.list}</p>}
         {topics.length < MAX_TOPICS && (
           <button type="button" className="btn btn--ghost" onClick={() => setTopics((list) => [...list, ''])}>
-            Thêm chủ đề
+            {t('settings.add')}
           </button>
         )}
       </fieldset>
       <p className="muted">
-        Để người dân thấy trang gửi phản ánh, thêm nút hoặc mục menu trỏ tới “Trang Phản ánh” ở <Link href="/builder">Giao diện</Link>.
+        {t.rich('settings.where', { design: (c) => <Link href="/builder">{c}</Link> })}
       </p>
       <ErrorBox error={error} />
       <div className="actions">
         <button type="submit" className="btn" disabled={busy}>
-          {busy ? 'Đang lưu…' : 'Lưu cài đặt'}
+          {busy ? common('saving') : t('settings.save')}
         </button>
         <button type="button" className="btn btn--ghost" disabled={busy} onClick={cancel}>
-          Hủy
+          {common('cancel')}
         </button>
       </div>
     </form>
@@ -148,15 +150,16 @@ function Settings({ merchantId, settings, turnOn, onSaved, onClose }: { merchant
 }
 
 function ReplyForm({ next, saved, busy, error, onSubmit, onCancel }: { next: 'answered' | 'rejected'; saved: string; busy: boolean; error?: string; onSubmit: (text: string) => void; onCancel: () => void }) {
+  const t = useTranslations('feedback');
+  const common = useTranslations('common');
   const [text, setText] = useState(saved);
   const [local, setLocal] = useState<string>();
-  const copy = REPLY_COPY[next];
   useUnsaved(text !== saved);
   const shown = local ?? error;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const problem = replyError(text, next);
+    const problem = replyError(text, next, t);
     setLocal(problem);
     if (!problem) onSubmit(text.trim());
   };
@@ -164,9 +167,9 @@ function ReplyForm({ next, saved, busy, error, onSubmit, onCancel }: { next: 'an
   return (
     <form className="stack feedback__reply-form" onSubmit={submit} noValidate>
       <div className="field">
-        <label htmlFor="feedback-reply">{copy.label}</label>
+        <label htmlFor="feedback-reply">{t(`reply.${next}.label`)}</label>
         <p className="muted" id="feedback-reply-hint">
-          {copy.hint}
+          {t(`reply.${next}.hint`)}
         </p>
         <textarea
           id="feedback-reply"
@@ -192,10 +195,10 @@ function ReplyForm({ next, saved, busy, error, onSubmit, onCancel }: { next: 'an
       </div>
       <div className="actions">
         <button type="submit" className={next === 'rejected' ? 'btn btn--danger' : 'btn'} disabled={busy}>
-          {busy ? 'Đang lưu…' : copy.submit}
+          {busy ? common('saving') : t(`reply.${next}.submit`)}
         </button>
         <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => confirmDiscard(text !== saved) && onCancel()}>
-          Hủy
+          {common('cancel')}
         </button>
       </div>
     </form>
@@ -203,6 +206,8 @@ function ReplyForm({ next, saved, busy, error, onSubmit, onCancel }: { next: 'an
 }
 
 function Detail({ merchantId, ticket, manager, onBack, onChanged }: { merchantId: string; ticket: ManageFeedback; manager: boolean; onBack: () => void; onChanged: (t: ManageFeedback) => Promise<void> }) {
+  const t = useTranslations('feedback');
+  const when = useFormat().dateMinute;
   const [editing, setEditing] = useState<'answered' | 'rejected'>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -217,10 +222,10 @@ function Detail({ merchantId, ticket, manager, onBack, onChanged }: { merchantId
     setReplyIssue(undefined);
     setNotice(undefined);
     try {
-      const t = await api<ManageFeedback>(`${BASE}/${ticket.id}`, { method: 'PUT', json: { status: next, ...(reply !== undefined ? { reply } : {}) }, merchantId });
+      const updated = await api<ManageFeedback>(`${BASE}/${ticket.id}`, { method: 'PUT', json: { status: next, ...(reply !== undefined ? { reply } : {}) }, merchantId });
       setEditing(undefined);
-      setNotice(next === 'in_progress' ? 'Đã chuyển sang Đang xử lý.' : next === 'answered' ? 'Đã gửi trả lời. Người dân xem được trong Mini App.' : 'Đã lưu lý do không xử lý.');
-      await onChanged(t);
+      setNotice(t(next === 'in_progress' ? 'done.in_progress' : next === 'answered' ? 'done.answered' : 'done.rejected'));
+      await onChanged(updated);
     } catch (e) {
       const issue = e instanceof ApiFail ? e.issues.find((i) => i.path[0] === 'reply') : undefined;
       if (issue) setReplyIssue(issue.message);
@@ -230,13 +235,13 @@ function Detail({ merchantId, ticket, manager, onBack, onChanged }: { merchantId
     }
   }
 
-  const actions = manager ? feedbackActions(ticket.status) : [];
+  const actions = manager ? feedbackActions(ticket.status, t) : [];
   const final = ticket.status === 'answered' || ticket.status === 'rejected';
   return (
     <div className="stack stack--wide">
       <div className="head">
         <button type="button" className="btn btn--ghost" onClick={() => confirmDiscard(!!editing) && onBack()}>
-          ‹ Quay lại danh sách
+          ‹ {t('detail.back')}
         </button>
       </div>
       <article className="card stack feedback__detail">
@@ -244,13 +249,13 @@ function Detail({ merchantId, ticket, manager, onBack, onChanged }: { merchantId
           <h2 ref={heading} tabIndex={-1}>
             {ticket.code}
           </h2>
-          <span className={`badge badge--fb-${ticket.status}`}>{FEEDBACK_STATUS_LABELS[ticket.status]}</span>
-          <span className="muted">Gửi lúc {when(ticket.createdAt)}</span>
+          <span className={`badge badge--fb-${ticket.status}`}>{t(`status.${ticket.status}`)}</span>
+          <span className="muted">{t('detail.sentAt', { time: when(ticket.createdAt) })}</span>
         </div>
         <dl className="feedback__meta">
-          <dt>Chủ đề</dt>
+          <dt>{t('list.topic')}</dt>
           <dd>{ticket.topic}</dd>
-          <dt>Người gửi</dt>
+          <dt>{t('list.sender')}</dt>
           <dd>
             {ticket.customer.name} · <a href={`tel:${ticket.customer.phone}`}>{formatPhone(ticket.customer.phone)}</a>
           </dd>
@@ -259,15 +264,15 @@ function Detail({ merchantId, ticket, manager, onBack, onChanged }: { merchantId
         {ticket.imageIds.length > 0 && (
           <div className="feedback__imgs">
             {ticket.imageIds.map((id, n) => (
-              <TicketImage key={id} merchantId={merchantId} ticketId={ticket.id} imageId={id} label={`Ảnh ${n + 1} của ${ticket.code}`} />
+              <TicketImage key={id} merchantId={merchantId} ticketId={ticket.id} imageId={id} label={t('image.label', { n: n + 1, code: ticket.code })} />
             ))}
           </div>
         )}
         {final && ticket.reply && !editing && (
           <div className="feedback__reply">
-            <strong>{ticket.status === 'rejected' ? 'Lý do không xử lý' : 'Câu trả lời'}</strong>
+            <strong>{t(ticket.status === 'rejected' ? 'reply.rejected.label' : 'detail.answer')}</strong>
             <p className="feedback__text">{ticket.reply}</p>
-            {ticket.repliedAt && <p className="muted">Lúc {when(ticket.repliedAt)}</p>}
+            {ticket.repliedAt && <p className="muted">{t('detail.at', { time: when(ticket.repliedAt) })}</p>}
           </div>
         )}
         {notice && <StatusNotice onDismiss={() => setNotice(undefined)}>{notice}</StatusNotice>}
@@ -299,7 +304,7 @@ function Detail({ merchantId, ticket, manager, onBack, onChanged }: { merchantId
             ))}
           </div>
         ) : (
-          !manager && <p className="muted">Chỉ chủ cửa hàng và quản lý trả lời được phản ánh.</p>
+          !manager && <p className="muted">{t('detail.managersOnly')}</p>
         )}
       </article>
     </div>
@@ -307,6 +312,9 @@ function Detail({ merchantId, ticket, manager, onBack, onChanged }: { merchantId
 }
 
 export function Feedback() {
+  const t = useTranslations('feedback');
+  const common = useTranslations('common');
+  const when = useFormat().dateMinute;
   const { shop } = useShop();
   const m = shop.id;
   const manager = canHandle(shop.role);
@@ -332,15 +340,15 @@ export function Feedback() {
       ]).then(([p, s]): Page => ({ ...p, newCount: s.newCount })),
     [m],
   );
-  const list = usePagedList({ filters: FILTERS, fetchPage, refreshMs: REFRESH_MS });
+  const list = usePagedList({ filters: STATUS_FILTERS, fetchPage, refreshMs: REFRESH_MS });
   const { filter, data: page, error, reload } = list;
   const items = page?.items ?? [];
-  const open = opened && (items.find((t) => t.id === opened.id && t.updatedAt >= opened.updatedAt) ?? opened);
+  const open = opened && (items.find((o) => o.id === opened.id && o.updatedAt >= opened.updatedAt) ?? opened);
   const newCount = page?.newCount ?? 0;
 
-  const changed = async (t: ManageFeedback) => {
-    setOpened(t);
-    list.setData((p) => p && { ...p, items: p.items.map((o) => (o.id === t.id ? t : o)) });
+  const changed = async (next: ManageFeedback) => {
+    setOpened(next);
+    list.setData((p) => p && { ...p, items: p.items.map((o) => (o.id === next.id ? next : o)) });
     feedChanged(FEEDBACK_SUMMARY_URL);
     await reload();
   };
@@ -349,29 +357,29 @@ export function Feedback() {
     return <Detail merchantId={m} ticket={open} manager={manager} onBack={() => { setOpened(undefined); list.comeBack(); }} onChanged={changed} />;
   }
 
-  const openButton = (t: ManageFeedback) => (
-    <button type="button" className="btn btn--ghost" onClick={(e) => { list.leave(e.currentTarget); setOpened(t); }} aria-label={`Xem phản ánh ${t.code}`}>
-      Xem
+  const openButton = (item: ManageFeedback) => (
+    <button type="button" className="btn btn--ghost" onClick={(e) => { list.leave(e.currentTarget); setOpened(item); }} aria-label={t('list.viewNth', { code: item.code })}>
+      {t('list.view')}
     </button>
   );
 
   return (
     <div className="stack stack--wide feedback-page">
       <div className="head">
-        <h1>Phản ánh</h1>
+        <h1>{t('title')}</h1>
         <div className="actions">
           {manager && settings && !editSettings && (
             <button type="button" className="btn btn--ghost" onClick={() => setEditSettings('open')}>
-              Cài đặt
+              {t('list.settings')}
             </button>
           )}
           <button type="button" className="btn btn--ghost" onClick={() => void reload()}>
-            Tải lại
+            {t('list.reload')}
           </button>
         </div>
       </div>
       {settingsError ? <LoadError error={settingsError} onRetry={loadSettings} /> : null}
-      {saved && <StatusNotice onDismiss={() => setSaved(false)}>Đã lưu cài đặt phản ánh.</StatusNotice>}
+      {saved && <StatusNotice onDismiss={() => setSaved(false)}>{t('list.settingsSaved')}</StatusNotice>}
       {editSettings && settings ? (
         <Settings
           merchantId={m}
@@ -388,61 +396,61 @@ export function Feedback() {
         settings &&
         !settings.enabled && (
           <div className="alert alert--warn">
-            Chưa nhận phản ánh: người dân chưa gửi được.{' '}
+            {t('list.off')}{' '}
             {manager ? (
               <button type="button" className="btn btn--link" onClick={() => setEditSettings('turnOn')}>
-                Bật nhận phản ánh
+                {t('list.turnOn')}
               </button>
             ) : (
-              'Nhờ chủ cửa hàng hoặc quản lý bật trong Cài đặt.'
+              t('list.askManager')
             )}
           </div>
         )
       )}
-      {newCount > 0 && <div className="alert">Có {newCount} phản ánh mới chờ xử lý.</div>}
-      <div className="tabs list-top" ref={list.top} role="group" aria-label="Lọc theo trạng thái">
+      {newCount > 0 && <div className="alert">{t('list.waiting', { n: newCount })}</div>}
+      <div className="tabs list-top" ref={list.top} role="group" aria-label={t('filter.label')}>
         {STATUS_FILTERS.map((f) => (
-          <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => list.change({ filter: f.value })}>
-            {f.label}
+          <button key={f} type="button" aria-pressed={filter === f} onClick={() => list.change({ filter: f })}>
+            {filterLabel(f, t)}
           </button>
         ))}
       </div>
       <ErrorBox error={error} />
       {!page ? (
-        !error && <p>Đang tải phản ánh…</p>
+        !error && <p>{t('list.loading')}</p>
       ) : !items.length ? (
-        <div className="card muted">{emptyFeedback(filter)}</div>
+        <div className="card muted">{emptyFeedback(filter, t)}</div>
       ) : wide ? (
         <div className="card feedback__table" aria-busy={list.stale}>
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">Mã</th>
-                <th scope="col">Chủ đề</th>
-                <th scope="col">Người gửi</th>
-                <th scope="col">Gửi lúc</th>
-                <th scope="col">Trạng thái</th>
+                <th scope="col">{t('list.code')}</th>
+                <th scope="col">{t('list.topic')}</th>
+                <th scope="col">{t('list.sender')}</th>
+                <th scope="col">{t('list.time')}</th>
+                <th scope="col">{t('list.status')}</th>
                 <th scope="col">
-                  <span className="sr-only">Thao tác</span>
+                  <span className="sr-only">{t('list.actions')}</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {items.map((t) => (
-                <tr key={t.id} data-row={t.id}>
+              {items.map((o) => (
+                <tr key={o.id} data-row={o.id}>
                   <td className="feedback__code">
-                    <strong>{t.code}</strong>
+                    <strong>{o.code}</strong>
                   </td>
                   <td className="feedback__cell">
-                    <span className="feedback__topic">{t.topic}</span>
-                    <span className="muted feedback__snippet">{t.content}</span>
+                    <span className="feedback__topic">{o.topic}</span>
+                    <span className="muted feedback__snippet">{o.content}</span>
                   </td>
-                  <td className="feedback__cell">{t.customer.name}</td>
-                  <td className="feedback__when">{when(t.createdAt)}</td>
+                  <td className="feedback__cell">{o.customer.name}</td>
+                  <td className="feedback__when">{when(o.createdAt)}</td>
                   <td>
-                    <span className={`badge badge--fb-${t.status}`}>{FEEDBACK_STATUS_LABELS[t.status]}</span>
+                    <span className={`badge badge--fb-${o.status}`}>{t(`status.${o.status}`)}</span>
                   </td>
-                  <td className="num">{openButton(t)}</td>
+                  <td className="num">{openButton(o)}</td>
                 </tr>
               ))}
             </tbody>
@@ -450,18 +458,18 @@ export function Feedback() {
         </div>
       ) : (
         <ul className="list" aria-busy={list.stale}>
-          {items.map((t) => (
-            <li key={t.id} data-row={t.id} className="card order feedback__card">
+          {items.map((o) => (
+            <li key={o.id} data-row={o.id} className="card order feedback__card">
               <div className="order__head">
-                <strong>{t.code}</strong>
-                <span className={`badge badge--fb-${t.status}`}>{FEEDBACK_STATUS_LABELS[t.status]}</span>
+                <strong>{o.code}</strong>
+                <span className={`badge badge--fb-${o.status}`}>{t(`status.${o.status}`)}</span>
               </div>
-              <p className="muted">{when(t.createdAt)}</p>
+              <p className="muted">{when(o.createdAt)}</p>
               <p>
-                <strong>{t.topic}</strong> · {t.customer.name}
+                <strong>{o.topic}</strong> · {o.customer.name}
               </p>
-              <p className="feedback__snippet">{t.content}</p>
-              <div className="actions">{openButton(t)}</div>
+              <p className="feedback__snippet">{o.content}</p>
+              <div className="actions">{openButton(o)}</div>
             </li>
           ))}
         </ul>
@@ -471,8 +479,8 @@ export function Feedback() {
       )}
       {settings && !editSettings && settings.enabled && (
         <p className="muted">
-          Đang nhận phản ánh với {settings.topics.length} chủ đề: {settings.topics.join(', ')}.
-          {settings.topics.join('|') === DEFAULT_FEEDBACK_TOPICS.join('|') && manager ? ' Bấm Cài đặt để đặt chủ đề riêng của cơ quan.' : ''}
+          {t('list.receiving', { n: settings.topics.length, topics: settings.topics.join(', ') })}
+          {settings.topics.join('|') === DEFAULT_FEEDBACK_TOPICS.join('|') && manager ? ` ${t('list.ownTopics')}` : ''}
         </p>
       )}
     </div>

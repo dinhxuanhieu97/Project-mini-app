@@ -1,17 +1,21 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
-import { STATUS_TEXT, invoiceRef, normalizeTaxCode, validateBilling, vatText, type BillingErrors, type BillingProfile, type Invoice } from '../lib/billing';
+import { useTranslations } from 'use-intl';
+import { normalizeTaxCode, validateBilling, vatText, type BillingErrors, type BillingProfile, type Invoice } from '../lib/billing';
 import { api } from '../../../lib/client';
-import { formatCredit, formatVnd } from '../lib/wallet';
+import { formatCredit } from '../lib/wallet';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
-import { viFormat } from '../../../lib/i18n/format';
+import { useFormat } from '../../../lib/i18n/provider';
 
 const EMPTY: BillingProfile = { buyerType: 'company', taxCode: '', legalName: '', address: '', email: '' };
 
 /** Thông tin xuất hóa đơn và danh sách hóa đơn tiền nạp (S84). Trong trang Ví Credit, chỉ OWNER/ADMIN. */
 export function BillingSection() {
   const { shop } = useShop();
+  const t = useTranslations('wallet');
+  const common = useTranslations('common');
+  const format = useFormat();
   const [profile, setProfile] = useState<BillingProfile | null>();
   const [invoices, setInvoices] = useState<Invoice[]>();
   const [form, setForm] = useState<BillingProfile>(EMPTY);
@@ -35,7 +39,7 @@ export function BillingSection() {
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    const errs = validateBilling(form);
+    const errs = validateBilling(form, t);
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setBusy(true);
@@ -66,33 +70,33 @@ export function BillingSection() {
 
   return (
     <section className="card stack">
-      <h2>Hóa đơn</h2>
+      <h2>{t('billing.title')}</h2>
       {error ? <ErrorBox error={error} /> : null}
       {profile === undefined ? (
-        <p role="status">Đang tải…</p>
+        <p role="status">{common('loading')}</p>
       ) : editing ? (
         <form className="stack billing-form" onSubmit={save} noValidate>
-          {!profile && <p className="muted">Khai thông tin để hóa đơn ghi đúng người mua. Chưa khai thì hóa đơn không ghi tên người mua.</p>}
+          {!profile && <p className="muted">{t('billing.intro')}</p>}
           <fieldset className="billing-form__type" disabled={busy}>
-            <legend>Xuất hóa đơn cho</legend>
+            <legend>{t('billing.for')}</legend>
             <label className="check">
-              <input type="radio" name="buyerType" checked={form.buyerType === 'company'} onChange={() => set('buyerType')('company')} /> Doanh nghiệp, hộ kinh doanh
+              <input type="radio" name="buyerType" checked={form.buyerType === 'company'} onChange={() => set('buyerType')('company')} /> {t('billing.company')}
             </label>
             <label className="check">
-              <input type="radio" name="buyerType" checked={form.buyerType === 'personal'} onChange={() => set('buyerType')('personal')} /> Cá nhân
+              <input type="radio" name="buyerType" checked={form.buyerType === 'personal'} onChange={() => set('buyerType')('personal')} /> {t('billing.personal')}
             </label>
           </fieldset>
-          {field('taxCode', form.buyerType === 'company' ? 'Mã số thuế' : 'Mã số thuế (nếu có)', { inputMode: 'numeric', autoComplete: 'off' })}
-          {field('legalName', form.buyerType === 'company' ? 'Tên đơn vị' : 'Họ tên')}
-          {field('address', 'Địa chỉ')}
-          {field('email', 'Email nhận hóa đơn', { type: 'email', autoComplete: 'email' })}
+          {field('taxCode', t(form.buyerType === 'company' ? 'billing.taxCode' : 'billing.taxCodeOptional'), { inputMode: 'numeric', autoComplete: 'off' })}
+          {field('legalName', t(form.buyerType === 'company' ? 'billing.companyName' : 'billing.personName'))}
+          {field('address', t('billing.address'))}
+          {field('email', t('billing.email'), { type: 'email', autoComplete: 'email' })}
           <div className="row">
             <button type="submit" className="btn" disabled={busy}>
-              {busy ? 'Đang lưu…' : 'Lưu thông tin hóa đơn'}
+              {busy ? common('saving') : t('billing.save')}
             </button>
             {profile && (
               <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => setEditing(false)}>
-                Hủy
+                {common('cancel')}
               </button>
             )}
           </div>
@@ -101,22 +105,22 @@ export function BillingSection() {
         profile && (
           <div className="billing-profile">
             <dl className="topup__info">
-              <dt>Người mua</dt>
+              <dt>{t('billing.buyer')}</dt>
               <dd>{profile.legalName}</dd>
               {profile.taxCode && (
                 <>
-                  <dt>Mã số thuế</dt>
+                  <dt>{t('billing.taxCode')}</dt>
                   <dd>{profile.taxCode}</dd>
                 </>
               )}
-              <dt>Địa chỉ</dt>
+              <dt>{t('billing.address')}</dt>
               <dd>{profile.address}</dd>
-              <dt>Email nhận</dt>
+              <dt>{t('billing.emailShort')}</dt>
               <dd>{profile.email}</dd>
             </dl>
             {saved && (
               <small className="muted" role="status">
-                Đã lưu. Áp dụng cho các hóa đơn chưa xuất.
+                {t('billing.saved')}
               </small>
             )}
             <div>
@@ -130,7 +134,7 @@ export function BillingSection() {
                   setEditing(true);
                 }}
               >
-                Sửa thông tin hóa đơn
+                {t('billing.edit')}
               </button>
             </div>
           </div>
@@ -142,35 +146,35 @@ export function BillingSection() {
           <table className="table">
             <thead>
               <tr>
-                <th>Ngày nạp</th>
-                <th className="num">Số tiền</th>
-                <th className="num">Credit</th>
-                <th>Thuế</th>
-                <th>Hóa đơn</th>
+                <th>{t('billing.date')}</th>
+                <th className="num">{t('billing.amount')}</th>
+                <th className="num">{t('billing.credit')}</th>
+                <th>{t('billing.tax')}</th>
+                <th>{t('billing.invoice')}</th>
               </tr>
             </thead>
             <tbody>
               {invoices.map((i) => (
                 <tr key={i.id}>
-                  <td>{viFormat.date(i.paidAt)}</td>
-                  <td className="num">{formatVnd(i.totalVnd)}</td>
-                  <td className="num">{formatCredit(i.credits)}</td>
+                  <td>{format.date(i.paidAt)}</td>
+                  <td className="num">{format.vnd(i.totalVnd)}</td>
+                  <td className="num">{formatCredit(i.credits, format)}</td>
                   <td>
-                    {vatText(i.vatRate)}
-                    {i.vatRate !== null && <small className="muted"> ({formatVnd(i.vatVnd)})</small>}
+                    {vatText(i.vatRate, t, format)}
+                    {i.vatRate !== null && <small className="muted"> ({format.vnd(i.vatVnd)})</small>}
                   </td>
                   <td>
                     {i.status === 'ISSUED' ? (
                       <>
-                        {invoiceRef(i.invoiceSeries!, i.invoiceNo!, i.issuedOn!).replace(/^s/, 'S')}
+                        {t('billing.ref', { no: i.invoiceNo!, series: i.invoiceSeries!, date: format.day(i.issuedOn!) })}
                         {i.replaces.map((r) => (
                           <small key={`${r.series}-${r.no}`} className="muted invoice-replaced">
-                            Thay thế hóa đơn {invoiceRef(r.series, r.no, r.issuedOn)}
+                            {t('billing.replaces', { no: r.no, series: r.series, date: format.day(r.issuedOn) })}
                           </small>
                         ))}
                       </>
                     ) : (
-                      <span className="badge">{STATUS_TEXT[i.status]}</span>
+                      <span className="badge">{t('billing.pending')}</span>
                     )}
                   </td>
                 </tr>
@@ -179,7 +183,7 @@ export function BillingSection() {
           </table>
         </div>
       ) : (
-        invoices && <p className="muted">Chưa có hóa đơn. Mỗi lần nạp Credit sẽ có một hóa đơn ở đây.</p>
+        invoices && <p className="muted">{t('billing.empty')}</p>
       )}
     </section>
   );

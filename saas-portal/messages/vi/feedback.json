@@ -1,0 +1,89 @@
+{
+  "title": "Phản ánh",
+  "status": {
+    "new": "Mới",
+    "in_progress": "Đang xử lý",
+    "answered": "Đã trả lời",
+    "rejected": "Không xử lý"
+  },
+  "action": {
+    "in_progress": "Đang xử lý",
+    "answer": "Trả lời",
+    "editAnswer": "Sửa câu trả lời",
+    "reject": "Không xử lý",
+    "editReason": "Sửa lý do"
+  },
+  "reply": {
+    "answered": {
+      "label": "Câu trả lời cho người dân",
+      "hint": "Người dân đọc câu này trong Mini App.",
+      "submit": "Gửi trả lời"
+    },
+    "rejected": {
+      "label": "Lý do không xử lý",
+      "hint": "Bắt buộc. Người dân đọc lý do này trong Mini App.",
+      "submit": "Lưu lý do"
+    },
+    "missing": "Nhập nội dung trả lời",
+    "missingReason": "Nhập lý do không xử lý",
+    "tooLong": "Câu trả lời tối đa {max, number} ký tự"
+  },
+  "done": {
+    "in_progress": "Đã chuyển sang Đang xử lý.",
+    "answered": "Đã gửi trả lời. Người dân xem được trong Mini App.",
+    "rejected": "Đã lưu lý do không xử lý."
+  },
+  "filter": {
+    "all": "Tất cả",
+    "label": "Lọc theo trạng thái"
+  },
+  "empty": "Chưa có phản ánh. Phản ánh người dân gửi trong Mini App sẽ hiện ở đây.",
+  "emptyFilter": "Không có phản ánh nào ở mục \"{status}\".",
+  "image": {
+    "failed": "Không tải được ảnh",
+    "loading": "Đang tải {label}",
+    "label": "Ảnh {n} của {code}"
+  },
+  "settings": {
+    "title": "Cài đặt nhận phản ánh",
+    "enable": "Nhận phản ánh từ người dân qua Mini App",
+    "pressSave": "Bấm “Lưu cài đặt” để bắt đầu nhận phản ánh.",
+    "topics": "Chủ đề người dân chọn khi gửi",
+    "topic": "Chủ đề {n}",
+    "delete": "Xóa",
+    "add": "Thêm chủ đề",
+    "where": "Để người dân thấy trang gửi phản ánh, thêm nút hoặc mục menu trỏ tới “Trang Phản ánh” ở <design>Giao diện</design>.",
+    "save": "Lưu cài đặt",
+    "tooLong": "Chủ đề tối đa {max} ký tự",
+    "duplicate": "Chủ đề này đã có ở trên",
+    "needOne": "Nhập ít nhất một chủ đề",
+    "tooMany": "Tối đa {max} chủ đề"
+  },
+  "detail": {
+    "back": "Quay lại danh sách",
+    "sentAt": "Gửi lúc {time}",
+    "answer": "Câu trả lời",
+    "at": "Lúc {time}",
+    "managersOnly": "Chỉ chủ cửa hàng và quản lý trả lời được phản ánh."
+  },
+  "list": {
+    "viewNth": "Xem phản ánh {code}",
+    "view": "Xem",
+    "settings": "Cài đặt",
+    "reload": "Tải lại",
+    "settingsSaved": "Đã lưu cài đặt phản ánh.",
+    "off": "Chưa nhận phản ánh: người dân chưa gửi được.",
+    "turnOn": "Bật nhận phản ánh",
+    "askManager": "Nhờ chủ cửa hàng hoặc quản lý bật trong Cài đặt.",
+    "waiting": "Có {n} phản ánh mới chờ xử lý.",
+    "loading": "Đang tải phản ánh…",
+    "code": "Mã",
+    "topic": "Chủ đề",
+    "sender": "Người gửi",
+    "time": "Gửi lúc",
+    "status": "Trạng thái",
+    "actions": "Thao tác",
+    "receiving": "Đang nhận phản ánh với {n} chủ đề: {topics}.",
+    "ownTopics": "Bấm Cài đặt để đặt chủ đề riêng của cơ quan."
+  }
+}

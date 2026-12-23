@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, Ip, Post, UseGuards } from '@nestjs/common';
+import { localeOfRequest } from '../common/mail-text';
 import { Auth, AuthContext, AuthGuard } from './auth.guard';
 import { OAuthService } from './oauth.service';
 
@@ -44,8 +45,8 @@ export class OAuthController {
 
   @Post('oauth/signup')
   @HttpCode(201)
-  signup(@Body() body: unknown, @Ip() ip: string, @Headers('user-agent') ua?: string) {
-    return this.oauth.signup(body, ua, ip);
+  signup(@Body() body: unknown, @Ip() ip: string, @Headers('user-agent') ua?: string, @Headers('x-locale') locale?: string) {
+    return this.oauth.signup(body, ua, ip, localeOfRequest(locale));
   }
 
   @Post('oauth/link')

@@ -2,17 +2,18 @@
 import { LOW_STOCK } from '@saas/blocks';
 import { MAX_STOCK, type StockInput, type StockLevel } from '@saas/schema';
 import { useRef, useState, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { Icon } from '../../../components/ui/IconButton';
 import { QuantityInput } from '../../../components/ui/QuantityInput';
 import { ApiFail, api } from '../../../lib/client';
+import { useFormat } from '../../../lib/i18n/provider';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { levelKey, stockTone } from '../lib/stock';
 
-const number = (n: number) => n.toLocaleString('vi-VN');
-
 function Tag({ quantity }: { quantity: number }) {
+  const t = useTranslations('content');
   const tone = stockTone(quantity, LOW_STOCK);
-  return tone ? <span className={`badge badge--stock-${tone}`}>{tone === 'out' ? 'Hết hàng' : 'Sắp hết'}</span> : null;
+  return tone ? <span className={`badge badge--stock-${tone}`}>{t(`stock.${tone}`)}</span> : null;
 }
 
 interface Product {
@@ -27,6 +28,9 @@ interface Product {
  * `onStale`: số trên máy chủ vừa đổi, nơi dùng tải lại danh sách; số đang gõ được giữ nguyên.
  */
 export function StockEditor<T extends Product>({ item, canEdit, merchantId, onSaved, onStale }: { item: T; canEdit: boolean; merchantId: string; onSaved: (item: T) => void; onStale: () => Promise<unknown> }) {
+  const t = useTranslations('content');
+  const common = useTranslations('common');
+  const { number } = useFormat();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -59,7 +63,7 @@ export function StockEditor<T extends Product>({ item, canEdit, merchantId, onSa
       // Nút Lưu biến mất: giữ con trỏ trong ô này, nhưng không vào ô số để điện thoại khỏi bật bàn phím.
       box.current?.focus();
     } catch (err) {
-      setError(err instanceof ApiFail ? (err.issues[0]?.message ?? err.message) : 'Chưa lưu được. Thử lại.');
+      setError(err instanceof ApiFail ? (err.issues[0]?.message ?? err.message) : t('stock.failed'));
       if (err instanceof ApiFail && err.code === 'STOCK_CHANGED') await onStale().catch(() => undefined);
     } finally {
       setBusy(false);
@@ -81,21 +85,19 @@ export function StockEditor<T extends Product>({ item, canEdit, merchantId, onSa
   const low = rows.some((r) => r.saved !== null && stockTone(r.saved, LOW_STOCK) === 'low');
   const listId = `stock-${item.id}`;
   return (
-    <form className="stock" ref={box} tabIndex={-1} onSubmit={save} aria-label={`Số còn của ${item.title}`}>
+    <form className="stock" ref={box} tabIndex={-1} onSubmit={save} aria-label={t('stock.of', { name: item.title })}>
       {variants.length > 0 ? (
         <div className="stock__head">
           <button type="button" className="stock__toggle" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
-            <span>
-              Còn <strong>{number(total)}</strong>
-            </span>
+            <span>{t.rich('stock.total', { total: number(total), b: (c) => <strong>{c}</strong> })}</span>
             <Icon icon="chevron" />
           </button>
-          {out === rows.length ? <Tag quantity={0} /> : out > 0 ? <span className="badge badge--stock-out">{out} biến thể hết</span> : low && <Tag quantity={1} />}
+          {out === rows.length ? <Tag quantity={0} /> : out > 0 ? <span className="badge badge--stock-out">{t('stock.variantsOut', { n: out })}</span> : low && <Tag quantity={1} />}
         </div>
       ) : (
         <div className="stock__line">
-          <span>Còn</span>
-          {canEdit ? <QuantityInput label={`Số còn của ${item.title}`} max={MAX_STOCK} value={rows[0]!.text} onChange={(t) => edit('', t)} /> : <strong>{number(rows[0]!.saved ?? 0)}</strong>}
+          <span>{t('stock.left')}</span>
+          {canEdit ? <QuantityInput label={t('stock.of', { name: item.title })} max={MAX_STOCK} value={rows[0]!.text} onChange={(text) => edit('', text)} /> : <strong>{number(rows[0]!.saved ?? 0)}</strong>}
           <Tag quantity={rows[0]!.saved ?? 0} />
         </div>
       )}
@@ -107,7 +109,7 @@ export function StockEditor<T extends Product>({ item, canEdit, merchantId, onSa
                 {r.name}
                 {r.saved !== null && <Tag quantity={r.saved} />}
               </span>
-              {canEdit ? <QuantityInput label={`Số còn của ${item.title}, ${r.name}`} max={MAX_STOCK} value={r.text} onChange={(t) => edit(r.key, t)} /> : <strong>{r.saved === null ? 'Chưa nhập' : number(r.saved)}</strong>}
+              {canEdit ? <QuantityInput label={t('stock.ofVariant', { name: item.title, variant: r.name })} max={MAX_STOCK} value={r.text} onChange={(text) => edit(r.key, text)} /> : <strong>{r.saved === null ? t('stock.missing') : number(r.saved)}</strong>}
             </li>
           ))}
         </ul>
@@ -115,15 +117,15 @@ export function StockEditor<T extends Product>({ item, canEdit, merchantId, onSa
       {dirty && (
         <div className="actions stock__actions">
           <button className="btn" disabled={busy || changed.some((r) => r.text === '')}>
-            {busy ? 'Đang lưu…' : 'Lưu'}
+            {busy ? common('saving') : common('saveButton')}
           </button>
           <button type="button" className="btn btn--ghost" disabled={busy} onClick={cancel}>
-            Hủy
+            {common('cancel')}
           </button>
         </div>
       )}
       <span className={done && !dirty ? 'stock__done' : 'sr-only'} role="status">
-        {done && !dirty && 'Đã lưu'}
+        {done && !dirty && t('stock.saved')}
       </span>
       {error && (
         <p className="field-error stock__error" role="alert">

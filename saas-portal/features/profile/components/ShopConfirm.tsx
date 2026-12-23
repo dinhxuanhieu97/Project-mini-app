@@ -1,19 +1,21 @@
 'use client';
 import { sameShopName } from '@saas/schema';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { useTranslations } from 'use-intl';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { ErrorBox } from '../../../components/ui/ui';
 
 /** Cảnh báo dùng chung cho mọi lối xóa hẳn (S176). */
 export function PurgeWarning({ name }: { name: string }) {
+  const t = useTranslations('profile');
   return (
     <div className="alert alert--error" role="alert">
-      <b>Xóa hẳn {name} thì không khôi phục được.</b>
+      <b>{t('purge.title', { name })}</b>
       <ul>
-        <li>Mất vĩnh viễn giao diện, sản phẩm, dịch vụ, ảnh, đơn hàng, lịch hẹn, thông tin khách và tài khoản nhận tiền.</li>
-        <li>Nhân viên mất quyền vào cửa hàng này.</li>
-        <li>Còn Credit trong ví thì liên hệ hỗ trợ trước khi xóa.</li>
-        <li>Hóa đơn và lịch sử nạp Credit được nền tảng giữ lại theo quy định kế toán. Bản sao lưu cũ tự hết hạn sau 14 ngày.</li>
+        <li>{t('purge.data')}</li>
+        <li>{t('purge.staff')}</li>
+        <li>{t('purge.credit')}</li>
+        <li>{t('purge.invoices')}</li>
       </ul>
     </div>
   );
@@ -34,6 +36,7 @@ export function ShopConfirm({
   onSubmit: (confirm: { name: string; password: string }) => Promise<void>;
   onCancel: () => void;
 }) {
+  const t = useTranslations('profile');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -57,20 +60,20 @@ export function ShopConfirm({
       {children}
       <ErrorBox error={error} />
       <label className="field">
-        <span>Gõ lại tên cửa hàng</span>
+        <span>{t('confirm.name')}</span>
         <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required autoFocus />
-        <small className="muted">{matched ? 'Đúng tên.' : `Gõ: ${shopName}`}</small>
+        <small className="muted">{matched ? t('confirm.matched') : t('confirm.type', { name: shopName })}</small>
       </label>
       <label className="field">
-        <span>Mật khẩu đăng nhập của bạn</span>
+        <span>{t('confirm.password')}</span>
         <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
       </label>
       <div className="actions">
         <button className="btn btn--danger" disabled={busy || !matched || !password}>
-          {busy ? 'Đang xóa…' : submitLabel}
+          {busy ? t('confirm.deleting') : submitLabel}
         </button>
         <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={busy}>
-          Giữ lại
+          {t('confirm.keep')}
         </button>
       </div>
     </form>

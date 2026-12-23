@@ -8,6 +8,7 @@ import type { AuthContext } from '../auth/auth.guard';
 import type { AuthOptions, Role } from '../auth/auth.service';
 import { parse } from '../auth/two-factor.service';
 import { ApiError } from '../common/errors';
+import { MAIL, localeOfEmail, type UserLocale } from '../common/mail-text';
 import type { IpLimiter } from '../common/ip-limiter';
 import { limiter, tooManyRequests, type RateLimits } from '../common/rate-limits';
 import { DbService } from '../db/db.service';
@@ -32,20 +33,8 @@ const lastOwner = () =>
   new ApiError(HttpStatus.CONFLICT, 'LAST_OWNER', 'Cửa hàng phải còn ít nhất một chủ (OWNER). Cấp vai trò OWNER cho người khác trước.');
 const forbidden = (msg: string) => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', msg);
 
-const ROLE_LABEL: Record<Role, string> = { OWNER: 'Chủ cửa hàng', ADMIN: 'Quản lý', STAFF: 'Nhân viên' };
-
-export function inviteMessage(shopName: string, inviter: string, role: Role, link: string) {
-  return {
-    subject: `[Mini App Portal] Lời mời tham gia cửa hàng ${shopName}`,
-    text: [
-      `${inviter} mời bạn tham gia quản lý cửa hàng "${shopName}" trên Mini App Portal với vai trò ${ROLE_LABEL[role]}.`,
-      '',
-      `Nhận lời mời tại: ${link}`,
-      '',
-      `Liên kết dùng được một lần trong ${INVITE_TTL_DAYS} ngày. Không quen cửa hàng này thì bỏ qua thư.`,
-    ].join('\n'),
-  };
-}
+export const inviteMessage = (shop: string, inviter: string, role: Role, link: string, locale: UserLocale = 'vi') =>
+  MAIL[locale].invite({ shop, inviter, role, link, days: INVITE_TTL_DAYS });
 
 export interface PendingInvite {
   id: string;
@@ -142,12 +131,13 @@ export class MembersService {
         [id, a.merchantId, b.email, b.role, sha256(token), a.userId, expiresAt],
       );
       await this.event(c, a, 'member_invited', { email: b.email, role: b.role, ip });
-      const r = await c.query('SELECT m.name AS shop, u.name AS inviter FROM merchants m, users u WHERE m.id = $1 AND u.id = $2', [a.merchantId, a.userId]);
-      return r.rows[0] as { shop: string; inviter: string };
+      const r = await c.query('SELECT m.name AS shop, u.name AS inviter, u.locale FROM merchants m, users u WHERE m.id = $1 AND u.id = $2', [a.merchantId, a.userId]);
+      // Người được mời đã có tài khoản thì theo ngôn ngữ của họ, chưa có thì theo người mời.
+      return { ...(r.rows[0] as { shop: string; inviter: string }), locale: (await localeOfEmail(c, b.email)) ?? (r.rows[0].locale as UserLocale) };
     });
     const link = `${(this.alerts.portalUrl ?? '').replace(/\/+$/, '')}/invite?token=${token}`;
     try {
-      await this.alerts.mailer.send(smtp, { to: [b.email], ...inviteMessage(meta.shop, meta.inviter, b.role, link) });
+      await this.alerts.mailer.send(smtp, { to: [b.email], ...inviteMessage(meta.shop, meta.inviter, b.role, link, meta.locale) });
     } catch (e) {
       this.log.warn(`Gửi thư mời lỗi: ${e instanceof Error ? e.message : e}`);
       // Thư không đi thì lời mời vô dụng: hủy để chủ shop mời lại.

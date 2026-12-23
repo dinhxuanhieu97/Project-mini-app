@@ -1,5 +1,10 @@
-import { invoiceRef, normalizeTaxCode, todayVn, validateBilling, vatText, type BillingProfile } from './billing';
+import { createFormat } from '../../../lib/i18n/format';
+import { translator } from '../../../lib/i18n/messages';
+import { normalizeTaxCode, todayVn, validateBilling as validate, vatText, type BillingProfile } from './billing';
 
+const t = translator('vi', 'wallet');
+const f = createFormat('vi');
+const validateBilling = (p: BillingProfile) => validate(p, t);
 const base: BillingProfile = { buyerType: 'company', taxCode: '0312345678', legalName: 'Công ty A', address: 'Q1', email: 'a@b.vn' };
 
 describe('thông tin hóa đơn', () => {
@@ -14,9 +19,8 @@ describe('thông tin hóa đơn', () => {
     expect(normalizeTaxCode(' 0312 345 678 ')).toBe('0312345678');
   });
   it('nhãn thuế và ngày theo giờ Việt Nam', () => {
-    expect(vatText(10)).toBe('VAT 10%');
-    expect(vatText(null)).toBe('Không chịu thuế');
-    expect(invoiceRef('1C26TAA', '1', '2026-12-06')).toBe(`số 1, ký hiệu 1C26TAA, ngày ${new Date('2026-12-06T00:00:00').toLocaleDateString('vi-VN')}`);
+    expect(vatText(10, t, f)).toBe('VAT 10%');
+    expect(vatText(null, t, f)).toBe('Không chịu thuế');
     expect(todayVn(new Date('2026-12-06T18:30:00Z'))).toBe('2026-12-07');
   });
 });

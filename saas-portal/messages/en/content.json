@@ -7,7 +7,8 @@
     "fields": {
       "subtitle": "Subtitle",
       "link": "When tapped, open"
-    }
+    },
+    "editLabel": "Edit banner"
   },
   "service": {
     "title": "Services",
@@ -22,7 +23,8 @@
     },
     "hints": {
       "originalPrice": "Leave empty if there is no discount"
-    }
+    },
+    "editLabel": "Edit service"
   },
   "promotion": {
     "title": "Offers",
@@ -39,7 +41,8 @@
     "hints": {
       "label": "Example: Giảm đến (Up to)",
       "highlight": "Example: 30%"
-    }
+    },
+    "editLabel": "Edit offer"
   },
   "post": {
     "title": "News",
@@ -50,7 +53,8 @@
       "tag": "Tag",
       "publishedAt": "Publish date",
       "body": "Content"
-    }
+    },
+    "editLabel": "Edit post"
   },
   "branch": {
     "title": "Branches",
@@ -64,7 +68,8 @@
     },
     "hints": {
       "hours": "Example: 9:00–20:00"
-    }
+    },
+    "editLabel": "Edit branch"
   },
   "category": {
     "title": "Categories",
@@ -72,7 +77,8 @@
     "addLabel": "Add category",
     "empty": "No categories yet. Create one so customers find products faster.",
     "parent": "Inside category",
-    "parentNone": "None (main category)"
+    "parentNone": "None (main category)",
+    "editLabel": "Edit category"
   },
   "product": {
     "title": "Products",
@@ -92,7 +98,8 @@
     "hints": {
       "originalPrice": "Leave empty if there is no discount",
       "unit": "Example: Chai 30ml (30 ml bottle)"
-    }
+    },
+    "editLabel": "Edit product"
   },
   "page": {
     "home": "Home",
@@ -114,5 +121,88 @@
     "chatOa": "Chat with the Zalo OA",
     "category": "Category: {name}",
     "product": "Product: {name}"
+  },
+  "form": {
+    "hasChildren": "This category has subcategories, so it stays at the top level.",
+    "choose": "Choose…",
+    "noLink": "Opens nothing",
+    "currentLink": "Current link",
+    "image": "Image",
+    "gallery": "More images",
+    "order": "Position (smaller numbers come first)",
+    "visible": "Show to customers"
+  },
+  "list": {
+    "from": "From {price}",
+    "variants": "{n, plural, one {# variant} other {# variants}}",
+    "uncategorized": "No category",
+    "childOf": "Subcategory of {name}",
+    "order": "Position {n}",
+    "hidden": "Hidden",
+    "confirmDelete": "Confirm delete",
+    "keep": "Keep",
+    "edit": "Edit",
+    "editItem": "Edit {name}",
+    "delete": "Delete",
+    "deleteItem": "Delete {name}"
+  },
+  "variants": {
+    "title": "Variants ({n}/{max})",
+    "help": "Use this when a product comes in several sizes, colors or volumes. Customers choose a variant before adding it to the cart. With variants, the product’s own price, original price and unit are no longer used (each variant has its own name and price); the list shows the lowest price.",
+    "namePlaceholder": "Variant name, e.g. Size M",
+    "name": "Name of variant {n}",
+    "pricePlaceholder": "Price (đ)",
+    "price": "Price of variant {n} (đ)",
+    "left": "In stock",
+    "stock": "Stock of variant {n}",
+    "remove": "Remove",
+    "removeNth": "Remove variant {n}",
+    "add": "Add variant",
+    "lowest": "Customers will see “from” the lowest price: {price}."
+  },
+  "stock": {
+    "track": "Track stock",
+    "on": "The number goes down when customers order and goes back up when an order is cancelled. At 0, customers see that it is out of stock and can’t order.",
+    "off": "Off: customers can order any quantity.",
+    "willClear": "When you press Save, the current stock numbers are deleted. If you turn this on again, you’ll have to enter them again.",
+    "perVariant": "Enter the stock of each variant in the Variants section above.",
+    "label": "In stock",
+    "left": "In stock",
+    "total": "In stock: <b>{total}</b>",
+    "out": "Out of stock",
+    "low": "Low stock",
+    "variantsOut": "{n, plural, one {# variant out of stock} other {# variants out of stock}}",
+    "of": "Stock of {name}",
+    "ofVariant": "Stock of {name}, {variant}",
+    "missing": "Not set",
+    "failed": "Couldn’t save. Try again.",
+    "saved": "Saved"
+  },
+  "csv": {
+    "export": "Export CSV",
+    "import": "Import CSV",
+    "title": "Import products from a CSV file",
+    "help": "Save your Excel or Google Sheets table as CSV. The file must have the columns “Tên sản phẩm” (product name) and “Giá bán” (price), written in Vietnamese as in the sample file. Products with the same name are updated; new names are added. Columns in the file replace existing data; missing columns are left unchanged. Images and stock are not imported: add images to each product, stock stays the same. You see the result before anything is saved.",
+    "choose": "Choose CSV file",
+    "sample": "Download sample file",
+    "tooLarge": "The file is too large: about 400 KB (500 products) at most.",
+    "checking": "Checking the file…",
+    "hasErrors": "Not imported: the file has {n, plural, one {# error} other {# errors}}. Fix the file, then choose it again.",
+    "moreErrors": "And {n, plural, one {# more error} other {# more errors}}.",
+    "importing": "Importing…",
+    "apply": "Import into the shop",
+    "line": "Row {line}: {message}",
+    "cell": "Row {line} · {column}: {message}",
+    "ignored": "Ignored unknown columns: {columns}.",
+    "comma": ", ",
+    "end": ".",
+    "willAdd": "will add {n, plural, one {# product} other {# products}}",
+    "added": "added {n, plural, one {# product} other {# products}}",
+    "willUpdate": "will update {n, plural, one {# product} other {# products}}",
+    "updated": "updated {n, plural, one {# product} other {# products}}",
+    "unchanged": "{n, plural, one {# product} other {# products}} unchanged",
+    "nothing": "There are no products to import.",
+    "willCreateCategories": "Will create categories: {names}.",
+    "createdCategories": "Created categories: {names}."
   }
 }
