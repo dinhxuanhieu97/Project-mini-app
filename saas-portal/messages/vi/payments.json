@@ -10,6 +10,7 @@
     "bankCodeExample": "Ví dụ MBBank, Vietcombank, ACB",
     "number": "Số tài khoản",
     "name": "Tên chủ tài khoản",
+    "nameIsEmail": "Tên chủ tài khoản đang là một địa chỉ email, khách sẽ thấy sai tên người nhận. Hãy nhập đúng tên trên tài khoản ngân hàng rồi bấm Lưu tài khoản.",
     "password": "Mật khẩu đăng nhập (xác nhận thay đổi)",
     "processing": "Đang xử lý…",
     "save": "Lưu tài khoản",
