@@ -16,7 +16,7 @@ export const LIMITS: Record<LimitKey, { label: string; unit: 'bytes' | 'count'; 
   'items.promotion': { label: 'Ưu đãi', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'promotion'` },
   'items.post': { label: 'Tin tức', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'post'` },
   'items.category': { label: 'Danh mục', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'category'` },
-  'items.product': { label: 'Sản phẩm', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'product'` },
+  'items.product': { label: 'Sản phẩm', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'product' AND trashed_at IS NULL` },
   'items.branch': { label: 'Chi nhánh', unit: 'count', used: `SELECT count(*)::bigint AS n FROM content_items WHERE kind = 'branch'` },
 };
 export const LIMIT_KEYS = Object.keys(LIMITS) as LimitKey[];

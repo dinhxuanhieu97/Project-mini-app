@@ -229,6 +229,7 @@ describe('Tồn kho (S194)', () => {
       const id = await tracked(s, 2);
       await place(s, [{ productId: id, quantity: 1 }]).expect(201);
       const order = await lastOrder(s);
+      await http.put(`/v1/manage/products/${id}/status`).set(s.h).send({ status: 'trash' }).expect(200);
       await http.delete(`/v1/manage/content/product/${id}`).set(s.h).expect(204);
       expect((await adminSql('SELECT 1 FROM stock_levels')).rowCount).toBe(0);
       await setStatus(s, order, 'cancelled').expect(200);
