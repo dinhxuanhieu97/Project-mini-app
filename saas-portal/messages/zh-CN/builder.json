@@ -612,17 +612,19 @@
       "maxChars": "最多 {n, number} 个字符",
       "minItems": "至少需要 {n, number} 项",
       "maxItems": "最多 {n, number} 项",
-      "invalid": "该值无效"
+      "invalid": "无效，请重新选择",
+      "unknown": "Mini App 无法读取其中一部分，请删除后重新添加"
     },
     "schema": {
       "category": "请选择分类",
-      "pageOnce": "每个页面只能出现一次",
-      "navHome": "导航栏必须包含首页",
-      "color": "颜色格式应为 #RRGGBB 或 #RRGGBBAA",
+      "pageOnce": "有重复的页面，每个页面只能添加一次",
+      "navHome": "必须包含首页",
+      "color": "颜色代码不正确，正确示例：#FF6600",
       "image": "请从图片库重新选择图片",
-      "blockType": "不支持此类模块",
-      "blockVariant": "此模块没有该显示样式",
+      "blockType": "此类模块已不可用，请删除",
+      "blockVariant": "此模块没有所选样式，请选择其他样式",
       "feature": "当前 Mini App 版本暂不支持"
-    }
+    },
+    "homeBlocks": "首页模块"
   }
 }

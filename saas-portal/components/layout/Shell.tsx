@@ -41,6 +41,9 @@ export function useShop() {
   return v;
 }
 
+/** Trang vừa có trong khung quản trị vừa có bản công khai (Kho mẫu) hỏi trước khi dùng `useShop`. */
+export const useInShell = () => useContext(ShopContext) !== null;
+
 type ShellKey = Parameters<T<'shell'>>[0];
 
 /** Menu nhóm theo việc; `title`, `label` là khóa trong `messages/<ngôn ngữ>/shell.json`. Nhóm đầu không có tiêu đề. */

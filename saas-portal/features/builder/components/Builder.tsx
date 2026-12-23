@@ -3,7 +3,7 @@ import type { BlockData } from '@saas/blocks';
 import type { AppConfig } from '@saas/schema';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocale, useTranslations } from 'use-intl';
+import { useTranslations } from 'use-intl';
 import { AUTOSAVE_MS, saveStatus, shouldAutosave } from '../lib/autosave';
 import { canRedo, canUndo, commit, redo, replacePresent, startHistory, undo, type History as UndoHistory } from '../lib/history';
 import { checkConfig, sameConfig, withBlocks, NAV_BLOCK_ID } from '../lib/builder';
@@ -28,7 +28,6 @@ import { NavEditor, ThemeEditor } from './Settings';
 import { ReloadBlockData } from './ShopLogoField';
 import { ColorPendingContext } from '../../../components/ui/ColorField';
 import { draftBlock, publishBlock } from '../lib/publish-gate';
-import type { Locale } from '../../../lib/i18n/locales';
 import { ResendVerify } from './ResendVerify';
 
 interface Draft {
@@ -46,7 +45,6 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
   const t = useTranslations('builder');
   const common = useTranslations('common');
   const content = useTranslations('content');
-  const locale = useLocale() as Locale;
   // Ô màu đang chờ bấm OK, theo mã ô. Màu chưa áp dụng không nằm trong bản nháp nên phải chặn lưu và xuất bản (S225).
   const [pendingColor, setPendingColor] = useState<Record<string, boolean>>({});
   const reportColor = useCallback((key: string, on: boolean) => setPendingColor((p) => (!!p[key] === on ? p : { ...p, [key]: on })), []);
@@ -103,7 +101,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
     const categories = (data?.categories ?? []).map((c) => ({ id: c.id, title: c.name, parentId: c.parentId ?? null }));
     return { categories: categoryOptions(categories), links: contentLinkOptions(categories, (data?.products ?? []).map((p) => ({ id: p.id, title: p.name })), content) };
   }, [data, content]);
-  const checked = useMemo(() => config && checkConfig(config, t, locale), [config, t, locale]);
+  const checked = useMemo(() => config && checkConfig(config, t), [config, t]);
   const dirty = !!config && !!saved && !sameConfig(config, saved.config);
 
   savedRef.current = saved;

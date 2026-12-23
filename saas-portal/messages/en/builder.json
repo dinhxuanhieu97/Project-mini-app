@@ -612,17 +612,19 @@
       "maxChars": "Must be at most {n, plural, one {# character} other {# characters}}",
       "minItems": "Needs at least {n, plural, one {# item} other {# items}}",
       "maxItems": "At most {n, plural, one {# item} other {# items}}",
-      "invalid": "This value is not valid"
+      "invalid": "Not valid, please choose again",
+      "unknown": "The Mini App cannot read part of this. Delete it and add it again"
     },
     "schema": {
       "category": "Choose a category",
-      "pageOnce": "Each page can only appear once",
-      "navHome": "The navigation bar must include Home",
-      "color": "Colors must look like #RRGGBB or #RRGGBBAA",
+      "pageOnce": "A page is repeated. Add each page only once",
+      "navHome": "Must include Home",
+      "color": "This color code is not valid. Example: #FF6600",
       "image": "Choose the image again from the image library",
-      "blockType": "This type of block is not supported",
-      "blockVariant": "This display style is not available for the block",
+      "blockType": "This type of block can no longer be used. Please delete it",
+      "blockVariant": "This block does not have the chosen style. Pick another one",
       "feature": "Not supported in the current Mini App version"
-    }
+    },
+    "homeBlocks": "Home page blocks"
   }
 }

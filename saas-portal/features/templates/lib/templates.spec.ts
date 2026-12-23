@@ -2,7 +2,7 @@ import type { TemplateView } from '@saas/schema';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RAW, translator } from '../../../lib/i18n/messages';
-import { afterLogin, filterTemplates, industries, industryKey, relatedTemplates, templateDemoLink, templateFacts, templateText } from './templates';
+import { SWITCH_PATH, afterLogin, filterTemplates, industries, industryKey, relatedTemplates, templateDemoLink, templateFacts, templateText } from './templates';
 
 const vi = translator('vi', 'templates');
 const t = (name: string, industry: string, content: Partial<TemplateView['content']> = {}) =>
@@ -47,11 +47,12 @@ describe('Kho mẫu', () => {
     expect(templateFacts(t('a', 'b', { services: [{}] as never }), vi).sample).toMatch(/^1 dịch vụ, 1 banner/);
   });
 
-  it('chỉ quay lại trang tạo cửa hàng của mẫu sau khi đăng nhập', () => {
+  it('chỉ quay lại trang tạo cửa hàng của mẫu hoặc trang Đổi mẫu sau khi đăng nhập', () => {
     expect(afterLogin('/kho-mau/spa/tao')).toBe('/kho-mau/spa/tao');
     // Link cũ (email, trang đã lưu) vẫn đi tiếp tới đúng mẫu; Next chuyển /mau/* sang /kho-mau/*.
     expect(afterLogin('/mau/spa/tao')).toBe('/mau/spa/tao');
-    for (const bad of [null, '', '//evil.test', 'https://evil.test/kho-mau/spa/tao', '/kho-mau/spa/tao?x=1', '/kho-mau/../tao', '/mau/spa/tao?x=1', '/mau/../tao', '/orders']) expect(afterLogin(bad)).toBe('/');
+    expect(afterLogin(SWITCH_PATH)).toBe('/kho-mau?doi=1');
+    for (const bad of [null, '', '/kho-mau', '/kho-mau?doi=2', '/kho-mau?doi=1&x=1', '//evil.test/kho-mau?doi=1', '//evil.test', 'https://evil.test/kho-mau/spa/tao', '/kho-mau/spa/tao?x=1', '/kho-mau/../tao', '/mau/spa/tao?x=1', '/mau/../tao', '/orders']) expect(afterLogin(bad)).toBe('/');
   });
 });
 

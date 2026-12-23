@@ -3,12 +3,13 @@ import type { AppConfig, TemplateView } from '@saas/schema';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { useShop } from '../../../components/layout/Shell';
+import { useInShell, useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError } from '../../../components/ui/ui';
 import { api } from '../../../lib/client';
 import { FLASH_KEY } from '../../../lib/session-keys';
 import { useTemplateText } from '../../templates/components/useTemplateText';
 import { Gallery } from '../../templates/components/Gallery';
+import { SWITCH_PATH } from '../../templates/lib/templates';
 import { Preview } from './Preview';
 import { useBlockData } from './useBlockData';
 
@@ -23,6 +24,17 @@ interface Draft {
  * Chưa bấm "Dùng giao diện này" thì chưa ghi gì. Danh sách mẫu dùng chung với Kho mẫu.
  */
 export function SwitchTemplate({ templates }: { templates: TemplateView[] }) {
+  return useInShell() ? <Switch templates={templates} /> : <SignInFirst />;
+}
+
+/** Hết phiên mà mở lại link Đổi mẫu (S395): đăng nhập rồi quay lại đúng trang này. */
+function SignInFirst() {
+  const common = useTranslations('common');
+  useEffect(() => window.location.replace(`/login?tiep=${encodeURIComponent(SWITCH_PATH)}`), []);
+  return <p>{common('loading')}</p>;
+}
+
+function Switch({ templates }: { templates: TemplateView[] }) {
   const { shop, isManager } = useShop();
   const t = useTranslations('builder.switch');
   const common = useTranslations('common');
