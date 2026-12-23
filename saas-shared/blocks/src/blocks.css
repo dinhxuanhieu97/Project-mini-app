@@ -35,6 +35,8 @@
 .blk-root img { display: block; max-width: 100%; }
 
 .blk-page { padding-bottom: 16px; min-height: 100%; }
+.blk-soon { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 16px; border-radius: 12px; background: var(--blk-surface); text-align: center; }
+.blk-soon p { margin: 0; font-size: 13px; color: var(--blk-text); }
 .blk-note { margin: 8px 0 0; font-size: 12px; color: var(--blk-muted); }
 .blk-chip {
   align-self: flex-start; padding: 2px 6px; border-radius: 4px;
@@ -316,11 +318,16 @@
   background: #fff; border-top: 1px solid #f1f5f9;
 }
 .blk-root .blk-nav__item {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 6px 4px; border-radius: var(--nav-item-radius, 10px); color: var(--nav-color, var(--blk-muted)); text-align: center;
 }
 .blk-root .blk-nav__item--active { color: var(--nav-active, var(--blk-primary)); background: var(--nav-active-bg, var(--blk-tint-2)); }
-.blk-nav__label { font-size: var(--nav-label, 12px); white-space: nowrap; }
+.blk-nav__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--nav-label, 12px); white-space: nowrap; }
+/* Máy hẹp: năm mục vẫn đủ chỗ cho nhãn dài như "Sản phẩm" (S390). */
+@media (max-width: 340px) {
+  .blk-nav { gap: 0; padding-inline: 2px; }
+  .blk-root .blk-nav__item { padding-inline: 1px; }
+}
 
 /* ───────────── Trang Sản phẩm ───────────── */
 .blk-catalog { display: flex; flex-direction: column; min-height: 0; flex: 1; background: var(--blk-bg); }

@@ -43,7 +43,7 @@ export const BLOCK_RENDERERS: Record<BlockType, Renderer> = {
 
 /**
  * Khối không có gì cho khách xem: đã tải xong nội dung mà danh sách của khối rỗng (S374).
- * Chưa tải xong thì vẫn vẽ khung chờ. Shop chưa có hàng nào thì giữ lưới hàng, để khách không gặp trang trắng.
+ * Chưa tải xong thì vẫn vẽ khung chờ.
  */
 function nothingToShow({ type, props }: RawBlock, data: BlockContext['data']): boolean {
   switch (type) {
@@ -56,7 +56,9 @@ function nothingToShow({ type, props }: RawBlock, data: BlockContext['data']): b
     case 'news':
       return data?.news?.length === 0;
     case 'product_grid':
-      return !!data?.products?.length && !pickProducts(data, as<'product_grid'>(props).source).length;
+      return !!data?.products && !pickProducts(data, as<'product_grid'>(props).source).length;
+    case 'service_grid':
+      return data?.services?.length === 0;
     default:
       return false;
   }
@@ -66,11 +68,11 @@ function nothingToShow({ type, props }: RawBlock, data: BlockContext['data']): b
  * Vẽ một khối. Đầu vào phải là config đã qua validateAppConfig (props đã kiểm và điền mặc định);
  * loại khối lạ thì bỏ qua thay vì làm hỏng cả trang.
  */
-export function Block({ block, ctx }: { block: RawBlock; ctx: BlockContext }) {
+export function Block({ block, ctx, keepEmpty = false }: { block: RawBlock; ctx: BlockContext; keepEmpty?: boolean }) {
   if (block.hidden) return null;
   const render = (BLOCK_RENDERERS as Record<string, Renderer | undefined>)[block.type];
   if (!render) return null;
-  if (!ctx.preview && nothingToShow(block, ctx.data)) return null;
+  if (!ctx.preview && !keepEmpty && nothingToShow(block, ctx.data)) return null;
   const membership = block.type === 'membership';
   const sample = membership && (ctx.preview === 'picker' || (ctx.preview === 'builder' && ctx.data?.membership === undefined));
   if (membership && !sample && ctx.data?.membership === undefined) return null;
@@ -116,10 +118,15 @@ function backgroundStyle(bg: AppConfig['pages']['home']['background']): CSSPrope
 }
 
 export function HomePage({ config, ctx }: { config: AppConfig; ctx: BlockContext }) {
+  // Không lưới hàng nào có món thì giữ lưới đầu tiên để nói với khách, thay vì một trang trắng (S391).
+  const goods = config.pages.home.blocks.filter((b) => !b.hidden && (b.type === 'product_grid' || b.type === 'service_grid'));
+  // Shop có hàng mà lưới chỉ lọc ra rỗng (chưa đánh dấu món nổi bật) thì không báo "đang cập nhật".
+  const none = (b: RawBlock) => (b.type === 'service_grid' ? ctx.data?.services : ctx.data?.products)?.length === 0;
+  const soon = goods.every((b) => nothingToShow(b, ctx.data)) ? goods.find(none) : undefined;
   return (
     <main className="blk-page" style={backgroundStyle(config.pages.home.background)}>
       {config.pages.home.blocks.map((b) => (
-        <Block key={b.id} block={b} ctx={ctx} />
+        <Block key={b.id} block={b} ctx={ctx} keepEmpty={b === soon} />
       ))}
     </main>
   );
