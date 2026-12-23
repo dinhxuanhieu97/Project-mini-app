@@ -20,7 +20,10 @@
     "invoiceHelp": "每次充值都会开具电子发票，发送至下方“发票”中的邮箱。Credit 仅可在 Mini App Portal 中使用，不可兑换现金，也不予退还。",
     "checking": "正在检查…",
     "recheck": "我已转账，检查余额",
-    "qr": "转账二维码：{amount}，附言 {content}"
+    "qr": "转账二维码：{amount}，附言 {content}",
+    "copied": "已复制",
+    "copyWhat": "复制{what}",
+    "sum": "金额"
   },
   "history": {
     "title": "记录",
@@ -71,5 +74,6 @@
       "address": "请输入地址。",
       "email": "接收发票的邮箱有误。"
     }
-  }
+  },
+  "waiting": "{name} 正在等待付款：充值金额足够后会自动购买。如需充值作其他用途，请先在<addons>扩展功能</addons>中取消该购买。"
 }

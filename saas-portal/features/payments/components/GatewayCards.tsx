@@ -99,6 +99,7 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
         {text('intro')}
         {!isOwner && ` ${t('ownerOnly')}`}
       </p>
+      <p>{t('webOnly', { name })}</p>
       {data.sandbox.includes(provider) && <div className="alert">{t('sandbox', { name })}</div>}
       {linked && (
         <>

@@ -32,6 +32,7 @@
     "title": "Get paid with {name}",
     "ownerOnly": "Only the shop owner can change this.",
     "sandbox": "{name} test mode: customers pay with test money and your shop receives no real money.",
+    "webOnly": "Customers who buy on your shop’s website can pay with {name}. Customers in Zalo can’t yet; they can still pay on delivery or by bank transfer.",
     "on": "On",
     "linked": "{label} {id}, connected since {date}.",
     "notLinked": "This shop is not connected to {name}.",

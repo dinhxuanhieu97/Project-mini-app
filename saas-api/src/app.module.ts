@@ -12,6 +12,7 @@ import { EntitlementsController } from './entitlements/entitlements.controller';
 import { EntitlementsService } from './entitlements/entitlements.service';
 import { AddonsController } from './entitlements/addons.controller';
 import { AddonsService } from './entitlements/addons.service';
+import { AddonOrdersService } from './entitlements/addon-orders.service';
 import { AppsService } from './apps/apps.service';
 import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
@@ -165,6 +166,7 @@ export class AppModule {
         { provide: WALLET_OPTIONS, useValue: { account: opts.wallet?.account ?? null, vatRate: opts.wallet?.vatRate === undefined ? 10 : opts.wallet.vatRate } satisfies WalletOptions },
         EntitlementsService,
         AddonsService,
+        AddonOrdersService,
         ContentService,
         MediaService,
         AppsService,

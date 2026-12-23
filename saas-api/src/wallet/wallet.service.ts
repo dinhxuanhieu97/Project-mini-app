@@ -49,6 +49,15 @@ export interface LedgerEntry {
   createdAt: string;
 }
 
+/** Thông tin chuyển khoản vào tài khoản của nền tảng. */
+export interface TopupInfo {
+  bankCode: string;
+  accountNumber: string;
+  accountName: string;
+  content: string;
+  qrUrl: string;
+}
+
 export interface WalletView {
   balance: number;
   /** Số đồng cho 1 Credit. */
@@ -58,7 +67,7 @@ export interface WalletView {
   /** Người xem đã xác minh email chưa; chưa thì không có `topup` (S87). */
   emailVerified: boolean;
   /** null = nền tảng chưa mở nạp tiền, hoặc người xem chưa xác minh email. */
-  topup: { bankCode: string; accountNumber: string; accountName: string; content: string; qrUrl: string } | null;
+  topup: TopupInfo | null;
   ledger: LedgerEntry[];
 }
 
@@ -72,26 +81,35 @@ export class WalletService {
     @Inject(WALLET_OPTIONS) private readonly opts: WalletOptions,
   ) {}
 
+  /** Nền tảng đã mở nhận chuyển khoản chưa. */
+  get topupOpen(): boolean {
+    return !!this.opts.account;
+  }
+
+  /** Cách chuyển khoản để tiền vào ví của shop có mã nạp này; `amount` 0 thì QR không điền số tiền. */
+  topupInfo(topupCode: string, amount: number): TopupInfo | null {
+    const a = this.opts.account;
+    if (!a) return null;
+    return {
+      bankCode: a.bankCode,
+      accountNumber: a.accountNumber,
+      accountName: a.accountName,
+      content: topupCode,
+      qrUrl: sepayQrUrl(a.bankCode, a.accountNumber, amount, topupCode),
+    };
+  }
+
   /** Số dư, cách nạp, 50 dòng sổ cái gần nhất. `amount` để dựng QR điền sẵn số tiền. */
   view(merchantId: string, amount?: number, emailVerified = true): Promise<WalletView> {
     return this.db.withMerchant(merchantId, async (c) => {
       const w = (await c.query('SELECT topup_code, balance FROM wallet_open()')).rows[0];
       const ledger = await c.query('SELECT id, delta, balance_after, kind, note, created_at FROM credit_ledger ORDER BY created_at DESC, id DESC LIMIT $1', [LEDGER_LIMIT]);
-      const a = this.opts.account;
       return {
         balance: Number(w.balance),
         creditVnd: CREDIT_VND,
         topupCode: emailVerified ? w.topup_code : null,
         emailVerified,
-        topup: a && emailVerified
-          ? {
-              bankCode: a.bankCode,
-              accountNumber: a.accountNumber,
-              accountName: a.accountName,
-              content: w.topup_code,
-              qrUrl: sepayQrUrl(a.bankCode, a.accountNumber, amount ?? 0, w.topup_code),
-            }
-          : null,
+        topup: emailVerified ? this.topupInfo(w.topup_code, amount ?? 0) : null,
         ledger: ledger.rows.map((r) => ({
           id: r.id,
           delta: Number(r.delta),

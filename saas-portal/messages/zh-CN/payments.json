@@ -32,6 +32,7 @@
     "title": "通过 {name} 收款",
     "ownerOnly": "仅店主可以修改。",
     "sandbox": "当前为 {name} 测试模式：客户使用测试资金付款，店铺不会收到真实款项。",
+    "webOnly": "在店铺网页上购买的客户可以用 {name} 付款。在 Zalo 内购买的客户暂时还不能使用，但仍可货到付款或银行转账。",
     "on": "收款中",
     "linked": "{label} {id}，连接时间：{date}。",
     "notLinked": "店铺尚未连接 {name}。",

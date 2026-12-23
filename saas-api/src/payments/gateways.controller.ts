@@ -1,6 +1,7 @@
-import { Body, Controller, Delete, Get, Header, HttpCode, Ip, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Ip, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { GatewayProvider } from '@saas/schema';
 import { Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
+import { channelOf } from '../common/channel';
 import { assertUuid, notFound } from '../common/errors';
 import { GatewaysService } from './gateways.service';
 
@@ -44,8 +45,8 @@ export class PublicGatewaysController {
   /** Thiết bị đã đặt xin mã trả tiền cho đơn của chính nó. */
   @Post('orders/:clientRef/payments')
   @HttpCode(200)
-  pay(@Query('merchantId') merchantId: unknown, @Param('clientRef') clientRef: string, @Ip() ip: string) {
-    return this.gateways.pay(assertUuid(merchantId, 'merchantId'), ip, assertUuid(clientRef, 'clientRef'));
+  pay(@Query('merchantId') merchantId: unknown, @Param('clientRef') clientRef: string, @Ip() ip: string, @Headers('user-agent') agent?: string) {
+    return this.gateways.pay(assertUuid(merchantId, 'merchantId'), ip, assertUuid(clientRef, 'clientRef'), channelOf(agent));
   }
 
   /** Nơi cổng đưa khách quay về. Không nói đã trả hay chưa: chỉ máy chủ biết, và khách xem ở đơn hàng. */

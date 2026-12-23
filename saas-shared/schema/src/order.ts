@@ -148,7 +148,9 @@ export const OrderReceipt = z.object({
   paymentMethod: PaymentMethod,
   paymentStatus: PaymentStatus,
   paidAmount: z.number().int().min(0),
-  /** Chỉ có khi đơn chọn chuyển khoản, còn thiếu tiền và chưa hủy. */
+  /** Đơn chọn trả qua cổng nhưng khách đang mở trong Zalo, nơi chưa dùng được cổng. Có `transfer` thì chuyển khoản thay. */
+  gatewayBlocked: z.boolean().optional(),
+  /** Chỉ có khi đơn còn thiếu tiền, chưa hủy, và chọn chuyển khoản hoặc `gatewayBlocked`. */
   transfer: TransferInfo.optional(),
   /** Chỉ có khi đơn chọn trả qua cổng, còn thiếu tiền và mã vẫn còn hạn. */
   gatewayPayment: GatewayPayment.optional(),

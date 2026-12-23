@@ -32,6 +32,7 @@
     "title": "Nhận tiền qua {name}",
     "ownerOnly": "Chỉ chủ cửa hàng được thay đổi.",
     "sandbox": "Đang ở chế độ thử của {name}: khách trả bằng tiền thử, cửa hàng không nhận được tiền thật.",
+    "webOnly": "Khách mua trên trang web của cửa hàng trả được bằng {name}. Khách mua trong Zalo thì chưa, họ vẫn trả khi nhận hàng hoặc chuyển khoản.",
     "on": "Đang nhận",
     "linked": "{label} {id}, kết nối từ {date}.",
     "notLinked": "Cửa hàng chưa kết nối {name}.",

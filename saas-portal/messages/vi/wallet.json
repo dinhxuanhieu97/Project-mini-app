@@ -20,7 +20,10 @@
     "invoiceHelp": "Mỗi lần nạp có một hóa đơn điện tử, gửi tới email ở mục Hóa đơn bên dưới. Credit chỉ dùng trong Mini App Portal, không đổi lại thành tiền và không hoàn lại.",
     "checking": "Đang kiểm tra…",
     "recheck": "Tôi đã chuyển, kiểm tra số dư",
-    "qr": "Mã QR chuyển {amount}, nội dung {content}"
+    "qr": "Mã QR chuyển {amount}, nội dung {content}",
+    "copied": "Đã chép",
+    "copyWhat": "Chép {what}",
+    "sum": "Số tiền"
   },
   "history": {
     "title": "Lịch sử",
@@ -71,5 +74,6 @@
       "address": "Nhập địa chỉ.",
       "email": "Email nhận hóa đơn chưa đúng."
     }
-  }
+  },
+  "waiting": "{name} đang chờ tiền: khoản nạp tới đủ giá thì sẽ tự mua món này. Muốn nạp để dùng việc khác thì hủy đơn ở <addons>Kho tiện ích</addons> trước."
 }

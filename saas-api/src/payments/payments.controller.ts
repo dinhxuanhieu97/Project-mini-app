@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Inject, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ALL_ROLES, Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
+import { channelOf } from '../common/channel';
 import { assertUuid } from '../common/errors';
 import { MediaOptions } from '../content/media.service';
 import { MEDIA_OPTIONS } from '../tokens';
@@ -50,8 +51,8 @@ export class PublicPaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
   @Get('payment-options')
-  options(@Query('merchantId') merchantId: unknown) {
-    return this.payments.options(assertUuid(merchantId, 'merchantId'));
+  options(@Query('merchantId') merchantId: unknown, @Headers('user-agent') agent?: string) {
+    return this.payments.options(assertUuid(merchantId, 'merchantId'), channelOf(agent));
   }
 
   /** SePay chỉ coi là thành công khi nhận HTTP 200 với đúng thân `{"success": true}`. */

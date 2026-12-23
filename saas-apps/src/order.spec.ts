@@ -36,6 +36,8 @@ describe('cách trả tiền', () => {
     expect(gatewayDue(o)).toBe(5000);
     expect(gatewayDue({ ...o, paidAmount: 2000 })).toBe(3000);
     expect([gatewayDue({ ...o, paidAmount: 5000 }), gatewayDue({ ...o, status: 'cancelled' }), gatewayDue({ ...o, status: 'done' }), gatewayDue({ ...o, paymentMethod: 'cod' })]).toEqual([0, 0, 0, 0]);
+    // Trong Zalo máy chủ báo cổng không dùng được: không hiện hộp quét mã của cổng (S432).
+    expect(gatewayDue({ ...o, gatewayBlocked: true })).toBe(0);
   });
 
   it('xin mã: đọc mã hợp lệ; lỗi cổng, mất mạng hay trả lời lạ thì nói rõ đơn đã lưu', async () => {

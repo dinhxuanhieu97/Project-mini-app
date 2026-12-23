@@ -169,7 +169,7 @@ describe('Xóa và khôi phục cửa hàng', () => {
 
   describe('xóa hẳn (S176)', () => {
     /** Những bảng có merchant_id được giữ lại sau khi xóa hẳn: chứng từ và nhật ký. */
-    const KEPT = ['wallets', 'credit_ledger', 'platform_bank_transactions', 'billing_profiles', 'invoices', 'security_events'];
+    const KEPT = ['wallets', 'credit_ledger', 'platform_bank_transactions', 'addon_orders', 'billing_profiles', 'invoices', 'security_events'];
 
     async function admin<T>(fn: (c: Client) => Promise<T>): Promise<T> {
       const c = new Client({ connectionString: TEST_DB_ADMIN_URL });

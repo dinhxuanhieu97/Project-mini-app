@@ -379,6 +379,58 @@ describe('Trả qua ZaloPay', () => {
     expect((await sql('SELECT public_id FROM payment_gateways WHERE secrets_enc IS NULL')).map((r) => r.public_id)).toEqual([KEYS.appId]);
   });
 
+  describe('mở trong Zalo (S432)', () => {
+    const ZALO = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Zalo iOS/640 ZaloTheme/light';
+    const inZalo = (r: request.Test) => r.set('user-agent', ZALO);
+    const seen = async (s: Shop, ref: string) => OrderReceipt.parse((await inZalo(http.get(`/v1/public/orders/${ref}`).query({ merchantId: s.merchantId })).expect(200)).body);
+    const addBank = (s: Shop) => http.put('/v1/manage/payments/account').set(s.h).send({ bankCode: 'MBBank', accountNumber: '0000011111', accountName: 'SHOP', password: s.password }).expect(200);
+
+    it('không mời cổng nào, từ chối đơn chọn cổng; COD và chuyển khoản như cũ; bản web giữ đủ', async () => {
+      const s = await zaloShop();
+      await addBank(s);
+      const options = () => http.get('/v1/public/payment-options').query({ merchantId: s.merchantId });
+      expect((await inZalo(options()).expect(200)).body).toEqual({ bankTransfer: true, gateways: [] });
+      expect((await options().expect(200)).body).toEqual({ bankTransfer: true, gateways: ['zalopay'] });
+      const p = (await http.post('/v1/manage/content/product').set(s.h).send({ title: 'SP', data: { price: 5000 } }).expect(201)).body;
+      const place = (paymentMethod: string) =>
+        inZalo(http.post('/v1/public/orders').query({ merchantId: s.merchantId })).send({ clientRef: randomUUID(), items: [{ productId: p.id, quantity: 1 }], customer: { name: 'Nguyễn An', phone: '0912345678', address: '12 Lê Lợi' }, expectedTotal: 5000, paymentMethod });
+      expect((await place('zalopay').expect(409)).body).toMatchObject({ code: 'PAYMENT_UNAVAILABLE', message: expect.stringContaining('Trong Zalo') });
+      expect(await orders(s)).toHaveLength(0);
+      expect((await place('bank').expect(201)).body.transfer.amount).toBe(5000);
+      expect((await place('cod').expect(201)).body.gatewayBlocked).toBeUndefined();
+    });
+
+    it('đơn cũ đã chọn cổng: có tài khoản ngân hàng thì đưa mã chuyển khoản, tiền về vẫn khớp đơn', async () => {
+      const s = await zaloShop();
+      const key = (await addBank(s)).body.webhookKey;
+      const { clientRef, res } = await order(s, 5000);
+      await code(s, clientRef);
+      expect((await inZalo(pay(s, clientRef)).expect(409)).body.code).toBe('PAYMENT_UNAVAILABLE');
+      const r = await seen(s, clientRef);
+      expect(r).toMatchObject({ gatewayBlocked: true, transfer: { accountNumber: '0000011111', amount: 5000 } });
+      expect(r.gatewayPayment).toBeUndefined();
+      // Mở trên web thì vẫn trả bằng cổng, không đưa mã chuyển khoản.
+      const web = await receipt(s, clientRef);
+      expect(web).toMatchObject({ gatewayPayment: { provider: 'zalopay' } });
+      expect([web.transfer, web.gatewayBlocked]).toEqual([undefined, undefined]);
+
+      await http.post('/v1/public/webhooks/sepay').query({ merchantId: s.merchantId }).set('authorization', `Apikey ${key}`)
+        .send({ id: 1, transactionDate: '2026-12-24 10:00:00', accountNumber: '0000011111', content: r.transfer!.content, transferType: 'in', transferAmount: 5000 }).expect(200);
+      const paid = await seen(s, clientRef);
+      expect(paid).toMatchObject({ code: res.body.code, paymentStatus: 'paid' });
+      expect([paid.transfer, paid.gatewayBlocked]).toEqual([undefined, undefined]);
+    });
+
+    it('đơn cũ mà shop chưa có tài khoản ngân hàng: chỉ báo là chưa trả được trong Zalo; đơn đã hủy thì thôi', async () => {
+      const s = await zaloShop();
+      const { clientRef } = await order(s, 5000);
+      const r = await seen(s, clientRef);
+      expect([r.gatewayBlocked, r.transfer, r.gatewayPayment]).toEqual([true, undefined, undefined]);
+      await http.put(`/v1/manage/orders/${(await orders(s))[0].id}/status`).set(s.h).send({ status: 'cancelled' }).expect(200);
+      expect((await seen(s, clientRef)).gatewayBlocked).toBeUndefined();
+    });
+  });
+
   it('đơn trả khi nhận không xin được mã; mã của shop khác không thấy đơn', async () => {
     const s = await zaloShop();
     const other = await zaloShop();
