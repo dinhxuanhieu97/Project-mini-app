@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { AuthService } from '../auth/auth.service';
+import type { Channel } from '../common/channel';
 import { ApiError, badRequest, notFound } from '../common/errors';
 import { assertLive } from '../content/content.service';
 import { DbService } from '../db/db.service';
@@ -40,10 +41,10 @@ export class PaymentsService {
   ) {}
 
   /** Khách trả trước được bằng cách nào. Không lộ số tài khoản hay mã ứng dụng. */
-  options(merchantId: string): Promise<{ bankTransfer: boolean; gateways: GatewayProvider[] }> {
+  options(merchantId: string, channel: Channel): Promise<{ bankTransfer: boolean; gateways: GatewayProvider[] }> {
     return this.db.withMerchant(merchantId, async (c) => {
       await assertLive(c, merchantId);
-      return { bankTransfer: !!(await readAccount(c)), gateways: await this.gateways.offered(c) };
+      return { bankTransfer: !!(await readAccount(c)), gateways: await this.gateways.offered(c, channel) };
     });
   }
 

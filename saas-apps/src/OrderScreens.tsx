@@ -1,5 +1,5 @@
 import { formatVnd } from '@saas/blocks';
-import { ORDER_STATUS_LABELS, paymentStatusLabel, type OrderReceipt } from '@saas/schema';
+import { GATEWAY_LABELS, ORDER_STATUS_LABELS, isGateway, paymentStatusLabel, type OrderReceipt } from '@saas/schema';
 import { useEffect, useState, type ReactNode } from 'react';
 import { MoneyRows } from './MoneyRows';
 import { GatewayBox } from './GatewayBox';
@@ -53,6 +53,11 @@ function OrderCard({ order, orderRef, shop, autoPay, onReceipt }: { order: Order
             </span>
           )}
         </div>
+      )}
+      {order.gatewayBlocked && isGateway(order.paymentMethod) && (
+        <p className="rt-notice" role="note">
+          {CART_COPY.gatewayBlocked(GATEWAY_LABELS[order.paymentMethod], !!order.transfer)}
+        </p>
       )}
       {order.transfer && <TransferBox transfer={order.transfer} />}
       {gatewayDue(order) > 0 && <GatewayBox {...shop} orderRef={orderRef} order={order} auto={autoPay} onReceipt={onReceipt} />}

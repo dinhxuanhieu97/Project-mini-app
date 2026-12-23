@@ -54,6 +54,7 @@
     "intro": "Customers scan a QR code with ZaloPay or a banking app. The money goes straight to your shop’s ZaloPay account; the platform never holds it.",
     "ownerOnly": "Only the shop owner can change this.",
     "sandbox": "ZaloPay test mode: customers pay with test money and your shop receives no real money.",
+    "webOnly": "Customers who buy on your shop’s website can pay with ZaloPay. Customers in Zalo can’t yet; they can still pay on delivery or by bank transfer.",
     "on": "On",
     "linked": "App ID {id}, connected since {date}.",
     "notLinked": "This shop is not connected to ZaloPay.",

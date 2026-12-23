@@ -92,9 +92,9 @@ export async function loadPaymentMethods(apiUrl: string, merchantId: string, fet
   }
 }
 
-/** Số tiền khách còn phải trả qua cổng; 0 khi đơn đã đủ tiền, đã đóng hoặc chọn cách trả khác. */
-export const gatewayDue = (o: Pick<OrderReceipt, 'paymentMethod' | 'status' | 'total' | 'paidAmount'>): number =>
-  isGateway(o.paymentMethod) && o.status !== 'cancelled' && o.status !== 'done' ? Math.max(0, o.total - o.paidAmount) : 0;
+/** Số tiền khách còn phải trả qua cổng; 0 khi đơn đã đủ tiền, đã đóng, chọn cách trả khác, hoặc cổng không dùng được ở nơi đang mở. */
+export const gatewayDue = (o: Pick<OrderReceipt, 'paymentMethod' | 'status' | 'total' | 'paidAmount' | 'gatewayBlocked'>): number =>
+  !o.gatewayBlocked && isGateway(o.paymentMethod) && o.status !== 'cancelled' && o.status !== 'done' ? Math.max(0, o.total - o.paidAmount) : 0;
 
 export type PayResult = { ok: true; payment: GatewayPayment } | { ok: false; message: string };
 

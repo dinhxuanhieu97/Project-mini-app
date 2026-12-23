@@ -74,6 +74,7 @@ export function ZaloPayCard({ merchantId, isOwner }: { merchantId: string; isOwn
         {t('intro')}
         {!isOwner && ` ${t('ownerOnly')}`}
       </p>
+      <p>{t('webOnly')}</p>
       {data.sandbox && <div className="alert">{t('sandbox')}</div>}
       {linked && (
         <>

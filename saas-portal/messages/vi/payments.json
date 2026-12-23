@@ -54,6 +54,7 @@
     "intro": "Khách quét mã QR bằng ZaloPay hoặc app ngân hàng. Tiền vào thẳng tài khoản ZaloPay của cửa hàng, nền tảng không giữ tiền.",
     "ownerOnly": "Chỉ chủ cửa hàng được thay đổi.",
     "sandbox": "Đang ở chế độ thử của ZaloPay: khách trả bằng tiền thử, cửa hàng không nhận được tiền thật.",
+    "webOnly": "Khách mua trên trang web của cửa hàng trả được bằng ZaloPay. Khách mua trong Zalo thì chưa, họ vẫn trả khi nhận hàng hoặc chuyển khoản.",
     "on": "Đang nhận",
     "linked": "App ID {id}, kết nối từ {date}.",
     "notLinked": "Cửa hàng chưa kết nối ZaloPay.",
