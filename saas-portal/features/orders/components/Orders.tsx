@@ -11,7 +11,7 @@ import { STATUS_FILTERS, cancelQuestion, emptyOrders, filterLabel, orderActions,
 import { OrderMoney } from './OrderMoney';
 import { useShop } from '../../../components/layout/Shell';
 import { Pagination } from '../../../components/ui/Pagination';
-import { ErrorBox } from '../../../components/ui/ui';
+import { ErrorBox, LoadError } from '../../../components/ui/ui';
 import { useFormat } from '../../../lib/i18n/provider';
 import { Loading } from '../../../components/ui/Loading';
 
@@ -76,7 +76,18 @@ export function Orders() {
       </div>
       {/* Nằm dưới hàng lọc: số đơn về sau hàng lọc, đặt ở trên thì hàng lọc bị đẩy xuống. */}
       {!!page?.newCount && <div className="alert">{t('waiting', { n: page.newCount })}</div>}
-      <ErrorBox error={error} />
+      {/* Chưa có đơn nào để xem mà lỗi là lỗi tải: cho thử lại ngay tại chỗ. */}
+      {error !== undefined && !page ? (
+        <LoadError
+          error={error}
+          onRetry={() => {
+            setError(undefined);
+            void reload();
+          }}
+        />
+      ) : (
+        <ErrorBox error={error} />
+      )}
       {!page ? (
         !error && <Loading label={t('loading')} count={4} size="l" />
       ) : !page.items.length ? (
