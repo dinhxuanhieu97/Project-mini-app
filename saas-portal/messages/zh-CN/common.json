@@ -104,14 +104,14 @@
   },
   "legal": {
     "terms": "服务条款",
-    "privacy": "数据政策",
+    "privacy": "隐私政策",
     "signIn": "登录",
     "version": "版本 {version}，更新于 {updated}",
     "vietnameseOnly": "本文件仅提供越南语版本。",
     "agree": {
-      "register": "注册即表示您同意<terms>服务条款</terms>和<privacy>数据政策</privacy>。",
-      "createShop": "创建店铺即表示您同意<terms>服务条款</terms>和<privacy>数据政策</privacy>。",
-      "createAccount": "创建账号即表示您同意<terms>服务条款</terms>和<privacy>数据政策</privacy>。"
+      "register": "注册即表示您同意<terms>服务条款</terms>和<privacy>隐私政策</privacy>。",
+      "createShop": "创建店铺即表示您同意<terms>服务条款</terms>和<privacy>隐私政策</privacy>。",
+      "createAccount": "创建账号即表示您同意<terms>服务条款</terms>和<privacy>隐私政策</privacy>。"
     }
   },
   "quantity": {
