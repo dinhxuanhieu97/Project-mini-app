@@ -1,6 +1,6 @@
 import { BLOCK_DEFINITIONS, BLOCK_TYPES, RUNTIME_CAPABILITIES, defaultAppConfig, validateAppConfig, type AppConfig, type Link } from '@saas/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ProductCard, nextSlideLeft } from './blocks';
+import { ProductCard, nextSlideLeft, type BlockContext } from './blocks';
 import { CatalogPage, ProductDetail } from './catalog';
 import { BlockBoundary } from './boundary';
 import { pickProducts, searchContent, stockLeft, withStock, type BlockData, type ProductData } from './data';
@@ -506,11 +506,48 @@ describe('khối rỗng với khách (S374)', () => {
     expect(draw(type, none, 'builder')).toContain('Chưa có');
   });
 
-  it('hàng nổi bật: ẩn khi shop có hàng mà chưa đánh dấu món nào; shop chưa có hàng thì giữ khung', () => {
+  it('hàng nổi bật: ẩn khi không có món nào được đánh dấu', () => {
     const props = { title: 'Nổi bật', source: { kind: 'featured', limit: 4 } };
     expect(draw('product_grid', { ...none, products: [{ id: 'p', name: 'Áo', price: 1 }] }, undefined, props)).toBe('');
     expect(draw('product_grid', { ...none, products: [{ id: 'p', name: 'Áo', price: 1, featured: true }] }, undefined, props)).toContain('Áo');
-    expect(draw('product_grid', none, undefined, props)).toContain('Chưa có nội dung');
+    expect(draw('product_grid', none, undefined, props)).toBe('');
+  });
+
+  describe('Trang chủ của cửa hàng chưa có hàng (S391)', () => {
+    const grid = (id: string, type = 'product_grid') => ({ id, type, variant: 'grid-2', props: { ...SAMPLE_PROPS[type], title: `Hàng ${id}`, source: { kind: 'latest', limit: 4 } } });
+    const home = (data: BlockData | undefined, extra: Partial<BlockContext> = {}, blocks = [grid('mot'), grid('hai', 'service_grid')]) =>
+      renderToStaticMarkup(<HomePage config={validConfig({ ...defaultAppConfig('Tiệm'), pages: { home: { blocks } } })} ctx={{ ...noop, data, ...extra }} />);
+
+    it('nói một lần ở lưới đầu tiên, không kèm tiêu đề, khung chờ hay "Xem tất cả"', () => {
+      const html = home({ ...none, services: [] });
+      expect(html.match(/đang cập nhật/g)).toHaveLength(1);
+      expect(html).not.toMatch(/Hàng (mot|hai)/); // tiêu đề như "Đang giảm giá" sẽ hứa thứ không có
+      expect(html).not.toContain('blk-skeleton');
+      expect(html).not.toContain('Xem tất cả');
+    });
+
+    it('nút nhắn chỉ có khi cửa hàng đã nối Zalo OA', () => {
+      expect(home({ ...none, services: [] })).not.toContain('Nhắn cửa hàng');
+      expect(home({ ...none, services: [] }, { onAsk: () => undefined })).toContain('Nhắn cửa hàng');
+    });
+
+    it('lưới kia có món thì ẩn lưới trống', () => {
+      const html = home({ ...none, services: [{ id: 's', name: 'Gội đầu', price: 1 }] });
+      expect(html).toContain('Gội đầu');
+      expect(html).not.toContain('đang cập nhật');
+    });
+
+    it('shop có hàng mà lưới nổi bật chưa có món thì chỉ ẩn, không báo thiếu hàng', () => {
+      const featured = { ...grid('noi-bat'), props: { title: 'Nổi bật', source: { kind: 'featured', limit: 4 } } };
+      const html = home({ ...none, products: [{ id: 'p', name: 'Áo', price: 1 }] }, {}, [featured]);
+      expect(html).not.toContain('đang cập nhật');
+      expect(html).not.toContain('Nổi bật');
+    });
+
+    it('đang tải hoặc trong Builder thì vẫn là khung chờ', () => {
+      expect(home(undefined)).toContain('blk-skeleton');
+      expect(home({ ...none, services: [] }, { preview: 'builder' })).toContain('blk-skeleton');
+    });
   });
 });
 

@@ -16,6 +16,8 @@ export interface BlockContext {
   onBook?: (serviceId: string) => void;
   /** Có thì ô tìm ở đầu trang bấm được và mở trang Tìm kiếm. */
   onSearch?: () => void;
+  /** Có thì cửa hàng chưa có hàng hiện nút nhắn hỏi; chỉ truyền khi cửa hàng đã nối Zalo OA (S391). */
+  onAsk?: () => void;
 }
 
 type Style = NonNullable<BlockProps<'news'>['style']>;
@@ -103,6 +105,20 @@ function Placeholder({ layout, count }: { layout: 'grid-2' | 'scroll' | 'list' |
         ))}
       </div>
       <p className="blk-note">Chưa có nội dung.</p>
+    </div>
+  );
+}
+
+/** Khách mở cửa hàng chưa có hàng nào: nói thẳng, không vẽ khung chờ như trang đang tải (S391). */
+function ComingSoon({ what, ctx }: { what: 'sản phẩm' | 'dịch vụ'; ctx: BlockContext }) {
+  return (
+    <div className="blk-soon">
+      <p>Cửa hàng đang cập nhật {what}. Bạn quay lại sau nhé.</p>
+      {ctx.onAsk && (
+        <button type="button" className="blk-button blk-button--sm" onClick={ctx.onAsk}>
+          Nhắn cửa hàng
+        </button>
+      )}
     </div>
   );
 }
@@ -276,11 +292,14 @@ export function CategoryGridBlock({ variant, props, ctx }: { variant: string; pr
 
 export function ProductGridBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'product_grid'>; ctx: BlockContext }) {
   const items = pickProducts(ctx.data, props.source);
+  const soon = !!ctx.data?.products && !items.length && !ctx.preview;
   const layout = variant === 'grid-2' || variant === 'grid-3' || variant === 'feature' || variant === 'list' ? variant : 'scroll';
   return (
     <Section style={props.style} flush>
-      <SectionHeading {...props} seeAll="products" ctx={ctx} />
-      {!items.length ? (
+      {!soon && <SectionHeading {...props} seeAll="products" ctx={ctx} />}
+      {soon ? (
+        <ComingSoon what="sản phẩm" ctx={ctx} />
+      ) : !items.length ? (
         <Placeholder layout={layout} count={Math.min(props.source.limit, 4)} />
       ) : (
         <div className={`blk-cards blk-cards--${layout}`}>
@@ -367,11 +386,14 @@ export function Price({ price, original, from }: { price: number; original?: num
 
 export function ServiceGridBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'service_grid'>; ctx: BlockContext }) {
   const items = ctx.data?.services?.slice(0, props.source.limit);
+  const soon = items?.length === 0 && !ctx.preview;
   const layout = variant === 'grid-2' ? 'grid-2' : variant === 'list' ? 'list' : 'scroll';
   return (
     <Section style={props.style} flush>
-      <SectionHeading {...props} seeAll="services" ctx={ctx} />
-      {!items?.length ? (
+      {!soon && <SectionHeading {...props} seeAll="services" ctx={ctx} />}
+      {soon ? (
+        <ComingSoon what="dịch vụ" ctx={ctx} />
+      ) : !items?.length ? (
         <Placeholder layout={layout} count={Math.min(props.source.limit, 4)} />
       ) : (
         <div className={`blk-cards blk-cards--${layout}`}>

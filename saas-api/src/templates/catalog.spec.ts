@@ -89,6 +89,10 @@ it('hàng nổi bật lấy đúng món đánh dấu', () => {
   expect(templateContent(t).filter(({ data }) => data.featured).map(({ title }) => title)).toEqual(['Đầm linen dáng suông', 'Áo blazer màu be']);
 });
 
+it.each(TEMPLATES.filter((t) => t.sells === 'products').map((t) => [t.slug, t] as const))('mẫu %s: món nào cũng có mô tả (S392)', (_slug, t) => {
+  expect(t.items.filter((item) => !item.description).map(({ title }) => title)).toEqual([]);
+});
+
 it('banner thứ hai nối ngay sau banner đầu, trước danh mục', () => {
   const content = templateContent({ ...findTemplate('lanh-studio')!, moreBanners: ['Túi mới về'] });
   expect(content.slice(0, 3).map(({ kind, title, image }) => [kind, title, image])).toEqual([
