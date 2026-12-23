@@ -37,6 +37,9 @@ describe('Kho mẫu', () => {
       navigation: 'Trang chủ · Giỏ hàng',
       sample: '2 sản phẩm, 1 danh mục, 1 banner, 1 ưu đãi. Bạn sửa hoặc xóa được.',
     });
+    const twoRows = t('a', 'b');
+    twoRows.config = { pages: { home: { blocks: [{ type: 'product_grid' }, { type: 'promotion' }, { type: 'product_grid' }] } }, navigation: { items: [] } } as never;
+    expect(templateFacts(twoRows).blocks).toEqual(['Sản phẩm', 'Ưu đãi']);
     expect(templateFacts(t('a', 'b', { services: [{}] as never })).sample).toMatch(/^1 dịch vụ, 1 banner/);
   });
 

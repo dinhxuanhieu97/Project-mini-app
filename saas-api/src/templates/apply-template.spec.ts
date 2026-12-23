@@ -157,7 +157,7 @@ describe('applyTemplate', () => {
 
     it('mọi mẫu: khối thêm mới không mang chữ nào của mẫu vào shop đã có hàng (S285)', () => {
       const all = { ...GOODS, service: { total: 1, visible: 1 }, post: { total: 1, visible: 1 } };
-      const allowed = ['Tiệm', 'Sản phẩm', 'Dịch vụ', 'Danh mục', 'Ưu đãi', 'Tin tức', 'Giỏ hàng', 'Đơn hàng', 'Lịch hẹn', 'Tư vấn', ...Object.values(CTA).filter((v) => typeof v === 'string')];
+      const allowed = ['Tiệm', 'Sản phẩm', 'Dịch vụ', 'Danh mục', 'Ưu đãi', 'Tin tức', 'Giỏ hàng', 'Đơn hàng', 'Lịch hẹn', 'Tư vấn', 'Quan tâm', 'Official Account', ...Object.values(CTA).filter((v) => typeof v === 'string')];
       const base = valid(defaultAppConfig('Tiệm'));
       const header = withBlocks(base, [find(base, 'header')]);
       for (const t of TEMPLATES) {
@@ -168,6 +168,24 @@ describe('applyTemplate', () => {
           }
         }
       }
+    });
+
+    it.each([
+      ['card', 'follow', { title: 'Tiệm', subtitle: 'Official Account', buttonLabel: 'Quan tâm', action: 'follow' }],
+      ['card', 'chat', { title: 'Tiệm', subtitle: 'Official Account', buttonLabel: 'Chat Zalo', action: 'chat' }],
+      ['chat', 'follow', { title: 'Tiệm', subtitle: 'Official Account', buttonLabel: 'Chat Zalo', action: 'chat' }],
+    ])('thẻ Zalo OA %s/%s: mang tên shop, không mang lời mời hay thương hiệu của mẫu (S372)', (variant, action, expected) => {
+      const base = tpl('sieu-thi-mini');
+      const target = withBlocks(base, [
+        ...base.pages.home.blocks,
+        { id: 'oa', type: 'cta_oa', variant, hidden: false, props: { title: 'Mẫu Xinh', description: 'Quan tâm để nhận ưu đãi giày mới', buttonLabel: 'Nhận tin giày', action } },
+        { id: 'partners', type: 'partners', variant: 'row', hidden: false, props: { title: 'Thương hiệu giày', items: [{ name: 'Mẫu A' }] } },
+      ]);
+      const after = applyTemplate(valid(defaultAppConfig('Tiệm')), target, GOODS, 'Tiệm');
+      expect(find(after, 'cta_oa')).toMatchObject({ variant });
+      expect(find(after, 'cta_oa').props).toEqual(expected);
+      expect(types(after)).not.toContain('partners');
+      expect(valid(after)).toEqual(after);
     });
 
     it('khối shop đã có: giữ nguyên chữ của shop', () => {
@@ -220,4 +238,14 @@ describe('applyTemplate', () => {
     const before = withBlocks(base, Array.from({ length: 50 }, (_, i) => ({ ...base.pages.home.blocks[2]!, id: `p-${i}` })));
     expect(applyTemplate(before, tpl('fnb'), GOODS, 'Tiệm').pages.home.blocks).toHaveLength(50);
   });
+});
+
+it('không đưa hàng nổi bật của mẫu sang cửa hàng đang có', () => {
+  const template = valid(templateConfig({ ...findTemplate('lanh-studio')!, featured: { title: 'Đang giảm giá' }, homeOrder: ['header', 'featured', 'products'] }, 'Mẫu'));
+  const none = { total: 0, visible: 0 };
+  for (const product of [none, { total: 3, visible: 3 }]) {
+    const after = applyTemplate(tpl('thoi-trang'), template, { product, service: none, category: none, banner: none, promotion: none, post: none }, 'Shop');
+    const grids = after.pages.home.blocks.filter((b) => b.type === 'product_grid');
+    expect(grids.map((b) => (b.props.source as { kind: string }).kind)).toEqual(['latest']);
+  }
 });

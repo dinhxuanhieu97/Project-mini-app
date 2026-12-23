@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { solidHeaders, templateBackdrop, templateIndustries, templates, templateShot, visibleTemplates } from './templates';
 
 // Đối chiếu với Kho mẫu thật của hệ thống.
-const catalog = readFileSync(join(__dirname, '../../saas-api/src/templates/catalog.ts'), 'utf8');
+const source = (file: string) => readFileSync(join(__dirname, '../../saas-api/src/templates', file), 'utf8');
+const catalog = source('catalog.ts').replace(/^  \.\.\.banLe([A-Z]),$/gm, (_, group: string) => source(`ban-le-${group.toLowerCase()}.ts`));
 const real = [...catalog.matchAll(/slug: '([^']+)', name: '([^']+)', industry: '([^']+)',\s*\n\s*summary: '([^']+)',\s*\n\s*color: '([^']+)'/g)].map((m) => ({
   slug: m[1],
   name: m[2],
@@ -15,7 +16,7 @@ const real = [...catalog.matchAll(/slug: '([^']+)', name: '([^']+)', industry: '
 describe('danh sách mẫu trên trang chủ khớp Kho mẫu', () => {
   it('đủ mẫu, đúng thứ tự, tên, ngành, mô tả và màu', () => {
     expect(real.length).toBeGreaterThan(0);
-    expect(templates).toEqual(real);
+    expect(templates.map(({ solidHeader, ...card }) => card)).toEqual(real);
   });
 
   it('đầu trang tô màu khớp Kho mẫu', () => {

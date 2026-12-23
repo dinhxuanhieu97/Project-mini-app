@@ -14,6 +14,8 @@ export interface BlockContext {
   onAddToCart?: (productId: string) => void;
   /** Có thì nút "Đặt ngay" đi thẳng tới đặt lịch; bấm ảnh hay thẻ vẫn mở trang chi tiết. */
   onBook?: (serviceId: string) => void;
+  /** Có thì ô tìm ở đầu trang bấm được và mở trang Tìm kiếm. */
+  onSearch?: () => void;
 }
 
 type Style = NonNullable<BlockProps<'news'>['style']>;
@@ -115,7 +117,7 @@ function Section({ className, style, children, flush }: { className?: string; st
 
 /* ───────────── Header ───────────── */
 
-export function HeaderBlock({ variant, props, logo }: { variant: string; props: BlockProps<'header'>; /** Logo trong Thông tin cửa hàng. */ logo?: string }) {
+export function HeaderBlock({ variant, props, logo, onSearch }: { variant: string; props: BlockProps<'header'>; /** Logo trong Thông tin cửa hàng. */ logo?: string; onSearch?: () => void }) {
   const logoUrl = props.logoUrl ?? logo;
   // h1 (mặc định): nền trắng, tên shop màu thương hiệu. h2: nền màu thương hiệu.
   const filled = variant === 'h2' || variant === 'h4';
@@ -144,13 +146,10 @@ export function HeaderBlock({ variant, props, logo }: { variant: string; props: 
         </div>
       </div>
       {props.showSearch && (
-        <div className="blk-header__search" role="search">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="m16 16 4 4" strokeLinecap="round" />
-          </svg>
+        <button type="button" className="blk-header__search" aria-label={`Tìm kiếm: ${props.searchPlaceholder}`} onClick={onSearch}>
+          <Icon name="search" size={14} />
           <span>{props.searchPlaceholder}</span>
-        </div>
+        </button>
       )}
     </header>
   );
