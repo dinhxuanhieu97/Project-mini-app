@@ -21,5 +21,16 @@ export function pickLocale(cookie: string | undefined, open: readonly Locale[]):
   return isLocale(cookie) && open.includes(cookie) ? cookie : DEFAULT_LOCALE;
 }
 
+/**
+ * Đăng nhập xong thì cookie của máy và ngôn ngữ của tài khoản phải khớp. Lựa chọn trên máy này thắng (vừa bấm ở trang
+ * đăng nhập); máy chưa chọn gì thì theo tài khoản. Trả nơi cần ghi, rỗng = đã khớp.
+ */
+export function localeAfterSignIn(cookie: string | undefined, account: unknown, open: readonly Locale[]): { cookie?: Locale; account?: Locale } {
+  if (!isLocale(account)) return {};
+  if (isLocale(cookie) && open.includes(cookie)) return cookie === account ? {} : { account: cookie };
+  return account !== DEFAULT_LOCALE && open.includes(account) ? { cookie: account } : {};
+}
+
+export const LOCALE_COOKIE_AGE = 31_536_000;
 export const localeCookie = (locale: Locale, secure: boolean) =>
-  `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure ? '; Secure' : ''}`;
+  `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=${LOCALE_COOKIE_AGE}; SameSite=Lax${secure ? '; Secure' : ''}`;

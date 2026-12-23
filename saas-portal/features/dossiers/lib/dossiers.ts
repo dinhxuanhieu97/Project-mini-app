@@ -1,23 +1,16 @@
 /** Chữ, kiểm nhập và dữ liệu cho trang Hồ sơ (S345). Mã thuần, có test. */
 import {
-  DOSSIER_NOTE_REQUIRED, DOSSIER_OPEN_STATUSES, DOSSIER_STATUSES, DOSSIER_STATUS_LABELS, DossierInput,
+  DOSSIER_NOTE_REQUIRED, DOSSIER_OPEN_STATUSES, DOSSIER_STATUSES, DossierInput,
   type DossierImportResult, type DossierStatus, type ManageDossier,
 } from '@saas/schema';
+import type { T } from '../../../lib/i18n/messages';
+import { sentence } from '../../content/lib/product-csv';
 
-export const STATUS_FILTERS: { value: DossierStatus | ''; label: string }[] = [
-  { value: '', label: 'Tất cả' },
-  ...DOSSIER_STATUSES.map((s) => ({ value: s, label: DOSSIER_STATUS_LABELS[s] })),
-];
+type Text = T<'dossiers'>;
 
-/** Một câu giải thích dưới mỗi lựa chọn trạng thái trong biểu mẫu. */
-export const STATUS_HELP: Record<DossierStatus, string> = {
-  received: 'Vừa nhận, chưa xử lý',
-  processing: 'Đang thẩm định, chờ ký',
-  supplement: 'Người dân cần mang thêm giấy tờ',
-  ready: 'Mời người dân đến nhận',
-  returned: 'Người dân đã nhận kết quả',
-  rejected: 'Kèm lý do cho người dân',
-};
+/** Rỗng = tất cả. */
+export const STATUS_FILTERS: readonly (DossierStatus | '')[] = ['', ...DOSSIER_STATUSES];
+export const filterLabel = (status: DossierStatus | '', t: Text) => (status ? t(`status.${status}`) : t('filter.all'));
 
 export type DossierForm = {
   code: string;
@@ -54,54 +47,70 @@ export const toInput = (f: DossierForm) => ({
 });
 
 /** Kiểm bằng đúng luật của máy chủ; mỗi ô một câu, ô đầu tiên có lỗi là chỗ cần đưa người dùng tới. */
-export function checkForm(f: DossierForm): DossierErrors {
+export function checkForm(f: DossierForm, t: Text): DossierErrors {
   const r = DossierInput.safeParse(toInput(f));
   if (r.success) return {};
   const out: DossierErrors = {};
   for (const issue of r.error.issues) {
     const field = issue.path[0] as DossierField | undefined;
-    if (field && field in f && !out[field]) out[field] = field === 'receivedOn' ? 'Chọn ngày nhận hồ sơ' : field === 'dueOn' && issue.code !== 'custom' ? 'Chọn ngày hẹn trả hoặc để trống' : issue.message;
+    if (field && field in f) out[field] ??= fieldError(field, f, issue.code === 'custom', t);
   }
   return out;
 }
 
+/** Ô đã sai theo luật máy chủ; câu báo tùy ô đang trống hay sai dạng. */
+function fieldError(field: DossierField, f: DossierForm, custom: boolean, t: Text): string {
+  switch (field) {
+    case 'code':
+      return t(f.code.trim() ? 'error.codeFormat' : 'error.code');
+    case 'procedureName':
+      return f.procedureName.trim() ? t('error.procedureLong', { max: 200 }) : t('error.procedure');
+    case 'receivedOn':
+      return t('error.received');
+    case 'dueOn':
+      return t(custom ? 'error.dueBefore' : 'error.due');
+    case 'note':
+      return custom ? t(f.status === 'supplement' ? 'error.supplement' : 'error.rejected') : t('error.noteLong', { max: 500 });
+    case 'applicantName':
+      return t('error.applicantLong', { max: 80 });
+    case 'phoneLast4':
+      return t('error.phone');
+    case 'status':
+      return t('error.status');
+  }
+}
+
 export const FIELD_ORDER: DossierField[] = ['code', 'procedureName', 'receivedOn', 'dueOn', 'status', 'note', 'applicantName', 'phoneLast4'];
 
-export const noteLabel = (status: DossierStatus) =>
-  status === 'supplement' ? 'Giấy tờ cần bổ sung' : status === 'rejected' ? 'Lý do không giải quyết' : 'Lời nhắn cho người dân';
+/** Nhóm câu của ô lời nhắn theo trạng thái. */
+export const noteKind = (status: DossierStatus) => (status === 'supplement' || status === 'rejected' ? status : 'other');
 export const noteRequired = (status: DossierStatus) => DOSSIER_NOTE_REQUIRED.includes(status);
 
 /** Quá ngày hẹn trả mà chưa có kết quả. */
 export const isLate = (d: Pick<ManageDossier, 'status' | 'dueOn'>, today = todayVN()) =>
   !!d.dueOn && d.dueOn < today && DOSSIER_OPEN_STATUSES.includes(d.status);
 
-export const viDate = (iso: string) => {
-  const [y, m, d] = iso.split('-');
-  return `${d}/${m}/${y}`;
-};
+export function emptyDossiers(status: DossierStatus | '', search: string, t: Text): string {
+  const q = search.trim();
+  if (q) return status ? t('list.emptySearchFilter', { q, status: t(`status.${status}`) }) : t('list.emptySearch', { q });
+  return status ? t('list.emptyFilter', { status: t(`status.${status}`) }) : t('list.empty');
+}
 
-export const emptyDossiers = (status: DossierStatus | '', q: string) =>
-  q.trim()
-    ? `Không có hồ sơ nào khớp “${q.trim()}”${status ? ` ở mục “${DOSSIER_STATUS_LABELS[status]}”` : ''}.`
-    : status
-      ? `Không có hồ sơ nào ở mục “${DOSSIER_STATUS_LABELS[status]}”.`
-      : 'Chưa có hồ sơ. Bấm “Thêm hồ sơ” hoặc thêm nhiều hồ sơ từ file Excel để người dân tra cứu.';
-
-/** File mẫu. BOM + ";" để Excel tiếng Việt mở đúng cột. */
+/** File mẫu, luôn tiếng Việt vì API đọc tên cột tiếng Việt. BOM + ";" để Excel tiếng Việt mở đúng cột. */
 export const SAMPLE_CSV =
   '﻿Mã biên nhận;Tên thủ tục;Ngày nhận;Ngày hẹn trả;Trạng thái;Số điện thoại;Người nộp;Ghi chú\r\n' +
   'H56.241221-0001;Cấp bản sao trích lục khai sinh;21/12/2026;24/12/2026;Đang giải quyết;0912345678;Nguyễn Văn An;\r\n' +
   'H56.241221-0002;Chứng thực chữ ký;21/12/2026;;Cần bổ sung;0987654321;Trần Thị Bình;Mang thêm bản chính CCCD\r\n';
 
-export function importSummary(r: DossierImportResult): string {
+export function importSummary(r: DossierImportResult, t: Text, content: T<'content'>): string {
   const parts: string[] = [];
-  if (r.created) parts.push(`${r.applied ? 'thêm' : 'sẽ thêm'} ${r.created} hồ sơ`);
-  if (r.updated) parts.push(`${r.applied ? 'cập nhật' : 'sẽ cập nhật'} ${r.updated} hồ sơ`);
-  if (r.unchanged) parts.push(`${r.unchanged} hồ sơ giữ nguyên`);
-  return parts.length ? parts[0]!.replace(/^./, (c) => c.toUpperCase()) + parts.slice(1).map((p) => `, ${p}`).join('') + '.' : 'Không có hồ sơ nào để nhập.';
+  if (r.created) parts.push(t(r.applied ? 'import.added' : 'import.willAdd', { n: r.created }));
+  if (r.updated) parts.push(t(r.applied ? 'import.updated' : 'import.willUpdate', { n: r.updated }));
+  if (r.unchanged) parts.push(t('import.unchanged', { n: r.unchanged }));
+  return parts.length ? sentence(parts, content) : t('import.nothing');
 }
 
-export const importButton = (r: DossierImportResult) => {
+export const importButton = (r: DossierImportResult, t: Text) => {
   const n = r.created + r.updated;
-  return n ? `Nhập ${n} hồ sơ` : 'Nhập hồ sơ';
+  return n ? t('import.submit', { n }) : t('import.submitNone');
 };

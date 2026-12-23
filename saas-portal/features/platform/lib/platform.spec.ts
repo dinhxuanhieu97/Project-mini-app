@@ -1,4 +1,4 @@
-import { codesIn, normalizeCode } from './platform';
+import { codesIn, invoiceRef, normalizeCode, vatText } from './platform';
 
 describe('quản trị nạp tiền', () => {
   it('chuẩn hóa mã nạp gõ tay', () => {
@@ -9,5 +9,9 @@ describe('quản trị nạp tiền', () => {
   it('gợi ý mã có trong nội dung', () => {
     expect(codesIn('CT NAP0A1B2C3D4E va nap 5be23aacc8')).toEqual(['NAP0A1B2C3D4E', 'NAP5BE23AACC8']);
     expect(codesIn('chuyen tien')).toEqual([]);
+  });
+  it('nhãn thuế và số hóa đơn', () => {
+    expect([vatText(10), vatText(null)]).toEqual(['VAT 10%', 'Không chịu thuế']);
+    expect(invoiceRef('1C26TAA', '1', '2026-12-06')).toBe('số 1, ký hiệu 1C26TAA, ngày 6/12/2026');
   });
 });

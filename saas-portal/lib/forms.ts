@@ -19,6 +19,7 @@ export interface KindDef {
   title: string;
   titleLabel: string;
   addLabel: string;
+  editLabel: string;
   empty: string;
   /** Nhãn ô chọn danh mục (chỉ danh mục và sản phẩm). */
   parent?: { label: string; none: string };
@@ -71,6 +72,7 @@ export function kindDef(kind: ContentKind, t: Text): KindDef {
     title: text('title'),
     titleLabel: text('titleLabel'),
     addLabel: text('addLabel'),
+    editLabel: text('editLabel'),
     empty: text('empty'),
     ...(kind === 'category' || kind === 'product' ? { parent: { label: text('parent'), none: text('parentNone') } } : {}),
     ...(kind === 'product' ? { gallery: true } : {}),

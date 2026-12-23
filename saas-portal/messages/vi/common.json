@@ -99,5 +99,8 @@
   "quantity": {
     "less": "Bớt 1 {label}",
     "more": "Thêm 1 {label}"
-  }
+  },
+  "saveButton": "Lưu",
+  "saving": "Đang lưu…",
+  "edit": "Sửa"
 }

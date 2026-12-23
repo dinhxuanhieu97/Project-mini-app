@@ -1,14 +1,15 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
-import { REVISION_TEXT, invoiceRef, todayVn, vatText, type PlatformInvoice, type RevisionAction } from '../../wallet/lib/billing';
+import { todayVn, type PlatformInvoice, type RevisionAction } from '../../wallet/lib/billing';
+import { REVISION_TEXT, invoiceRef, vatText } from '../lib/platform';
 import { api } from '../../../lib/client';
-import { formatCredit, formatVnd } from '../../wallet/lib/wallet';
+import { formatCredit } from '../../wallet/lib/wallet';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { viFormat } from '../../../lib/i18n/format';
 
 const SERIES_KEY = 'platform.invoiceSeries';
-const { date } = viFormat;
+const { date, vnd: formatVnd } = viFormat;
 
 /** Quản trị nền tảng: hóa đơn tiền nạp chờ xuất (S84). Xuất trên phần mềm hóa đơn điện tử rồi ghi số vào đây. */
 export function PlatformInvoices() {
@@ -65,7 +66,7 @@ export function PlatformInvoices() {
               </div>
               <dl className="topup__info">
                 <dt>Hàng hóa, dịch vụ</dt>
-                <dd>{formatCredit(i.credits)} Mini App Portal</dd>
+                <dd>{formatCredit(i.credits, viFormat)} Mini App Portal</dd>
                 <dt>Tiền trước thuế</dt>
                 <dd>{formatVnd(i.pretaxVnd)}</dd>
                 <dt>Thuế</dt>

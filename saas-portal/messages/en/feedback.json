@@ -1,0 +1,89 @@
+{
+  "title": "Feedback",
+  "status": {
+    "new": "New",
+    "in_progress": "In progress",
+    "answered": "Answered",
+    "rejected": "Rejected"
+  },
+  "action": {
+    "in_progress": "Mark in progress",
+    "answer": "Reply",
+    "editAnswer": "Edit reply",
+    "reject": "Reject",
+    "editReason": "Edit reason"
+  },
+  "reply": {
+    "answered": {
+      "label": "Reply to the sender",
+      "hint": "The sender reads this in the Mini App.",
+      "submit": "Send reply"
+    },
+    "rejected": {
+      "label": "Reason for rejecting",
+      "hint": "Required. The sender reads this reason in the Mini App.",
+      "submit": "Save reason"
+    },
+    "missing": "Enter a reply",
+    "missingReason": "Enter the reason for rejecting",
+    "tooLong": "A reply can have at most {max, number} characters"
+  },
+  "done": {
+    "in_progress": "Marked as in progress.",
+    "answered": "Reply sent. The sender can see it in the Mini App.",
+    "rejected": "The reason was saved."
+  },
+  "filter": {
+    "all": "All",
+    "label": "Filter by status"
+  },
+  "empty": "No feedback yet. Feedback sent in the Mini App will appear here.",
+  "emptyFilter": "There is no feedback under “{status}”.",
+  "image": {
+    "failed": "Couldn’t load the image",
+    "loading": "Loading {label}",
+    "label": "Image {n} of {code}"
+  },
+  "settings": {
+    "title": "Feedback settings",
+    "enable": "Receive feedback through the Mini App",
+    "pressSave": "Press “Save settings” to start receiving feedback.",
+    "topics": "Topics people choose when sending",
+    "topic": "Topic {n}",
+    "delete": "Delete",
+    "add": "Add topic",
+    "where": "To let people find the feedback page, add a button or menu item that opens the feedback page in <design>Design</design>.",
+    "save": "Save settings",
+    "tooLong": "A topic can have at most {max} characters",
+    "duplicate": "This topic is already in the list above",
+    "needOne": "Enter at least one topic",
+    "tooMany": "At most {max} topics"
+  },
+  "detail": {
+    "back": "Back to the list",
+    "sentAt": "Sent at {time}",
+    "answer": "Reply",
+    "at": "At {time}",
+    "managersOnly": "Only the owner and managers can reply to feedback."
+  },
+  "list": {
+    "viewNth": "View feedback {code}",
+    "view": "View",
+    "settings": "Settings",
+    "reload": "Reload",
+    "settingsSaved": "Feedback settings saved.",
+    "off": "Feedback is off: people can’t send any yet.",
+    "turnOn": "Turn on feedback",
+    "askManager": "Ask the owner or a manager to turn it on in Settings.",
+    "waiting": "{n, plural, one {# new item} other {# new items}} waiting for a reply.",
+    "loading": "Loading feedback…",
+    "code": "Code",
+    "topic": "Topic",
+    "sender": "Sender",
+    "time": "Sent at",
+    "status": "Status",
+    "actions": "Actions",
+    "receiving": "Receiving feedback on {n, plural, one {# topic} other {# topics}}: {topics}.",
+    "ownTopics": "Press Settings to set your own topics."
+  }
+}

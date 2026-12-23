@@ -1,66 +1,26 @@
 /**
  * S133: các trang theo mẫu builder.miniapp.vn mà Portal chưa làm. Vẫn có mặt trong menu để người dùng
  * thấy lộ trình; mở ra là banner "Đang phát triển". Làm xong trang nào thì chuyển nó thành `app/(admin)/<route>/`
- * và xóa khỏi danh mục này.
+ * và xóa khỏi danh mục này. Tên trang ở nhóm chữ `shell`, mô tả ở nhóm `soon`.
  */
+import type { Messages } from '../../../lib/i18n/messages';
+
+export type ComingSoonSlug = keyof Messages['soon']['page'];
 export interface ComingSoonPage {
-  slug: string;
-  title: string;
-  /** Một câu: trang này giúp chủ shop làm gì. */
-  tagline: string;
-  /** Những việc dự kiến làm được. */
-  plans: string[];
+  slug: ComingSoonSlug;
 }
+/** Mỗi trang nêu ba việc dự kiến làm được. */
+export const PLANS = ['1', '2', '3'] as const;
 
 export const COMING_SOON: ComingSoonPage[] = [
-  {
-    slug: 'loyalty',
-    title: 'Thẻ thành viên',
-    tagline: 'Tích điểm và phân hạng để khách quay lại mua.',
-    plans: ['Tạo hạng thành viên và quyền lợi', 'Tích điểm theo giá trị đơn', 'Hiện thẻ thành viên trong Mini App'],
-  },
-  {
-    slug: 'affiliate',
-    title: 'Tiếp thị liên kết',
-    tagline: 'Cho đối tác giới thiệu khách và nhận hoa hồng.',
-    plans: ['Cấp mã giới thiệu cho từng đối tác', 'Theo dõi đơn phát sinh từ mã', 'Đối soát và chi trả hoa hồng'],
-  },
-  {
-    slug: 'warranty',
-    title: 'Bảo hành điện tử',
-    tagline: 'Cấp mã bảo hành cho sản phẩm để khách tra cứu.',
-    plans: ['Tạo mã bảo hành theo đơn hàng', 'Khách kiểm tra thời hạn trong Mini App', 'Tiếp nhận yêu cầu bảo hành'],
-  },
-  {
-    slug: 'survey',
-    title: 'Khảo sát',
-    tagline: 'Hỏi ý kiến khách sau khi dùng dịch vụ.',
-    plans: ['Soạn bộ câu hỏi nhanh', 'Gửi khảo sát sau đơn hoặc lịch hẹn', 'Xem kết quả tổng hợp'],
-  },
-  {
-    slug: 'queue',
-    title: 'Lấy số thứ tự',
-    tagline: 'Khách lấy số từ xa, không phải đứng chờ tại quầy.',
-    plans: ['Mở hàng chờ theo chi nhánh', 'Khách lấy số và xem số đang gọi', 'Gọi số từ màn hình quản lý'],
-  },
-  {
-    slug: 'minichat',
-    title: 'MiniChat',
-    tagline: 'Khung trò chuyện nổi để khách hỏi nhanh cửa hàng.',
-    plans: ['Bật nút chat nổi trong Mini App', 'Nhận và trả lời tin nhắn tại Portal', 'Báo khi có tin mới'],
-  },
-  {
-    slug: 'minigame',
-    title: 'MiniGame',
-    tagline: 'Trò chơi nhỏ như vòng quay may mắn để kéo khách tương tác.',
-    plans: ['Chọn trò chơi và phần thưởng', 'Giới hạn lượt chơi cho mỗi khách', 'Theo dõi lượt chơi và quà đã phát'],
-  },
-  {
-    slug: 'domain',
-    title: 'Tên miền riêng',
-    tagline: 'Dùng website với tên miền của chính cửa hàng.',
-    plans: ['Gắn tên miền và hướng dẫn trỏ DNS', 'Tự cấp chứng chỉ SSL', 'Kiểm tra trạng thái kết nối'],
-  },
+  { slug: 'loyalty' },
+  { slug: 'affiliate' },
+  { slug: 'warranty' },
+  { slug: 'survey' },
+  { slug: 'queue' },
+  { slug: 'minichat' },
+  { slug: 'minigame' },
+  { slug: 'domain' },
 ];
 
 export function findComingSoon(slug: string): ComingSoonPage | undefined {

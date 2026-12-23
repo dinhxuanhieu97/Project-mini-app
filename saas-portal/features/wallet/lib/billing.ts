@@ -1,4 +1,5 @@
-import { viFormat } from '../../../lib/i18n/format';
+import type { Format } from '../../../lib/i18n/format';
+import type { T } from '../../../lib/i18n/messages';
 
 /** Thông tin xuất hóa đơn và hóa đơn tiền nạp (API `manage/billing`, `platform/invoices`). Mã thuần, có test. */
 
@@ -36,18 +37,7 @@ export interface PlatformInvoice extends Invoice {
 
 export type RevisionAction = 'REPLACED' | 'CORRECTED';
 
-export const REVISION_TEXT: Record<RevisionAction, string> = {
-  REPLACED: 'Bị thay thế bởi hóa đơn hiện tại',
-  CORRECTED: 'Sửa số ghi nhầm',
-};
-
-/** "số 1, ký hiệu 1C26TAA, ngày 06/12/2026". */
-export const invoiceRef = (series: string, no: string, issuedOn: string) =>
-  `số ${no}, ký hiệu ${series}, ngày ${viFormat.day(issuedOn)}`;
-
-export const STATUS_TEXT: Record<Invoice['status'], string> = { PENDING: 'Chờ xuất', ISSUED: 'Đã xuất' };
-
-export const vatText = (rate: number | null) => (rate === null ? 'Không chịu thuế' : `VAT ${rate.toLocaleString('vi-VN')}%`);
+export const vatText = (rate: number | null, t: T<'wallet'>, f: Format) => (rate === null ? t('billing.noTax') : t('billing.vat', { rate: f.number(rate) }));
 
 const TAX_CODE = /^([0-9]{10}(-[0-9]{3})?|[0-9]{12})$/;
 
@@ -57,14 +47,14 @@ export const normalizeTaxCode = (s: string) => s.replace(/\s/g, '');
 export type BillingErrors = Partial<Record<keyof BillingProfile, string>>;
 
 /** Kiểm tra trước khi gửi, cùng luật với API. */
-export function validateBilling(p: BillingProfile): BillingErrors {
+export function validateBilling(p: BillingProfile, t: T<'wallet'>): BillingErrors {
   const e: BillingErrors = {};
   const tax = normalizeTaxCode(p.taxCode ?? '');
-  if (tax && !TAX_CODE.test(tax)) e.taxCode = 'Mã số thuế gồm 10 số, 10 số kèm "-" và 3 số, hoặc 12 số.';
-  else if (p.buyerType === 'company' && !tax) e.taxCode = 'Doanh nghiệp cần mã số thuế.';
-  if (!p.legalName.trim()) e.legalName = p.buyerType === 'company' ? 'Nhập tên công ty theo đăng ký kinh doanh.' : 'Nhập họ tên người mua.';
-  if (!p.address.trim()) e.address = 'Nhập địa chỉ.';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) e.email = 'Email nhận hóa đơn chưa đúng.';
+  if (tax && !TAX_CODE.test(tax)) e.taxCode = t('billing.error.taxCode');
+  else if (p.buyerType === 'company' && !tax) e.taxCode = t('billing.error.taxCodeMissing');
+  if (!p.legalName.trim()) e.legalName = t(p.buyerType === 'company' ? 'billing.error.companyName' : 'billing.error.personName');
+  if (!p.address.trim()) e.address = t('billing.error.address');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) e.email = t('billing.error.email');
   return e;
 }
 

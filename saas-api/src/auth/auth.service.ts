@@ -5,6 +5,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { TemplateSlug } from '@saas/schema';
 import { z } from 'zod';
 import { ApiError, badRequest } from '../common/errors';
+import { UserLocale } from '../common/mail-text';
 import type { IpLimiter } from '../common/ip-limiter';
 import { DbService } from '../db/db.service';
 import { ShopsService } from '../templates/shops.service';
@@ -57,6 +58,7 @@ const LoginBody = z
     remember: z.boolean().optional(),
   })
   .strict();
+const LocaleBody = z.object({ locale: UserLocale }).strict();
 const RefreshBody = z.object({ refreshToken: z.string().min(10).max(200) }).strict();
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {
@@ -110,19 +112,20 @@ export class AuthService {
   }
 
   /** Đăng ký: tạo tài khoản + shop đầu tiên (OWNER) + Mini App + bản nháp, trong một transaction. */
-  async register(body: unknown, userAgent?: string, ip = 'unknown') {
+  async register(body: unknown, userAgent?: string, ip = 'unknown', locale: UserLocale = 'vi') {
     const b = parse(RegisterBody, body);
     this.registerIp.hit(ip);
-    if (b.inviteToken) return this.registerFromInvite({ ...b, inviteToken: b.inviteToken }, userAgent, ip);
+    if (b.inviteToken) return this.registerFromInvite({ ...b, inviteToken: b.inviteToken }, userAgent, ip, locale);
     const passwordHash = await hashPassword(b.password);
     const userId = uuidv7();
     try {
       const result = await this.shops.inNewShop(userId, async (c, merchantId) => {
-        await c.query('INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, $3, $4)', [
+        await c.query('INSERT INTO users (id, email, name, password_hash, locale) VALUES ($1, $2, $3, $4, $5)', [
           userId,
           b.email,
           b.name,
           passwordHash,
+          locale,
         ]);
         const shop = await this.shops.setUpInTx(c, userId, merchantId, b.shopName!, b.templateSlug);
         const tokens = await this.openSession(c, userId, true, userAgent);
@@ -130,7 +133,7 @@ export class AuthService {
       });
       await this.account.afterRegister(userId, b.email);
       return {
-        user: { id: userId, email: b.email, name: b.name },
+        user: { id: userId, email: b.email, name: b.name, locale },
         merchants: [result.shop],
         ...result.tokens,
       };
@@ -143,7 +146,7 @@ export class AuthService {
   }
 
   /** Đăng ký từ lời mời (T5): email phải trùng email được mời; coi như đã xác minh email. */
-  private async registerFromInvite(b: { email: string; password: string; name: string; inviteToken: string }, userAgent: string | undefined, ip: string) {
+  private async registerFromInvite(b: { email: string; password: string; name: string; inviteToken: string }, userAgent: string | undefined, ip: string, locale: UserLocale) {
     const invite = await this.members.findInvite(b.inviteToken, ip);
     if (invite.email !== b.email) {
       throw new ApiError(HttpStatus.FORBIDDEN, 'INVITE_EMAIL_MISMATCH', `Lời mời gửi tới ${invite.email}. Đăng ký bằng đúng email đó.`);
@@ -152,10 +155,10 @@ export class AuthService {
     const userId = uuidv7();
     try {
       return await this.db.withContext({ merchantId: invite.merchant_id, userId }, async (c) => {
-        await c.query('INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, $3, $4)', [userId, b.email, b.name, passwordHash]);
+        await c.query('INSERT INTO users (id, email, name, password_hash, locale) VALUES ($1, $2, $3, $4, $5)', [userId, b.email, b.name, passwordHash, locale]);
         const shop = await this.members.acceptInTx(c, invite, userId, ip);
         const tokens = await this.openSession(c, userId, true, userAgent);
-        return { user: { id: userId, email: b.email, name: b.name }, merchants: [shop], ...tokens };
+        return { user: { id: userId, email: b.email, name: b.name, locale }, merchants: [shop], ...tokens };
       });
     } catch (e) {
       if ((e as { constraint?: string }).constraint === 'users_email_key') {
@@ -177,7 +180,7 @@ export class AuthService {
     const pair = `${ip}|${b.email}`;
     this.loginFails.check(pair);
     const found = await this.db.pool.query(
-      'SELECT id, email, name, password_hash, locked_until, totp_enabled_at FROM users WHERE email = $1',
+      'SELECT id, email, name, locale, password_hash, locked_until, totp_enabled_at FROM users WHERE email = $1',
       [b.email],
     );
     const user = found.rows[0];
@@ -209,7 +212,7 @@ export class AuthService {
       await onLogin?.(c, user.id);
       const tokens = await this.openSession(c, user.id, b.remember ?? true, userAgent);
       return {
-        user: { id: user.id, email: user.email, name: user.name },
+        user: { id: user.id, email: user.email, name: user.name, locale: user.locale as UserLocale },
         merchants: await this.listMerchants(c, user.id),
         ...tokens,
       };
@@ -319,10 +322,16 @@ export class AuthService {
     await this.db.pool.query('UPDATE auth_sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL', [sessionId]);
   }
 
+  async setLocale(userId: string, body: unknown) {
+    const { locale } = parse(LocaleBody, body);
+    await this.db.pool.query('UPDATE users SET locale = $2 WHERE id = $1', [userId, locale]);
+    return { locale };
+  }
+
   me(userId: string) {
     return this.db.withContext({ userId }, async (c) => {
       const u = await c.query(
-        'SELECT id, email, name, email_verified_at IS NOT NULL AS "emailVerified", totp_enabled_at IS NOT NULL AS "twoFactorEnabled", is_platform_admin() AS "isPlatformAdmin" FROM users WHERE id = $1',
+        'SELECT id, email, name, locale, email_verified_at IS NOT NULL AS "emailVerified", totp_enabled_at IS NOT NULL AS "twoFactorEnabled", is_platform_admin() AS "isPlatformAdmin" FROM users WHERE id = $1',
         [userId],
       );
       // Hạn mức để trang tạo cửa hàng báo trước, không chờ tới lỗi SHOP_LIMIT (S226).

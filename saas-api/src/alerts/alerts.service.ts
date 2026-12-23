@@ -4,6 +4,7 @@ import { AlertSettingsInput, moneyLines, type AlertSettings, type BookingStatus,
 import type { PoolClient } from 'pg';
 import { AuthService } from '../auth/auth.service';
 import { ApiError, badRequest } from '../common/errors';
+import { MAIL, localeOfShop, mailTime, mailVnd, type UserLocale } from '../common/mail-text';
 import { DbService } from '../db/db.service';
 import { ALERT_OPTIONS } from '../tokens';
 import { ALERT_FLAGS, lockBookings, syncBookingReminders, type AlertType, type BookingAlertType, type OrderAlertType } from './enqueue';
@@ -37,7 +38,6 @@ type HistoryRow = { id: string; code: string; created_at: Date } & (
   { kind: 'order'; status: OrderStatus } | { kind: 'booking'; status: BookingStatus } | { kind: 'feedback'; status: FeedbackStatus }
 );
 
-const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
 /** `0912345678` → `0912***678`: thư đi qua hộp mail bên ngoài nên không ghi đủ số khách. */
 export const maskPhone = (phone: string) => (phone.length >= 7 ? `${phone.slice(0, 4)}***${phone.slice(-3)}` : '***');
 
@@ -53,25 +53,26 @@ export interface AlertOrder extends OrderMoney {
 }
 
 /** Nội dung thư. Không gửi địa chỉ khách. */
-export function alertMessage(type: OrderAlertType, o: AlertOrder, portalUrl: string | null): Omit<MailMessage, 'to'> {
-  const payment = o.paidAmount >= o.total && o.total > 0 ? 'Đã thanh toán' : o.paymentMethod !== 'bank' ? 'Trả khi nhận hàng' : o.paidAmount > 0 ? 'Chuyển khoản, chưa đủ tiền' : 'Chuyển khoản, chờ tiền về';
-  const head = type === 'order_paid' ? 'Đơn đã nhận đủ tiền chuyển khoản.' : 'Có đơn hàng mới từ Mini App.';
-  const subject = type === 'order_paid' ? `[${o.shopName}] Đã nhận đủ tiền đơn ${o.code}: ${vnd(o.total)}` : `[${o.shopName}] Đơn mới ${o.code}: ${vnd(o.total)}`;
+export function alertMessage(type: OrderAlertType, o: AlertOrder, portalUrl: string | null, locale: UserLocale = 'vi'): Omit<MailMessage, 'to'> {
+  const { order: t, colon, noReply } = MAIL[locale];
+  const vnd = (n: number) => mailVnd(n, locale);
+  const payment = o.paidAmount >= o.total && o.total > 0 ? t.paid : o.paymentMethod !== 'bank' ? t.cod : o.paidAmount > 0 ? t.bankPart : t.bankWaiting;
+  const paid = type === 'order_paid';
   const text = [
-    head,
+    paid ? t.paidHead : t.newHead,
     '',
-    `Mã đơn: ${o.code}`,
-    `Khách: ${o.customerName} · ${maskPhone(o.customerPhone)}`,
+    `${t.code}${colon}${o.code}`,
+    `${t.customer}${colon}${o.customerName} · ${maskPhone(o.customerPhone)}`,
     ...o.items.map((i) => `- ${i.quantity} × ${i.name}${i.variant ? ` (${i.variant})` : ''}`),
-    ...moneyLines(o).map((l) => `${l.label}: ${l.amount === null ? 'chưa tính, báo khách khi xác nhận' : l.key === 'shipping' && l.amount === 0 ? 'Miễn phí' : vnd(l.amount)}`),
-    `Tổng: ${vnd(o.total)}`,
-    ...(o.fulfillment === 'pickup' ? [`Khách tới lấy${o.pickupBranch ? `: ${o.pickupBranch.name} · ${o.pickupBranch.address}` : ''}`] : []),
-    `Thanh toán: ${payment}`,
-    ...(portalUrl ? ['', `Xem đơn: ${portalUrl.replace(/\/+$/, '')}/orders`] : []),
+    ...moneyLines(o).map((l) => `${t.money[l.key]}${colon}${l.amount === null ? t.shippingLater : l.key === 'shipping' && l.amount === 0 ? t.shippingFree : vnd(l.amount)}`),
+    `${t.total}${colon}${vnd(o.total)}`,
+    ...(o.fulfillment === 'pickup' ? [`${t.pickup}${o.pickupBranch ? `${colon}${o.pickupBranch.name} · ${o.pickupBranch.address}` : ''}`] : []),
+    `${t.payment}${colon}${payment}`,
+    ...(portalUrl ? ['', `${t.see}${colon}${portalUrl.replace(/\/+$/, '')}/orders`] : []),
     '',
-    'Thư tự động, không cần trả lời.',
+    noReply,
   ].join('\n');
-  return { subject, text };
+  return { subject: `[${o.shopName}] ${(paid ? t.paidSubject : t.newSubject)(o.code, vnd(o.total))}`, text };
 }
 
 export interface AlertBooking {
@@ -85,24 +86,23 @@ export interface AlertBooking {
   customerPhone: string | null;
 }
 
-const vnTime = (d: Date) => new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
-
-export function bookingMessage(type: BookingAlertType, b: AlertBooking, portalUrl: string | null): Omit<MailMessage, 'to'> {
+export function bookingMessage(type: BookingAlertType, b: AlertBooking, portalUrl: string | null, locale: UserLocale = 'vi'): Omit<MailMessage, 'to'> {
+  const { booking: t, colon, noReply } = MAIL[locale];
   const reminder = type === 'booking_reminder';
-  const subject = `[${b.shopName}] ${reminder ? 'Sắp đến lịch hẹn' : 'Lịch hẹn mới'} ${b.code}: ${vnTime(b.startsAt)}`;
+  const time = mailTime(b.startsAt, locale);
   const text = [
-    reminder ? 'Sắp đến giờ hẹn. Gọi nhắc khách nếu cần.' : 'Có lịch hẹn mới từ Mini App, đang chờ xác nhận.',
+    reminder ? t.remindHead : t.newHead,
     '',
-    `Mã lịch: ${b.code}`,
-    `Giờ hẹn: ${vnTime(b.startsAt)}`,
-    `Dịch vụ: ${b.serviceName}`,
-    ...(b.staffName ? [`Nhân viên: ${b.staffName}`] : []),
-    `Khách: ${b.customerName}${b.customerPhone ? ` · ${maskPhone(b.customerPhone)}` : ''}`,
-    ...(portalUrl ? ['', `Xem lịch: ${portalUrl.replace(/\/+$/, '')}/bookings`] : []),
+    `${t.code}${colon}${b.code}`,
+    `${t.time}${colon}${time}`,
+    `${t.service}${colon}${b.serviceName}`,
+    ...(b.staffName ? [`${t.staff}${colon}${b.staffName}`] : []),
+    `${t.customer}${colon}${b.customerName}${b.customerPhone ? ` · ${maskPhone(b.customerPhone)}` : ''}`,
+    ...(portalUrl ? ['', `${t.see}${colon}${portalUrl.replace(/\/+$/, '')}/bookings`] : []),
     '',
-    'Thư tự động, không cần trả lời.',
+    noReply,
   ].join('\n');
-  return { subject, text };
+  return { subject: `[${b.shopName}] ${reminder ? t.remindSubject : t.newSubject} ${b.code}${colon}${time}`, text };
 }
 
 const readSettings = async (c: PoolClient) => (await c.query('SELECT * FROM alert_settings')).rows[0];
@@ -224,12 +224,9 @@ export class AlertsService {
 
   /** Gửi thư thử bằng cấu hình đã lưu (kể cả khi đang tắt báo). */
   async sendTest(merchantId: string): Promise<{ sentTo: string[] }> {
-    const row = await this.db.withMerchant(merchantId, readSettings);
+    const { row, locale } = await this.db.withMerchant(merchantId, async (c) => ({ row: await readSettings(c), locale: await localeOfShop(c, merchantId) }));
     if (!row) throw badRequest('Lưu cấu hình email trước khi gửi thử');
-    const error = await this.trySend(row, {
-      subject: 'Thư thử từ Mini App Portal',
-      text: 'Cấu hình gửi email hoạt động. Cửa hàng sẽ nhận thư theo các lựa chọn trong trang Thông báo.',
-    });
+    const error = await this.trySend(row, MAIL[locale].test);
     await this.markResult(merchantId, error);
     if (error) throw new ApiError(HttpStatus.BAD_REQUEST, 'MAIL_FAILED', error);
     return { sentTo: row.recipients };
@@ -297,18 +294,19 @@ export class AlertsService {
 
   /** Soạn thư từ dữ liệu lúc gửi; null = đơn/lịch không còn, hoặc nhắc hẹn không còn ý nghĩa. */
   private async compose(c: PoolClient, merchantId: string, e: Claimed, now: Date): Promise<Omit<MailMessage, 'to'> | null> {
+    const locale = await localeOfShop(c, merchantId);
     if (e.type === 'order_new' || e.type === 'order_paid') {
       const order = await this.alertOrder(c, merchantId, e.order_id!);
-      return order && alertMessage(e.type, order, this.opts.portalUrl);
+      return order && alertMessage(e.type, order, this.opts.portalUrl, locale);
     }
-    if (e.type === 'feedback_new') return this.alertFeedback(c, e.feedback_id!);
+    if (e.type === 'feedback_new') return this.alertFeedback(c, e.feedback_id!, locale);
     const booking = await this.alertBooking(c, merchantId, e.booking_id!);
     if (!booking || booking.status === 'cancelled') return null;
     if (e.type === 'booking_reminder' && (booking.status !== 'confirmed' || booking.startsAt <= now)) return null;
-    return bookingMessage(e.type, booking, this.opts.portalUrl);
+    return bookingMessage(e.type, booking, this.opts.portalUrl, locale);
   }
 
-  private async alertFeedback(c: PoolClient, id: string): Promise<Omit<MailMessage, 'to'> | null> {
+  private async alertFeedback(c: PoolClient, id: string, locale: UserLocale): Promise<Omit<MailMessage, 'to'> | null> {
     const { rows } = await c.query<{ shop_name: string; code: string; customer_phone: string }>(
       `SELECT m.name AS shop_name, f.code, f.customer_phone
        FROM feedback_tickets f JOIN merchants m ON m.id = f.merchant_id WHERE f.id = $1`,
@@ -317,14 +315,15 @@ export class AlertsService {
     const row = rows[0];
     if (!row) return null;
     const portal = this.opts.portalUrl?.replace(/\/+$/, '');
+    const { feedback: t, colon, noReply } = MAIL[locale];
     return {
-      subject: `[${row.shop_name}] Phản ánh mới ${row.code}`,
+      subject: `[${row.shop_name}] ${t.subject} ${row.code}`,
       text: [
-        'Có phản ánh mới từ Mini App.',
-        `Mã phản ánh: ${row.code}`,
-        `Số điện thoại người gửi: ${maskPhone(row.customer_phone)}`,
-        ...(portal ? [`Xem phản ánh: ${portal}/feedback`] : []),
-        'Thư tự động, không cần trả lời.',
+        t.head,
+        `${t.code}${colon}${row.code}`,
+        `${t.phone}${colon}${maskPhone(row.customer_phone)}`,
+        ...(portal ? [`${t.see}${colon}${portal}/feedback`] : []),
+        noReply,
       ].join('\n'),
     };
   }

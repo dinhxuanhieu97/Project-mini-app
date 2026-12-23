@@ -1,3 +1,5 @@
+import type { Format } from '../../../lib/i18n/format';
+import type { T } from '../../../lib/i18n/messages';
 import { formatBytes } from './usage';
 
 export interface Addon {
@@ -9,19 +11,14 @@ export interface Addon {
   priceCredit: number;
 }
 
-export const formatCredit = (n: number) => `${n.toLocaleString('vi-VN')} Credit`;
+/** "Thêm 5 GB · Hiệu lực 12 tháng" hoặc "Thêm 1 chi nhánh · …". */
+export const grantText = (a: Pick<Addon, 'entitlementKey' | 'quota' | 'months'>, t: T<'entitlements'>, f: Format) =>
+  t('shop.grant', { amount: a.entitlementKey === 'storage_bytes' ? formatBytes(a.quota, f) : t('shop.branchAmount', { n: a.quota }), months: a.months });
 
-/** "5 GB" hoặc "1 chi nhánh": phần được cộng thêm. */
-export function grantText(a: Pick<Addon, 'entitlementKey' | 'quota'>): string {
-  return a.entitlementKey === 'storage_bytes' ? formatBytes(a.quota) : `${a.quota.toLocaleString('vi-VN')} chi nhánh`;
-}
-
-export const validityText = (a: Pick<Addon, 'months'>) => `Hiệu lực ${a.months} tháng`;
-
-export function groupAddons(list: Addon[]): { title: string; items: Addon[] }[] {
+export function groupAddons(list: Addon[], t: T<'entitlements'>): { title: string; items: Addon[] }[] {
   const groups = [
-    { title: 'Dung lượng ảnh', items: list.filter((a) => a.entitlementKey === 'storage_bytes') },
-    { title: 'Chi nhánh', items: list.filter((a) => a.entitlementKey === 'items.branch') },
+    { title: t('shop.storage'), items: list.filter((a) => a.entitlementKey === 'storage_bytes') },
+    { title: t('shop.branches'), items: list.filter((a) => a.entitlementKey === 'items.branch') },
   ];
   return groups.filter((g) => g.items.length > 0);
 }

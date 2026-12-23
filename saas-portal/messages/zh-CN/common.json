@@ -99,5 +99,8 @@
   "quantity": {
     "less": "{label}减 1",
     "more": "{label}加 1"
-  }
+  },
+  "saveButton": "保存",
+  "saving": "正在保存…",
+  "edit": "编辑"
 }

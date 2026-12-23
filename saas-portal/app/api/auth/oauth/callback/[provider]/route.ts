@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { isProvider, landing } from '../../../../../../features/auth/lib/oauth';
-import { postApi, setSession } from '../../../../../../lib/server';
-import type { Tokens } from '../../../../../../lib/bff';
+import { openSession, postApi } from '../../../../../../lib/server';
 import { clearFlow, flowOf } from '../../flow';
 
 /** Đường tương đối: sau reverse proxy, `req.url` mang tên máy nội bộ, không phải tên miền người dùng đang mở. */
@@ -23,7 +22,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ provider: s
 
   const r = await postApi(req, 'auth/oauth/callback', JSON.stringify({ provider, flow: f.flow, state: q.get('state'), code: q.get('code') }));
   const res = redirect(landing(kind, r));
-  if (r?.ok && r.body.status === 'session') setSession(res, r.body as unknown as Tokens);
+  if (r?.ok && r.body.status === 'session') await openSession(req, res, r.body);
   // Còn bước tiếp theo (đặt tên cửa hàng, mật khẩu, mã 2FA) thì giữ cookie cho bước đó.
   if (!r?.ok || r.body.status === 'session' || r.body.status === 'linked') clearFlow(res);
   return res;

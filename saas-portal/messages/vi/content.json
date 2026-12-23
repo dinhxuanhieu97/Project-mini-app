@@ -7,7 +7,8 @@
     "fields": {
       "subtitle": "Dòng phụ",
       "link": "Bấm vào thì mở"
-    }
+    },
+    "editLabel": "Sửa banner"
   },
   "service": {
     "title": "Dịch vụ",
@@ -22,7 +23,8 @@
     },
     "hints": {
       "originalPrice": "Để trống nếu không giảm giá"
-    }
+    },
+    "editLabel": "Sửa dịch vụ"
   },
   "promotion": {
     "title": "Ưu đãi",
@@ -39,7 +41,8 @@
     "hints": {
       "label": "Ví dụ: Giảm đến",
       "highlight": "Ví dụ: 30%"
-    }
+    },
+    "editLabel": "Sửa ưu đãi"
   },
   "post": {
     "title": "Tin tức",
@@ -50,7 +53,8 @@
       "tag": "Nhãn",
       "publishedAt": "Ngày đăng",
       "body": "Nội dung"
-    }
+    },
+    "editLabel": "Sửa tin tức"
   },
   "branch": {
     "title": "Chi nhánh",
@@ -64,7 +68,8 @@
     },
     "hints": {
       "hours": "Ví dụ: 9:00–20:00"
-    }
+    },
+    "editLabel": "Sửa chi nhánh"
   },
   "category": {
     "title": "Danh mục",
@@ -72,7 +77,8 @@
     "addLabel": "Thêm danh mục",
     "empty": "Chưa có danh mục. Tạo danh mục để khách tìm sản phẩm nhanh hơn.",
     "parent": "Nằm trong danh mục",
-    "parentNone": "Không (danh mục chính)"
+    "parentNone": "Không (danh mục chính)",
+    "editLabel": "Sửa danh mục"
   },
   "product": {
     "title": "Sản phẩm",
@@ -92,7 +98,8 @@
     "hints": {
       "originalPrice": "Để trống nếu không giảm giá",
       "unit": "Ví dụ: Chai 30ml"
-    }
+    },
+    "editLabel": "Sửa sản phẩm"
   },
   "status": {
     "label": "Lọc theo trạng thái",
@@ -149,5 +156,88 @@
     "chatOa": "Chat với Zalo OA",
     "category": "Danh mục: {name}",
     "product": "Sản phẩm: {name}"
+  },
+  "form": {
+    "hasChildren": "Danh mục này đang có danh mục con nên ở cấp chính.",
+    "choose": "Chọn…",
+    "noLink": "Không mở gì",
+    "currentLink": "Liên kết hiện tại",
+    "image": "Ảnh",
+    "gallery": "Ảnh thêm",
+    "order": "Thứ tự (số nhỏ đứng trước)",
+    "visible": "Hiển thị cho khách"
+  },
+  "list": {
+    "from": "Từ {price}",
+    "variants": "{n} biến thể",
+    "uncategorized": "Chưa phân loại",
+    "childOf": "Danh mục con của {name}",
+    "order": "Thứ tự {n}",
+    "hidden": "Đang ẩn",
+    "confirmDelete": "Xác nhận xóa",
+    "keep": "Giữ lại",
+    "edit": "Sửa",
+    "editItem": "Sửa {name}",
+    "delete": "Xóa",
+    "deleteItem": "Xóa {name}"
+  },
+  "variants": {
+    "title": "Biến thể ({n}/{max})",
+    "help": "Dùng khi sản phẩm có nhiều lựa chọn như cỡ, màu hay dung tích. Khách chọn một biến thể trước khi thêm vào giỏ. Có biến thể thì giá bán, giá gốc và quy cách của sản phẩm không dùng nữa (mỗi biến thể có tên và giá riêng): danh sách hiện “Từ” giá thấp nhất.",
+    "namePlaceholder": "Tên biến thể, ví dụ Size M",
+    "name": "Tên biến thể {n}",
+    "pricePlaceholder": "Giá (đ)",
+    "price": "Giá biến thể {n} (đ)",
+    "left": "Còn",
+    "stock": "Số còn của biến thể {n}",
+    "remove": "Bỏ",
+    "removeNth": "Bỏ biến thể {n}",
+    "add": "Thêm biến thể",
+    "lowest": "Khách sẽ thấy “Từ {price}”."
+  },
+  "stock": {
+    "track": "Theo dõi số lượng còn",
+    "on": "Khách đặt thì số tự trừ, hủy đơn thì tự cộng lại. Về 0 thì khách thấy “Hết hàng” và không đặt được.",
+    "off": "Đang tắt: khách đặt bao nhiêu cũng được.",
+    "willClear": "Bấm Lưu thì số còn đang có sẽ bị xóa. Bật lại sau này phải nhập số từ đầu.",
+    "perVariant": "Nhập số còn của từng biến thể ở phần Biến thể bên trên.",
+    "label": "Số còn",
+    "left": "Còn",
+    "total": "Còn <b>{total}</b>",
+    "out": "Hết hàng",
+    "low": "Sắp hết",
+    "variantsOut": "{n} biến thể hết",
+    "of": "Số còn của {name}",
+    "ofVariant": "Số còn của {name}, {variant}",
+    "missing": "Chưa nhập",
+    "failed": "Chưa lưu được. Thử lại.",
+    "saved": "Đã lưu"
+  },
+  "csv": {
+    "export": "Xuất CSV",
+    "import": "Nhập CSV",
+    "title": "Nhập sản phẩm từ file CSV",
+    "help": "Lưu bảng tính Excel hoặc Google Sheets thành CSV. Bắt buộc có hai cột “Tên sản phẩm” và “Giá bán”. Sản phẩm trùng tên sẽ được cập nhật, tên mới sẽ được thêm. Cột có trong file ghi đè dữ liệu hiện có; cột không có thì giữ nguyên. Ảnh và số còn không nhập bằng CSV: ảnh thêm ở từng sản phẩm, số còn giữ nguyên. Bạn xem kết quả trước khi ghi.",
+    "choose": "Chọn file CSV",
+    "sample": "Tải file mẫu",
+    "tooLarge": "File quá lớn: tối đa khoảng 400 KB (500 sản phẩm).",
+    "checking": "Đang kiểm tra file…",
+    "hasErrors": "Chưa nhập được: file có {n} lỗi. Sửa file rồi chọn lại.",
+    "moreErrors": "Và {n} lỗi khác.",
+    "importing": "Đang nhập…",
+    "apply": "Nhập vào cửa hàng",
+    "line": "Dòng {line}: {message}",
+    "cell": "Dòng {line} · {column}: {message}",
+    "ignored": "Bỏ qua cột không nhận ra: {columns}.",
+    "comma": ", ",
+    "end": ".",
+    "willAdd": "sẽ thêm {n} sản phẩm",
+    "added": "thêm {n} sản phẩm",
+    "willUpdate": "sẽ cập nhật {n} sản phẩm",
+    "updated": "cập nhật {n} sản phẩm",
+    "unchanged": "{n} sản phẩm giữ nguyên",
+    "nothing": "Không có sản phẩm nào để nhập.",
+    "willCreateCategories": "Sẽ tạo danh mục: {names}.",
+    "createdCategories": "Đã tạo danh mục: {names}."
   }
 }
