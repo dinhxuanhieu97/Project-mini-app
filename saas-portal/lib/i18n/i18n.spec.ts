@@ -79,6 +79,12 @@ const code = (path: string) =>
 const lines = (paths: string[], bad: RegExp) => paths.flatMap((p) => code(p).split('\n').flatMap((l, i) => (bad.test(l) ? [`${p}:${i + 1}: ${l.trim()}`] : [])));
 
 describe('bộ chữ của Portal', () => {
+  it('bản tiếng Anh dùng một cách viết: chính tả Mỹ, dấu nháy cong, một tên cho mỗi thứ', () => {
+    const wrong = /colour|cancelled|enquir|\bany more\b|navigation bar|for good\b|login password|2-step|\w'\w|"/i;
+    const en = Object.entries(flat(RAW.en)).filter(([, text]) => wrong.test(text));
+    expect(en).toEqual([]);
+  });
+
   const vi = flat(RAW.vi);
 
   it.each(LOCALES)('%s không có khóa thừa; ngôn ngữ đã khai là đủ thì không thiếu', (locale) => {

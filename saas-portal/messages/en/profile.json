@@ -56,7 +56,7 @@
     "submit": "Delete shop",
     "submitForever": "Delete permanently",
     "now": "Delete permanently now",
-    "nowHint": "It won’t be kept for restoring.",
+    "nowHint": "You won’t be able to restore it.",
     "after": "After you delete <b>{name}</b>:",
     "closed": "Customers can no longer open the Mini App, order or book.",
     "gone": "The shop disappears from your list and from every staff member’s list.",

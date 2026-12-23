@@ -219,7 +219,7 @@ export const MAIL: Record<UserLocale, MailText> = {
         '',
         `Set a new password here: ${link}`,
         '',
-        `The link works once, within ${minutes} minutes. If you didn’t ask for this, ignore this email. Your current password still works.`,
+        `You can use this link once. It expires in ${minutes} minutes. If you didn’t ask for this, ignore this email. Your current password still works.`,
       ),
     }),
     verify: (link, days) => ({
@@ -249,12 +249,12 @@ export const MAIL: Record<UserLocale, MailText> = {
       text: 'Two-step verification was just turned off for your Mini App Portal account. If you own a shop, you can’t edit it until you turn this back on.\n\nIf this wasn’t you, use “Forgot password” now and contact support.',
     },
     linked: (name) => ({
-      subject: `[Mini App Portal] ${name} sign-in connected`,
-      text: `Your Mini App Portal account was just connected to a ${name} account. You can now sign in with ${name}.\n\nIf this wasn’t you, use “Forgot password” to change your password now, then disconnect ${name} in Settings.`,
+      subject: `[Mini App Portal] ${name} sign-in linked`,
+      text: `Your Mini App Portal account was just linked to a ${name} account. You can now sign in with ${name}.\n\nIf this wasn’t you, use “Forgot password” to change your password now, then unlink ${name} in Settings.`,
     }),
     unlinked: (name) => ({
-      subject: `[Mini App Portal] ${name} sign-in disconnected`,
-      text: `${name} was just disconnected from your Mini App Portal account. You can no longer sign in with ${name}.\n\nIf this wasn’t you, use “Forgot password” to change your password now.`,
+      subject: `[Mini App Portal] ${name} sign-in unlinked`,
+      text: `${name} was just unlinked from your Mini App Portal account. You can no longer sign in with ${name}.\n\nIf this wasn’t you, use “Forgot password” to change your password now.`,
     }),
     invite: ({ shop, inviter, role, link, days }) => ({
       subject: `[Mini App Portal] Invitation to join ${shop}`,
@@ -263,7 +263,7 @@ export const MAIL: Record<UserLocale, MailText> = {
         '',
         `Accept the invitation here: ${link}`,
         '',
-        `The link works once, within ${days} days. If you don’t know this shop, ignore this email.`,
+        `You can use this link once. It expires in ${days} days. If you don’t know this shop, ignore this email.`,
       ),
     }),
     plan: {
@@ -273,11 +273,11 @@ export const MAIL: Record<UserLocale, MailText> = {
         '7d': (shop, plan, date) => `[${shop}] The ${plan} plan expires soon (${date})`,
       },
       expired: (shop, plan, date) => [
-        `The ${plan} plan of ${shop} expired on ${date}.`,
+        `${shop}’s ${plan} plan expired on ${date}.`,
         'Your customers’ app and orders still work as usual, but you can’t edit the design, content or photos until you renew.',
       ],
       soon: (shop, plan, date) => [
-        `The ${plan} plan of ${shop} expires on ${date}.`,
+        `${shop}’s ${plan} plan expires on ${date}.`,
         'After that date your customers’ app keeps running, but editing the design, content and photos will be locked. Renew before then to avoid any interruption.',
       ],
       see: 'See your usage',

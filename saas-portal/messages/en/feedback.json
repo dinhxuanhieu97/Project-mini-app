@@ -20,12 +20,12 @@
       "submit": "Send reply"
     },
     "rejected": {
-      "label": "Reason for rejecting",
+      "label": "Reason for rejection",
       "hint": "Required. The sender reads this reason in the Mini App.",
       "submit": "Save reason"
     },
     "missing": "Enter a reply",
-    "missingReason": "Enter the reason for rejecting",
+    "missingReason": "Enter the reason for rejection",
     "tooLong": "A reply can have at most {max, number} characters"
   },
   "done": {
@@ -47,7 +47,7 @@
   "settings": {
     "title": "Feedback settings",
     "enable": "Receive feedback through the Mini App",
-    "pressSave": "Press “Save settings” to start receiving feedback.",
+    "pressSave": "Select “Save settings” to start receiving feedback.",
     "topics": "Topics people choose when sending",
     "topic": "Topic {n}",
     "delete": "Delete",
@@ -84,6 +84,6 @@
     "status": "Status",
     "actions": "Actions",
     "receiving": "Receiving feedback on {n, plural, one {# topic} other {# topics}}: {topics}.",
-    "ownTopics": "Press Settings to set your own topics."
+    "ownTopics": "Select Settings to set your own topics."
   }
 }

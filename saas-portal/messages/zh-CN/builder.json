@@ -421,6 +421,15 @@
     "delete": "删除模块",
     "keep": "保留"
   },
+  "dragging": {
+    "help": "按空格键拿起模块，用上下方向键调整位置。再按空格键放下，按 Esc 键取消。",
+    "role": "可拖动项",
+    "start": "已拿起 {name}。",
+    "over": "{name} 当前位于第 {n} 位，共 {total} 位。",
+    "out": "{name} 不在任何位置上。",
+    "end": "已将 {name} 放到第 {n} 位，共 {total} 位。",
+    "cancel": "已取消。{name} 保持原位。"
+  },
   "tools": {
     "label": "模块 {name} 的操作",
     "up": "在预览中上移模块 {name}",
