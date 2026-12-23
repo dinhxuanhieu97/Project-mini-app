@@ -22,8 +22,8 @@
     "visitsAsc": "Fewest visits"
   },
   "short": {
-    "billion": "{n}B",
-    "million": "{n}M"
+    "large": "{n}B",
+    "medium": "{n}M"
   },
   "month": {
     "short": "{month}",
