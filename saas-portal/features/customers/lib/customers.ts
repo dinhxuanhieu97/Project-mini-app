@@ -39,12 +39,14 @@ export const sortOptions = (t: CT) => SORT_OPTIONS.map(([value, key]) => ({ valu
 /** Bấm tiêu đề cột: cột mới bắt đầu từ lớn tới nhỏ, bấm lại thì đảo chiều. */
 export const nextSort = (now: Pick<CustomerFilter, 'sort' | 'dir'>, sort: CustomerSort): Pick<CustomerFilter, 'sort' | 'dir'> => ({ sort, dir: now.sort === sort && now.dir === 'desc' ? 'asc' : 'desc' });
 
-/** Số tiền ngắn cho đầu cột biểu đồ: 950k, 1,2 tr, 3,4 tỷ. */
+/** Số tiền ngắn cho đầu cột biểu đồ: 950k, 1,2 tr, 3,4 tỷ; tiếng Trung theo vạn và ức. */
 export function shortVnd(n: number, t: CT, f: Format): string {
   const cut = (v: number) => f.number(v, { maximumFractionDigits: v < 10 ? 1 : 0 });
-  if (n >= 999_500_000) return t('short.billion', { n: cut(n / 1e9) });
-  if (n >= 999_500) return t('short.million', { n: cut(n / 1e6) });
-  return n >= 1000 ? `${cut(n / 1000)}k` : f.vnd(n);
+  const { large, medium, small } = f.moneySteps;
+  // Trừ nửa bậc dưới: số sắp làm tròn thành "1.000 tr" thì viết luôn "1 tỷ".
+  if (n >= large - medium / 2) return t('short.large', { n: cut(n / large) });
+  if (n >= medium - (small ?? 0) / 2) return t('short.medium', { n: cut(n / medium) });
+  return small && n >= small ? `${cut(n / small)}k` : f.vnd(n);
 }
 
 export const monthLabel = (month: string, t: CT, f: Format) => t('month.short', { month: f.monthShort(month) });

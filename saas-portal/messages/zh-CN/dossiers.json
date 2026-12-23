@@ -4,8 +4,8 @@
     "received": "已受理",
     "processing": "办理中",
     "supplement": "需补充材料",
-    "ready": "已有结果",
-    "returned": "已领取结果",
+    "ready": "已办结",
+    "returned": "已领取",
     "rejected": "不予办理"
   },
   "help": {

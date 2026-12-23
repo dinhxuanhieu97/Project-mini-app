@@ -64,6 +64,11 @@ describe('bộ lọc trên địa chỉ trang', () => {
 
 describe('số liệu tổng quan', () => {
   it('tiền rút gọn', () => expect([0, 900, 950_000, 999_600, 1_250_000, 37_814_000, 1_000_000_000].map((n) => shortVnd(n, t, f))).toEqual(['0đ', '900đ', '950k', '1 tr', '1,3 tr', '38 tr', '1 tỷ']));
+  it('tiền rút gọn theo cách đếm của tiếng Anh và tiếng Trung (S424)', () => {
+    const short = (l: 'en' | 'zh-CN', ns: number[]) => ns.map((n) => shortVnd(n, translator(l, 'customers'), createFormat(l)));
+    expect(short('en', [950_000, 1_250_000, 1_200_000_000])).toEqual(['950k', '1.3M', '1.2B']);
+    expect(short('zh-CN', [0, 9_500, 10_000, 950_000, 1_250_000, 37_814_000, 99_996_000, 120_000_000, 1_200_000_000])).toEqual(['0đ', '9,500đ', '1万', '95万', '125万', '3,781万', '1亿', '1.2亿', '12亿']);
+  });
   it('so với 30 ngày trước, không chia cho 0', () => {
     expect(trendText(120, 100, t, f)).toEqual({ text: 'Tăng 20% so với 30 ngày trước đó', tone: 'up' });
     expect(trendText(50, 100, t, f).text).toBe('Giảm 50% so với 30 ngày trước đó');

@@ -3,7 +3,7 @@
   "tab": {
     "blocks": "首页模块",
     "theme": "颜色",
-    "nav": "菜单栏",
+    "nav": "导航栏",
     "history": "版本记录"
   },
   "bar": {
@@ -94,7 +94,7 @@
     "change": "{label}：{from} → {to}",
     "none": "无",
     "nav": "导航栏：{from} → {to}",
-    "navStyle": "菜单栏：样式或颜色已更改",
+    "navStyle": "导航栏：样式或颜色已更改",
     "navShow": "导航栏：{from} → {to}（显示图标下方文字）",
     "navHide": "导航栏：{from} → {to}（隐藏图标下方文字）",
     "feature": {
@@ -150,7 +150,7 @@
     "benefits": "服务承诺",
     "partners": "合作伙伴",
     "membership": "会员卡",
-    "cta": "行动引导"
+    "cta": "行动按钮"
   },
   "picker": {
     "open": "+ 添加模块",
@@ -274,7 +274,7 @@
     "subtitle": "副标题",
     "description": "描述",
     "icon": "图标",
-    "link": "点击后打开",
+    "link": "点击后跳转到",
     "hidden": "隐藏此项",
     "label": "文字",
     "autoplay": "自动切换图片",
@@ -350,7 +350,7 @@
         "title": "标题",
         "subtitle": "描述",
         "buttonLabel": "按钮文字",
-        "link": "点击后打开",
+        "link": "点击后跳转到",
         "imageUrl": "图片"
       }
     }
@@ -483,7 +483,7 @@
     },
     "post": {
       "menu": "资讯",
-      "shown": "正在显示：{n} 篇资讯。",
+      "shown": "正在显示：{n} 条资讯。",
       "none": "还没有显示中的资讯。",
       "add": "添加资讯",
       "manage": "管理资讯"
@@ -509,7 +509,7 @@
     "feature": {
       "miniChat": {
         "label": "与店铺聊天",
-        "hint": "菜单栏上方的悬浮聊天按钮。需在“店铺信息”中填写 Zalo OA ID。"
+        "hint": "导航栏上方的悬浮聊天按钮。需在“店铺信息”中填写 Zalo OA ID。"
       },
       "miniGame": {
         "label": "小游戏",
@@ -518,11 +518,11 @@
     }
   },
   "nav": {
-    "title": "菜单栏",
-    "edit": "编辑菜单栏",
+    "title": "导航栏",
+    "edit": "编辑导航栏",
     "bottom": "始终位于底部",
     "summary": "{n} 项：{items}",
-    "shapes": "菜单栏样式",
+    "shapes": "导航栏样式",
     "shapesHint": "点击样式，即可在手机预览中查看效果。",
     "shape": {
       "default": {
@@ -551,27 +551,27 @@
       },
       "floating": {
         "name": "悬浮圆角",
-        "hint": "圆角菜单栏，与边缘留有间距。"
+        "hint": "圆角导航栏，与边缘留有间距。"
       }
     },
     "centerIs": "中间项目前是“{label}”。如需更换，请使用下方列表中的上移、下移按钮。",
     "centerNeeds": "此样式需要 3 或 5 项才能显示中间按钮。您现在有 {n} 项。",
     "centerAdd": "添加一项",
-    "tones": "菜单栏颜色",
+    "tones": "导航栏颜色",
     "tone": {
       "light": "浅色",
       "brand": "店铺颜色",
       "dark": "深色"
     },
     "look": "调整颜色、大小和边框",
-    "background": "菜单栏背景颜色",
+    "background": "导航栏背景颜色",
     "color": "普通项颜色",
     "activeColor": "选中项颜色",
     "activeBackground": "选中项背景",
     "activeRadius": "选中项圆角",
     "labelSize": "文字大小",
     "iconSize": "图标大小",
-    "radius": "菜单栏圆角",
+    "radius": "导航栏圆角",
     "margin": "与边缘的间距",
     "shadow": "阴影",
     "border": "边框",
@@ -607,7 +607,7 @@
     "current": "使用中",
     "building": "正在用您的商品生成预览…",
     "changes": "将会更改",
-    "changesText": "颜色、背景、首页模块的顺序和样式，以及菜单栏样式。您为单个模块设置的颜色将跟随新模板。",
+    "changesText": "颜色、背景、首页模块的顺序和样式，以及导航栏样式。您为单个模块设置的颜色将跟随新模板。",
     "keeps": "保持不变",
     "keepsText": "商品、服务、订单、预约、客户、图片、横幅、文字以及您设置的按钮。",
     "import": "导入模板内容",
