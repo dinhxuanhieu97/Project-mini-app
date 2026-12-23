@@ -1,0 +1,69 @@
+{
+  "plan": {
+    "free": "Free"
+  },
+  "addon": {
+    "storage-5gb": "+5 GB storage",
+    "storage-30gb": "+30 GB storage",
+    "storage-100gb": "+100 GB storage",
+    "branch-1": "+1 branch",
+    "branch-5": "+5 branches",
+    "branch-20": "+20 branches"
+  },
+  "limit": {
+    "storage_bytes": "Image storage",
+    "items": {
+      "banner": "Banners",
+      "service": "Services",
+      "promotion": "Offers",
+      "post": "News",
+      "category": "Categories",
+      "product": "Products",
+      "branch": "Branches"
+    }
+  },
+  "level": {
+    "ok": "Plenty left",
+    "near": "Almost full",
+    "full": "Full"
+  },
+  "expiry": {
+    "until": "Expires {date}",
+    "never": "Never expires",
+    "soon": "expiring soon"
+  },
+  "source": {
+    "addon": "Add-ons",
+    "platform": "Given by the platform"
+  },
+  "extra": {
+    "until": "Includes +{amount} extra, until {date}.",
+    "never": "Includes +{amount} extra, never expires."
+  },
+  "usage": {
+    "title": "Usage",
+    "plan": "{name} plan",
+    "planExpired": "Expired",
+    "needMore": "Need more? See <addons>Add-ons</addons>.",
+    "grants": "Active add-ons",
+    "addons": "Add-ons",
+    "noGrants": "No add-ons yet. If you need more storage or branches, get them in Add-ons."
+  },
+  "shop": {
+    "title": "Add-ons",
+    "subtitle": "Buy more storage and branches",
+    "confirm": "Buy “{name}” for {price}? Valid for {months, plural, one {# month} other {# months}}. The Credit is taken right away.",
+    "done": "Bought “{name}”, valid until {date}. See it on the Usage page.",
+    "balance": "Wallet balance: <b>{balance}</b>. <wallet>Top up</wallet>",
+    "managersOnly": "Only the owner or a manager can buy add-ons.",
+    "storage": "Image storage",
+    "branches": "Branches",
+    "grant": "Adds {amount} · Valid for {months, plural, one {# month} other {# months}}",
+    "branchAmount": "{n, plural, one {# branch} other {# branches}}",
+    "vatIncluded": "{amount}, VAT included",
+    "topupToBuy": "Top up to buy",
+    "short": "{amount} short",
+    "processing": "Processing…",
+    "buy": "Buy"
+  }
+}

@@ -7,7 +7,8 @@
     "fields": {
       "subtitle": "副标题",
       "link": "点击后打开"
-    }
+    },
+    "editLabel": "编辑横幅"
   },
   "service": {
     "title": "服务",
@@ -22,7 +23,8 @@
     },
     "hints": {
       "originalPrice": "无折扣时请留空"
-    }
+    },
+    "editLabel": "编辑服务"
   },
   "promotion": {
     "title": "优惠",
@@ -39,7 +41,8 @@
     "hints": {
       "label": "例如：Giảm đến（最高优惠）",
       "highlight": "例如：30%"
-    }
+    },
+    "editLabel": "编辑优惠"
   },
   "post": {
     "title": "资讯",
@@ -50,7 +53,8 @@
       "tag": "标签",
       "publishedAt": "发布日期",
       "body": "内容"
-    }
+    },
+    "editLabel": "编辑资讯"
   },
   "branch": {
     "title": "分店",
@@ -64,7 +68,8 @@
     },
     "hints": {
       "hours": "例如：9:00–20:00"
-    }
+    },
+    "editLabel": "编辑分店"
   },
   "category": {
     "title": "分类",
@@ -72,7 +77,8 @@
     "addLabel": "添加分类",
     "empty": "还没有分类。创建分类，让客户更快找到商品。",
     "parent": "上级分类",
-    "parentNone": "无（一级分类）"
+    "parentNone": "无（一级分类）",
+    "editLabel": "编辑分类"
   },
   "product": {
     "title": "商品",
@@ -92,7 +98,8 @@
     "hints": {
       "originalPrice": "无折扣时请留空",
       "unit": "例如：Chai 30ml（30 毫升/瓶）"
-    }
+    },
+    "editLabel": "编辑商品"
   },
   "page": {
     "home": "首页",
@@ -114,5 +121,88 @@
     "chatOa": "与 Zalo OA 聊天",
     "category": "分类：{name}",
     "product": "商品：{name}"
+  },
+  "form": {
+    "hasChildren": "该分类下有子分类，因此只能作为一级分类。",
+    "choose": "请选择…",
+    "noLink": "不打开任何内容",
+    "currentLink": "当前链接",
+    "image": "图片",
+    "gallery": "更多图片",
+    "order": "排序（数字小的在前）",
+    "visible": "对客户显示"
+  },
+  "list": {
+    "from": "{price} 起",
+    "variants": "{n} 个款式",
+    "uncategorized": "未分类",
+    "childOf": "{name} 的子分类",
+    "order": "排序 {n}",
+    "hidden": "已隐藏",
+    "confirmDelete": "确认删除",
+    "keep": "保留",
+    "edit": "编辑",
+    "editItem": "编辑 {name}",
+    "delete": "删除",
+    "deleteItem": "删除 {name}"
+  },
+  "variants": {
+    "title": "款式（{n}/{max}）",
+    "help": "商品有多种尺码、颜色或容量时使用。客户需先选择款式再加入购物车。有款式时，不再使用商品本身的售价、原价和规格（每个款式有自己的名称和价格）；列表显示最低价。",
+    "namePlaceholder": "款式名称，例如 M 码",
+    "name": "款式 {n} 的名称",
+    "pricePlaceholder": "价格 (đ)",
+    "price": "款式 {n} 的价格 (đ)",
+    "left": "库存",
+    "stock": "款式 {n} 的库存",
+    "remove": "移除",
+    "removeNth": "移除款式 {n}",
+    "add": "添加款式",
+    "lowest": "客户将看到最低价：{price} 起。"
+  },
+  "stock": {
+    "track": "跟踪库存",
+    "on": "客户下单时自动扣减，订单取消时自动加回。库存为 0 时，客户会看到缺货提示且无法下单。",
+    "off": "已关闭：客户可订购任意数量。",
+    "willClear": "点“保存”后，现有库存数将被删除。以后重新开启时需重新输入。",
+    "perVariant": "请在上方“款式”部分输入每个款式的库存。",
+    "label": "库存数量",
+    "left": "库存",
+    "total": "库存 <b>{total}</b>",
+    "out": "缺货",
+    "low": "库存不足",
+    "variantsOut": "{n} 个款式缺货",
+    "of": "{name} 的库存",
+    "ofVariant": "{name}（{variant}）的库存",
+    "missing": "未填写",
+    "failed": "保存失败，请重试。",
+    "saved": "已保存"
+  },
+  "csv": {
+    "export": "导出 CSV",
+    "import": "导入 CSV",
+    "title": "从 CSV 文件导入商品",
+    "help": "请将 Excel 或 Google Sheets 表格另存为 CSV。文件必须包含“Tên sản phẩm”（商品名称）和“Giá bán”（售价）两列，列名须按示例文件用越南语填写。同名商品会被更新，新名称会被添加。文件中的列会覆盖现有数据；没有的列保持不变。图片和库存不通过 CSV 导入：图片请在各商品中添加，库存保持不变。写入前您可以先查看结果。",
+    "choose": "选择 CSV 文件",
+    "sample": "下载示例文件",
+    "tooLarge": "文件过大：最多约 400 KB（500 个商品）。",
+    "checking": "正在检查文件…",
+    "hasErrors": "未导入：文件有 {n} 处错误。请修改文件后重新选择。",
+    "moreErrors": "还有 {n} 处错误。",
+    "importing": "正在导入…",
+    "apply": "导入店铺",
+    "line": "第 {line} 行：{message}",
+    "cell": "第 {line} 行 · {column}：{message}",
+    "ignored": "已忽略无法识别的列：{columns}。",
+    "comma": "，",
+    "end": "。",
+    "willAdd": "将添加 {n} 个商品",
+    "added": "已添加 {n} 个商品",
+    "willUpdate": "将更新 {n} 个商品",
+    "updated": "已更新 {n} 个商品",
+    "unchanged": "{n} 个商品保持不变",
+    "nothing": "没有可导入的商品。",
+    "willCreateCategories": "将创建分类：{names}。",
+    "createdCategories": "已创建分类：{names}。"
   }
 }

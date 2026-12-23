@@ -1,0 +1,74 @@
+{
+  "badge": "Đang phát triển",
+  "heading": "Tính năng {title} sắp ra mắt",
+  "note": "Chúng mình đang hoàn thiện phần này. Các tính năng khác của Portal vẫn dùng bình thường.",
+  "home": "Về Tổng quan",
+  "addons": "Xem Kho tiện ích",
+  "planned": "Dự kiến làm được",
+  "page": {
+    "loyalty": {
+      "tagline": "Tích điểm và phân hạng để khách quay lại mua.",
+      "plans": {
+        "1": "Tạo hạng thành viên và quyền lợi",
+        "2": "Tích điểm theo giá trị đơn",
+        "3": "Hiện thẻ thành viên trong Mini App"
+      }
+    },
+    "affiliate": {
+      "tagline": "Cho đối tác giới thiệu khách và nhận hoa hồng.",
+      "plans": {
+        "1": "Cấp mã giới thiệu cho từng đối tác",
+        "2": "Theo dõi đơn phát sinh từ mã",
+        "3": "Đối soát và chi trả hoa hồng"
+      }
+    },
+    "warranty": {
+      "tagline": "Cấp mã bảo hành cho sản phẩm để khách tra cứu.",
+      "plans": {
+        "1": "Tạo mã bảo hành theo đơn hàng",
+        "2": "Khách kiểm tra thời hạn trong Mini App",
+        "3": "Tiếp nhận yêu cầu bảo hành"
+      }
+    },
+    "survey": {
+      "tagline": "Hỏi ý kiến khách sau khi dùng dịch vụ.",
+      "plans": {
+        "1": "Soạn bộ câu hỏi nhanh",
+        "2": "Gửi khảo sát sau đơn hoặc lịch hẹn",
+        "3": "Xem kết quả tổng hợp"
+      }
+    },
+    "queue": {
+      "tagline": "Khách lấy số từ xa, không phải đứng chờ tại quầy.",
+      "plans": {
+        "1": "Mở hàng chờ theo chi nhánh",
+        "2": "Khách lấy số và xem số đang gọi",
+        "3": "Gọi số từ màn hình quản lý"
+      }
+    },
+    "minichat": {
+      "tagline": "Khung trò chuyện nổi để khách hỏi nhanh cửa hàng.",
+      "plans": {
+        "1": "Bật nút chat nổi trong Mini App",
+        "2": "Nhận và trả lời tin nhắn tại Portal",
+        "3": "Báo khi có tin mới"
+      }
+    },
+    "minigame": {
+      "tagline": "Trò chơi nhỏ như vòng quay may mắn để kéo khách tương tác.",
+      "plans": {
+        "1": "Chọn trò chơi và phần thưởng",
+        "2": "Giới hạn lượt chơi cho mỗi khách",
+        "3": "Theo dõi lượt chơi và quà đã phát"
+      }
+    },
+    "domain": {
+      "tagline": "Dùng website với tên miền của chính cửa hàng.",
+      "plans": {
+        "1": "Gắn tên miền và hướng dẫn trỏ DNS",
+        "2": "Tự cấp chứng chỉ SSL",
+        "3": "Kiểm tra trạng thái kết nối"
+      }
+    }
+  }
+}

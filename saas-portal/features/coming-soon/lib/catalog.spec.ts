@@ -12,16 +12,8 @@ describe('danh mục trang Đang phát triển', () => {
     expect(slugs.filter((s) => existing.includes(s))).toEqual([]);
   });
 
-  it('mỗi trang có tên, mô tả và ít nhất 3 việc dự kiến', () => {
-    for (const p of COMING_SOON) {
-      expect(p.title.trim()).not.toBe('');
-      expect(p.tagline.trim()).not.toBe('');
-      expect(p.plans.length).toBeGreaterThanOrEqual(3);
-    }
-  });
-
   it('findComingSoon trả đúng trang, slug lạ thì undefined', () => {
-    expect(findComingSoon('loyalty')?.title).toBe('Thẻ thành viên');
+    expect(findComingSoon('loyalty')?.slug).toBe('loyalty');
     expect(findComingSoon('khong-co')).toBeUndefined();
   });
 });

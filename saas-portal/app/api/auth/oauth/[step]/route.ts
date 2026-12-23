@@ -35,7 +35,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ step: stri
   const r = await postApi(req, `auth/oauth/${step}`, JSON.stringify({ ...(input ?? {}), flow: f.flow }));
   if (!r) return upstreamDown(req);
   if (!r.ok || r.body.status !== 'session') return NextResponse.json(r.body, { status: r.status });
-  const res = signedIn(r.body, r.status);
+  const res = await signedIn(req, r.body, r.status);
   clearFlow(res);
   return res;
 }

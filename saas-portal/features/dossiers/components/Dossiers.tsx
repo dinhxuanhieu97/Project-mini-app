@@ -1,9 +1,11 @@
 'use client';
-import { DOSSIER_STATUSES, DOSSIER_STATUS_LABELS, type DossierImportResult, type DossierStatus, type ManageDossier, type Paged } from '@saas/schema';
+import { DOSSIER_STATUSES, type DossierImportResult, type DossierStatus, type ManageDossier, type Paged } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { ApiFail, api } from '../../../lib/client';
 import { confirmDiscard } from '../../../lib/dirty';
+import { useFormat } from '../../../lib/i18n/provider';
 import type { ListState } from '../../../lib/pagination';
 import { usePagedList } from '../../../lib/usePagedList';
 import { useUnsaved } from '../../../lib/useUnsaved';
@@ -14,12 +16,11 @@ import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { canHandle } from '../../feedback/lib/feedback';
 import { ignoredText, shownErrors } from '../../content/lib/product-csv';
 import {
-  FIELD_ORDER, SAMPLE_CSV, STATUS_FILTERS, STATUS_HELP, checkForm, emptyDossiers, emptyForm, formOf, importButton, importSummary, isLate,
-  noteLabel, noteRequired, sameForm, toInput, viDate, type DossierErrors, type DossierField, type DossierForm,
+  FIELD_ORDER, SAMPLE_CSV, STATUS_FILTERS, checkForm, emptyDossiers, emptyForm, filterLabel, formOf, importButton, importSummary, isLate,
+  noteKind, noteRequired, sameForm, toInput, type DossierErrors, type DossierField, type DossierForm,
 } from '../lib/dossiers';
 
 const BASE = '/api/proxy/manage/dossiers';
-const FILTERS = STATUS_FILTERS.map((f) => f.value);
 
 function download(text: string, name: string) {
   const url = window.URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
@@ -31,10 +32,11 @@ function download(text: string, name: string) {
 }
 
 function StatusBadge({ d }: { d: Pick<ManageDossier, 'status' | 'dueOn'> }) {
+  const t = useTranslations('dossiers');
   return (
     <span className="dossier__badges">
-      <span className={`badge badge--dos-${d.status}`}>{DOSSIER_STATUS_LABELS[d.status]}</span>
-      {isLate(d) && <span className="badge badge--dos-late">Trễ hẹn</span>}
+      <span className={`badge badge--dos-${d.status}`}>{t(`status.${d.status}`)}</span>
+      {isLate(d) && <span className="badge badge--dos-late">{t('late')}</span>}
     </span>
   );
 }
@@ -48,6 +50,8 @@ function Editor({ merchantId, dossier, manager, onSaved, onDeleted, onBack }: {
   onDeleted: (d: ManageDossier) => void;
   onBack: () => void;
 }) {
+  const t = useTranslations('dossiers');
+  const common = useTranslations('common');
   const [initial] = useState<DossierForm>(() => (dossier ? formOf(dossier) : emptyForm()));
   const [form, setForm] = useState<DossierForm>(initial);
   const [errors, setErrors] = useState<DossierErrors>({});
@@ -71,7 +75,7 @@ function Editor({ merchantId, dossier, manager, onSaved, onDeleted, onBack }: {
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!manager || busy) return;
-    const found = checkForm(form);
+    const found = checkForm(form, t);
     setErrors(found);
     setError(undefined);
     if (Object.values(found).some(Boolean)) return focusFirst(found);
@@ -115,13 +119,13 @@ function Editor({ merchantId, dossier, manager, onSaved, onDeleted, onBack }: {
     onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(field, e.target.value),
   });
   const fieldError = (field: DossierField) => errors[field] && <p className="field-error" id={`dos-${field}-error`}>{errors[field]}</p>;
-  const title = dossier ? `Hồ sơ ${dossier.code}` : 'Thêm hồ sơ';
+  const title = dossier ? t('form.title', { code: dossier.code }) : t('form.add');
 
   return (
     <div className="stack stack--wide">
       <div className="head">
         <button type="button" className="btn btn--ghost" onClick={() => confirmDiscard(dirty) && onBack()}>
-          ‹ Quay lại danh sách
+          ‹ {t('form.back')}
         </button>
       </div>
       <form className="card stack dossier-form" onSubmit={save} noValidate>
@@ -129,49 +133,49 @@ function Editor({ merchantId, dossier, manager, onSaved, onDeleted, onBack }: {
           <h2 ref={heading} tabIndex={-1}>{title}</h2>
           {dossier && <StatusBadge d={dossier} />}
         </div>
-        {!manager && <p className="muted">Chỉ chủ cửa hàng và quản lý sửa được hồ sơ.</p>}
+        {!manager && <p className="muted">{t('form.managersOnly')}</p>}
         <fieldset className="dossier-form__body" disabled={!manager || busy}>
           <div className="dossier-form__grid">
             <div className="field">
-              <label htmlFor="dos-code"><span>Mã biên nhận</span></label>
-              <input {...control('code')} maxLength={60} autoComplete="off" spellCheck={false} placeholder="Ví dụ: H56.241221-0001" />
-              <p className="muted dossier-form__hint" id="dos-code-hint">In trên giấy biên nhận. Người dân nhập mã này để tra.</p>
+              <label htmlFor="dos-code"><span>{t('form.code')}</span></label>
+              <input {...control('code')} maxLength={60} autoComplete="off" spellCheck={false} placeholder={t('form.codePlaceholder')} />
+              <p className="muted dossier-form__hint" id="dos-code-hint">{t('form.codeHint')}</p>
               {fieldError('code')}
             </div>
             <div className="field">
-              <label htmlFor="dos-phoneLast4"><span>4 số cuối điện thoại người nộp</span></label>
-              <input {...control('phoneLast4')} inputMode="numeric" maxLength={4} autoComplete="off" placeholder="Ví dụ: 5678"
+              <label htmlFor="dos-phoneLast4"><span>{t('form.phone')}</span></label>
+              <input {...control('phoneLast4')} inputMode="numeric" maxLength={4} autoComplete="off" placeholder={t('form.phonePlaceholder')}
                 onChange={(e) => set('phoneLast4', e.target.value.replace(/\D/g, '').slice(0, 4))} />
-              <p className="muted dossier-form__hint" id="dos-phoneLast4-hint">Người dân nhập kèm mã để chứng minh là hồ sơ của mình.</p>
+              <p className="muted dossier-form__hint" id="dos-phoneLast4-hint">{t('form.phoneHint')}</p>
               {fieldError('phoneLast4')}
             </div>
           </div>
           <div className="field">
-            <label htmlFor="dos-procedureName"><span>Tên thủ tục</span></label>
-            <input {...control('procedureName')} maxLength={200} placeholder="Ví dụ: Cấp bản sao trích lục khai sinh" />
+            <label htmlFor="dos-procedureName"><span>{t('form.procedure')}</span></label>
+            <input {...control('procedureName')} maxLength={200} placeholder={t('form.procedurePlaceholder')} />
             {fieldError('procedureName')}
           </div>
           <div className="dossier-form__grid">
             <div className="field">
-              <label htmlFor="dos-receivedOn"><span>Ngày nhận</span></label>
+              <label htmlFor="dos-receivedOn"><span>{t('form.received')}</span></label>
               <input {...control('receivedOn')} type="date" />
               {fieldError('receivedOn')}
             </div>
             <div className="field">
-              <label htmlFor="dos-dueOn"><span>Ngày hẹn trả (không bắt buộc)</span></label>
+              <label htmlFor="dos-dueOn"><span>{t('form.due')}</span></label>
               <input {...control('dueOn')} type="date" min={form.receivedOn || undefined} />
               {fieldError('dueOn')}
             </div>
           </div>
           <fieldset className="dossier-form__status" aria-describedby={errors.status ? 'dos-status-error' : undefined}>
-            <legend>Trạng thái</legend>
+            <legend>{t('form.status')}</legend>
             <div className="dossier-form__choices">
               {DOSSIER_STATUSES.map((s) => (
                 <label key={s} className="dossier-choice">
                   <input type="radio" name="status" value={s} checked={form.status === s} onChange={() => set('status', s)} />
                   <span>
-                    <strong>{DOSSIER_STATUS_LABELS[s]}</strong>
-                    <small>{STATUS_HELP[s]}</small>
+                    <strong>{t(`status.${s}`)}</strong>
+                    <small>{t(`help.${s}`)}</small>
                   </span>
                 </label>
               ))}
@@ -179,16 +183,16 @@ function Editor({ merchantId, dossier, manager, onSaved, onDeleted, onBack }: {
             {fieldError('status')}
           </fieldset>
           <div className="field">
-            <label htmlFor="dos-note"><span>{noteLabel(form.status)}{noteRequired(form.status) ? '' : ' (không bắt buộc)'}</span></label>
+            <label htmlFor="dos-note"><span>{noteRequired(form.status) ? t(`note.${noteKind(form.status)}`) : t('note.optional', { label: t(`note.${noteKind(form.status)}`) })}</span></label>
             <textarea {...control('note')} rows={3} maxLength={500}
-              placeholder={form.status === 'supplement' ? 'Ví dụ: Mang thêm bản chính CCCD và sổ hộ khẩu.' : form.status === 'rejected' ? 'Ví dụ: Hồ sơ không thuộc thẩm quyền của xã.' : 'Ví dụ: Mang giấy biên nhận khi đến nhận.'} />
-            <p className="muted dossier-form__hint" id="dos-note-hint">Người dân đọc được câu này khi tra.</p>
+              placeholder={t(`note.placeholder.${noteKind(form.status)}`)} />
+            <p className="muted dossier-form__hint" id="dos-note-hint">{t('note.hint')}</p>
             {fieldError('note')}
           </div>
           <div className="field">
-            <label htmlFor="dos-applicantName"><span>Người nộp (không bắt buộc)</span></label>
+            <label htmlFor="dos-applicantName"><span>{t('form.applicant')}</span></label>
             <input {...control('applicantName')} maxLength={80} autoComplete="off" />
-            <p className="muted dossier-form__hint" id="dos-applicantName-hint">Chỉ cơ quan thấy, để tìm hồ sơ. Người tra không thấy tên.</p>
+            <p className="muted dossier-form__hint" id="dos-applicantName-hint">{t('form.applicantHint')}</p>
             {fieldError('applicantName')}
           </div>
         </fieldset>
@@ -196,28 +200,28 @@ function Editor({ merchantId, dossier, manager, onSaved, onDeleted, onBack }: {
         {manager && (
           <div className="actions">
             <button type="submit" className="btn" disabled={busy}>
-              {busy ? 'Đang lưu…' : dossier ? 'Lưu thay đổi' : 'Thêm hồ sơ'}
+              {busy ? common('saving') : t(dossier ? 'form.save' : 'form.add')}
             </button>
             <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => confirmDiscard(dirty) && onBack()}>
-              Hủy
+              {common('cancel')}
             </button>
             {dossier && !confirmDelete && (
               <button type="button" className="btn btn--ghost btn--danger-text dossier-form__delete" disabled={busy} onClick={() => setConfirmDelete(true)}>
-                Xóa hồ sơ
+                {t('form.delete')}
               </button>
             )}
           </div>
         )}
         {dossier && confirmDelete && (
           <div className="alert alert--error stack" role="alertdialog" aria-labelledby="dos-delete-title">
-            <strong id="dos-delete-title">Xóa hồ sơ {dossier.code}?</strong>
-            <p>Người dân sẽ không tra được hồ sơ này nữa. Không khôi phục được.</p>
+            <strong id="dos-delete-title">{t('form.deleteTitle', { code: dossier.code })}</strong>
+            <p>{t('form.deleteBody')}</p>
             <div className="actions">
               <button type="button" className="btn btn--danger" disabled={busy} onClick={() => void remove()}>
-                {busy ? 'Đang xóa…' : 'Xóa hẳn'}
+                {busy ? t('form.deleting') : t('form.deleteYes')}
               </button>
               <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => setConfirmDelete(false)} autoFocus>
-                Không xóa
+                {t('form.deleteNo')}
               </button>
             </div>
           </div>
@@ -229,6 +233,9 @@ function Editor({ merchantId, dossier, manager, onSaved, onDeleted, onBack }: {
 
 /** Thêm nhiều hồ sơ từ file Excel (lưu dạng CSV). Luôn xem trước, có lỗi thì không ghi dòng nào. */
 function ImportPanel({ merchantId, onImported, onClose }: { merchantId: string; onImported: (r: DossierImportResult) => void; onClose: () => void }) {
+  const t = useTranslations('dossiers');
+  const common = useTranslations('common');
+  const content = useTranslations('content');
   const [csv, setCsv] = useState<string>();
   const [fileName, setFileName] = useState('');
   const [preview, setPreview] = useState<DossierImportResult>();
@@ -253,7 +260,7 @@ function ImportPanel({ merchantId, onImported, onClose }: { merchantId: string; 
     setFileName(file.name);
     setBusy(true);
     try {
-      if (file.size > 400_000) throw new Error('File quá lớn: tối đa khoảng 400 KB (500 hồ sơ). Chia thành nhiều file.');
+      if (file.size > 400_000) throw new Error(t('import.tooLarge'));
       const text = await file.text();
       setCsv(text);
       setPreview(await api<DossierImportResult>(`${BASE}/import`, { method: 'POST', json: { csv: text, apply: false }, merchantId }));
@@ -279,51 +286,50 @@ function ImportPanel({ merchantId, onImported, onClose }: { merchantId: string; 
     }
   }
 
-  const errs = preview && shownErrors(preview.errors);
+  const errs = preview && shownErrors(preview.errors, content);
   const nothing = preview && !preview.errors.length && !preview.created && !preview.updated;
   return (
     <section className="card stack" aria-labelledby="dos-import-title">
-      <h2 id="dos-import-title" ref={heading} tabIndex={-1}>Thêm nhiều hồ sơ từ file Excel</h2>
+      <h2 id="dos-import-title" ref={heading} tabIndex={-1}>{t('import.title')}</h2>
       <p className="muted">
-        Trong Excel, chọn Lưu thành “CSV UTF-8”. Cần các cột “Mã biên nhận”, “Tên thủ tục”, “Ngày nhận” và “Số điện thoại” (số đầy đủ hoặc 4 số cuối; chỉ 4 số
-        cuối được lưu). Mã đã có thì hồ sơ được cập nhật, mã mới thì được thêm. Bạn xem kết quả trước khi nhập.
+        {t('import.help')}
       </p>
       <div className="actions">
         <label className={`btn btn--ghost${busy ? ' is-disabled' : ''}`}>
-          Chọn file
+          {t('import.choose')}
           <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={pick} disabled={busy} />
         </label>
         <button type="button" className="btn btn--link" onClick={() => download(SAMPLE_CSV, 'ho-so-mau.csv')}>
-          Tải file mẫu
+          {t('import.sample')}
         </button>
         {fileName && <span className="muted dossier-import__file">{fileName}</span>}
       </div>
       <ErrorBox error={error} />
-      {busy && !preview && <p role="status">Đang kiểm tra file…</p>}
+      {busy && !preview && <p role="status">{content('csv.checking')}</p>}
       {preview && errs && (
         <div className="stack" role="status">
           {preview.errors.length > 0 ? (
             <div className="alert alert--error">
-              <strong>Chưa nhập được: file có {preview.errors.length} lỗi. Sửa file rồi chọn lại.</strong>
+              <strong>{content('csv.hasErrors', { n: preview.errors.length })}</strong>
               <ul>
-                {errs.shown.map((t, i) => <li key={i}>{t}</li>)}
-                {errs.more > 0 && <li>Và {errs.more} lỗi khác.</li>}
+                {errs.shown.map((line, i) => <li key={i}>{line}</li>)}
+                {errs.more > 0 && <li>{content('csv.moreErrors', { n: errs.more })}</li>}
               </ul>
             </div>
           ) : (
-            <div className="alert">{importSummary(preview)}</div>
+            <div className="alert">{importSummary(preview, t, content)}</div>
           )}
-          {ignoredText(preview.ignoredColumns) && <p className="muted">{ignoredText(preview.ignoredColumns)}</p>}
+          {preview.ignoredColumns.length > 0 && <p className="muted">{ignoredText(preview.ignoredColumns, content)}</p>}
         </div>
       )}
       <div className="actions">
         {preview && (
           <button type="button" className="btn" onClick={() => void apply()} disabled={busy || preview.errors.length > 0 || !!nothing}>
-            {busy ? 'Đang nhập…' : importButton(preview)}
+            {busy ? content('csv.importing') : importButton(preview, t)}
           </button>
         )}
         <button type="button" className="btn btn--ghost" disabled={busy} onClick={onClose}>
-          {preview ? 'Hủy' : 'Đóng'}
+          {common(preview ? 'cancel' : 'close')}
         </button>
       </div>
     </section>
@@ -333,6 +339,11 @@ function ImportPanel({ merchantId, onImported, onClose }: { merchantId: string; 
 type Mode = { kind: 'list' } | { kind: 'new' } | { kind: 'edit'; dossier: ManageDossier } | { kind: 'import' };
 
 export function Dossiers() {
+  const t = useTranslations('dossiers');
+  const common = useTranslations('common');
+  const content = useTranslations('content');
+  const { dayMonth } = useFormat();
+  const day = (ymd: string) => dayMonth(ymd, true);
   const { shop } = useShop();
   const m = shop.id;
   const manager = canHandle(shop.role);
@@ -346,7 +357,7 @@ export function Dossiers() {
       api<Paged<ManageDossier>>(`${BASE}?${new URLSearchParams({ page: String(page), size: String(size), ...(filter ? { status: filter } : {}) , ...(q ? { q } : {}) })}`, { merchantId: m }),
     [m],
   );
-  const list = usePagedList({ filters: FILTERS, fetchPage });
+  const list = usePagedList({ filters: STATUS_FILTERS, fetchPage });
   const { filter, q, data: page, error, reload } = list;
   const items = page?.items ?? [];
   useEffect(() => setSearch(q), [q]);
@@ -370,15 +381,15 @@ export function Dossiers() {
         dossier={mode.kind === 'edit' ? mode.dossier : undefined}
         manager={manager}
         onBack={() => { setMode({ kind: 'list' }); list.comeBack(); }}
-        onSaved={(d, created) => backToList(`${created ? 'Đã thêm' : 'Đã lưu'} hồ sơ ${d.code}. Người dân tra được ngay.`, created)}
-        onDeleted={(d) => backToList(`Đã xóa hồ sơ ${d.code}.`)}
+        onSaved={(d, created) => backToList(t(created ? 'list.added' : 'list.saved', { code: d.code }), created)}
+        onDeleted={(d) => backToList(t('list.deleted', { code: d.code }))}
       />
     );
   }
 
   const openButton = (d: ManageDossier) => (
-    <button type="button" className="btn btn--ghost" onClick={(e) => { list.leave(e.currentTarget); setMode({ kind: 'edit', dossier: d }); }} aria-label={`${manager ? 'Sửa' : 'Xem'} hồ sơ ${d.code}`}>
-      {manager ? 'Sửa' : 'Xem'}
+    <button type="button" className="btn btn--ghost" onClick={(e) => { list.leave(e.currentTarget); setMode({ kind: 'edit', dossier: d }); }} aria-label={t(manager ? 'list.editNth' : 'list.viewNth', { code: d.code })}>
+      {t(manager ? 'list.edit' : 'list.view')}
     </button>
   );
   const submitSearch = (e: FormEvent) => {
@@ -389,60 +400,59 @@ export function Dossiers() {
   return (
     <div className="stack stack--wide dossier-page">
       <div className="head">
-        <h1>Hồ sơ</h1>
+        <h1>{t('title')}</h1>
         {manager && mode.kind === 'list' && (
           <div className="actions">
             <button type="button" className="btn btn--ghost" onClick={() => { setNotice(undefined); setMode({ kind: 'import' }); }}>
-              Thêm nhiều hồ sơ từ file Excel
+              {t('import.title')}
             </button>
             <button type="button" className="btn" onClick={() => { setNotice(undefined); setMode({ kind: 'new' }); }}>
-              Thêm hồ sơ
+              {t('form.add')}
             </button>
           </div>
         )}
       </div>
       <p className="muted">
-        Người dân tra hồ sơ trong Mini App bằng mã biên nhận và 4 số cuối điện thoại. Để người dân thấy chỗ tra, vào{' '}
-        <Link href="/builder">Giao diện</Link> thêm trang “Tra cứu hồ sơ” vào thanh dưới hoặc vào một nút ở trang chủ.
+        {t.rich('list.intro', { design: (c) => <Link href="/builder">{c}</Link> })}
       </p>
       {notice && <StatusNotice onDismiss={() => setNotice(undefined)}>{notice}</StatusNotice>}
       {mode.kind === 'import' && (
-        <ImportPanel merchantId={m} onClose={() => setMode({ kind: 'list' })} onImported={(r) => backToList(`Đã nhập file: ${importSummary(r).replace(/^./, (c) => c.toLowerCase())}`, true)} />
+        <ImportPanel merchantId={m} onClose={() => setMode({ kind: 'list' })} onImported={(r) => backToList(t('import.done', { summary: importSummary(r, t, content).replace(/^./, (c) => c.toLowerCase()) }), true)} />
       )}
       <form className="dossier-search" role="search" onSubmit={submitSearch}>
-        <label htmlFor="dos-search" className="sr-only">Tìm theo mã biên nhận hoặc tên người nộp</label>
-        <input id="dos-search" type="search" value={search} placeholder="Tìm theo mã hoặc tên người nộp" maxLength={80}
+        <label htmlFor="dos-search" className="sr-only">{t('list.searchLabel')}</label>
+        <input id="dos-search" type="search" value={search} placeholder={t('list.searchPlaceholder')} maxLength={80}
           onChange={(e) => {
             setSearch(e.target.value);
             if (!e.target.value && q) list.change({ q: '' });
           }} />
-        <button type="submit" className="btn btn--ghost">Tìm</button>
+        <button type="submit" className="btn btn--ghost">{t('list.search')}</button>
       </form>
-      <div className="tabs list-top" ref={list.top} role="group" aria-label="Lọc theo trạng thái">
+      <div className="tabs list-top" ref={list.top} role="group" aria-label={t('filter.label')}>
         {STATUS_FILTERS.map((f) => (
-          <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => list.change({ filter: f.value })}>
-            {f.label}
+          <button key={f} type="button" aria-pressed={filter === f} onClick={() => list.change({ filter: f })}>
+            {filterLabel(f, t)}
           </button>
         ))}
       </div>
       <ErrorBox error={error} />
       {error && !page ? (
-        <button type="button" className="btn btn--ghost" onClick={() => void reload()}>Thử lại</button>
+        <button type="button" className="btn btn--ghost" onClick={() => void reload()}>{common('retry')}</button>
       ) : !page ? (
-        <p role="status">Đang tải hồ sơ…</p>
+        <p role="status">{t('list.loading')}</p>
       ) : !items.length ? (
-        <div className="card muted">{emptyDossiers(filter, q)}</div>
+        <div className="card muted">{emptyDossiers(filter, q, t)}</div>
       ) : wide ? (
         <div className="card dossier__table" aria-busy={list.stale}>
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">Mã biên nhận</th>
-                <th scope="col">Thủ tục</th>
-                <th scope="col">Ngày nhận</th>
-                <th scope="col">Hẹn trả</th>
-                <th scope="col">Trạng thái</th>
-                <th scope="col"><span className="sr-only">Thao tác</span></th>
+                <th scope="col">{t('list.code')}</th>
+                <th scope="col">{t('list.procedure')}</th>
+                <th scope="col">{t('list.received')}</th>
+                <th scope="col">{t('list.due')}</th>
+                <th scope="col">{t('list.status')}</th>
+                <th scope="col"><span className="sr-only">{t('list.actions')}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -453,8 +463,8 @@ export function Dossiers() {
                     <span className="dossier__procedure">{d.procedureName}</span>
                     {d.applicantName && <span className="muted dossier__applicant">{d.applicantName}</span>}
                   </td>
-                  <td className="dossier__date">{viDate(d.receivedOn)}</td>
-                  <td className="dossier__date">{d.dueOn ? viDate(d.dueOn) : '—'}</td>
+                  <td className="dossier__date">{day(d.receivedOn)}</td>
+                  <td className="dossier__date">{d.dueOn ? day(d.dueOn) : '—'}</td>
                   <td><StatusBadge d={d} /></td>
                   <td className="num">{openButton(d)}</td>
                 </tr>
@@ -472,7 +482,7 @@ export function Dossiers() {
               </div>
               <p className="dossier__procedure">{d.procedureName}</p>
               <p className="muted">
-                Nhận {viDate(d.receivedOn)}{d.dueOn ? ` · Hẹn trả ${viDate(d.dueOn)}` : ''}{d.applicantName ? ` · ${d.applicantName}` : ''}
+                {t('list.receivedOn', { date: day(d.receivedOn) })}{d.dueOn ? ` · ${t('list.dueOn', { date: day(d.dueOn) })}` : ''}{d.applicantName ? ` · ${d.applicantName}` : ''}
               </p>
               <div className="actions">{openButton(d)}</div>
             </li>

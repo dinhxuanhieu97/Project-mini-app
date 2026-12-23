@@ -6,6 +6,7 @@ import { ApiFail, api } from '../../../lib/client';
 import { confirmLeave } from '../../../lib/dirty';
 import { kindDef, linkOptions as pageLinkOptions, categoryOptions, contentLinkOptions, fieldLabels, toData, toForm, type FormValues } from '../../../lib/forms';
 import { vnToday } from '../../../lib/i18n/format';
+import { useFormat } from '../../../lib/i18n/provider';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { refreshStock, toStockForm, toStockInput, type StockForm } from '../lib/stock';
 import { toVariantData, toVariantRows, type VariantRow } from '../lib/variants';
@@ -48,6 +49,8 @@ interface Editing {
 export function ContentManager({ kind }: { kind: ContentKind }) {
   const { shop, canEdit } = useShop();
   const t = useTranslations('content');
+  const common = useTranslations('common');
+  const format = useFormat();
   const def = useMemo(() => kindDef(kind, t), [kind, t]);
   const base = `/api/proxy/manage/content/${kind}`;
   const m = shop.id;
@@ -175,6 +178,18 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
   const set = (patch: Partial<Editing>) => setEditing((cur) => cur && { ...cur, ...patch });
   const setField = (name: string, value: string) => setEditing((cur) => cur && { ...cur, fields: { ...cur.fields, [name]: value } });
 
+  const detail = (it: Item) => {
+    const variants = Array.isArray(it.data.variants) ? it.data.variants.length : 0;
+    const price = format.vnd(Number(it.data.price));
+    return [
+      ...(kind === 'product' ? [variants ? t('list.from', { price }) : price, ...(variants ? [t('list.variants', { n: variants })] : []), parentLabel(it.parentId) ?? t('list.uncategorized')] : []),
+      ...(kind === 'branch' ? [String(it.data.address)] : []),
+      ...(kind === 'category' && it.parentId ? [t('list.childOf', { name: parentLabel(it.parentId) ?? '' })] : []),
+      t('list.order', { n: String(it.sortOrder) }),
+      ...(it.visible ? [] : [t('list.hidden')]),
+    ].join(' · ');
+  };
+
   return (
     <div className="stack stack--wide">
       <div className="head">
@@ -196,7 +211,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
 
       {editing && (
         <form className="card" onSubmit={save}>
-          <h2>{editing.id ? `Sửa ${def.title.toLowerCase()}` : def.addLabel}</h2>
+          <h2>{editing.id ? def.editLabel : def.addLabel}</h2>
           <fieldset className="form-cols" disabled={busy}>
             <label className="field">
               <span>{def.titleLabel} *</span>
@@ -205,7 +220,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
             {def.parent && (
               <SelectMenu label={def.parent.label} value={editing.parentId} onChange={(parentId) => set({ parentId })}
                 options={[{ value: '', label: def.parent.none }, ...parentChoices.map((c) => ({ value: c.id, label: c.label }))]}>
-                {hasChildren && <small className="muted">Danh mục này đang có danh mục con nên ở cấp chính.</small>}
+                {hasChildren && <small className="muted">{t('form.hasChildren')}</small>}
               </SelectMenu>
             )}
             {def.fields
@@ -217,11 +232,11 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                 </label>
               ) : f.type === 'link' ? (
                 <SelectMenu key={f.name} label={`${f.label}${f.required ? ' *' : ''}`} value={editing.fields[f.name] ?? ''} required={f.required} onChange={(value) => setField(f.name, value)}
-                  placeholder={f.required ? 'Chọn…' : undefined}
+                  placeholder={f.required ? t('form.choose') : undefined}
                   options={[
-                    ...(f.required ? [] : [{ value: '', label: 'Không mở gì' }]),
+                    ...(f.required ? [] : [{ value: '', label: t('form.noLink') }]),
                     ...linkOptions,
-                    ...(editing.fields[f.name] && !linkOptions.some((o) => o.value === editing.fields[f.name]) ? [{ value: editing.fields[f.name]!, label: 'Liên kết hiện tại' }] : []),
+                    ...(editing.fields[f.name] && !linkOptions.some((o) => o.value === editing.fields[f.name]) ? [{ value: editing.fields[f.name]!, label: t('form.currentLink') }] : []),
                   ]}>
                   {f.hint && <small className="muted">{f.hint}</small>}
                 </SelectMenu>
@@ -249,19 +264,19 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
             )}
             {kind === 'product' && <ProductVariants rows={editing.variants} onChange={(variants) => set({ variants })} stock={editing.stock.track ? editing.stock : undefined} onStock={(stock) => set({ stock })} />}
             {kind === 'product' && <ProductStock form={editing.stock} hasVariants={editing.variants.length > 0} onChange={(stock) => set({ stock })} />}
-            <ImagePicker label="Ảnh" url={editing.imageUrl} onPick={(m) => set({ imageId: m?.id ?? null, imageUrl: m?.url ?? null })} />
-            {def.gallery && <GalleryPicker label="Ảnh thêm" items={editing.gallery} max={MAX_GALLERY} onChange={(gallery) => set({ gallery })} />}
+            <ImagePicker label={t('form.image')} url={editing.imageUrl} onPick={(m) => set({ imageId: m?.id ?? null, imageUrl: m?.url ?? null })} />
+            {def.gallery && <GalleryPicker label={t('form.gallery')} items={editing.gallery} max={MAX_GALLERY} onChange={(gallery) => set({ gallery })} />}
             <label className="field">
-              <span>Thứ tự (số nhỏ đứng trước)</span>
+              <span>{t('form.order')}</span>
               <input inputMode="numeric" value={editing.sortOrder} onChange={(e) => set({ sortOrder: e.target.value.replace(/\D/g, '') })} />
             </label>
             <label className="check">
-              <input type="checkbox" checked={editing.visible} onChange={(e) => set({ visible: e.target.checked })} /> Hiển thị cho khách
+              <input type="checkbox" checked={editing.visible} onChange={(e) => set({ visible: e.target.checked })} /> {t('form.visible')}
             </label>
             <div className="actions">
-              <button className="btn">{busy ? 'Đang lưu…' : 'Lưu'}</button>
+              <button className="btn">{busy ? common('saving') : common('saveButton')}</button>
               <button type="button" className="btn btn--ghost" onClick={() => setEditing(null)}>
-                Hủy
+                {common('cancel')}
               </button>
             </div>
           </fieldset>
@@ -269,7 +284,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
       )}
 
       {!items ? (
-        !error && <p>Đang tải…</p>
+        !error && <p>{common('loading')}</p>
       ) : items.length === 0 ? (
         <div className="card muted">{def.empty}</div>
       ) : (
@@ -280,30 +295,26 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
               <div className="row__body">
                 <strong>{it.title}</strong>
                 <small className="muted">
-                  {kind === 'product' && `${Array.isArray(it.data.variants) && it.data.variants.length ? 'Từ ' : ''}${Number(it.data.price).toLocaleString('vi-VN')}đ · ${Array.isArray(it.data.variants) && it.data.variants.length ? `${it.data.variants.length} biến thể · ` : ''}${parentLabel(it.parentId) ?? 'Chưa phân loại'} · `}
-                  {kind === 'branch' && `${String(it.data.address)} · `}
-                  {kind === 'category' && it.parentId && `Danh mục con của ${parentLabel(it.parentId) ?? ''} · `}
-                  Thứ tự {it.sortOrder}
-                  {!it.visible && ' · Đang ẩn'}
+                  {detail(it)}
                 </small>
               </div>
               {canEdit &&
                 (confirmId === it.id ? (
                   <div className="actions">
                     <button type="button" className="btn btn--danger" disabled={busy} onClick={() => remove(it.id)}>
-                      Xác nhận xóa
+                      {t('list.confirmDelete')}
                     </button>
                     <button type="button" className="btn btn--ghost" onClick={() => setConfirmId(undefined)}>
-                      Giữ lại
+                      {t('list.keep')}
                     </button>
                   </div>
                 ) : (
                   <div className="actions">
-                    <button type="button" className="btn btn--ghost" onClick={() => open(it)} aria-label={`Sửa ${it.title}`}>
-                      Sửa
+                    <button type="button" className="btn btn--ghost" onClick={() => open(it)} aria-label={t('list.editItem', { name: it.title })}>
+                      {t('list.edit')}
                     </button>
-                    <button type="button" className="btn btn--danger" onClick={() => setConfirmId(it.id)} aria-label={`Xóa ${it.title}`}>
-                      Xóa
+                    <button type="button" className="btn btn--danger" onClick={() => setConfirmId(it.id)} aria-label={t('list.deleteItem', { name: it.title })}>
+                      {t('list.delete')}
                     </button>
                   </div>
                 ))}

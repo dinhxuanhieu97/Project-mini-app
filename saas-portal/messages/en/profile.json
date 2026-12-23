@@ -1,0 +1,91 @@
+{
+  "title": "Shop details",
+  "shopName": "Shop name",
+  "shopNamePlaceholder": "Example: Tiệm Hoa Mai",
+  "logo": "Logo",
+  "logoHint": "A square image works best. The logo appears in the header, on the About page and in the OA block.",
+  "newTab": "{text} (opens a new tab)",
+  "field": {
+    "intro": {
+      "label": "About",
+      "placeholder": "A few lines about the shop. Customers read this on the About page"
+    },
+    "phone": {
+      "label": "Contact phone number",
+      "placeholder": "Example: 0901 234 567 or 1900 1234"
+    },
+    "hours": {
+      "label": "Opening hours",
+      "placeholder": "Example: 9:00–20:00, closed on Mondays"
+    },
+    "zaloOaId": {
+      "label": "Zalo OA ID",
+      "placeholder": "A number from the OA management page",
+      "link": "Open the Zalo OA management page to get the ID"
+    }
+  },
+  "shipping": {
+    "title": "Delivery",
+    "help": "How customers get their order and what they pay for delivery. Customers see changes as soon as you save; existing orders keep their old fee.",
+    "methods": "Ways to get the order",
+    "delivery": "Delivery",
+    "pickup": "Pick up at the shop",
+    "noBranch": "No branch is shown yet, so customers don’t know where to collect. <branch>Add a branch</branch>",
+    "fee": "Delivery fee (đ)",
+    "feeHint": "Leave empty if you quote the fee for each order. Enter 0 if delivery is always free.",
+    "freeFrom": "Free delivery for orders from (đ)",
+    "freeFromHint": "Based on the price of the goods. Leave empty if you don’t offer this.",
+    "example": "Example: {amount}",
+    "save": "Save delivery",
+    "needMethod": "Turn on at least one way for customers to get their order",
+    "moneyOnly": "Enter an amount only, for example {amount}",
+    "feeMax": "The delivery fee can be at most {max}",
+    "aboveZero": "Enter a number above 0, or leave this empty",
+    "max": "At most {max}",
+    "feeFirst": "Enter a delivery fee first, then set the free delivery amount",
+    "freeAlready": "The delivery fee is 0đ, so you don’t need this. Leave it empty",
+    "quoted": "Customers see that the shop will quote the delivery fee. Tell them the fee when you call to confirm the order.",
+    "alwaysFree": "Delivery is free for every order.",
+    "sample": "Order of {goods}: the customer pays {total}.",
+    "freeSample": "Orders from {from}: free delivery."
+  },
+  "delete": {
+    "title": "Delete shop",
+    "help": "Use this when you no longer sell in this shop.",
+    "open": "Delete this shop",
+    "submit": "Delete shop",
+    "submitForever": "Delete permanently",
+    "now": "Delete permanently now",
+    "nowHint": "It won’t be kept for restoring.",
+    "after": "After you delete <b>{name}</b>:",
+    "closed": "Customers can no longer open the Mini App, order or book.",
+    "gone": "The shop disappears from your list and from every staff member’s list.",
+    "restore": "You can restore it in Settings within {days} days. After {days} days it is deleted permanently and can’t be recovered."
+  },
+  "purge": {
+    "title": "{name} can’t be restored after it is permanently deleted.",
+    "data": "You permanently lose the design, products, services, images, orders, bookings, customer details and receiving account.",
+    "staff": "Staff lose access to this shop.",
+    "credit": "If there is Credit left in the wallet, contact support before deleting.",
+    "invoices": "The platform keeps invoices and Credit top-up history as accounting rules require. Old backups expire after 14 days."
+  },
+  "confirm": {
+    "name": "Type the shop name again",
+    "matched": "The name matches.",
+    "type": "Type: {name}",
+    "password": "Your sign-in password",
+    "deleting": "Deleting…",
+    "keep": "Keep"
+  },
+  "deleted": {
+    "title": "Deleted shops",
+    "purged": "The shop was permanently deleted.",
+    "purgedName": "{name} was permanently deleted.",
+    "removed": "{name} was deleted.",
+    "restored": "The shop was restored. Customers can open the Mini App as before.",
+    "until": "Can be restored until {date}, then it is deleted permanently",
+    "restoring": "Restoring…",
+    "restore": "Restore",
+    "purge": "Delete permanently"
+  }
+}

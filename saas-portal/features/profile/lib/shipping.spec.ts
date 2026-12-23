@@ -1,4 +1,14 @@
-import { readMoney, readShippingForm, shippingExample, shippingToForm, tidyMoney } from './shipping';
+import { createFormat } from '../../../lib/i18n/format';
+import { translator } from '../../../lib/i18n/messages';
+import * as shipping from './shipping';
+
+const t = translator('vi', 'profile');
+const f = createFormat('vi');
+const { readMoney } = shipping;
+const readShippingForm = (form: shipping.ShippingForm) => shipping.readShippingForm(form, t, f);
+const shippingExample = (form: shipping.ShippingForm) => shipping.shippingExample(form, t, f);
+const shippingToForm = (s: Parameters<typeof shipping.shippingToForm>[0]) => shipping.shippingToForm(s, f);
+const tidyMoney = (text: string) => shipping.tidyMoney(text, f);
 
 const form = { delivery: true, pickup: false, fee: '', freeFrom: '' };
 
@@ -37,5 +47,13 @@ describe('biểu mẫu Giao hàng', () => {
     expect(shippingExample({ ...form, fee: '15000', freeFrom: '300000' })).toBe('Đơn 200.000đ: khách trả 215.000đ. Đơn từ 300.000đ: miễn phí giao.');
     expect(shippingExample({ ...form, fee: '15000', freeFrom: '150000' })).toBe('Đơn 75.000đ: khách trả 90.000đ. Đơn từ 150.000đ: miễn phí giao.');
     expect(shippingExample({ ...form, fee: '15k' })).toBeUndefined();
+  });
+
+  it('tiếng Anh: số có dấu phẩy, đọc lại không đổi giá trị', () => {
+    const en = [translator('en', 'profile'), createFormat('en')] as const;
+    const shown = shipping.shippingToForm({ delivery: true, pickup: false, fee: 15000, freeFrom: 1_300_000, visibleBranches: 0 }, en[1]);
+    expect(shown).toMatchObject({ fee: '15,000', freeFrom: '1,300,000' });
+    expect(shipping.readShippingForm(shown, ...en).input).toMatchObject({ fee: 15000, freeFrom: 1_300_000 });
+    expect(shipping.shippingExample({ ...form, fee: '15,000' }, ...en)).toBe('Order of 200,000đ: the customer pays 215,000đ.');
   });
 });

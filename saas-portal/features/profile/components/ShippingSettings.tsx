@@ -1,11 +1,13 @@
 'use client';
-import { FULFILLMENT_LABELS, type ManageShipping } from '@saas/schema';
+import type { ManageShipping } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { useShop } from '../../../components/layout/Shell';
 import { SaveStatus } from '../../../components/ui/SaveStatus';
 import { ErrorBox, LoadError } from '../../../components/ui/ui';
 import { api } from '../../../lib/client';
+import { useFormat } from '../../../lib/i18n/provider';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { readShippingForm, shippingExample, shippingToForm, tidyMoney, type ShippingErrors, type ShippingForm } from '../lib/shipping';
 
@@ -14,6 +16,9 @@ const URL = '/api/proxy/manage/shipping';
 /** Thẻ Giao hàng ở trang Thông tin cửa hàng: khách nhận hàng bằng cách nào, phí bao nhiêu (S193). */
 export function ShippingSettings() {
   const { shop, canEdit } = useShop();
+  const t = useTranslations('profile');
+  const common = useTranslations('common');
+  const format = useFormat();
   const [form, setForm] = useState<ShippingForm>();
   const [branches, setBranches] = useState(0);
   const [errors, setErrors] = useState<ShippingErrors>({});
@@ -25,14 +30,14 @@ export function ShippingSettings() {
 
   useUnsaved(dirty);
 
-  const show = (s: ManageShipping) => {
-    setForm(shippingToForm(s));
+  const show = useCallback((s: ManageShipping) => {
+    setForm(shippingToForm(s, format));
     setBranches(s.visibleBranches);
-  };
+  }, [format]);
   const load = useCallback(() => {
     setLoadError(undefined);
     api<ManageShipping>(URL, { merchantId: shop.id }).then(show, setLoadError);
-  }, [shop.id]);
+  }, [shop.id, show]);
   useEffect(load, [load]);
 
   function change(patch: Partial<ShippingForm>) {
@@ -46,7 +51,7 @@ export function ShippingSettings() {
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!form || busy) return;
-    const { input, errors: found } = readShippingForm(form);
+    const { input, errors: found } = readShippingForm(form, t, format);
     setErrors(found);
     setError(undefined);
     setSaved(false);
@@ -79,7 +84,7 @@ export function ShippingSettings() {
         aria-invalid={!!errors[name]}
         aria-describedby={`ship-${name}-hint`}
         onChange={(e) => change({ [name]: e.target.value })}
-        onBlur={() => setForm((f) => f && { ...f, [name]: tidyMoney(f[name]) })}
+        onBlur={() => setForm((f) => f && { ...f, [name]: tidyMoney(f[name], format) })}
       />
       <small id={`ship-${name}-hint`} className={errors[name] ? 'field-error' : 'shipping__hint'}>
         {errors[name] ?? hint}
@@ -87,21 +92,21 @@ export function ShippingSettings() {
     </div>
   );
 
-  const example = form && shippingExample(form);
+  const example = form && shippingExample(form, t, format);
   return (
     <section className="card shipping" aria-labelledby="shipping-title">
-      <h2 id="shipping-title">Giao hàng</h2>
-      <p className="muted">Khách nhận hàng bằng cách nào và trả phí bao nhiêu. Khách thấy ngay sau khi lưu; đơn đã đặt giữ số cũ.</p>
+      <h2 id="shipping-title">{t('shipping.title')}</h2>
+      <p className="muted">{t('shipping.help')}</p>
       {!form ? (
         loadError ? (
           <LoadError error={loadError} onRetry={load} />
         ) : (
-          <p>Đang tải…</p>
+          <p>{common('loading')}</p>
         )
       ) : (
         <form onSubmit={save} noValidate>
           <fieldset className="form-cols" disabled={busy || !canEdit}>
-            <div className="form-cols__full" role="group" aria-label="Cách nhận hàng">
+            <div className="form-cols__full" role="group" aria-label={t('shipping.methods')}>
               {(['delivery', 'pickup'] as const).map((m) => (
                 <label key={m} className="check shipping__check">
                   <input
@@ -112,7 +117,7 @@ export function ShippingSettings() {
                     aria-describedby={errors.methods ? 'ship-methods-error' : undefined}
                     onChange={(e) => change({ [m]: e.target.checked })}
                   />
-                  {FULFILLMENT_LABELS[m]}
+                  {t(`shipping.${m}`)}
                 </label>
               ))}
               {errors.methods && (
@@ -122,12 +127,12 @@ export function ShippingSettings() {
               )}
               {form.pickup && branches === 0 && (
                 <div className="alert alert--warn">
-                  Chưa có chi nhánh nào đang hiện nên khách không biết tới đâu lấy. <Link href="/content/branch">Thêm chi nhánh</Link>
+                  {t.rich('shipping.noBranch', { branch: (c) => <Link href="/content/branch">{c}</Link> })}
                 </div>
               )}
             </div>
-            {form.delivery && money('fee', 'Phí giao (đ)', 'Để trống nếu bạn báo phí riêng cho từng đơn. Nhập 0 nếu luôn miễn phí.', 'Ví dụ: 15.000')}
-            {form.delivery && money('freeFrom', 'Miễn phí giao cho đơn từ (đ)', 'Tính trên tiền hàng. Để trống nếu không có.', 'Ví dụ: 300.000')}
+            {form.delivery && money('fee', t('shipping.fee'), t('shipping.feeHint'), t('shipping.example', { amount: format.number(15_000) }))}
+            {form.delivery && money('freeFrom', t('shipping.freeFrom'), t('shipping.freeFromHint'), t('shipping.example', { amount: format.number(300_000) }))}
             {example && (
               <p className="form-cols__full shipping__example" aria-live="polite">
                 {example}
@@ -140,7 +145,7 @@ export function ShippingSettings() {
             )}
             {canEdit && (
               <div className="actions">
-                <button className="btn">{busy ? 'Đang lưu…' : 'Lưu giao hàng'}</button>
+                <button className="btn">{busy ? common('saving') : t('shipping.save')}</button>
                 <SaveStatus saved={saved} dirty={dirty} failed={false} />
               </div>
             )}

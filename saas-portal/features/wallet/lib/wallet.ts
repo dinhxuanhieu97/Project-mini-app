@@ -1,5 +1,7 @@
 /** Ví Credit (API `manage/wallet`). 1 Credit = 1.000đ, giá đã gồm VAT, Credit không hoàn lại thành tiền (S84). Mã thuần, có test. */
 
+import type { Format } from '../../../lib/i18n/format';
+
 export const CREDIT_VND = 1000;
 
 export interface LedgerEntry {
@@ -25,12 +27,10 @@ export interface WalletView {
 export const TOPUP_PRESETS = [200_000, 500_000, 1_000_000, 2_000_000] as const;
 export const TOPUP_MAX = 1_000_000_000;
 
-export const KIND_LABEL: Record<LedgerEntry['kind'], string> = { topup: 'Nạp tiền', addon: 'Mua tiện ích', adjust: 'Điều chỉnh' };
-
-export const formatCredit = (n: number) => `${n.toLocaleString('vi-VN')} Credit`;
+export const formatCredit = (n: number, f: Format) => `${f.number(n)} Credit`;
 
 /** "+300.000" hoặc "−499.000" (dấu trừ thật để đọc rõ). */
-export const formatDelta = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n).toLocaleString('vi-VN')}`;
+export const formatDelta = (n: number, f: Format) => `${n > 0 ? '+' : '−'}${f.number(Math.abs(n))}`;
 
 /** "500.000", "500000", "500.000đ" → 500000. null nếu trống; NaN nếu không phải bội số của 1.000đ. */
 export function parseAmount(input: string): number | null {
@@ -47,7 +47,5 @@ export const shortfall = (balance: number, price: number) => Math.max(0, price -
 /** Số Credit nhận được khi chuyển `vnd` đồng. */
 export const creditsFor = (vnd: number) => Math.floor(vnd / CREDIT_VND);
 
-export const formatVnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
-
 /** Giá tiện ích ra tiền: 149 Credit → "149.000đ". */
-export const creditToVnd = (credits: number) => formatVnd(credits * CREDIT_VND);
+export const creditToVnd = (credits: number, f: Format) => f.vnd(credits * CREDIT_VND);

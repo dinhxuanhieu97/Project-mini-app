@@ -228,6 +228,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const common = useTranslations('common');
   const format = useFormat();
   const alerts = useTranslations('alerts');
+  const entitlements = useTranslations('entitlements');
   const [me, setMe] = useState<Me>();
   const [shopId, setShopId] = useState<string>();
   const [error, setError] = useState<unknown>();
@@ -398,7 +399,7 @@ export function Shell({ children }: { children: ReactNode }) {
       .then((s) => setPlan(s.plan))
       .catch(() => undefined);
   }, [shopId]);
-  const notice = plan ? planNotice(plan, new Date(), alerts, format) : null;
+  const notice = plan ? planNotice(plan, new Date(), alerts, entitlements, format) : null;
 
   const orders = useNewOrders(shopId);
   const bookings = useNewBookings(shopId);

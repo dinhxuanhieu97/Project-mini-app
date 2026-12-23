@@ -6,6 +6,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import type { AlertOptions } from '../alerts/alerts.service';
 import { ApiError, badRequest } from '../common/errors';
+import { MAIL, localeOfEmail, type UserLocale } from '../common/mail-text';
 import type { IpLimiter } from '../common/ip-limiter';
 import { limiter, type RateLimits } from '../common/rate-limits';
 import { DbService } from '../db/db.service';
@@ -228,8 +229,8 @@ export class OAuthService {
       if (known) await c.query('UPDATE user_identities SET last_used_at = $3 WHERE provider = $1 AND subject = $2', [f.provider, f.subject, this.now()]);
       else await this.link(c, userId, f, ip);
       const tokens = await this.auth.openSession(c, userId, f.remember, userAgent);
-      const name = (await c.query('SELECT name FROM users WHERE id = $1', [userId])).rows[0].name as string;
-      return { linked: !known, session: { status: 'session' as const, next: f.next_path, user: { id: userId, email: u.email, name }, merchants: await this.auth.listMerchants(c, userId), ...tokens } };
+      const { name, locale } = (await c.query('SELECT name, locale FROM users WHERE id = $1', [userId])).rows[0] as { name: string; locale: UserLocale };
+      return { linked: !known, session: { status: 'session' as const, next: f.next_path, user: { id: userId, email: u.email, name, locale }, merchants: await this.auth.listMerchants(c, userId), ...tokens } };
     });
     if (!r) return null;
     if (r.linked) await this.notify(r.session.user.email, f.provider, 'linked');
@@ -250,7 +251,7 @@ export class OAuthService {
   }
 
   /** Người mới: tạo tài khoản (chưa có mật khẩu) và cửa hàng đầu tiên trong một transaction. */
-  async signup(body: unknown, userAgent: string | undefined, ip: string) {
+  async signup(body: unknown, userAgent: string | undefined, ip: string, locale: UserLocale = 'vi') {
     const b = parse(SignupBody, body);
     const f = await this.load(b.flow, 'signup');
     const email = f.email ?? b.email;
@@ -262,7 +263,7 @@ export class OAuthService {
     const r = await this.shops
       .inNewShop(userId, async (c, merchantId) => {
         await this.consume(c, f, 'signup');
-        await c.query('INSERT INTO users (id, email, name, email_verified_at) VALUES ($1, $2, $3, $4)', [userId, email, b.name, verified ? this.now() : null]);
+        await c.query('INSERT INTO users (id, email, name, email_verified_at, locale) VALUES ($1, $2, $3, $4, $5)', [userId, email, b.name, verified ? this.now() : null, locale]);
         await this.link(c, userId, f, ip);
         const shop = await this.shops.setUpInTx(c, userId, merchantId, b.shopName, b.templateSlug);
         return { shop, tokens: await this.auth.openSession(c, userId, f.remember, userAgent) };
@@ -274,7 +275,7 @@ export class OAuthService {
         throw e;
       });
     if (!verified) await this.account.afterRegister(userId, email);
-    return { status: 'session' as const, next: f.next_path, user: { id: userId, email, name: b.name }, merchants: [r.shop], ...r.tokens };
+    return { status: 'session' as const, next: f.next_path, user: { id: userId, email, name: b.name, locale }, merchants: [r.shop], ...r.tokens };
   }
 
   private async finishLink(f: FlowRow, p: ExternalProfile, ip: string) {
@@ -368,10 +369,8 @@ export class OAuthService {
     const smtp = this.alerts.platformSmtp;
     if (!smtp) return;
     const name = PROVIDER_NAME[p];
-    const msg =
-      kind === 'linked'
-        ? { subject: `[Mini App Portal] Đã nối đăng nhập bằng ${name}`, text: `Tài khoản Mini App Portal của bạn vừa nối với một tài khoản ${name}. Từ nay bạn đăng nhập được bằng ${name}.\n\nKhông phải bạn làm thì dùng "Quên mật khẩu" để đổi mật khẩu ngay, rồi vào Cài đặt gỡ ${name}.` }
-        : { subject: `[Mini App Portal] Đã gỡ đăng nhập bằng ${name}`, text: `Tài khoản Mini App Portal của bạn vừa gỡ ${name}. Từ nay không đăng nhập bằng ${name} được nữa.\n\nKhông phải bạn làm thì dùng "Quên mật khẩu" để đổi mật khẩu ngay.` };
-    await this.alerts.mailer.send(smtp, { to: [email], ...msg }).catch((e) => this.log.warn(`Gửi thư nối tài khoản lỗi: ${e instanceof Error ? e.message : e}`));
+    await localeOfEmail(this.db.pool, email)
+      .then((locale = 'vi') => this.alerts.mailer.send(smtp, { to: [email], ...MAIL[locale][kind](name) }))
+      .catch((e) => this.log.warn(`Gửi thư nối tài khoản lỗi: ${e instanceof Error ? e.message : e}`));
   }
 }

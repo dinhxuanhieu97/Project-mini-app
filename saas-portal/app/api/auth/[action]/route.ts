@@ -27,5 +27,5 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ action: st
   const r = await postApi(req, path, await req.text());
   if (!r) return upstreamDown(req);
   if (!r.ok || (action !== 'login' && action !== 'register')) return NextResponse.json(r.body, { status: r.status });
-  return signedIn(r.body, r.status);
+  return signedIn(req, r.body, r.status);
 }

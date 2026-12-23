@@ -1,0 +1,91 @@
+{
+  "title": "店铺信息",
+  "shopName": "店铺名称",
+  "shopNamePlaceholder": "例如：Tiệm Hoa Mai",
+  "logo": "Logo",
+  "logoHint": "建议使用方形图片。Logo 显示在页头、“关于我们”页面和 OA 区块中。",
+  "newTab": "{text}（在新标签页打开）",
+  "field": {
+    "intro": {
+      "label": "店铺介绍",
+      "placeholder": "用几句话介绍店铺，客户可在“关于我们”页面看到"
+    },
+    "phone": {
+      "label": "联系电话",
+      "placeholder": "例如：0901 234 567 或 1900 1234"
+    },
+    "hours": {
+      "label": "营业时间",
+      "placeholder": "例如：9:00–20:00，周一休息"
+    },
+    "zaloOaId": {
+      "label": "Zalo OA ID",
+      "placeholder": "一串数字，可在 OA 管理页面获取",
+      "link": "打开 Zalo OA 管理页面获取 ID"
+    }
+  },
+  "shipping": {
+    "title": "配送",
+    "help": "客户如何收货以及配送费是多少。保存后客户立即可见；已有订单保持原金额。",
+    "methods": "收货方式",
+    "delivery": "送货上门",
+    "pickup": "到店自取",
+    "noBranch": "目前没有对客户显示的分店，客户不知道去哪里取货。<branch>添加分店</branch>",
+    "fee": "配送费 (đ)",
+    "feeHint": "如果每单单独报价，请留空。如果始终免费，请输入 0。",
+    "freeFrom": "订单满多少免配送费 (đ)",
+    "freeFromHint": "按商品金额计算。没有则留空。",
+    "example": "例如：{amount}",
+    "save": "保存配送设置",
+    "needMethod": "请至少开启一种收货方式",
+    "moneyOnly": "请只输入金额，例如 {amount}",
+    "feeMax": "配送费最高 {max}",
+    "aboveZero": "请输入大于 0 的数字，或留空",
+    "max": "最高 {max}",
+    "feeFirst": "请先输入配送费，再设置免配送费金额",
+    "freeAlready": "配送费为 0đ，无需设置此项。请留空",
+    "quoted": "客户会看到配送费由店铺另行告知。请在致电确认订单时告知费用。",
+    "alwaysFree": "所有送货上门的订单均免配送费。",
+    "sample": "订单 {goods}：客户支付 {total}。",
+    "freeSample": "订单满 {from}：免配送费。"
+  },
+  "delete": {
+    "title": "删除店铺",
+    "help": "不再经营此店铺时使用。",
+    "open": "删除此店铺",
+    "submit": "删除店铺",
+    "submitForever": "永久删除",
+    "now": "立即永久删除",
+    "nowHint": "不保留，无法恢复。",
+    "after": "删除 <b>{name}</b> 后：",
+    "closed": "客户将无法打开 Mini App，也不能下单或预约。",
+    "gone": "店铺将从您和所有员工的列表中消失。",
+    "restore": "您可在 {days} 天内到“设置”页面恢复。{days} 天后系统将永久删除，无法找回。"
+  },
+  "purge": {
+    "title": "永久删除 {name} 后无法恢复。",
+    "data": "店铺装修、商品、服务、图片、订单、预约、客户信息和收款账户将永久丢失。",
+    "staff": "员工将失去此店铺的访问权限。",
+    "credit": "如果钱包中还有 Credit，请在删除前联系客服。",
+    "invoices": "平台会按会计规定保留发票和 Credit 充值记录。旧备份将在 14 天后自动过期。"
+  },
+  "confirm": {
+    "name": "请重新输入店铺名称",
+    "matched": "名称正确。",
+    "type": "请输入：{name}",
+    "password": "您的登录密码",
+    "deleting": "正在删除…",
+    "keep": "保留"
+  },
+  "deleted": {
+    "title": "已删除的店铺",
+    "purged": "店铺已永久删除。",
+    "purgedName": "店铺 {name} 已永久删除。",
+    "removed": "店铺 {name} 已删除。",
+    "restored": "店铺已恢复。客户可像以前一样打开 Mini App。",
+    "until": "可在 {date} 前恢复，之后将永久删除",
+    "restoring": "正在恢复…",
+    "restore": "恢复",
+    "purge": "永久删除"
+  }
+}

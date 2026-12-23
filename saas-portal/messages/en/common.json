@@ -99,5 +99,8 @@
   "quantity": {
     "less": "Decrease {label} by 1",
     "more": "Increase {label} by 1"
-  }
+  },
+  "saveButton": "Save",
+  "saving": "Saving…",
+  "edit": "Edit"
 }

@@ -1,0 +1,69 @@
+{
+  "plan": {
+    "free": "免费版"
+  },
+  "addon": {
+    "storage-5gb": "+5 GB 存储空间",
+    "storage-30gb": "+30 GB 存储空间",
+    "storage-100gb": "+100 GB 存储空间",
+    "branch-1": "+1 个分店",
+    "branch-5": "+5 个分店",
+    "branch-20": "+20 个分店"
+  },
+  "limit": {
+    "storage_bytes": "图片存储空间",
+    "items": {
+      "banner": "横幅",
+      "service": "服务",
+      "promotion": "优惠",
+      "post": "资讯",
+      "category": "分类",
+      "product": "商品",
+      "branch": "分店"
+    }
+  },
+  "level": {
+    "ok": "充足",
+    "near": "即将用满",
+    "full": "已用满"
+  },
+  "expiry": {
+    "until": "{date} 到期",
+    "never": "永久有效",
+    "soon": "即将到期"
+  },
+  "source": {
+    "addon": "扩展功能",
+    "platform": "平台赠送"
+  },
+  "extra": {
+    "until": "含额外 +{amount}，有效期至 {date}。",
+    "never": "含额外 +{amount}，永久有效。"
+  },
+  "usage": {
+    "title": "资源用量",
+    "plan": "套餐：{name}",
+    "planExpired": "已到期",
+    "needMore": "需要更多额度？请查看<addons>扩展功能</addons>。",
+    "grants": "有效的扩展功能",
+    "addons": "扩展功能",
+    "noGrants": "暂无扩展功能。如需更多存储空间或分店，请到“扩展功能”获取。"
+  },
+  "shop": {
+    "title": "扩展功能",
+    "subtitle": "购买更多存储空间和分店",
+    "confirm": "确定以 {price} 购买“{name}”？有效期 {months} 个月，Credit 将立即扣除。",
+    "done": "已购买“{name}”，有效期至 {date}。可在“资源用量”页面查看。",
+    "balance": "钱包余额：<b>{balance}</b>。<wallet>充值</wallet>",
+    "managersOnly": "只有店主或管理员可以购买扩展功能。",
+    "storage": "图片存储空间",
+    "branches": "分店",
+    "grant": "增加 {amount} · 有效期 {months} 个月",
+    "branchAmount": "{n, number} 个分店",
+    "vatIncluded": "{amount}，已含增值税",
+    "topupToBuy": "充值后购买",
+    "short": "还差 {amount}",
+    "processing": "正在处理…",
+    "buy": "购买"
+  }
+}
