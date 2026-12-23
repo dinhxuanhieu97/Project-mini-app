@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 import { api } from '../../lib/client';
 import type { T } from '../../lib/i18n/messages';
 import { useFormat, useOpenLocales } from '../../lib/i18n/provider';
@@ -16,7 +16,8 @@ import { ArrivalBanner, useNewBookings, useNewFeedback, useNewOrders } from '../
 import { NotificationBell } from '../../features/alerts/components/NotificationBell';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
 import { ErrorBox, StatusNotice } from '../ui/ui';
-import { LANGUAGE_ICON, LocaleMenuItems, LocalePicker } from '../ui/LocaleSwitch';
+import { LocaleMenuItems, LocalePicker } from '../ui/LocaleSwitch';
+import { LocaleFlag } from '../ui/LocaleFlag';
 import { NavIcon } from '../ui/NavIcon';
 import { COMING_SOON } from '../../features/coming-soon/lib/catalog';
 
@@ -149,7 +150,7 @@ const ICON = {
 };
 
 /** Mục có menu phụ trong menu tài khoản (Ngôn ngữ, Trợ giúp). */
-function AccountFlyout({ label, icon, side, children }: { label: string; icon: string; side: 'left' | 'right'; children: ReactNode }) {
+function AccountFlyout({ label, icon, side, children }: { label: string; icon: ReactNode; side: 'left' | 'right'; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   // Chuột: rê vào là mở, bấm chỉ giữ mở. Cảm ứng và màn hẹp: chỉ bấm mới bật/tắt; chạm cũng sinh sự kiện rê vào,
   // nghe cả hai thì chạm lần đầu vừa mở vừa đóng.
@@ -164,7 +165,7 @@ function AccountFlyout({ label, icon, side, children }: { label: string; icon: s
         aria-expanded={open}
         onClick={() => setOpen((o) => hover() || !o)}
       >
-        <Icon d={icon} size={20} />
+        {typeof icon === 'string' ? <Icon d={icon} size={20} /> : icon}
         {label}
         <span className="account__chev" aria-hidden="true">
           <Icon d={open ? ICON.chevronUp : ICON.chevronDown} size={16} />
@@ -187,6 +188,7 @@ function AccountMenuBody({ name, email, roleLabel, manager, initial, flyout, onN
   const legal = useTranslations('common.legal');
   const common = useTranslations('common');
   const manyLocales = useOpenLocales().length > 1;
+  const locale = useLocale();
   const item = (href: string, label: string, icon: ReactNode) => (
     <Link href={href} role="menuitem" className="account__item" onClick={onNavigate}>
       {icon}
@@ -213,7 +215,7 @@ function AccountMenuBody({ name, email, roleLabel, manager, initial, flyout, onN
       {item('/account', t('nav.account'), <NavIcon href="/account" />)}
       <div className="account__sep" />
       {manyLocales && (
-        <AccountFlyout label={common('language')} icon={LANGUAGE_ICON} side={flyout}>
+        <AccountFlyout label={common('language')} icon={<LocaleFlag locale={locale} />} side={flyout}>
           <LocaleMenuItems signedIn />
         </AccountFlyout>
       )}

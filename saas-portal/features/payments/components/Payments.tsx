@@ -9,6 +9,7 @@ import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { useFormat } from '../../../lib/i18n/provider';
 import { Loading } from '../../../components/ui/Loading';
+import { Icon } from '../../../components/ui/IconButton';
 
 const BASE = '/api/proxy/manage/payments';
 const REFRESH_MS = 30_000;
@@ -176,7 +177,8 @@ function Transactions({ merchantId }: { merchantId: string }) {
     <section className="card stack">
       <div className="head">
         <h2>{tr('txns.title')}</h2>
-        <button type="button" className="btn btn--ghost" onClick={load}>
+        <button type="button" className="btn btn--ghost btn--icon" onClick={load}>
+          <Icon icon="reload" />
           {tr('txns.reload')}
         </button>
       </div>
