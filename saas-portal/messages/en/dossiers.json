@@ -5,7 +5,7 @@
     "processing": "In progress",
     "supplement": "More documents needed",
     "ready": "Result ready",
-    "returned": "Result returned",
+    "returned": "Result collected",
     "rejected": "Rejected"
   },
   "help": {
@@ -23,11 +23,11 @@
   },
   "note": {
     "supplement": "Documents needed",
-    "rejected": "Reason for rejecting",
+    "rejected": "Reason for rejection",
     "other": "Message for the applicant",
     "optional": "{label} (optional)",
     "placeholder": {
-      "supplement": "Example: Bring your original ID card and household book.",
+      "supplement": "Example: Bring your original ID card and household registration book.",
       "rejected": "Example: This application is outside the commune’s authority.",
       "other": "Example: Bring your receipt when you collect the result."
     },
@@ -54,7 +54,7 @@
     "save": "Save changes",
     "delete": "Delete application",
     "deleteTitle": "Delete application {code}?",
-    "deleteBody": "The applicant won’t be able to look it up any more. This can’t be undone.",
+    "deleteBody": "The applicant won’t be able to look it up anymore. This can’t be undone.",
     "deleting": "Deleting…",
     "deleteYes": "Delete permanently",
     "deleteNo": "Don’t delete"
@@ -111,7 +111,7 @@
     "actions": "Actions",
     "receivedOn": "Received {date}",
     "dueOn": "Due {date}",
-    "empty": "No applications yet. Press “Add application” or add many from an Excel file so people can look them up.",
+    "empty": "No applications yet. Select “Add application” or add many from an Excel file so people can look them up.",
     "emptyFilter": "There are no applications under “{status}”.",
     "emptySearch": "No applications match “{q}”.",
     "emptySearchFilter": "No applications under “{status}” match “{q}”."

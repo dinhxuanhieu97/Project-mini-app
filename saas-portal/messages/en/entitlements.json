@@ -34,7 +34,7 @@
   },
   "source": {
     "addon": "Add-ons",
-    "platform": "Given by the platform"
+    "platform": "Provided by the platform"
   },
   "extra": {
     "until": "Includes +{amount} extra, until {date}.",

@@ -5,7 +5,7 @@
     "confirmed": "Confirmed",
     "done": "Completed",
     "no_show": "No-show",
-    "cancelled": "Cancelled"
+    "cancelled": "Canceled"
   },
   "action": {
     "confirmed": "Confirm",
@@ -18,12 +18,12 @@
     "overdue": "Overdue",
     "done": "Completed",
     "no_show": "No-show",
-    "cancelled": "Cancelled"
+    "cancelled": "Canceled"
   },
   "empty": {
     "open": "No upcoming bookings. Bookings made in the Mini App, or added by you, will appear here.",
     "overdue": "No overdue bookings.",
-    "other": "No bookings under \"{filter}\"."
+    "other": "No bookings under “{filter}”."
   },
   "near": {
     "yesterday": "Yesterday",
@@ -49,15 +49,15 @@
     "d6": "Saturday"
   },
   "ask": {
-    "no_show": "Mark booking {code} as a no-show? This can't be changed afterwards.",
-    "cancelled": "Cancel booking {code}? This can't be undone. Remember to tell the customer."
+    "no_show": "Mark booking {code} as a no-show? This can’t be changed afterwards.",
+    "cancelled": "Cancel booking {code}? This can’t be undone. Remember to tell the customer."
   },
   "hint": {
     "serviceId": "Choose the service the customer wants.",
     "date": "Choose a valid date.",
     "time": "Choose a time with hours and minutes.",
     "staffId": "Choose a staff member from the list, or “Anyone available”.",
-    "name": "Enter the customer's name, 1 to 80 characters.",
+    "name": "Enter the customer’s name, 1 to 80 characters.",
     "phone": "Enter 10 digits starting with 0, or leave it empty.",
     "note": "Shorten the note to 500 characters or fewer."
   },
@@ -127,7 +127,7 @@
     "settings": "Booking settings",
     "back": "Booking list",
     "loadingSettings": "Loading settings…",
-    "off": "Customers can't book by themselves in the Mini App yet.",
+    "off": "Customers can’t book by themselves in the Mini App yet.",
     "offStaff": "Ask the owner or a manager to turn it on.",
     "turnOn": "Turn on bookings",
     "kind": "Booking type",
@@ -136,7 +136,7 @@
     "past": "Past",
     "pastKind": "Past booking type",
     "loading": "Loading bookings",
-    "added": "Added booking {code} at {at}.",
+    "added": "Booking {code} added for {at}.",
     "keep": "Keep as is"
   },
   "form": {
@@ -146,7 +146,7 @@
     "readonly": "Only the owner or a manager can change these settings.",
     "hoursTitle": "Booking hours",
     "enabled": "Take bookings in the Mini App",
-    "enabledHint": "Tap “Save booking settings” to start taking bookings.",
+    "enabledHint": "Select “Save booking settings” to start taking bookings.",
     "openDays": "Opening days",
     "openTime": "Opening time",
     "closeTime": "Closing time",

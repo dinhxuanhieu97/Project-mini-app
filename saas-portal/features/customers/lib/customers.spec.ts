@@ -1,5 +1,5 @@
 import type { CustomerSummary } from '@saas/schema';
-import { DEFAULT_FILTER, addTag, daysAgo, emptyCustomers, exportLabel, historyNote, initial, listQuery, nextSort, readFilter, shareText, shortVnd, showPhone, trendText, visitText } from './customers';
+import { DEFAULT_FILTER, addTag, daysAgo, emptyCustomers, exportLabel, historyNote, initial, listQuery, nextSort, readFilter, shareText, shortVnd, showPhone, trendText, visitDay, visitText } from './customers';
 import { createFormat } from '../../../lib/i18n/format';
 import { translator } from '../../../lib/i18n/messages';
 
@@ -21,6 +21,11 @@ describe('daysAgo: tính theo ngày Việt Nam', () => {
 });
 
 describe('chữ trên màn', () => {
+  it('ngày theo ngôn ngữ, tính theo giờ Việt Nam (S413)', () => {
+    const day = (l: 'vi' | 'en' | 'zh-CN') => visitDay('2026-12-05T17:30:00Z', createFormat(l));
+    expect([day('vi'), day('en'), day('zh-CN')]).toEqual(['06/12/2026', '06/12/2026', '2026/12/6']);
+  });
+
   it('số điện thoại tách nhóm; khách chưa có số', () => {
     expect(showPhone('0901234567', t)).toBe('0901 234 567');
     expect(showPhone(null, t)).toBe('Chưa có số điện thoại');

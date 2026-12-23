@@ -10,7 +10,7 @@
     "bankCodeExample": "例如 MBBank、Vietcombank、ACB",
     "number": "账号",
     "name": "户名",
-    "nameIsEmail": "账户姓名目前是一个邮箱，顾客看到的收款人不正确。请填写银行账户上的姓名，然后点击“保存账户”。",
+    "nameIsEmail": "户名目前是一个邮箱，顾客看到的收款人不正确。请填写银行账户的户名，然后点击“保存账户”。",
     "password": "登录密码（确认修改）",
     "processing": "处理中…",
     "save": "保存账户",
