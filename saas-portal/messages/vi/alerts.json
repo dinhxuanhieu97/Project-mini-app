@@ -30,7 +30,7 @@
     "recipientsHint": "Mỗi dòng một địa chỉ, tối đa 5.",
     "events": "Sự kiện gửi email",
     "onNewOrder": "Báo khi có đơn mới",
-    "onPaid": "Báo khi đơn nhận đủ tiền",
+    "onPaid": "Báo khi đơn nhận đủ tiền, hoặc có khoản tiền cần kiểm tra",
     "onBooking": "Báo lịch hẹn mới và nhắc trước giờ hẹn",
     "onFeedback": "Báo khi có phản ánh mới",
     "confirm": "Xác nhận thay đổi",

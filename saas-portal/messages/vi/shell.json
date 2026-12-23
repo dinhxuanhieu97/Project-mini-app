@@ -49,7 +49,8 @@
     "bookings": "{n} lịch hẹn chờ xác nhận",
     "feedback": "{n} phản ánh mới",
     "invoices": "{n} hóa đơn chờ xuất",
-    "invoicesOverdue": "{n} hóa đơn chờ xuất, {overdue} quá 1 ngày"
+    "invoicesOverdue": "{n} hóa đơn chờ xuất, {overdue} quá 1 ngày",
+    "payments": "{n} khoản tiền cần kiểm tra"
   },
   "menu": "Menu",
   "menuNav": "Điều hướng quản trị",

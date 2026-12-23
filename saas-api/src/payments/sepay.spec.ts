@@ -21,6 +21,7 @@ describe('SepayWebhook', () => {
     expect(SepayWebhook.parse(sample)).toEqual({
       providerTxnId: '92704',
       accountNumber: '0000099999',
+      subAccount: null,
       direction: 'in',
       amount: 2277000,
       content: 'NGUYEN VAN A chuyen tien DH7K3D2Q',

@@ -61,6 +61,7 @@ export const config = {
     ? {
         bankCode: env('PLATFORM_BANK_CODE', ''),
         accountNumber: process.env.PLATFORM_BANK_ACCOUNT,
+        ...(process.env.PLATFORM_BANK_VA ? { vaNumber: process.env.PLATFORM_BANK_VA } : {}),
         accountName: env('PLATFORM_BANK_NAME', ''),
         webhookKey: env('PLATFORM_SEPAY_KEY', ''),
       }

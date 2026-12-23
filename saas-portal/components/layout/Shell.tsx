@@ -12,7 +12,7 @@ import { FLASH_KEY, SHOP_KEY } from '../../lib/session-keys';
 import { confirmLeave, discardAll } from '../../lib/dirty';
 import { isGalleryPath, opensWithoutShop } from '../../lib/shell-paths';
 import { scrollToShow } from '../../lib/scrollToShow';
-import { ArrivalBanner, useNewBookings, useNewFeedback, useNewOrders } from '../../features/alerts/components/NewOrders';
+import { ArrivalBanner, useNewBookings, useNewFeedback, useNewOrders, usePaymentChecks } from '../../features/alerts/components/NewOrders';
 import { NotificationBell } from '../../features/alerts/components/NotificationBell';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
 import { ErrorBox, StatusNotice } from '../ui/ui';
@@ -450,6 +450,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const orders = useNewOrders(shopId);
   const bookings = useNewBookings(shopId);
   const feedback = useNewFeedback(shopId);
+  const payments = usePaymentChecks(shopId);
   // Quản trị viên nền tảng: số hóa đơn chờ xuất, tải lại khi chuyển trang (vừa ghi số xong thì giảm).
   const [invoices, setInvoices] = useState<{ pending: number; overdue: number }>();
   const isPlatformAdmin = !!me?.user.isPlatformAdmin;
@@ -461,6 +462,7 @@ export function Shell({ children }: { children: ReactNode }) {
     '/orders': { count: orders.count, label: t('waiting.orders', { n: orders.count }) },
     '/bookings': { count: bookings.count, label: t('waiting.bookings', { n: bookings.count }) },
     '/feedback': { count: feedback.count, label: t('waiting.feedback', { n: feedback.count }) },
+    '/payments': { count: payments.count, label: t('waiting.payments', { n: payments.count }) },
     '/platform/invoices': invoices && {
       count: invoices.pending,
       label: t(invoices.overdue ? 'waiting.invoicesOverdue' : 'waiting.invoices', { n: invoices.pending, overdue: invoices.overdue }),

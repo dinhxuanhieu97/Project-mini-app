@@ -11,6 +11,7 @@ const POLL_MS = 20_000;
 export const FEEDBACK_SUMMARY_URL = '/api/proxy/manage/feedback/summary';
 export const ORDER_SUMMARY_URL = '/api/proxy/manage/orders/summary';
 export const BOOKING_SUMMARY_URL = '/api/proxy/manage/bookings/summary';
+export const PAYMENT_SUMMARY_URL = '/api/proxy/manage/payments/summary';
 export const BROWSER_NOTIFY_KEY = 'portal.browserNotify';
 
 export interface Arrival {
@@ -22,7 +23,7 @@ export interface Arrival {
 }
 
 /** Hỏi định kỳ khi Portal đang mở: số mục chờ xác nhận, và mục vừa đến. */
-function useFeed<T extends { id: string; status: string }>(url: string, merchantId: string | undefined, describe: (latest: T) => Arrival) {
+function useFeed<T extends { id: string; status: string }>(url: string, merchantId: string | undefined, describe?: (latest: T) => Arrival) {
   const [count, setCount] = useState(0);
   const [arrived, setArrived] = useState<Arrival>();
   const seen = useRef<string>(undefined);
@@ -43,7 +44,7 @@ function useFeed<T extends { id: string; status: string }>(url: string, merchant
           const next = newArrival(seen.current, s);
           seen.current = next.seen;
           setCount(s.newCount);
-          if (next.arrived) {
+          if (next.arrived && describe) {
             const a = describe(next.arrived);
             setArrived(a);
             notify(a);
@@ -94,6 +95,9 @@ export function useNewFeedback(merchantId: string | undefined) {
   );
   return useFeed(FEEDBACK_SUMMARY_URL, merchantId, describe);
 }
+
+/** Chỉ đếm số khoản tiền cần kiểm tra; không báo từng khoản. */
+export const usePaymentChecks = (merchantId: string | undefined) => useFeed<{ id: string; status: string }>(PAYMENT_SUMMARY_URL, merchantId);
 
 function notify(a: Arrival) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || localStorage.getItem(BROWSER_NOTIFY_KEY) !== '1') return;
