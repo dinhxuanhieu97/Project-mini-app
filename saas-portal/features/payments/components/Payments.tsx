@@ -11,7 +11,7 @@ import { SelectMenu } from '../../../components/ui/SelectMenu';
 import { useFormat } from '../../../lib/i18n/provider';
 import { needsVa } from '../lib/payments';
 import { Transactions } from './Transactions';
-import { ZaloPayCard } from './ZaloPayCard';
+import { GatewayCards } from './GatewayCards';
 import { Loading } from '../../../components/ui/Loading';
 
 const BASE = '/api/proxy/manage/payments';
@@ -43,7 +43,7 @@ export function Payments() {
       <div className="page-cols">
         {ready && hasAccount && <Transactions merchantId={shop.id} />}
         {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} userEmail={userEmail} onReady={onReady} />}
-        {ready && shop.role !== 'STAFF' && <ZaloPayCard key={shop.id} merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
+        {ready && shop.role !== 'STAFF' && <GatewayCards key={shop.id} merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
         {ready && !hasAccount && <Transactions merchantId={shop.id} />}
       </div>
     </div>

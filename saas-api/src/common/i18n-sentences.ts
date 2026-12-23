@@ -332,10 +332,13 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Cổng thanh toán này chưa mở', 'This payment gateway is not available yet', '该支付渠道尚未开放'],
   ['Thông tin kết nối chưa đúng', 'Some connection details are not right', '连接信息有误'],
   ['Cửa hàng chưa kết nối cổng thanh toán này', 'This shop is not connected to this payment gateway', '店铺尚未连接该支付渠道'],
-  ['Chưa kết nối được tới ZaloPay nên chưa lưu. Thử lại sau vài phút.', 'Couldn’t reach ZaloPay, so nothing was saved. Try again in a few minutes.', '无法连接 ZaloPay，信息未保存。请几分钟后重试。'],
+  ['Chưa kết nối được tới {name} nên chưa lưu. Thử lại sau vài phút.', 'Couldn’t reach {name}, so nothing was saved. Try again in a few minutes.', '无法连接 {name}，信息未保存。请几分钟后重试。'],
   ['ZaloPay không nhận App ID hoặc Key 1 này. Sao chép lại từ trang ZaloPay rồi lưu.', 'ZaloPay refused this App ID or Key 1. Copy them again from the ZaloPay page, then save.', 'ZaloPay 不接受该 App ID 或 Key 1。请从 ZaloPay 页面重新复制后保存。'],
   ['App ID chỉ gồm chữ số, ví dụ 2554', 'The App ID has digits only, for example 2554', 'App ID 只能包含数字，例如 2554'],
-  ['{name} gồm 8–128 ký tự, không dấu cách. Sao chép lại từ trang ZaloPay.', '{name} has 8–128 characters and no spaces. Copy it again from the ZaloPay page.', '{name} 为 8–128 个字符，不含空格。请从 ZaloPay 页面重新复制。'],
+  ['{name} gồm 8–128 ký tự, không dấu cách. Sao chép lại từ trang {provider}.', '{name} has 8–128 characters and no spaces. Copy it again from the {provider} page.', '{name} 为 8–128 个字符，不含空格。请从 {provider} 页面重新复制。'],
+  ['MoMo không nhận ba thông tin này. Sao chép lại từ trang MoMo rồi lưu.', 'MoMo refused these details. Copy all three again from the MoMo page, then save.', 'MoMo 不接受这三项信息。请从 MoMo 页面重新复制后保存。'],
+  ['Partner Code chỉ gồm chữ không dấu và số, không dấu cách', 'Partner Code has only letters and numbers, with no spaces', 'Partner Code 只能包含字母和数字，不含空格'],
+  ['Secret Key đang giống Access Key. Sao chép lại hai khóa.', 'Secret Key is the same as Access Key. Copy both keys again.', 'Secret Key 与 Access Key 相同。请重新复制两个密钥。'],
   ['Key 2 đang giống Key 1. Sao chép lại hai khóa.', 'Key 2 is the same as Key 1. Copy both keys again.', 'Key 2 与 Key 1 相同。请重新复制两个密钥。'],
 
   // Thông báo qua email
@@ -358,6 +361,10 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   // Ví, tiện ích, hóa đơn
   ['Tiện ích không tồn tại hoặc đã ngừng bán', 'This add-on doesn’t exist or is no longer sold', '该扩展功能不存在或已停售'],
   ['Ví còn {#balance} Credit, chưa đủ để mua tiện ích này. Nạp thêm ở trang Ví Credit.', 'Your wallet has {balance} Credit, not enough for this add-on. Top up on the Credit wallet page.', '钱包余额为 {balance} Credit，不足以购买该扩展功能。请到“Credit 钱包”页面充值。'],
+  ['Giá tiện ích không hợp lệ', 'Invalid add-on price', '扩展功能价格无效'],
+  ['Giá tiện ích vừa thay đổi. Xem lại giá rồi bấm Mua lần nữa.', 'The price of this add-on has just changed. Check the new price, then select “Buy” again.', '该扩展功能的价格刚刚有变动。请查看新价格后再点“购买”。'],
+  ['Nền tảng chưa mở nạp tiền nên chưa mua được tiện ích này. Vui lòng quay lại sau.', 'Top-ups are not open yet, so this add-on can’t be bought right now. Please come back later.', '平台尚未开放充值，暂时无法购买该扩展功能。请稍后再来。'],
+  ['mua tiện ích', 'buying add-ons', '购买扩展功能'],
   ['Số tiền không hợp lệ', 'Invalid amount', '金额无效'],
   ['Mã số thuế gồm 10 số, 10 số kèm "-" và 3 số, hoặc 12 số', 'A tax code has 10 digits, 10 digits plus “-” and 3 digits, or 12 digits', '税号为 10 位数字、10 位数字加“-”和 3 位数字，或 12 位数字'],
   ['Nhập tên trên hóa đơn', 'Enter the name for the invoice', '请输入发票抬头'],

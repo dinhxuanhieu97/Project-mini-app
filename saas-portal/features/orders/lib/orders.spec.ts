@@ -17,6 +17,7 @@ describe('trang Đơn hàng', () => {
 
   it('nhãn tiền của đơn trả qua ZaloPay nói rõ đang chờ cổng, thiếu bao nhiêu, đủ thì như mọi đơn', () => {
     expect(paymentBadge({ paymentMethod: 'zalopay', paymentStatus: 'unpaid', paidAmount: 0 }, t, f)).toEqual({ tone: 'unpaid', label: 'Chờ trả qua ZaloPay' });
+    expect(paymentBadge({ paymentMethod: 'momo', paymentStatus: 'unpaid', paidAmount: 0 }, t, f).label).toBe('Chờ trả qua MoMo');
     expect(paymentBadge({ paymentMethod: 'zalopay', paymentStatus: 'partial', paidAmount: 50000 }, t, f)).toEqual({ tone: 'partial', label: expect.stringContaining('50.000') });
     expect(paymentBadge({ paymentMethod: 'zalopay', paymentStatus: 'paid', paidAmount: 90000 }, t, f)).toEqual(paymentBadge({ paymentMethod: 'bank', paymentStatus: 'paid', paidAmount: 90000 }, t, f));
   });

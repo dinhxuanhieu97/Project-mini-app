@@ -2,7 +2,7 @@ import { QrCode, formatVnd } from '@saas/blocks';
 import { GATEWAY_LABELS, type GatewayPayment, type GatewayProvider, type OrderReceipt } from '@saas/schema';
 import { useEffect, useRef, useState } from 'react';
 import { gatewayDue, loadReceipt, requestPayment } from './order';
-import { CART_COPY } from './shop-copy';
+import { CART_COPY, GATEWAY_APPS } from './shop-copy';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
@@ -32,7 +32,7 @@ export function GatewayBox({ apiUrl, merchantId, orderRef, order, auto, onReceip
   const [error, setError] = useState<string>();
   const asked = useRef(false);
   const due = gatewayDue(order);
-  const name = GATEWAY_LABELS[order.paymentMethod as GatewayProvider];
+  const provider = order.paymentMethod as GatewayProvider;
   // Đơn vừa nhận thêm tiền thì mã cũ đòi sai số tiền: bỏ, chờ khách tạo mã cho phần còn thiếu.
   // Mã vừa tạo ở đây luôn mới hơn mã đi kèm đơn lúc tải.
   const payment = made?.amount === due ? made : order.gatewayPayment;
@@ -75,8 +75,8 @@ export function GatewayBox({ apiUrl, merchantId, orderRef, order, auto, onReceip
       <h2>{CART_COPY.gatewayTitle}</h2>
       {live ? (
         <>
-          <p className="blk-note">{CART_COPY.gatewayHint(name)}</p>
-          <QrCode text={live.qrContent} label={CART_COPY.gatewayQr(name)} className="rt-transfer__qr" />
+          <p className="blk-note">{CART_COPY.gatewayHint(GATEWAY_APPS[provider])}</p>
+          <QrCode text={live.qrContent} label={CART_COPY.gatewayQr(GATEWAY_LABELS[provider])} className="rt-transfer__qr" />
           <div className="rt-total rt-total--row">
             <span>{CART_COPY.amount}</span>
             <strong>{formatVnd(live.amount)}</strong>
