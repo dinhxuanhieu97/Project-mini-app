@@ -2,7 +2,7 @@
 import { BottomNav, HomePage, themeVars } from '@saas/blocks';
 import type { TemplateView } from '@saas/schema';
 import { PhoneMockup, SCREEN_RATIO } from '@saas/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { statusTone } from '../../../lib/device';
 import { previewData } from '../lib/templates';
@@ -22,20 +22,37 @@ type Props = {
   reserveHeight?: number;
   /** Vẽ khung máy (viền, thanh trạng thái) quanh màn hình. */
   framed?: boolean;
+  /** Khung không cuộn được thì chỉ vẽ đủ khối cho màn đầu: khối nằm dưới không ai thấy mà vẫn tải ảnh (S412). */
+  firstScreen?: boolean;
+  /** Chưa vẽ nội dung, chỉ giữ chỗ. */
+  empty?: boolean;
 };
 
 /** Chiều cao khung điện thoại khi chưa thu nhỏ (khớp `.g-phone .phone__frame`). */
 const DESIGN_HEIGHT = 760;
 /** Cộng thanh trạng thái 40px và viền trên dưới 10px của khung máy. */
 const FRAMED_HEIGHT = DESIGN_HEIGHT + 60;
+/** Số khối vẽ trước ở chế độ `firstScreen`; chưa kín màn thì thêm dần. */
+const FIRST_BLOCKS = 3;
 /** Không thu nhỏ quá mức này, kẻo chữ trong khung không đọc được. */
 const MIN_WIDTH = 220;
 
-export function PhonePreview({ template, width, fit = 'fixed', scrollable = false, reserveHeight, framed = false }: Props) {
+export function PhonePreview({ template, width, fit = 'fixed', scrollable = false, reserveHeight, framed = false, firstScreen = false, empty = false }: Props) {
   const t = useTranslations('templates.card');
   const { name } = useTemplateText()(template);
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(width);
+  const scroller = useRef<HTMLDivElement>(null);
+  const { home } = template.config.pages;
+  const [count, setCount] = useState(firstScreen ? FIRST_BLOCKS : home.blocks.length);
+  const config = firstScreen ? { ...template.config, pages: { ...template.config.pages, home: { ...home, blocks: home.blocks.slice(0, count) } } } : template.config;
+
+  // Thêm từng khối trước khi trình duyệt vẽ, tới khi kín màn (chừa 40px cho chữ đổi phông sau đó).
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!firstScreen || empty || !el || count >= home.blocks.length) return;
+    if ((el.firstElementChild?.scrollHeight ?? 0) < el.clientHeight + 40) setCount(count + 1);
+  }, [firstScreen, empty, count, home.blocks.length]);
 
   useEffect(() => {
     const host = ref.current?.parentElement;
@@ -62,6 +79,7 @@ export function PhonePreview({ template, width, fit = 'fixed', scrollable = fals
     <div ref={ref} className={scrollable ? 'g-phone g-phone--scroll' : 'g-phone'} style={{ width: w }} inert={!scrollable}>
       <div className="phone__frame blk-root" style={{ ...themeVars(template.config.theme), zoom: w / DESIGN_WIDTH }}>
         <div
+          ref={scroller}
           className="phone__scroll"
           tabIndex={scrollable ? 0 : undefined}
           aria-label={scrollable ? t('phone', { name }) : undefined}
@@ -71,7 +89,7 @@ export function PhonePreview({ template, width, fit = 'fixed', scrollable = fals
           }}
         >
           <div inert>
-            <HomePage config={template.config} ctx={{ data: previewData(template), onNavigate: () => undefined, onAddToCart: () => undefined }} />
+            {!empty && <HomePage config={config} ctx={{ data: previewData(template), onNavigate: () => undefined, onAddToCart: () => undefined }} />}
           </div>
         </div>
         <div inert>
