@@ -1,0 +1,231 @@
+{
+  "loading": "Đang tải",
+  "loadingAll": "Đang tải kho mẫu",
+  "loadingOne": "Đang tải mẫu",
+  "pageTitle": "Kho mẫu · Mini App Portal",
+  "home": "Mini App Portal, về trang chủ",
+  "toShop": "Về cửa hàng của tôi",
+  "signIn": "Đăng nhập",
+  "createShop": "Tạo cửa hàng",
+  "heading": "Chọn mẫu cho cửa hàng của bạn",
+  "lead": "Xem trước, chọn mẫu hợp ngành rồi đổi màu, tên và nội dung theo ý bạn.",
+  "loadFailed": "Chưa tải được kho mẫu. Kiểm tra mạng rồi thử lại.",
+  "loadOneFailed": "Chưa tải được mẫu này. Kiểm tra mạng rồi thử lại.",
+  "missing": "Không tìm thấy mẫu này.",
+  "seeAll": "Xem tất cả mẫu",
+  "search": "Tìm mẫu",
+  "searchHint": "Tìm theo ngành hoặc tên mẫu",
+  "industries": "Ngành",
+  "all": "Tất cả",
+  "noMatchQuery": "Chưa có mẫu phù hợp với “{query}”. Thử từ khóa hoặc ngành khác.",
+  "noMatch": "Chưa có mẫu phù hợp. Thử ngành khác.",
+  "card": {
+    "preview": "Xem trước",
+    "previewOf": "Xem trước {name}",
+    "use": "Dùng mẫu",
+    "useOf": "Dùng mẫu {name}",
+    "pick": "{action}: {name}",
+    "pickCurrent": "{action}: {name} (đang dùng)",
+    "current": "Đang dùng",
+    "phone": "Trang chủ mẫu {name}"
+  },
+  "detail": {
+    "back": "← Kho mẫu",
+    "free": "Miễn phí",
+    "use": "Dùng mẫu này <arrow>›</arrow>",
+    "qr": "Mã QR xem mẫu {name} trên điện thoại",
+    "open": "Mở bản xem mẫu",
+    "note": "Mở Zalo, bấm biểu tượng QR ở đầu màn hình rồi quét mã để xem mẫu. Đặt hàng và đặt lịch chưa dùng được ở bản xem mẫu.",
+    "touchNote": "Xem mẫu giống như khách sẽ thấy. Đặt hàng và đặt lịch chưa dùng được ở bản xem mẫu.",
+    "local": "Link này chỉ mở được trên máy đang chạy bản thử.",
+    "facts": "Mẫu có gì",
+    "blocks": "Có sẵn trên trang chủ",
+    "navigation": "Thanh điều hướng",
+    "sample": "Dữ liệu mẫu",
+    "same": "Mẫu cùng ngành",
+    "others": "Mẫu khác"
+  },
+  "fact": {
+    "block": {
+      "quick_actions": "Nút thao tác nhanh",
+      "category_grid": "Danh mục",
+      "product_grid": "Sản phẩm",
+      "service_grid": "Dịch vụ",
+      "promotion": "Ưu đãi",
+      "news": "Tin tức"
+    },
+    "services": "{n} dịch vụ",
+    "products": "{n} sản phẩm",
+    "categories": "{n} danh mục",
+    "banners": "{n} banner",
+    "promotions": "{n} ưu đãi",
+    "separator": ", ",
+    "sample": "{items}. Bạn sửa hoặc xóa được."
+  },
+  "create": {
+    "title": "Tạo cửa hàng từ mẫu",
+    "picked": "Mẫu đã chọn",
+    "change": "Đổi mẫu",
+    "another": "Tạo cửa hàng mới từ mẫu này. Cửa hàng hiện tại giữ nguyên.",
+    "limit": "Gói của bạn cho tối đa {limit} cửa hàng và bạn đã có {owned}. Vào cửa hàng hiện có để quản lý. Muốn tạo thêm, hãy xóa bớt một cửa hàng trước.",
+    "toCurrent": "Về cửa hàng hiện có",
+    "shopName": "Tên cửa hàng",
+    "shopNameHint": "Ví dụ: {name}",
+    "yourName": "Tên của bạn",
+    "email": "Email",
+    "password": "Mật khẩu (ít nhất 10 ký tự)",
+    "creating": "Đang tạo cửa hàng…",
+    "submit": "Tạo cửa hàng",
+    "haveAccount": "Đã có tài khoản? Đăng nhập",
+    "note": "Cửa hàng có sẵn nội dung mẫu. Hãy sửa nội dung mẫu trước khi xuất bản.",
+    "done": "Đã tạo cửa hàng. Sửa nội dung rồi bấm Xuất bản.",
+    "emailTaken": "Email này đã được đăng ký. Hãy đăng nhập hoặc dùng email khác."
+  },
+  "images": {
+    "title": "Ảnh mẫu mới",
+    "help": "{n} mục vẫn dùng ảnh mẫu cũ. Đổi sang ảnh chụp mới; tên, giá và ảnh bạn tự tải lên giữ nguyên.",
+    "managerOnly": "Chủ shop hoặc quản trị viên mới cập nhật được.",
+    "ask": "Thay ảnh mẫu cũ ở {n} mục? Nếu đã xuất bản, ảnh mới hiện ngay trên bản web. Không hoàn tác được.",
+    "keep": "Giữ ảnh cũ",
+    "replacing": "Đang thay ảnh…",
+    "replace": "Thay ảnh",
+    "update": "Cập nhật ảnh mẫu",
+    "done": "Đã cập nhật ảnh ở {n} mục. Ảnh chỉ để minh họa, hãy thay bằng ảnh thật của cửa hàng khi có."
+  },
+  "industry": {
+    "spa-salon": "Spa / Salon",
+    "thoi-trang": "Thời trang",
+    "f-b": "F&B",
+    "sieu-thi": "Siêu thị",
+    "ban-le": "Bán lẻ",
+    "bat-dong-san": "Bất động sản",
+    "y-te": "Y tế",
+    "van-tai": "Vận tải"
+  },
+  "catalog": {
+    "nha-to-am": {
+      "name": "Nhà Tổ Ấm",
+      "summary": "Trưng bày nội thất và đồ trang trí theo từng phòng để khách dễ chọn cho nhà mình."
+    },
+    "tram-cong-nghe": {
+      "name": "Trạm Công Nghệ",
+      "summary": "Bán laptop, màn hình và phụ kiện máy tính, có giá giảm, mẹo dùng máy và nút chat Zalo."
+    },
+    "bep-vui": {
+      "name": "Bếp Vui",
+      "summary": "Bán nồi chảo, dao thớt, bát đĩa và đồ điện bếp, đưa hàng giảm giá lên đầu trang."
+    },
+    "dien-may-sang": {
+      "name": "Điện Máy Sáng",
+      "summary": "Bán tủ lạnh, máy giặt, tivi và đồ điện gia đình theo tám nhóm hàng."
+    },
+    "tu-do": {
+      "name": "Tủ Đồ",
+      "summary": "Trưng bày quần áo, giày dép và phụ kiện nam nữ theo tám nhóm để khách chọn nhanh."
+    },
+    "nha-boss": {
+      "name": "Nhà Boss",
+      "summary": "Bán thức ăn, đồ chơi và đồ dùng cho chó mèo theo từng nhóm, có nút hỏi cửa hàng."
+    },
+    "pho-dien": {
+      "name": "Phố Diện",
+      "summary": "Trưng bày đồ nam nữ, giày và túi tông trung tính, có ưu đãi ngay trên trang chủ."
+    },
+    "be-bong": {
+      "name": "Bé Bông",
+      "summary": "Bán quần áo, đồ chơi và đồ dùng cho bé theo từng nhóm, có thẻ ưu đãi."
+    },
+    "spa": {
+      "name": "Mộc Hương Spa",
+      "summary": "Giới thiệu dịch vụ, nhận đặt lịch theo giờ và gửi ưu đãi cho khách quen."
+    },
+    "thoi-trang": {
+      "name": "Nắng Boutique",
+      "summary": "Trưng bày sản phẩm theo danh mục, nhận đơn giao tận nơi và chuyển khoản."
+    },
+    "fnb": {
+      "name": "Bếp Góc Phố",
+      "summary": "Thực đơn có ảnh, giỏ hàng gọi món và thông báo đơn mới cho quán."
+    },
+    "sieu-thi-mini": {
+      "name": "Chợ Xanh Mini",
+      "summary": "Nhiều danh mục hàng thiết yếu, đặt giao trong ngày, trả khi nhận."
+    },
+    "the-thao": {
+      "name": "Sport 247",
+      "summary": "Bán đồ thể thao theo từng môn, có ưu đãi và đặt giao tận nơi."
+    },
+    "linh-kien-dien-tu": {
+      "name": "Bảng Mạch 68",
+      "summary": "Bán bo mạch, cảm biến, đèn LED và linh kiện điện tử theo từng nhóm."
+    },
+    "vai-va-pho": {
+      "name": "Vải & Phố",
+      "summary": "Trưng bày áo khoác, áo len, sơ mi và túi theo từng nhóm để khách dễ chọn đồ."
+    },
+    "gao-dong-que": {
+      "name": "Gạo Đồng Quê",
+      "summary": "Bán gạo và nếp theo từng loại, có giá theo túi để khách chọn cho bữa cơm nhà."
+    },
+    "tiem-la-lanh": {
+      "name": "Tiệm Lá Lành",
+      "summary": "Trưng bày vật dụng vệ sinh và chăm sóc cá nhân để khách dễ tìm và đặt hàng."
+    },
+    "tiem-som-mai": {
+      "name": "Tiệm Sớm Mai",
+      "summary": "Trưng bày bàn chải, đồ rửa tay, khăn và bình nước theo từng nhóm."
+    },
+    "tiem-vay-may": {
+      "name": "Tiệm Váy Mây",
+      "summary": "Trưng bày váy theo kiểu dáng và dịp mặc để khách dễ chọn."
+    },
+    "lanh-studio": {
+      "name": "Lanh Studio",
+      "summary": "Trưng bày trang phục, túi, giày và phụ kiện nữ theo từng nhóm để khách dễ phối đồ."
+    },
+    "suong-beauty": {
+      "name": "Sương Beauty",
+      "summary": "Trưng bày mỹ phẩm và đồ chăm sóc theo từng nhóm để khách dễ chọn và đặt hàng."
+    },
+    "an-cu": {
+      "name": "An Cư Land",
+      "summary": "Giới thiệu tin thuê nhà theo loại hình và nhận liên hệ xem nhà qua Zalo."
+    },
+    "dat-lanh": {
+      "name": "Hiên Nhà Mới",
+      "summary": "Giới thiệu dự án, mức giữ chỗ minh họa và nhận tư vấn qua Zalo."
+    },
+    "song-xanh": {
+      "name": "Sông Xanh Residence",
+      "summary": "Giới thiệu căn hộ ven sông, mức giữ chỗ minh họa và nhận tư vấn qua Zalo."
+    },
+    "phong-kham-tam-duc": {
+      "name": "Tâm Đức Clinic",
+      "summary": "Giới thiệu dịch vụ khám gia đình, đặt lịch theo giờ và nhận câu hỏi qua Zalo."
+    },
+    "phong-kham-nang-am": {
+      "name": "Nắng Ấm Clinic",
+      "summary": "Giới thiệu dịch vụ khám và gói khám, nhận lịch hẹn và tư vấn qua Zalo."
+    },
+    "da-khoa-la-non": {
+      "name": "Lá Non Care",
+      "summary": "Giới thiệu dịch vụ khám, nhận lịch hẹn và hướng dẫn khách chuẩn bị trước khi đến."
+    },
+    "nha-xe-duong-may": {
+      "name": "Xe Đường Mây",
+      "summary": "Giới thiệu tuyến và giờ chạy, nhận đặt giữ chỗ và tư vấn qua Zalo."
+    },
+    "gio-nha": {
+      "name": "Giỏ Nhà",
+      "summary": "Bán trái cây, bánh, đồ uống và đồ bếp theo từng nhóm, có ưu đãi ngay trang chủ."
+    },
+    "cho-nha-minh": {
+      "name": "Chợ Nhà Mình",
+      "summary": "Bán thịt, cá tôm, rau nêm và gia vị, có lối tắt đi chợ và mẹo chọn đồ tươi."
+    },
+    "showroom-duong-moi": {
+      "name": "Showroom Đường Mới",
+      "summary": "Giới thiệu các dòng xe, nhận lịch xem xe và lái thử, báo giá qua Zalo."
+    }
+  }
+}

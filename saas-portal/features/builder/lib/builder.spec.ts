@@ -1,7 +1,10 @@
 import { BLOCK_DEFINITIONS, BLOCK_TYPES, defaultAppConfig, validateAppConfig, type AppConfig, type RawBlock } from '@saas/schema';
-import { BLOCK_META, MAX_BLOCKS, VARIANT_LABELS, checkConfig, duplicateBlock, fieldValue, getProp, move, newBlock, sameConfig, reorderById, setProp, withBlocks, NAV_BLOCK_ID, navSummary, NAV_PRESETS, navPresetOf, patchNavStyle, previewPages, canPreview } from './builder';
+import { translator } from '../../../lib/i18n/messages';
+import { MAX_BLOCKS, blockMeta, variantLabel, previewConfig, checkConfig, duplicateBlock, fieldValue, getProp, move, newBlock, sameConfig, reorderById, setProp, withBlocks, NAV_BLOCK_ID, navSummary, NAV_PRESETS, navPresetOf, patchNavStyle, previewPages, canPreview } from './builder';
 import { toBlockData } from './preview';
 
+const t = translator('vi', 'builder');
+const check = (config: AppConfig) => checkConfig(config, t, 'vi');
 const base = (): AppConfig => {
   const r = validateAppConfig(defaultAppConfig('Luna Spa'));
   if (!r.ok) throw new Error('default config');
@@ -13,22 +16,22 @@ describe('builder', () => {
     let blocks: RawBlock[] = [];
     for (const type of BLOCK_TYPES) {
       const block = newBlock(type, blocks, 'Luna Spa');
-      const items = BLOCK_META[type].items;
+      const items = blockMeta(type, t).items;
       if (items) (block.props.items as unknown[]).push(items.create());
       blocks = [...blocks, block];
     }
-    expect(checkConfig(withBlocks(base(), blocks))).toMatchObject({ ok: true, blockErrors: {} });
+    expect(check(withBlocks(base(), blocks))).toMatchObject({ ok: true, blockErrors: {} });
   });
 
   it('mọi biến thể có tên tiếng Việt và mọi ô nhập trỏ tới thuộc tính schema chấp nhận', () => {
     for (const type of BLOCK_TYPES) {
-      for (const v of BLOCK_DEFINITIONS[type].variants) expect(VARIANT_LABELS[v]).toBeDefined();
+      for (const v of BLOCK_DEFINITIONS[type].variants) expect(variantLabel(v, t) !== v || /^\d+:\d+$/.test(v)).toBe(true);
       let block = newBlock(type, [], 'x');
-      for (const f of BLOCK_META[type].fields) {
+      for (const f of blockMeta(type, t).fields) {
         const sample = f.type === 'category' ? '0190a5f2-0000-7000-8000-000000000009' : f.type === 'bool' ? true : f.type === 'number' ? f.default : f.type === 'select' ? fieldValue(f, f.default) : f.type === 'image' ? 'https://example.com/img.png' : f.type === 'link' ? { kind: 'chat_oa' } : 'abc';
         block = { ...block, props: setProp(block.props, f.key, sample) };
       }
-      expect(checkConfig(withBlocks(base(), [block])).blockErrors).toEqual({});
+      expect(check(withBlocks(base(), [block])).blockErrors).toEqual({});
     }
   });
 
@@ -61,7 +64,7 @@ describe('builder', () => {
     const good = newBlock('news', [], 'x');
     const bad = newBlock('quick_actions', [good], 'x');
     (bad.props.items as { label: string }[])[0]!.label = '';
-    const r = checkConfig(withBlocks(base(), [good, bad]));
+    const r = check(withBlocks(base(), [good, bad]));
     expect(r.ok).toBe(false);
     expect(r.blockErrors[bad.id]![0]).toMatch(/^Nút 1 › Chữ: /);
     expect(r.blockErrors[bad.id]![0]).not.toContain('Too small');
@@ -71,7 +74,7 @@ describe('builder', () => {
   it('điều hướng thiếu Trang chủ là lỗi chung, không vẽ xem trước', () => {
     const c = base();
     c.navigation = { ...c.navigation, items: [{ page: 'cart', label: 'Giỏ' }, { page: 'news', label: 'Tin' }] };
-    const r = checkConfig(c);
+    const r = check(c);
     expect(r.preview).toBeNull();
     expect(r.otherErrors[0]).toContain('Trang chủ');
   });
@@ -133,7 +136,7 @@ describe('reorderById', () => {
 
 describe('thẻ Thanh menu (S181)', () => {
   it('tóm tắt đúng thứ tự mục đang có', () => {
-    expect(navSummary({ showLabels: true, items: [{ page: 'home', label: 'Trang chủ' }, { page: 'account', label: 'Tôi' }] })).toBe('2 mục: Trang chủ, Tôi');
+    expect(navSummary({ showLabels: true, items: [{ page: 'home', label: 'Trang chủ' }, { page: 'account', label: 'Tôi' }] }, t)).toBe('2 mục: Trang chủ, Tôi');
   });
 
   it('mã của thẻ không trùng được với mã khối', () => {
@@ -143,7 +146,7 @@ describe('thẻ Thanh menu (S181)', () => {
 
 describe('mẫu thanh menu (S183)', () => {
   it('mẫu "Mặc định" bỏ hết kiểu riêng, các mẫu khác theo màu thương hiệu', () => {
-    expect(NAV_PRESETS.map((p) => p.label)).toEqual(['Mặc định', 'Nổi bo tròn', 'Nền màu thương hiệu', 'Nền tối']);
+    expect(NAV_PRESETS.map((p) => t(`nav.preset.${p.key}`))).toEqual(['Mặc định', 'Nổi bo tròn', 'Nền màu thương hiệu', 'Nền tối']);
     expect(NAV_PRESETS[0]!.style('#ff0000')).toBeUndefined();
     expect(NAV_PRESETS[2]!.style('#ff0000')).toMatchObject({ background: '#ff0000' });
   });
@@ -178,5 +181,61 @@ describe('thêm khối theo kiểu đã chọn (S188)', () => {
   it('dùng đúng kiểu; kiểu lạ thì lấy kiểu đầu', () => {
     expect(newBlock('banner', [], 'A', '3:1').variant).toBe('3:1');
     expect(newBlock('banner', [], 'A', 'xyz').variant).toBe(BLOCK_DEFINITIONS.banner.variants[0]);
+  });
+});
+
+/** Khách mua hàng đọc cấu hình này: đổi ngôn ngữ Portal không được làm nó đổi theo (ADR-006). */
+describe('Portal ở ngôn ngữ khác', () => {
+  const OTHERS = ['en', 'zh-CN'] as const;
+  const VIETNAMESE = /[À-ỹđĐ]/;
+
+  it.each(OTHERS)('%s: khối và mục mới vẫn ghi chữ tiếng Việt vào cấu hình', (locale) => {
+    const other = translator(locale, 'builder');
+    for (const type of BLOCK_TYPES) {
+      const items = blockMeta(type, other).items;
+      expect(items?.create()).toEqual(blockMeta(type, t).items?.create());
+      if (items) expect(JSON.stringify(items.create())).toMatch(VIETNAMESE);
+    }
+    // Tên khối trên Portal thì đổi theo ngôn ngữ, chữ trong khối thì không.
+    expect(blockMeta('category_grid', other).label).not.toBe('Danh mục');
+    expect(newBlock('category_grid', [], 'x').props.title).toBe('Danh mục');
+    expect(newBlock('cta', [], 'x').props).toMatchObject({ title: 'Đặt lịch hôm nay', buttonLabel: 'Đặt lịch' });
+  });
+
+  it.each(OTHERS)('%s: kiểm bản nháp không đổi cấu hình và cho cùng kết quả', (locale) => {
+    const good = newBlock('news', [], 'x');
+    const bad = newBlock('quick_actions', [good], 'x');
+    (bad.props.items as { label: string }[])[0]!.label = '';
+    const config = withBlocks(base(), [good, bad]);
+    const before = JSON.stringify(config);
+    const r = checkConfig(config, translator(locale, 'builder'), locale);
+    expect(JSON.stringify(config)).toBe(before);
+    expect(r.preview).toEqual(check(config).preview);
+    expect(r.preview).toEqual(previewConfig(config));
+    expect(Object.keys(r.blockErrors)).toEqual(Object.keys(check(config).blockErrors));
+  });
+
+  it.each(OTHERS)('%s: câu lỗi không lẫn tiếng Việt, và không làm đổi câu lỗi tiếng Việt sau đó', (locale) => {
+    const blocks = BLOCK_TYPES.map((type, i) => ({ ...newBlock(type, [], 'x'), id: `b${i}` }));
+    const broken = blocks.flatMap((b, i) => [
+      { ...b, id: `a${i}`, props: { ...b.props, title: '', columns: 9, limit: 999, link: { kind: 'x' }, source: { kind: 'category', limit: 999 } } },
+      { ...b, id: `c${i}`, variant: 'xyz', props: { title: 'x'.repeat(999), items: [{ label: '', title: '', name: '', imageUrl: 'ftp://x', iconUrl: 'x' }] } },
+      { ...b, id: `d${i}`, props: { title: 5, items: [], style: { titleColor: 'red' } } },
+    ]);
+    const c = withBlocks(base(), [...broken, { id: 'la', type: 'khong-co', variant: 'x', hidden: false, props: {} }] as RawBlock[]);
+    const general = base();
+    general.theme = { ...general.theme, primaryColor: 'đỏ', radius: 999 };
+    general.navigation = { ...general.navigation, items: [{ page: 'cart', label: '' }, { page: 'cart', label: 'x' }] };
+    const twice = base();
+    twice.navigation = { ...twice.navigation, items: [{ page: 'cart', label: 'x' }, { page: 'cart', label: 'x' }] };
+    const configs = [c, general, twice];
+    const first = configs.map(check);
+    const all = configs.flatMap((x) => {
+      const r = checkConfig(x, translator(locale, 'builder'), locale);
+      return [...r.otherErrors, ...Object.values(r.blockErrors).flat()];
+    });
+    expect(all.length).toBeGreaterThan(20);
+    expect(all.filter((m) => VIETNAMESE.test(m) || /Too |Invalid/.test(m))).toEqual([]);
+    expect(configs.map(check)).toEqual(first);
   });
 });

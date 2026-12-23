@@ -1,10 +1,12 @@
 /**
  * Sinh trường form của Builder từ `props` (Zod) của từng khối. Kiểu, giới hạn, giá trị mặc định, bắt buộc và
- * danh sách giá trị lấy từ schema; chỉ nhãn tiếng Việt và vài ngoại lệ khai ở đây. Thêm thuộc tính vào schema mà
- * quên nhãn thì test báo lỗi, không phải viết lại form cho từng khối. Mã thuần, có test.
+ * danh sách giá trị lấy từ schema; ở đây chỉ khai vài ngoại lệ. Nhãn nằm ở `messages/<ngôn ngữ>/builder.json`: `prop` là nhãn
+ * chung theo tên thuộc tính, `form.<khối>` là nhãn riêng của khối, `option` là tên giá trị trong ô chọn. Thêm thuộc tính vào
+ * schema mà quên nhãn thì test báo lỗi, không phải viết lại form cho từng khối. Mã thuần, có test.
  */
 import { BLOCK_DEFINITIONS, type BlockType } from '@saas/schema';
 import { z } from 'zod';
+import type { T } from '../../../lib/i18n/messages';
 import type { Field, ItemsDef } from './builder';
 
 type Json = {
@@ -29,71 +31,32 @@ type Json = {
 /** Thuộc tính mà Builder không sửa bằng form (kiểu dáng riêng, hằng số). */
 const SKIP = new Set(['style']);
 
-/** Nhãn chung theo tên thuộc tính; khối nào cần nhãn khác thì khai trong `LABELS`. */
-export const PROP_LABELS: Record<string, string> = {
-  title: 'Tiêu đề mục',
-  hideTitle: 'Ẩn tiêu đề',
-  hideSeeAll: 'Ẩn "Xem tất cả"',
-  limit: 'Số mục tối đa',
-  'source.limit': 'Số mục tối đa',
-  'source.kind': 'Lấy sản phẩm',
-  'source.categoryId': 'Danh mục',
-  subtitle: 'Dòng phụ',
-  description: 'Mô tả',
-  icon: 'Biểu tượng',
-  link: 'Bấm vào thì mở',
-  hidden: 'Ẩn mục này',
-  label: 'Chữ',
-  autoplay: 'Tự chuyển ảnh',
-  intervalMs: 'Thời gian mỗi ảnh (mili giây)',
-  columns: 'Số cột',
-  verified: 'Dấu đã xác thực',
-  showSearch: 'Hiện ô tìm kiếm',
-  searchPlaceholder: 'Chữ gợi ý trong ô tìm kiếm',
-  buttonLabel: 'Chữ trên nút',
-  action: 'Bấm nút thì',
-  showSold: 'Hiện số đã bán',
-  showRating: 'Hiện điểm đánh giá',
-  iconUrl: 'Ảnh biểu tượng',
-};
-
 export interface FormOverride {
-  /** Nhãn riêng của khối (đè PROP_LABELS). */
-  labels?: Record<string, string>;
   /** Thuộc tính có trong schema nhưng không đưa ra form của khối này. */
   omit?: string[];
   /** Thứ tự hiện; thuộc tính không nêu theo sau theo thứ tự trong schema. */
   order?: string[];
-  /** Nhãn của loại mục trong danh sách (khối có `items`). */
-  itemLabel?: string;
 }
 
-/** Nhãn của giá trị trong ô chọn; thiếu thì hiện chính giá trị. */
-export const OPTION_LABELS: Record<string, Record<string, string>> = {
-  'source.kind': { latest: 'Mới nhất', featured: 'Nổi bật', category: 'Theo danh mục' },
-  action: { follow: 'Quan tâm OA', chat: 'Chat với OA' },
+export const FORM: Partial<Record<BlockType, FormOverride>> = {
+  // S101: logo lấy từ logo cửa hàng (ô riêng trong BlockEditor), không sửa trong khối.
+  header: { omit: ['logoUrl'] },
+  service_grid: { omit: ['source.kind', 'source.categoryId'] },
+  cta_oa: { omit: ['logoUrl'], order: ['title', 'subtitle', 'description', 'buttonLabel', 'action'] },
+  cta: { order: ['title', 'subtitle', 'buttonLabel', 'link', 'imageUrl'] },
 };
 
-export const FORM: Record<BlockType, FormOverride> = {
-  // S101: logo lấy từ logo cửa hàng (ô riêng trong BlockEditor), không sửa trong khối.
-  header: { omit: ['logoUrl'], labels: { title: 'Tên hiển thị', subtitle: 'Khẩu hiệu', verified: 'Dấu đã xác thực' } },
-  banner: {},
-  quick_actions: { itemLabel: 'Nút', labels: { 'items.hidden': 'Ẩn nút này', 'items.iconUrl': 'Ảnh nút' } },
-  category_grid: {},
-  product_grid: {},
-  service_grid: { omit: ['source.kind', 'source.categoryId'] },
-  promotion: {},
-  cta_oa: { omit: ['logoUrl'], labels: { title: 'Tên OA' }, order: ['title', 'subtitle', 'description', 'buttonLabel', 'action'] },
-  news: {},
-  benefits: { itemLabel: 'Cam kết', labels: { 'items.title': 'Tiêu đề', 'items.description': 'Mô tả', 'items.iconUrl': 'Ảnh biểu tượng' } },
-  partners: { itemLabel: 'Đối tác', labels: { 'items.name': 'Tên', 'items.imageUrl': 'Logo' } },
-  membership: { labels: { title: 'Tiêu đề' } },
-  cta: { labels: { title: 'Tiêu đề', subtitle: 'Mô tả', buttonLabel: 'Chữ trên nút', link: 'Bấm vào thì mở', imageUrl: 'Ảnh' }, order: ['title', 'subtitle', 'buttonLabel', 'link', 'imageUrl'] },
+type Text = T<'builder'>;
+
+/** Câu ở khóa đầu tiên có trong bộ chữ; không có khóa nào thì `undefined`. */
+const firstOf = (t: Text, ...keys: string[]) => {
+  const key = keys.find((k) => t.has(k as 'title'));
+  return key && t(key as 'title');
 };
 
 const textFieldMax = 120;
 
-function field(key: string, j: Json, required: boolean, label: (k: string) => string): Field | undefined {
+function field(key: string, j: Json, required: boolean, label: (k: string) => string, t: Text): Field | undefined {
   const base = { key, label: label(key) };
   // Bắt buộc ở form = phải có chữ (minLength), không chỉ là khóa có mặt.
   const mustHaveText = required && (j.minLength ?? 0) > 0;
@@ -107,7 +70,7 @@ function field(key: string, j: Json, required: boolean, label: (k: string) => st
     return { ...base, type: 'number', min: j.minimum ?? 0, max: j.maximum ?? 100, default: typeof j.default === 'number' ? j.default : (j.minimum ?? 0) };
   }
   if (j.enum && j.type === 'string') {
-    const options = j.enum.map((v) => [String(v), OPTION_LABELS[key]?.[String(v)] ?? String(v)] as [string, string]);
+    const options = j.enum.map((v) => [String(v), firstOf(t, `option.${key}.${String(v)}`) ?? String(v)] as [string, string]);
     return { ...base, type: 'select', options, default: typeof j.default === 'string' ? j.default : options[0]![0] };
   }
   if (j.anyOf && j.anyOf.every((x) => typeof x.const === 'number')) {
@@ -121,16 +84,16 @@ function field(key: string, j: Json, required: boolean, label: (k: string) => st
   return undefined;
 }
 
-function walk(props: Record<string, Json>, required: string[], prefix: string, label: (k: string) => string, omit: Set<string>, out: Field[]) {
+function walk(props: Record<string, Json>, required: string[], prefix: string, label: (k: string) => string, omit: Set<string>, out: Field[], t: Text) {
   for (const [name, j] of Object.entries(props)) {
     const key = prefix + name;
     if (SKIP.has(name) || omit.has(key) || j.const !== undefined) continue;
     if (j.type === 'object' && j.properties) {
-      walk(j.properties, j.required ?? [], `${key}.`, label, omit, out);
+      walk(j.properties, j.required ?? [], `${key}.`, label, omit, out, t);
       continue;
     }
     if (j.type === 'array') continue; // `items` có bộ vẽ riêng
-    const f = field(key, j, required.includes(name), label);
+    const f = field(key, j, required.includes(name), label, t);
     if (f) out.push(f);
   }
 }
@@ -140,14 +103,20 @@ export interface DerivedForm {
   items?: Omit<ItemsDef, 'create'>;
 }
 
-const jsonOf = (type: BlockType): Json => z.toJSONSchema(BLOCK_DEFINITIONS[type].props, { io: 'input', unrepresentable: 'any' }) as Json;
+const shapes = new Map<BlockType, Json>();
+/** Schema không đổi lúc chạy nên mỗi loại khối chỉ đọc một lần. */
+function jsonOf(type: BlockType): Json {
+  let json = shapes.get(type);
+  if (!json) shapes.set(type, (json = z.toJSONSchema(BLOCK_DEFINITIONS[type].props, { io: 'input', unrepresentable: 'any' }) as Json));
+  return json;
+}
 
-export function deriveForm(type: BlockType): DerivedForm {
-  const o = FORM[type];
+export function deriveForm(type: BlockType, t: Text): DerivedForm {
+  const o = FORM[type] ?? {};
   const json = jsonOf(type);
-  const label = (k: string) => o.labels?.[k] ?? PROP_LABELS[k] ?? k;
+  const label = (k: string) => firstOf(t, `form.${type}.fields.${k}`, `prop.${k}`) ?? k;
   const fields: Field[] = [];
-  walk(json.properties ?? {}, json.required ?? [], '', label, new Set(o.omit), fields);
+  walk(json.properties ?? {}, json.required ?? [], '', label, new Set(o.omit), fields, t);
   if (o.order) {
     const rank = (k: string) => (o.order!.includes(k) ? o.order!.indexOf(k) : o.order!.length);
     fields.sort((a, b) => rank(a.key) - rank(b.key));
@@ -155,6 +124,14 @@ export function deriveForm(type: BlockType): DerivedForm {
   const arr = json.properties?.items;
   if (arr?.type !== 'array' || !arr.items?.properties) return { fields };
   const itemFields: Field[] = [];
-  walk(arr.items.properties, arr.items.required ?? [], '', (k) => o.labels?.[`items.${k}`] ?? PROP_LABELS[k] ?? k, new Set(), itemFields);
-  return { fields, items: { label: o.itemLabel ?? 'Mục', max: arr.maxItems ?? 20, fields: itemFields } };
+  walk(arr.items.properties, arr.items.required ?? [], '', (k) => firstOf(t, `form.${type}.items.${k}`, `prop.${k}`) ?? k, new Set(), itemFields, t);
+  return {
+    fields,
+    items: {
+      label: firstOf(t, `form.${type}.item`) ?? t('check.item'),
+      addLabel: firstOf(t, `form.${type}.add`) ?? t('nav.add'),
+      max: arr.maxItems ?? 20,
+      fields: itemFields,
+    },
+  };
 }

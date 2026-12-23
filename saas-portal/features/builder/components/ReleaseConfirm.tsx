@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useTranslations } from 'use-intl';
 
 export interface ReleaseConfirmProps {
   shopName: string;
@@ -15,11 +16,11 @@ export interface ReleaseConfirmProps {
 export function ReleaseConfirm({
   shopName, liveVersion, targetVersion, busy, onConfirm, onCancel, warning, disabled = false, children,
 }: ReleaseConfirmProps & { disabled?: boolean; children?: ReactNode }) {
+  const t = useTranslations('builder.publish');
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const summaryId = useId();
   const restore = targetVersion !== undefined;
-  const target = restore ? `Phiên bản ${targetVersion}` : 'bản mới';
 
   useEffect(() => {
     const element = dialog.current!;
@@ -41,19 +42,19 @@ export function ReleaseConfirm({
       onClick={(event) => { if (event.target === event.currentTarget && !busy) onCancel(); }}
     >
       <section className="card stack" aria-busy={busy}>
-        <h2 id={titleId}>{restore ? 'Khôi phục phiên bản?' : 'Xuất bản giao diện mới?'}</h2>
+        <h2 id={titleId}>{t(restore ? 'restoreTitle' : 'title')}</h2>
         <div id={summaryId}>
-          <p>Cửa hàng <strong>{shopName}</strong></p>
-          <p><strong>{liveVersion ? `Phiên bản ${liveVersion}` : 'Chưa có phiên bản'} → {target}</strong></p>
-          <p>Khách mở link web sẽ thấy {restore ? `phiên bản ${targetVersion}` : 'giao diện mới'}. Link và mã QR giữ nguyên.</p>
-          {restore && <p>Bản nháp đang sửa giữ nguyên.</p>}
+          <p>{t.rich('shop', { shop: shopName, b: (text) => <strong>{text}</strong> })}</p>
+          <p><strong>{liveVersion ? t('version', { version: liveVersion }) : t('noVersion')} → {restore ? t('version', { version: targetVersion }) : t('newVersion')}</strong></p>
+          <p>{restore ? t('restoreEffect', { version: targetVersion }) : t('effect')}</p>
+          {restore && <p>{t('draftKept')}</p>}
         </div>
         {children && <div className="release-confirm__details stack">{children}</div>}
         {warning && <p className="alert alert--error" role="alert">{warning}</p>}
         <div className="actions">
-          <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={busy} autoFocus>Quay lại</button>
+          <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={busy} autoFocus>{t('back')}</button>
           <button type="button" className="btn" onClick={onConfirm} disabled={busy || disabled}>
-            {restore ? (busy ? 'Đang khôi phục…' : warning ? 'Vẫn khôi phục' : 'Khôi phục phiên bản') : (busy ? 'Đang xuất bản…' : warning ? 'Vẫn xuất bản' : 'Xuất bản')}
+            {t(restore ? (busy ? 'restoring' : warning ? 'restoreAnyway' : 'restore') : (busy ? 'publishing' : warning ? 'anyway' : 'confirm'))}
           </button>
         </div>
       </section>

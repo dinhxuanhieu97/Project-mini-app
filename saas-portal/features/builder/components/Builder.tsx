@@ -3,7 +3,7 @@ import type { BlockData } from '@saas/blocks';
 import type { AppConfig } from '@saas/schema';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 import { AUTOSAVE_MS, saveStatus, shouldAutosave } from '../lib/autosave';
 import { canRedo, canUndo, commit, redo, replacePresent, startHistory, undo, type History as UndoHistory } from '../lib/history';
 import { checkConfig, sameConfig, withBlocks, NAV_BLOCK_ID } from '../lib/builder';
@@ -20,7 +20,7 @@ import { NavBlock } from './NavBlock';
 import { CatalogOptions } from './fields';
 import { History } from './History';
 import { ReleaseConfirm } from './ReleaseConfirm';
-import { currentVersion, RELEASE_CHANGED, RELEASE_DRAFT_CONFLICT, type Release } from '../lib/releases';
+import { currentVersion, type Release } from '../lib/releases';
 import { Preview } from './Preview';
 import { SwitchedNotice } from './SwitchedNotice';
 import { useBlockData } from './useBlockData';
@@ -28,6 +28,7 @@ import { NavEditor, ThemeEditor } from './Settings';
 import { ReloadBlockData } from './ShopLogoField';
 import { ColorPendingContext } from '../../../components/ui/ColorField';
 import { draftBlock, publishBlock } from '../lib/publish-gate';
+import type { Locale } from '../../../lib/i18n/locales';
 import { ResendVerify } from './ResendVerify';
 
 interface Draft {
@@ -38,10 +39,14 @@ interface Draft {
   restorable: boolean;
 }
 
-const TABS = { blocks: 'Khối trang chủ', theme: 'Màu sắc', nav: 'Điều hướng', history: 'Lịch sử phiên bản' } as const;
+const TABS = ['blocks', 'theme', 'nav', 'history'] as const;
 
 export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
   const { shop, canEdit, isManager, emailVerified } = useShop();
+  const t = useTranslations('builder');
+  const common = useTranslations('common');
+  const content = useTranslations('content');
+  const locale = useLocale() as Locale;
   // Ô màu đang chờ bấm OK, theo mã ô. Màu chưa áp dụng không nằm trong bản nháp nên phải chặn lưu và xuất bản (S225).
   const [pendingColor, setPendingColor] = useState<Record<string, boolean>>({});
   const reportColor = useCallback((key: string, on: boolean) => setPendingColor((p) => (!!p[key] === on ? p : { ...p, [key]: on })), []);
@@ -71,7 +76,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
   const [dataVersion, setDataVersion] = useState(0);
   const data = useBlockData(shop.id, dataVersion);
   const reloadData = useCallback(() => setDataVersion((v) => v + 1), []);
-  const [tab, setTab] = useState<keyof typeof TABS>('blocks');
+  const [tab, setTab] = useState<(typeof TABS)[number]>('blocks');
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<unknown>();
   const [notice, setNotice] = useState('');
@@ -94,12 +99,11 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
     Promise.all([loadDraft(), loadReleases()]).catch(setError);
   }, [loadDraft, loadReleases]);
 
-  const t = useTranslations('content');
   const catalog = useMemo(() => {
     const categories = (data?.categories ?? []).map((c) => ({ id: c.id, title: c.name, parentId: c.parentId ?? null }));
-    return { categories: categoryOptions(categories), links: contentLinkOptions(categories, (data?.products ?? []).map((p) => ({ id: p.id, title: p.name })), t) };
-  }, [data, t]);
-  const checked = useMemo(() => config && checkConfig(config), [config]);
+    return { categories: categoryOptions(categories), links: contentLinkOptions(categories, (data?.products ?? []).map((p) => ({ id: p.id, title: p.name })), content) };
+  }, [data, content]);
+  const checked = useMemo(() => config && checkConfig(config, t, locale), [config, t, locale]);
   const dirty = !!config && !!saved && !sameConfig(config, saved.config);
 
   savedRef.current = saved;
@@ -148,18 +152,18 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
   const save = () =>
     run(async () => {
       const blocked = draftBlock(pendingColors);
-      if (blocked) throw new Error(blocked);
+      if (blocked) throw new Error(t(`gate.${blocked}`));
       await saveDraft();
-      return 'Đã lưu nháp. Bấm Xuất bản để cập nhật bản web.';
+      return t('notice.draftSaved');
     });
   const publish = () =>
     run(async () => {
       const blocked = publishBlock({ pendingColors, emailVerified });
-      if (blocked) throw new Error(blocked);
+      if (blocked) throw new Error(t(`gate.${blocked}`));
       const latest = await loadReleases();
       if (currentVersion(latest) !== liveVersion) {
         setConfirming(false);
-        throw new Error(RELEASE_CHANGED);
+        throw new Error(t('release.changed'));
       }
       let r: Release;
       try {
@@ -167,7 +171,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
         r = await api(`${base}/releases`, { method: 'POST', merchantId: m, json: { revision: savedRef.current!.revision, replaceOtherShop: !!replaceWarning } });
       } catch (e) {
         // Nháp đã đổi ở nơi khác: phần so sánh trong hộp xác nhận không còn đúng, phải tải bản mới rồi xác nhận lại.
-        if (isRevisionConflict(e)) throw new ApiFail(409, 'REVISION_CONFLICT', RELEASE_DRAFT_CONFLICT);
+        if (isRevisionConflict(e)) throw new ApiFail(409, 'REVISION_CONFLICT', t('release.draftConflict'));
         throw e;
       }
       setSaved((s) => s && { ...s, restorable: false });
@@ -175,17 +179,17 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
       setConfirming(false);
       setReplaceWarning(undefined);
       setPublished(true);
-      return `Đã xuất bản phiên bản ${r.version}.`;
+      return t('notice.published', { version: r.version });
     });
   const rollback = (version: number) =>
     run(async () => {
       const latest = await loadReleases();
-      if (currentVersion(latest) !== liveVersion) throw new Error(RELEASE_CHANGED);
+      if (currentVersion(latest) !== liveVersion) throw new Error(t('release.changed'));
       const restored = await api<Release>(`${base}/releases/${version}/rollback`, { method: 'POST', merchantId: m, json: { replaceOtherShop: !!replaceWarning } });
       setReplaceWarning(undefined);
       setReleases(latest.map((release) => ({ ...release, published: release.version === restored.version })));
       setRestoring(undefined);
-      return `Đã khôi phục phiên bản ${restored.version}. Bản nháp giữ nguyên.`;
+      return t('notice.restored', { version: restored.version });
     });
 
   /** Đổi mẫu và quay lại đều ghi bản nháp ngay trên máy chủ; nút Hoàn tác vẫn lùi được bước này. */
@@ -200,7 +204,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
   const openSwitch = () =>
     run(async () => {
       const blocked = draftBlock(pendingColors);
-      if (blocked) throw new Error(blocked);
+      if (blocked) throw new Error(t(`gate.${blocked}`));
       await saveDraft();
       setConfirming(false);
       router.push('/kho-mau?doi=1');
@@ -210,7 +214,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
     run(async () => {
       await inflight.current?.catch(() => undefined);
       await writeTemplate('template/restore', {});
-      return 'Đã quay lại giao diện cũ. Bản web vẫn như đang chạy.';
+      return t('notice.templateRestored');
     });
 
   const conflict = isRevisionConflict(error);
@@ -254,7 +258,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [canEdit, confirming, restoring]);
 
-  if (!config || !checked) return error ? <LoadError error={error} /> : <p>Đang tải…</p>;
+  if (!config || !checked) return error ? <LoadError error={error} /> : <p>{common('loading')}</p>;
   const blocked = !canEdit || busy;
   const draftGate = draftBlock(pendingColors);
   const publishGate = publishBlock({ pendingColors, emailVerified });
@@ -266,34 +270,34 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
     <div className="builder">
       <div className="stack">
         <div className="toolbar">
-          <h1>Giao diện</h1>
+          <h1>{t('title')}</h1>
           <span className="muted" role="status" style={{ margin: 0 }}>
-            {saveStatus({ dirty, valid, canEdit, busy, conflict, saving, failed: autoFailed })}
+            {t(`status.${saveStatus({ dirty, valid, canEdit, busy, conflict, saving, failed: autoFailed })}`)}
           </span>
-          <button type="button" className="btn btn--link" disabled={blocked || !canUndo(hist!)} onClick={() => setHist((h) => h && undo(h))} title="Hoàn tác (Ctrl/Cmd+Z)">
-            Hoàn tác
+          <button type="button" className="btn btn--link" disabled={blocked || !canUndo(hist!)} onClick={() => setHist((h) => h && undo(h))} title={t('bar.undoTip')}>
+            {t('bar.undo')}
           </button>
-          <button type="button" className="btn btn--link" disabled={blocked || !canRedo(hist!)} onClick={() => setHist((h) => h && redo(h))} title="Làm lại (Ctrl/Cmd+Shift+Z)">
-            Làm lại
+          <button type="button" className="btn btn--link" disabled={blocked || !canRedo(hist!)} onClick={() => setHist((h) => h && redo(h))} title={t('bar.redoTip')}>
+            {t('bar.redo')}
           </button>
           <button type="button" className="btn btn--link" disabled={!dirty || busy} onClick={() => edit(saved!.config)}>
-            Bỏ thay đổi
+            {t('bar.discard')}
           </button>
           {isManager && (
             <button type="button" className="btn btn--ghost" disabled={blocked || !checked.ok || !!draftGate} onClick={openSwitch}>
-              Đổi mẫu
+              {t('bar.switch')}
             </button>
           )}
           <button type="button" className="btn btn--ghost" disabled={blocked || !dirty || !checked.ok || !!draftGate} onClick={save}>
-            Lưu nháp
+            {t('bar.save')}
           </button>
           <button type="button" className="btn" disabled={blocked || !releasesReady || saving || conflict || !checked.ok || !!publishGate} onClick={() => setConfirming(true)}>
-            {dirty ? 'Lưu và xuất bản' : 'Xuất bản'}
+            {t(dirty ? 'bar.savePublish' : 'bar.publish')}
           </button>
         </div>
         {publishGate && (
           <div className="alert alert--warn" role="status">
-            {publishGate} {!emailVerified && <ResendVerify />}
+            {t(`gate.${publishGate}`)} {!emailVerified && <ResendVerify />}
           </div>
         )}
         {isManager && saved?.restorable && <SwitchedNotice merchantId={m} disabled={blocked} onRestore={restoreTemplate} />}
@@ -320,8 +324,8 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
         )}
         <ErrorBox error={error} />
         {conflict && (
-          <button type="button" className="btn btn--ghost" onClick={() => run(async () => (await Promise.all([loadDraft(), loadReleases()]), 'Đã tải bản nháp mới nhất.'))}>
-            {dirty ? 'Tải bản nháp mới nhất (bỏ thay đổi của bạn)' : 'Tải bản nháp mới nhất'}
+          <button type="button" className="btn btn--ghost" onClick={() => run(async () => (await Promise.all([loadDraft(), loadReleases()]), t('notice.draftLoaded')))}>
+            {t(dirty ? 'release.loadLatestDiscard' : 'release.loadLatest')}
           </button>
         )}
         {notice && (
@@ -331,16 +335,16 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
         )}
         {!checked.ok && (
           <div className="alert alert--error">
-            Chưa lưu được vì còn lỗi.{errorCount > 0 && ` ${errorCount} khối cần sửa.`}
+            {t('errors.notSaved')}{errorCount > 0 && ` ${t('errors.blocks', { n: errorCount })}`}
             {checked.otherErrors.map((e) => (
               <div key={e}>{e}</div>
             ))}
           </div>
         )}
         <div className="tabs">
-          {(Object.keys(TABS) as (keyof typeof TABS)[]).map((t) => (
-            <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
-              {TABS[t]}
+          {TABS.map((key) => (
+            <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>
+              {t(`tab.${key}`)}
             </button>
           ))}
         </div>

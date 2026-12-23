@@ -1,6 +1,10 @@
 import type { TemplateView } from '@saas/schema';
-import { afterLogin, filterTemplates, industries, relatedTemplates, templateDemoLink, templateFacts } from './templates';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { RAW, translator } from '../../../lib/i18n/messages';
+import { afterLogin, filterTemplates, industries, industryKey, relatedTemplates, templateDemoLink, templateFacts, templateText } from './templates';
 
+const vi = translator('vi', 'templates');
 const t = (name: string, industry: string, content: Partial<TemplateView['content']> = {}) =>
   ({
     slug: name,
@@ -31,7 +35,7 @@ describe('Kho mẫu', () => {
   });
 
   it('tóm tắt những gì mẫu có sẵn', () => {
-    const facts = templateFacts(t('a', 'b', { products: [{}, {}] as never, categories: [{}] as never }));
+    const facts = templateFacts(t('a', 'b', { products: [{}, {}] as never, categories: [{}] as never }), vi);
     expect(facts).toEqual({
       blocks: ['Danh mục', 'Sản phẩm'],
       navigation: 'Trang chủ · Giỏ hàng',
@@ -39,8 +43,8 @@ describe('Kho mẫu', () => {
     });
     const twoRows = t('a', 'b');
     twoRows.config = { pages: { home: { blocks: [{ type: 'product_grid' }, { type: 'promotion' }, { type: 'product_grid' }] } }, navigation: { items: [] } } as never;
-    expect(templateFacts(twoRows).blocks).toEqual(['Sản phẩm', 'Ưu đãi']);
-    expect(templateFacts(t('a', 'b', { services: [{}] as never })).sample).toMatch(/^1 dịch vụ, 1 banner/);
+    expect(templateFacts(twoRows, vi).blocks).toEqual(['Sản phẩm', 'Ưu đãi']);
+    expect(templateFacts(t('a', 'b', { services: [{}] as never }), vi).sample).toMatch(/^1 dịch vụ, 1 banner/);
   });
 
   it('chỉ quay lại trang tạo cửa hàng của mẫu sau khi đăng nhập', () => {
@@ -62,5 +66,35 @@ describe('xem mẫu trên điện thoại (S336)', () => {
     const list = [t('B', 'Spa'), a, t('C', 'Y tế'), t('D', 'Spa'), t('E', 'Y tế')];
     expect(relatedTemplates(list, a).map((x) => x.name)).toEqual(['C', 'E', 'B']);
     expect(relatedTemplates([a], a)).toEqual([]);
+  });
+});
+
+describe('tên mẫu theo ngôn ngữ của Portal', () => {
+  /** Danh mục mẫu của API: nguồn của tên, ngành và mô tả tiếng Việt. */
+  const source = ['catalog', 'ban-le-a', 'ban-le-b', 'ban-le-c']
+    .map((f) => readFileSync(join(__dirname, `../../../../saas-api/src/templates/${f}.ts`), 'utf8'))
+    .join('\n');
+  const api = [...source.matchAll(/slug: '([^']+)', name: '([^']+)', industry: '([^']+)'[\s\S]*?summary:\s*'([^']+)'/g)].map(([, slug, name, industry, summary]) => ({ slug, name, industry, summary }) as TemplateView);
+
+  it('bộ chữ có đủ mẫu của API; tiếng Việt khớp từng chữ', () => {
+    expect(api.length).toBe([...source.matchAll(/slug: '[^']+', name: /g)].length);
+    const { catalog, industry } = (RAW.vi as unknown as { templates: { catalog: object; industry: object } }).templates;
+    expect(catalog).toEqual(Object.fromEntries(api.map(({ slug, name, summary }) => [slug, { name, summary }])));
+    expect(industry).toEqual(Object.fromEntries(api.map((x) => [industryKey(x.industry), x.industry])));
+  });
+
+  it('tiếng khác đổi theo slug; mẫu chưa có bản dịch và tiếng Việt dùng chữ API', () => {
+    const en = translator('en', 'templates');
+    for (const x of api) expect(`${templateText(x, 'en', en).industry} ${templateText(x, 'en', en).summary}`).not.toMatch(/[À-ỹđĐ]/);
+    const fresh = { slug: 'mau-moi', name: 'Mẫu mới', industry: 'Ngành mới', summary: 'Mô tả' } as TemplateView;
+    expect(templateText(fresh, 'en', en)).toEqual({ name: 'Mẫu mới', industry: 'Ngành mới', summary: 'Mô tả' });
+    expect(templateText({ ...api[0]!, name: 'Tên API vừa đổi' }, 'vi', vi).name).toBe('Tên API vừa đổi');
+  });
+
+  it('tìm được bằng cả tên gốc lẫn tên dịch', () => {
+    const en = translator('en', 'templates');
+    const find = (q: string) => filterTemplates(api, q, null, (x) => templateText(x, 'en', en)).map((x) => x.industry);
+    expect(new Set(find('bat dong san'))).toEqual(new Set(['Bất động sản']));
+    expect(new Set(find('real estate'))).toEqual(new Set(['Bất động sản']));
   });
 });

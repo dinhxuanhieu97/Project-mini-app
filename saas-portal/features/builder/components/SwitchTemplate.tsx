@@ -2,10 +2,12 @@
 import type { AppConfig, TemplateView } from '@saas/schema';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError } from '../../../components/ui/ui';
 import { api } from '../../../lib/client';
 import { FLASH_KEY } from '../../../lib/session-keys';
+import { useTemplateText } from '../../templates/components/useTemplateText';
 import { Gallery } from '../../templates/components/Gallery';
 import { Preview } from './Preview';
 import { useBlockData } from './useBlockData';
@@ -22,6 +24,10 @@ interface Draft {
  */
 export function SwitchTemplate({ templates }: { templates: TemplateView[] }) {
   const { shop, isManager } = useShop();
+  const t = useTranslations('builder.switch');
+  const common = useTranslations('common');
+  const templateText = useTemplateText();
+  const nameOf = (template: TemplateView) => templateText(template).name;
   const router = useRouter();
   const base = `/api/proxy/manage/apps/${shop.appId}`;
   const m = shop.id;
@@ -42,13 +48,13 @@ export function SwitchTemplate({ templates }: { templates: TemplateView[] }) {
   }, [base, m]);
   useEffect(loadDraft, [loadDraft]);
 
-  const loadPreview = (t: TemplateView) => {
-    setPicked(t);
+  const loadPreview = (template: TemplateView) => {
+    setPicked(template);
     setNext(undefined);
     setShowing('next');
     setError(undefined);
     setLoadError(undefined);
-    api<{ config: AppConfig }>(`${base}/draft/template/${t.slug}`, { merchantId: m }).then((r) => setNext(r.config), setLoadError);
+    api<{ config: AppConfig }>(`${base}/draft/template/${template.slug}`, { merchantId: m }).then((r) => setNext(r.config), setLoadError);
   };
 
   // Sang bước khác thì về đầu trang và đọc lại tiêu đề.
@@ -57,16 +63,13 @@ export function SwitchTemplate({ templates }: { templates: TemplateView[] }) {
     window.scrollTo({ top: 0 });
   }, [picked]);
 
-  async function use(t: TemplateView) {
+  async function use(picked: TemplateView) {
     if (!draft) return;
     setBusy(true);
     setError(undefined);
     try {
-      await api(`${base}/draft/template`, { method: 'POST', merchantId: m, json: { revision: draft.revision, templateSlug: t.slug, ...(importSample ? { importSample: true } : {}) } });
-      sessionStorage.setItem(
-        FLASH_KEY,
-        `Đã đổi sang mẫu ${t.name}.${importSample ? ' Hàng mẫu đã thêm vào kho ở trạng thái ẩn.' : ''} Mẫu mới sẽ lên bản web khi bạn xuất bản.`,
-      );
+      await api(`${base}/draft/template`, { method: 'POST', merchantId: m, json: { revision: draft.revision, templateSlug: picked.slug, ...(importSample ? { importSample: true } : {}) } });
+      sessionStorage.setItem(FLASH_KEY, t(importSample ? 'doneImported' : 'done', { name: nameOf(picked) }));
       router.push('/builder');
     } catch (e) {
       setError(e);
@@ -74,37 +77,37 @@ export function SwitchTemplate({ templates }: { templates: TemplateView[] }) {
     }
   }
 
-  if (!isManager) return <div className="alert">Chỉ chủ cửa hàng hoặc quản lý mới đổi được mẫu.</div>;
+  if (!isManager) return <div className="alert">{t('managerOnly')}</div>;
   if (loadError !== undefined && !picked) return <LoadError error={loadError} onRetry={loadDraft} />;
-  if (!draft) return <p className="muted" role="status">Đang tải…</p>;
+  if (!draft) return <p className="muted" role="status">{common('loading')}</p>;
 
   if (picked) {
     return (
       <div className="switcher">
         <div className="switcher__head stack">
           <button type="button" className="btn btn--link switcher__back" disabled={busy} onClick={() => (setPicked(undefined), setLoadError(undefined))}>
-            ← Chọn mẫu khác
+            {t('another')}
           </button>
           <h1 ref={heading} tabIndex={-1}>
-            Cửa hàng của bạn với mẫu {picked.name}
+            {t('tryTitle', { name: nameOf(picked) })}
           </h1>
           {loadError !== undefined && <LoadError error={loadError} onRetry={() => loadPreview(picked)} />}
         </div>
         {!loadError && (
           <div className="switcher__view">
-            <div className="view-switch" role="group" aria-label="So giao diện">
+            <div className="view-switch" role="group" aria-label={t('compare')}>
               <button type="button" aria-pressed={showing === 'next'} onClick={() => setShowing('next')}>
-                Mẫu mới
+                {t('next')}
               </button>
               <button type="button" aria-pressed={showing === 'current'} onClick={() => setShowing('current')}>
-                Đang dùng
+                {t('current')}
               </button>
             </div>
             {next ? (
               <Preview key={showing} config={showing === 'next' ? next : draft.config} data={data} shopName={shop.name} title={null} />
             ) : (
               <p className="muted" role="status">
-                Đang dựng thử với hàng của bạn…
+                {t('building')}
               </p>
             )}
           </div>
@@ -112,26 +115,26 @@ export function SwitchTemplate({ templates }: { templates: TemplateView[] }) {
         {!loadError && (
           <div className="card switcher__facts">
             <div>
-              <strong>Sẽ đổi</strong>
-              <p className="muted">Màu sắc, nền, thứ tự và kiểu các khối ở trang chủ, kiểu thanh menu. Màu bạn chọn riêng cho từng khối sẽ theo mẫu mới.</p>
+              <strong>{t('changes')}</strong>
+              <p className="muted">{t('changesText')}</p>
             </div>
             <div>
-              <strong>Giữ nguyên</strong>
-              <p className="muted">Sản phẩm, dịch vụ, đơn hàng, lịch hẹn, khách, ảnh, banner, chữ và các nút bạn đã đặt.</p>
+              <strong>{t('keeps')}</strong>
+              <p className="muted">{t('keepsText')}</p>
             </div>
             <label className="switcher__import">
               <input type="checkbox" checked={importSample} disabled={busy} onChange={(e) => setImportSample(e.target.checked)} />
               <span>
-                <strong>Nhập dữ liệu từ mẫu</strong>
+                <strong>{t('import')}</strong>
                 <small className="muted">
-                  Thêm sản phẩm, dịch vụ, danh mục, banner và ưu đãi của mẫu vào kho, ở trạng thái ẩn. Hàng đang có giữ nguyên. Bạn tự bật những mục muốn dùng. “Quay lại giao diện cũ” không gỡ các mục này.
+                  {t('importText')}
                 </small>
               </span>
             </label>
-            <p className="muted">Mẫu mới sẽ lên bản web khi bạn xuất bản. Không ưng thì quay lại giao diện cũ được.</p>
+            <p className="muted">{t('help')}</p>
             <ErrorBox error={error} />
             <button type="button" className="btn" disabled={busy || !next} onClick={() => use(picked)}>
-              {busy ? 'Đang đổi…' : 'Dùng giao diện này'}
+              {t(busy ? 'using' : 'use')}
             </button>
           </div>
         )}
@@ -143,14 +146,14 @@ export function SwitchTemplate({ templates }: { templates: TemplateView[] }) {
     <>
       <div>
         <button type="button" className="btn btn--link switcher__back" onClick={() => router.push('/builder')}>
-          ← Quay lại trang Giao diện
+          {t('back')}
         </button>
         <h1 ref={heading} tabIndex={-1}>
-          Chọn mẫu mới
+          {t('title')}
         </h1>
-        <p className="g-lead">Bấm một mẫu để xem thử với hàng của bạn. Hàng, đơn, lịch và khách giữ nguyên.</p>
+        <p className="g-lead">{t('lead')}</p>
       </div>
-      <Gallery templates={templates} pick={(t) => ({ label: 'Xem thử', onPick: () => loadPreview(t), current: t.slug === draft.templateId })} />
+      <Gallery templates={templates} pick={(template) => ({ label: t('try'), onPick: () => loadPreview(template), current: template.slug === draft.templateId })} />
     </>
   );
 }

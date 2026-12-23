@@ -4,7 +4,7 @@ import '@saas/ui/src/phone-mockup.css';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
-import { messagesOf } from '../lib/i18n/messages';
+import { baseMessages } from '../lib/i18n/page-messages';
 import { I18nProvider } from '../lib/i18n/provider';
 import { getLocale, serverLocales } from '../lib/i18n/server';
 
@@ -17,7 +17,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={locale}>
       <body>
-        <I18nProvider locale={locale} messages={messagesOf(locale)} open={serverLocales()}>
+        <I18nProvider locale={locale} messages={baseMessages(locale)} open={serverLocales()}>
           {children}
         </I18nProvider>
       </body>

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { BUILTIN_ICONS, RUNTIME_CAPABILITIES } from '@saas/schema';
 import { createContext, useContext } from 'react';
 import { useTranslations } from 'use-intl';
-import { ICON_LABELS, RUNTIME_VERSION, fieldValue, getProp, setProp, type Field, type Props } from '../lib/builder';
+import { RUNTIME_VERSION, fieldValue, getProp, setProp, type Field, type Props } from '../lib/builder';
 import { linkOptions as pageLinkOptions, linkToValue, valueToLink } from '../../../lib/forms';
 import { ColorField } from '../../../components/ui/ColorField';
 import { ImagePickerField } from './ImagePickerField';
@@ -17,10 +17,11 @@ export function FieldInput({ field, props, onChange }: { field: Field; props: Pr
   const put = (v: unknown) => onChange(setProp(props, field.key, v));
   const type = (raw: string) => put(fieldValue(field, raw));
   const catalog = useContext(CatalogOptions);
-  const t = useTranslations('content');
-  const linkOptions = [...pageLinkOptions(t), ...catalog.links];
+  const content = useTranslations('content');
+  const t = useTranslations('builder');
+  const linkOptions = [...pageLinkOptions(content), ...catalog.links];
   if (RUNTIME_CAPABILITIES[RUNTIME_VERSION]!.linkActions.includes('call')) {
-    linkOptions.push({ value: 'call', label: 'Gọi điện cho cửa hàng' });
+    linkOptions.push({ value: 'call', label: t('field.call') });
   }
 
   if (field.type === 'category' && getProp(props, field.showWhen[0]) !== field.showWhen[1]) return null;
@@ -48,22 +49,22 @@ export function FieldInput({ field, props, onChange }: { field: Field; props: Pr
   );
   if (field.type === 'select') return choose(String(value ?? field.default), field.options.map(([v, l]) => ({ value: String(v), label: l })), type);
   if (field.type === 'icon') {
-    return choose((value as string | undefined) ?? '', [{ value: '', label: 'Mặc định' }, ...BUILTIN_ICONS.map((i) => ({ value: i, label: ICON_LABELS[i] }))], (v) => put(v || undefined));
+    return choose((value as string | undefined) ?? '', [{ value: '', label: t('field.default') }, ...BUILTIN_ICONS.map((i) => ({ value: i, label: t(`icon.${i}`) }))], (v) => put(v || undefined));
   }
   if (field.type === 'category') {
     const current = (value as string | undefined) ?? '';
     const known = catalog.categories.map((c) => ({ value: c.id, label: c.label }));
-    const gone = current && !known.some((o) => o.value === current) ? [{ value: current, label: 'Danh mục đã xóa' }] : [];
-    return choose(current, [{ value: '', label: 'Chọn danh mục…' }, ...known, ...gone], (v) => put(v || undefined));
+    const gone = current && !known.some((o) => o.value === current) ? [{ value: current, label: t('field.categoryGone') }] : [];
+    return choose(current, [{ value: '', label: t('field.categoryPick') }, ...known, ...gone], (v) => put(v || undefined));
   }
   if (field.type === 'link') {
     const current = linkToValue(value as Parameters<typeof linkToValue>[0]);
-    const gone = linkOptions.some((o) => o.value === current) ? [] : [{ value: current, label: 'Liên kết hiện tại' }];
+    const gone = linkOptions.some((o) => o.value === current) ? [] : [{ value: current, label: t('field.linkCurrent') }];
     return (
       <>
         {choose(current, [...linkOptions, ...gone], (v) => put(valueToLink(v)))}
         {current === 'call' && catalog.profileLoaded && !catalog.phone && (
-          <p className="muted" role="status">Chưa có số điện thoại. <Link href="/profile">Nhập ở Thông tin cửa hàng</Link></p>
+          <p className="muted" role="status">{t.rich('field.noPhone', { link: (text) => <Link href="/profile">{text}</Link> })}</p>
         )}
       </>
     );
@@ -91,10 +92,11 @@ export function FieldInput({ field, props, onChange }: { field: Field; props: Pr
 
 /** Màu tùy chọn: không đặt thì dùng màu theo giao diện chung. */
 export function OptionalColor({ label, value, onChange }: { label: string; value?: string; onChange: (v: string | undefined) => void }) {
+  const t = useTranslations('builder.field');
   return (
     <ColorField label={label} value={value} onChange={onChange}>
       <button type="button" className="btn btn--link" disabled={!value} onClick={() => onChange(undefined)}>
-        {value ? 'Về mặc định' : 'Đang mặc định'}
+        {t(value ? 'toDefault' : 'isDefault')}
       </button>
     </ColorField>
   );

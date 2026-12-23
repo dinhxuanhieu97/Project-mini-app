@@ -1,6 +1,11 @@
 /** Phần thuần của Kho mẫu (kiểm thử được). */
 import type { BlockData } from '@saas/blocks';
 import type { BlockType, TemplateView } from '@saas/schema';
+import type { Locale } from '../../../lib/i18n/locales';
+import type { T } from '../../../lib/i18n/messages';
+import { fold } from '../../builder/lib/fold';
+
+type Text = T<'templates'>;
 
 export function previewData({ content }: TemplateView): BlockData {
   const { news, ...rest } = content;
@@ -11,39 +16,52 @@ export function previewData({ content }: TemplateView): BlockData {
 export const templateScene = ({ content }: TemplateView): string | undefined =>
   (content.services[0] ?? content.products[0])?.imageUrl ?? content.banners[0]?.imageUrl;
 
-/** Bỏ dấu để gõ "sieu thi" vẫn ra "Siêu thị". */
-const plain = (s: string) =>
-  s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
-
 export const industries = (list: TemplateView[]) => [...new Set(list.map((t) => t.industry))];
 
-export function filterTemplates(list: TemplateView[], query: string, industry: string | null) {
-  const q = plain(query);
-  return list.filter((t) => (!industry || t.industry === industry) && (!q || plain(`${t.name} ${t.industry}`).includes(q)));
+/** Khóa của một ngành trong bộ chữ: "Bán lẻ" → `ban-le`. */
+export const industryKey = (industry: string) => fold(industry).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+type Named = Pick<TemplateView, 'name' | 'industry' | 'summary'>;
+
+/**
+ * Tên, ngành và mô tả của mẫu cho người dùng Portal. Tiếng Việt luôn là chữ API trả; tiếng khác tra theo `slug`,
+ * mẫu chưa dịch thì cũng dùng chữ API. Chữ bên trong mẫu là của Mini App nên không dịch.
+ */
+export function templateText({ slug, name, industry, summary }: TemplateView, locale: Locale, t: Text): Named {
+  if (locale === 'vi') return { name, industry, summary };
+  const text = (key: string, fallback: string) => (t.has(key as 'all') ? t(key as 'all') : fallback);
+  return {
+    name: text(`catalog.${slug}.name`, name),
+    industry: text(`industry.${industryKey(industry)}`, industry),
+    summary: text(`catalog.${slug}.summary`, summary),
+  };
 }
 
-const BLOCK_NAMES: Partial<Record<BlockType, string>> = {
-  quick_actions: 'Nút thao tác nhanh',
-  category_grid: 'Danh mục',
-  product_grid: 'Sản phẩm',
-  service_grid: 'Dịch vụ',
-  promotion: 'Ưu đãi',
-  news: 'Tin tức',
-};
+/** `industry` là tên ngành API trả. Tìm được cả bằng tên gốc lẫn tên đã dịch. */
+export function filterTemplates(list: TemplateView[], query: string, industry: string | null, textOf: (t: TemplateView) => Named = (t) => t) {
+  const q = fold(query);
+  return list.filter((t) => {
+    if (industry && t.industry !== industry) return false;
+    const shown = textOf(t);
+    return !q || fold(`${t.name} ${t.industry} ${shown.name} ${shown.industry}`).includes(q);
+  });
+}
 
-export function templateFacts({ config, content }: TemplateView) {
-  const main = content.services.length ? `${content.services.length} dịch vụ` : `${content.products.length} sản phẩm`;
+/** Loại khối đáng kể ở trang chi tiết mẫu; tên ở `templates.fact.block`. */
+const FACT_BLOCKS = ['quick_actions', 'category_grid', 'product_grid', 'service_grid', 'promotion', 'news'] as const satisfies readonly BlockType[];
+
+export function templateFacts({ config, content }: TemplateView, t: Text) {
   const parts = [
-    main,
-    ...(content.categories.length ? [`${content.categories.length} danh mục`] : []),
-    `${content.banners.length} banner`,
-    `${content.promotions.length} ưu đãi`,
+    content.services.length ? t('fact.services', { n: content.services.length }) : t('fact.products', { n: content.products.length }),
+    ...(content.categories.length ? [t('fact.categories', { n: content.categories.length })] : []),
+    t('fact.banners', { n: content.banners.length }),
+    t('fact.promotions', { n: content.promotions.length }),
   ];
   return {
     // Mẫu có thể có hai hàng sản phẩm; mỗi loại khối chỉ kể một lần.
-    blocks: [...new Set(config.pages.home.blocks.flatMap((b) => BLOCK_NAMES[b.type as BlockType] ?? []))],
+    blocks: [...new Set(config.pages.home.blocks.flatMap((b) => FACT_BLOCKS.find((type) => type === b.type) ?? []))].map((type) => t(`fact.block.${type}`)),
     navigation: config.navigation.items.map((i) => i.label).join(' · '),
-    sample: `${parts.join(', ')}. Bạn sửa hoặc xóa được.`,
+    sample: t('fact.sample', { items: parts.join(t('fact.separator')) }),
   };
 }
 

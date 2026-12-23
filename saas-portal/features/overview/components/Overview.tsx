@@ -4,7 +4,7 @@ import type { AppConfig } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { checkConfig } from '../../builder/lib/builder';
+import { previewConfig } from '../../builder/lib/builder';
 import { api, ApiFail, isPublishReplace, isRevisionConflict } from '../../../lib/client';
 import { Preview } from '../../builder/components/Preview';
 import { useBlockData } from '../../builder/components/useBlockData';
@@ -45,7 +45,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
   const [view, setView] = useState<'draft' | 'live'>('draft');
   const [contentVersion, setContentVersion] = useState(0);
   const data = useBlockData(m, contentVersion);
-  const draftPreview = useMemo(() => (draft ? checkConfig(draft.config).preview : null), [draft]);
+  const draftPreview = useMemo(() => (draft ? previewConfig(draft.config) : null), [draft]);
 
   const load = useCallback(async () => {
     const [d, r] = await Promise.all([api<Draft>(`${base}/draft`, { merchantId: m }), api<Release[]>(`${base}/releases`, { merchantId: m })]);

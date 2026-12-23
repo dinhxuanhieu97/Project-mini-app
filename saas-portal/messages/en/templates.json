@@ -1,0 +1,231 @@
+{
+  "loading": "Loading",
+  "loadingAll": "Loading templates",
+  "loadingOne": "Loading template",
+  "pageTitle": "Templates · Mini App Portal",
+  "home": "Mini App Portal, go to the home page",
+  "toShop": "Go to my shop",
+  "signIn": "Sign in",
+  "createShop": "Create a shop",
+  "heading": "Choose a template for your shop",
+  "lead": "Preview, pick a template that fits your business, then change the colors, names and content as you like.",
+  "loadFailed": "Couldn’t load the templates. Check your connection and try again.",
+  "loadOneFailed": "Couldn’t load this template. Check your connection and try again.",
+  "missing": "This template was not found.",
+  "seeAll": "See all templates",
+  "search": "Search templates",
+  "searchHint": "Search by industry or template name",
+  "industries": "Industry",
+  "all": "All",
+  "noMatchQuery": "No templates match “{query}”. Try another word or industry.",
+  "noMatch": "No matching templates. Try another industry.",
+  "card": {
+    "preview": "Preview",
+    "previewOf": "Preview {name}",
+    "use": "Use template",
+    "useOf": "Use the {name} template",
+    "pick": "{action}: {name}",
+    "pickCurrent": "{action}: {name} (in use)",
+    "current": "In use",
+    "phone": "Home page of the {name} template"
+  },
+  "detail": {
+    "back": "← Templates",
+    "free": "Free",
+    "use": "Use this template <arrow>›</arrow>",
+    "qr": "QR code to view the {name} template on a phone",
+    "open": "Open the sample",
+    "note": "Open Zalo, tap the QR icon at the top of the screen and scan the code to see the template. Ordering and booking don’t work in the sample.",
+    "touchNote": "See the template as customers will. Ordering and booking don’t work in the sample.",
+    "local": "This link only opens on the computer running the test version.",
+    "facts": "What’s included",
+    "blocks": "On the home page",
+    "navigation": "Navigation bar",
+    "sample": "Sample content",
+    "same": "Same industry",
+    "others": "Other templates"
+  },
+  "fact": {
+    "block": {
+      "quick_actions": "Quick action buttons",
+      "category_grid": "Categories",
+      "product_grid": "Products",
+      "service_grid": "Services",
+      "promotion": "Offers",
+      "news": "News"
+    },
+    "services": "{n, plural, one {# service} other {# services}}",
+    "products": "{n, plural, one {# product} other {# products}}",
+    "categories": "{n, plural, one {# category} other {# categories}}",
+    "banners": "{n, plural, one {# banner} other {# banners}}",
+    "promotions": "{n, plural, one {# offer} other {# offers}}",
+    "separator": ", ",
+    "sample": "{items}. You can edit or delete them."
+  },
+  "create": {
+    "title": "Create a shop from a template",
+    "picked": "Chosen template",
+    "change": "Change template",
+    "another": "This creates a new shop from the template. Your current shop stays the same.",
+    "limit": "Your plan allows up to {limit, plural, one {# shop} other {# shops}} and you already have {owned}. Open an existing shop to manage it. To create another, delete a shop first.",
+    "toCurrent": "Go to my existing shop",
+    "shopName": "Shop name",
+    "shopNameHint": "Example: {name}",
+    "yourName": "Your name",
+    "email": "Email",
+    "password": "Password (at least 10 characters)",
+    "creating": "Creating shop…",
+    "submit": "Create shop",
+    "haveAccount": "Already have an account? Sign in",
+    "note": "The shop comes with sample content. Edit it before you publish.",
+    "done": "Shop created. Edit the content, then press Publish.",
+    "emailTaken": "This email is already registered. Sign in or use another email."
+  },
+  "images": {
+    "title": "New sample images",
+    "help": "{n, plural, one {# item still uses} other {# items still use}} old sample images. Switch to new photos; names, prices and images you uploaded stay the same.",
+    "managerOnly": "Only the owner or a manager can update them.",
+    "ask": "Replace the old sample images on {n, plural, one {# item} other {# items}}? If you have already published, the new images show on the web version right away. This can’t be undone.",
+    "keep": "Keep the old images",
+    "replacing": "Replacing images…",
+    "replace": "Replace images",
+    "update": "Update sample images",
+    "done": "Images updated on {n, plural, one {# item} other {# items}}. They are only examples; replace them with real photos of your shop when you have them."
+  },
+  "industry": {
+    "spa-salon": "Spa / Salon",
+    "thoi-trang": "Fashion",
+    "f-b": "Food & drink",
+    "sieu-thi": "Grocery",
+    "ban-le": "Retail",
+    "bat-dong-san": "Real estate",
+    "y-te": "Healthcare",
+    "van-tai": "Transport"
+  },
+  "catalog": {
+    "nha-to-am": {
+      "name": "Cozy Nest Home",
+      "summary": "Show furniture and decor room by room so customers can easily choose for their home."
+    },
+    "tram-cong-nghe": {
+      "name": "Tech Station",
+      "summary": "Sell laptops, monitors and computer accessories, with sale prices, tips and a Zalo chat button."
+    },
+    "bep-vui": {
+      "name": "Happy Kitchen",
+      "summary": "Sell cookware, knives, tableware and kitchen appliances, with sale items at the top of the page."
+    },
+    "dien-may-sang": {
+      "name": "Bright Appliances",
+      "summary": "Sell fridges, washing machines, TVs and home appliances in eight categories."
+    },
+    "tu-do": {
+      "name": "The Wardrobe",
+      "summary": "Show clothes, shoes and accessories for men and women in eight groups for quick choices."
+    },
+    "nha-boss": {
+      "name": "Boss’s House",
+      "summary": "Sell food, toys and supplies for dogs and cats by group, with a button to ask the shop."
+    },
+    "pho-dien": {
+      "name": "Style Street",
+      "summary": "Show neutral-toned clothes, shoes and bags for men and women, with offers on the home page."
+    },
+    "be-bong": {
+      "name": "Little Cotton",
+      "summary": "Sell clothes, toys and baby supplies by group, with offer cards."
+    },
+    "spa": {
+      "name": "Moc Huong Spa",
+      "summary": "Present your services, take bookings by time slot and send offers to regular customers."
+    },
+    "thoi-trang": {
+      "name": "Sunny Boutique",
+      "summary": "Show products by category, take delivery orders and bank transfers."
+    },
+    "fnb": {
+      "name": "Street Corner Kitchen",
+      "summary": "A menu with photos, a cart for ordering and new-order alerts for your restaurant."
+    },
+    "sieu-thi-mini": {
+      "name": "Mini Green Market",
+      "summary": "Many categories of daily essentials, same-day delivery, pay on delivery."
+    },
+    "the-thao": {
+      "name": "Sport 247",
+      "summary": "Sell sports gear by sport, with offers and home delivery."
+    },
+    "linh-kien-dien-tu": {
+      "name": "Circuit Board 68",
+      "summary": "Sell boards, sensors, LEDs and electronic components by group."
+    },
+    "vai-va-pho": {
+      "name": "Fabric & Street",
+      "summary": "Show jackets, sweaters, shirts and bags by group so customers can choose easily."
+    },
+    "gao-dong-que": {
+      "name": "Countryside Rice",
+      "summary": "Sell rice and sticky rice by type, priced per bag for family meals."
+    },
+    "tiem-la-lanh": {
+      "name": "Good Leaf Shop",
+      "summary": "Show hygiene and personal care items so customers can find and order them easily."
+    },
+    "tiem-som-mai": {
+      "name": "Early Morning Shop",
+      "summary": "Show toothbrushes, hand wash, towels and water bottles by group."
+    },
+    "tiem-vay-may": {
+      "name": "Cloud Dress Shop",
+      "summary": "Show dresses by style and occasion so customers can choose easily."
+    },
+    "lanh-studio": {
+      "name": "Linen Studio",
+      "summary": "Show women’s clothing, bags, shoes and accessories by group so outfits are easy to put together."
+    },
+    "suong-beauty": {
+      "name": "Morning Dew Beauty",
+      "summary": "Show cosmetics and care products by group so customers can choose and order easily."
+    },
+    "an-cu": {
+      "name": "An Cu Land",
+      "summary": "Show rental listings by type and take viewing requests through Zalo."
+    },
+    "dat-lanh": {
+      "name": "New Porch Homes",
+      "summary": "Present projects and example reservation amounts, and take enquiries through Zalo."
+    },
+    "song-xanh": {
+      "name": "Blue River Residence",
+      "summary": "Present riverside apartments and example reservation amounts, and take enquiries through Zalo."
+    },
+    "phong-kham-tam-duc": {
+      "name": "Tam Duc Clinic",
+      "summary": "Present family medical services, take bookings by time slot and answer questions through Zalo."
+    },
+    "phong-kham-nang-am": {
+      "name": "Warm Sun Clinic",
+      "summary": "Present check-ups and health packages, take bookings and give advice through Zalo."
+    },
+    "da-khoa-la-non": {
+      "name": "Young Leaf Care",
+      "summary": "Present medical services, take bookings and tell customers how to prepare before they come."
+    },
+    "nha-xe-duong-may": {
+      "name": "Cloud Road Coaches",
+      "summary": "Show routes and departure times, take seat reservations and give advice through Zalo."
+    },
+    "gio-nha": {
+      "name": "Home Basket",
+      "summary": "Sell fruit, cakes, drinks and kitchen items by group, with offers on the home page."
+    },
+    "cho-nha-minh": {
+      "name": "Our Home Market",
+      "summary": "Sell meat, seafood, herbs and spices, with shopping shortcuts and tips for picking fresh food."
+    },
+    "showroom-duong-moi": {
+      "name": "New Road Showroom",
+      "summary": "Present vehicle models, take bookings for viewings and test drives, and send quotes through Zalo."
+    }
+  }
+}

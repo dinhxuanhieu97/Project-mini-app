@@ -39,6 +39,10 @@ const CONVERTED = [
   'features/customers',
   'features/payments',
   'features/alerts',
+  'app/(admin)/builder',
+  'app/kho-mau',
+  'features/builder',
+  'features/templates',
   'app/(admin)/[feature]',
   'app/(admin)/addons',
   'app/(admin)/content',
@@ -142,8 +146,9 @@ describe('chọn ngôn ngữ', () => {
 describe('chốt chặn trong mã', () => {
   it('nơi đã chuyển không còn chữ tiếng Việt viết thẳng', () => {
     // Lỗi cấu hình máy chủ chỉ người vận hành đọc; tên ngôn ngữ viết bằng chính tiếng đó.
+    // Chữ của Mini App (ghi vào cấu hình shop, nằm trong khung xem trước) luôn là tiếng Việt; `schema-text` tra theo câu gốc, `fold` bỏ dấu.
     // File mẫu CSV: API đọc tên cột tiếng Việt. `(đ|…)` là đơn vị tiền người dùng gõ.
-    const skip = /\\r\\n'( \+|;)$|\((đ\|vnđ|đ\|d)\|vnd\)|^lib\/(env-check|refresh-lock|i18n\/locales)\.ts:|useShop phải nằm trong Shell|new UpstreamError\(/;
+    const skip = /\\r\\n'( \+|;)$|\((đ\|vnđ|đ\|d)\|vnd\)|^lib\/(env-check|refresh-lock|i18n\/locales)\.ts:|^features\/builder\/lib\/(shop-text|page-names|sample-data|schema-text|fold)\.ts:|useShop phải nằm trong Shell|new UpstreamError\(/;
     expect(lines(CONVERTED.flatMap(files), /(?!×)[À-ỹđĐ]/).filter((l) => !skip.test(l) && !/^lib\/i18n\/format\.ts:.*\)}đ`/.test(l))).toEqual([]);
   });
 

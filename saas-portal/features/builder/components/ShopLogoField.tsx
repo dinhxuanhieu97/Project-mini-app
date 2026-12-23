@@ -5,6 +5,7 @@
  */
 import type { ManageProfile } from '@saas/schema';
 import { createContext, useContext, useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { profileWithLogo } from '../../../lib/media-pick';
 import { ImagePicker } from '../../../components/ui/MediaLibrary';
@@ -18,6 +19,7 @@ const BASE = '/api/proxy/manage/profile';
 
 export function ShopLogoField({ legacyUrl, onUseShopLogo }: { legacyUrl?: string; onUseShopLogo?: () => void }) {
   const { shop, isManager, canEdit } = useShop();
+  const t = useTranslations('builder.logo');
   const reload = useContext(ReloadBlockData);
   const [profile, setProfile] = useState<ManageProfile>();
   const [error, setError] = useState<unknown>();
@@ -44,27 +46,27 @@ export function ShopLogoField({ legacyUrl, onUseShopLogo }: { legacyUrl?: string
     <div className="stack">
       {legacyUrl && (
         <div className="alert alert--warn">
-          Khối này đang dùng một ảnh riêng thay cho logo cửa hàng (cài trước khi gộp logo).{' '}
+          {t('legacy')}{' '}
           <button type="button" className="btn btn--link" onClick={onUseShopLogo}>
-            Dùng logo cửa hàng
+            {t('useShop')}
           </button>
         </div>
       )}
       {!isManager || !canEdit ? (
-        <p className="muted">{isManager ? 'Gói đang bị khóa nên chưa đổi được logo cửa hàng.' : 'Chỉ chủ shop hoặc quản trị viên đổi được logo cửa hàng.'}</p>
+        <p className="muted">{t(isManager ? 'locked' : 'managerOnly')}</p>
       ) : profile ? (
         <ImagePicker
-          label="Logo cửa hàng"
+          label={t('label')}
           url={profile.logoUrl}
-          hint="Dùng chung cho Đầu trang, trang Giới thiệu và khối OA. Nếu đã xuất bản, logo đổi ngay trên bản web. Nên dùng ảnh vuông."
+          hint={t('hint')}
           onPick={(m) => void change(m?.id)}
         />
       ) : (
-        !error && <p className="muted">Đang tải logo…</p>
+        !error && <p className="muted">{t('loading')}</p>
       )}
       {saved && (
         <StatusNotice>
-          Đã lưu logo cửa hàng.
+          {t('saved')}
         </StatusNotice>
       )}
       <ErrorBox error={error} />

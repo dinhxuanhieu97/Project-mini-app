@@ -14,13 +14,13 @@ export interface AutosaveInput {
 
 export const shouldAutosave = (s: AutosaveInput) => s.dirty && s.valid && s.canEdit && !s.busy && !s.conflict;
 
-/** Dòng trạng thái cạnh nút Lưu. */
-export function saveStatus(s: AutosaveInput & { saving: boolean; failed: boolean }): string {
-  if (s.saving) return 'Đang tự lưu…';
-  if (!s.dirty) return 'Đã lưu';
-  if (s.conflict) return 'Có thay đổi chưa lưu';
-  if (!s.valid) return 'Có thay đổi chưa lưu (còn lỗi nên chưa tự lưu)';
-  if (s.failed) return 'Chưa tự lưu được, sẽ thử lại khi bạn sửa tiếp. Bấm Lưu nháp để thử ngay';
-  if (!s.canEdit) return 'Có thay đổi chưa lưu';
-  return 'Có thay đổi, sẽ tự lưu sau ít giây';
+/** Dòng trạng thái cạnh nút Lưu; trả khóa trong `builder.status`. */
+export function saveStatus(s: AutosaveInput & { saving: boolean; failed: boolean }): 'saving' | 'saved' | 'dirty' | 'invalid' | 'failed' | 'soon' {
+  if (s.saving) return 'saving';
+  if (!s.dirty) return 'saved';
+  if (s.conflict) return 'dirty';
+  if (!s.valid) return 'invalid';
+  if (s.failed) return 'failed';
+  if (!s.canEdit) return 'dirty';
+  return 'soon';
 }

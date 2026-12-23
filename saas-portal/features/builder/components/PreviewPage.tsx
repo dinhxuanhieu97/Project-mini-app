@@ -2,6 +2,7 @@
 import { AboutPage, AccountPage, BranchesPage, CatalogPage, MenuList, NewsPage, PromotionsPage, ServiceList, accountMenu, type BlockData } from '@saas/blocks';
 import type { SystemPage } from '@saas/schema';
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { canPreview } from '../lib/builder';
 import { PAGE_NAMES } from '../lib/page-names';
 
@@ -9,6 +10,7 @@ const nothing = () => undefined;
 
 /** Một trang khác Trang chủ, vẽ bằng đúng component của Mini App. Chỉ để xem: bấm không đi đâu cả. */
 export function PreviewPage({ page, data, shopName }: { page: SystemPage; data: BlockData | undefined; shopName: string }) {
+  const t = useTranslations('builder.preview');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const d: BlockData = data ?? {};
 
@@ -20,15 +22,15 @@ export function PreviewPage({ page, data, shopName }: { page: SystemPage; data: 
       {!canPreview(page) ? (
         // Vùng cuộn chiếm hết chỗ trống, để thanh menu luôn nằm dưới đáy.
         <div className="phone__scroll">
-          <p className="blk-note blk-page-empty">Trang này hiện theo đơn hàng của từng khách nên không xem trước được.</p>
+          <p className="blk-note blk-page-empty">{t('device')}</p>
         </div>
       ) : page === 'feedback' ? (
         <div className="phone__scroll">
-          <p className="blk-note blk-page-empty">Người dân chọn chủ đề, ghi nội dung, thêm ảnh nếu có rồi bấm “Gửi phản ánh”. Bật nhận và sửa chủ đề ở trang Phản ánh.</p>
+          <p className="blk-note blk-page-empty">{t('feedback')}</p>
         </div>
       ) : page === 'lookup' ? (
         <div className="phone__scroll">
-          <p className="blk-note blk-page-empty">Người dân nhập mã biên nhận và 4 số cuối điện thoại để xem hồ sơ đã xong chưa, ngày nào đến nhận. Thêm hồ sơ ở trang Hồ sơ.</p>
+          <p className="blk-note blk-page-empty">{t('lookup')}</p>
         </div>
       ) : page === 'products' ? (
         <CatalogPage data={d} categoryId={categoryId} onCategory={setCategoryId} onOpen={nothing} onAdd={nothing} />

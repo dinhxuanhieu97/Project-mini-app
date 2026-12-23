@@ -3,8 +3,10 @@ import { BottomNav, HomePage, themeVars } from '@saas/blocks';
 import type { TemplateView } from '@saas/schema';
 import { PhoneMockup, SCREEN_RATIO } from '@saas/ui';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { statusTone } from '../../../lib/device';
 import { previewData } from '../lib/templates';
+import { useTemplateText } from './useTemplateText';
 
 /** Màn hình điện thoại 375×760 vẽ bằng đúng khối của Mini App, thu nhỏ vừa chỗ đặt. */
 const DESIGN_WIDTH = 375;
@@ -30,6 +32,8 @@ const FRAMED_HEIGHT = DESIGN_HEIGHT + 60;
 const MIN_WIDTH = 220;
 
 export function PhonePreview({ template, width, fit = 'fixed', scrollable = false, reserveHeight, framed = false }: Props) {
+  const t = useTranslations('templates.card');
+  const { name } = useTemplateText()(template);
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(width);
 
@@ -60,7 +64,7 @@ export function PhonePreview({ template, width, fit = 'fixed', scrollable = fals
         <div
           className="phone__scroll"
           tabIndex={scrollable ? 0 : undefined}
-          aria-label={scrollable ? `Trang chủ mẫu ${template.name}` : undefined}
+          aria-label={scrollable ? t('phone', { name }) : undefined}
           onClickCapture={(e) => {
             e.preventDefault();
             e.stopPropagation();
