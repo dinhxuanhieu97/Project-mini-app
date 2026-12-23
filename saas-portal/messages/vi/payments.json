@@ -1,0 +1,45 @@
+{
+  "title": "Thanh toán",
+  "account": {
+    "loading": "Đang tải tài khoản nhận tiền…",
+    "title": "Tài khoản nhận tiền",
+    "intro": "Khách chuyển khoản thẳng vào tài khoản này, nền tảng không giữ tiền.",
+    "none": "Khi chưa cài, Mini App chỉ có trả tiền khi nhận hàng.",
+    "ownerOnly": "Chỉ chủ cửa hàng được thay đổi.",
+    "bankCode": "Mã ngân hàng",
+    "bankCodeExample": "Ví dụ MBBank, Vietcombank, ACB",
+    "number": "Số tài khoản",
+    "name": "Tên chủ tài khoản",
+    "password": "Mật khẩu đăng nhập (xác nhận thay đổi)",
+    "processing": "Đang xử lý…",
+    "save": "Lưu tài khoản",
+    "rotate": "Tạo khóa webhook mới",
+    "saved": "Đã lưu tài khoản nhận tiền.",
+    "savedChanged": "Đã lưu tài khoản nhận tiền. Khách đặt đơn trước đó có thể vẫn chuyển vào tài khoản cũ {old}. Hãy giữ tài khoản cũ trên SePay đến khi các đơn đó xong."
+  },
+  "sepay": {
+    "title": "Kết nối SePay để đơn tự chuyển “Đã thanh toán”",
+    "link": "Trên SePay, liên kết đúng tài khoản ngân hàng ở trên.",
+    "webhook": "Thêm webhook cho giao dịch tiền vào, địa chỉ:",
+    "apiKey": "Chọn xác thực “API Key” và dán khóa webhook của cửa hàng.",
+    "code": "Nếu bật nhận diện mã thanh toán: tiền tố DH, phần sau 6 ký tự gồm số và chữ.",
+    "keyOnce": "Khóa webhook (chỉ hiện một lần, chép ngay):",
+    "keyHidden": "Khóa webhook chỉ hiện lúc tạo. Mất khóa thì tạo khóa mới rồi cập nhật trên SePay."
+  },
+  "txns": {
+    "title": "Tiền về gần đây",
+    "reload": "Tải lại",
+    "loading": "Đang tải giao dịch…",
+    "empty": "Chưa có giao dịch nào SePay báo về.",
+    "noContent": "Không có nội dung",
+    "account": "TK {number}",
+    "review": "Cần kiểm tra: {reason}"
+  },
+  "reason": {
+    "UNMATCHED": "Không tìm thấy mã đơn trong nội dung",
+    "AMBIGUOUS": "Nội dung có nhiều mã đơn",
+    "OVERPAID": "Chuyển dư so với đơn",
+    "ORDER_CLOSED": "Đơn đã hủy",
+    "OTHER_ACCOUNT": "Vào tài khoản khác tài khoản đang cài"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "title": "订单",
+  "reload": "刷新",
+  "waiting": "有 {n} 个订单待确认。",
+  "all": "全部",
+  "status": {
+    "new": "待确认",
+    "confirmed": "已确认",
+    "shipping": "配送中",
+    "done": "已完成",
+    "cancelled": "已取消"
+  },
+  "loading": "正在加载订单…",
+  "empty": "暂无订单。客户在 Mini App 中下的订单会显示在这里。",
+  "emptyFiltered": "“{status}”中没有订单。",
+  "pickupBadge": "到店自取",
+  "note": "备注：{note}",
+  "action": {
+    "confirmed": "确认订单",
+    "shipping": "开始配送",
+    "done": "完成",
+    "cancelled": "取消订单"
+  },
+  "keep": "保留订单",
+  "money": {
+    "subtotal": "商品金额",
+    "discount": "优惠",
+    "shipping": "配送费",
+    "unknown": "未计算",
+    "free": "免费"
+  },
+  "place": {
+    "delivery": "送至：{address}",
+    "pickupAt": "自取地点：{name} · {address}",
+    "pickup": "到店自取"
+  },
+  "payment": {
+    "cod": "货到付款",
+    "unpaid": "待转账",
+    "partial": "付款不足",
+    "paid": "已付款",
+    "partialReceived": "付款不足 · 已收 {amount}"
+  },
+  "cancelAsk": "取消订单 {code}？取消后无法恢复。",
+  "cancelAskPaid": "取消订单 {code}？取消后无法恢复。该订单已收款 {amount}，需要您自行退款给客户。"
+}

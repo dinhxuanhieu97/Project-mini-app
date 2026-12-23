@@ -78,6 +78,8 @@ services:
       RUNTIME_URL: https://${RUNTIME_DOMAIN}
       # Logo Kho mẫu về trang giới thiệu (S330); để trống thì logo về /kho-mau.
       WEB_DOMAIN: ${WEB_DOMAIN:-}
+      # Ngôn ngữ mở cho người dùng, ví dụ "vi,en". Để trống thì chỉ có tiếng Việt và không hiện nút đổi.
+      PORTAL_LOCALES: ${PORTAL_LOCALES:-}
     depends_on: [saas-api]
 
   saas-runtime:

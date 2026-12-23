@@ -6,6 +6,7 @@ import { isLocalUrl, previewLink, qrModel } from '../lib/qr';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
 import { ScanPanel } from '../../../components/ui/ScanPanel';
+import { viFormat } from '../../../lib/i18n/format';
 
 interface PreviewToken {
   token: string;
@@ -89,7 +90,7 @@ export function PhonePreview({ runtimeUrl }: { runtimeUrl: string }) {
     }
   }
 
-  const until = preview ? new Date(preview.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
+  const until = preview ? viFormat.clock(preview.expiresAt) : '';
   return (
     <div className="overview-qr">
       <ErrorBox error={error} />

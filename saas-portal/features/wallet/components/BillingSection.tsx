@@ -5,6 +5,7 @@ import { api } from '../../../lib/client';
 import { formatCredit, formatVnd } from '../lib/wallet';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
+import { viFormat } from '../../../lib/i18n/format';
 
 const EMPTY: BillingProfile = { buyerType: 'company', taxCode: '', legalName: '', address: '', email: '' };
 
@@ -151,7 +152,7 @@ export function BillingSection() {
             <tbody>
               {invoices.map((i) => (
                 <tr key={i.id}>
-                  <td>{new Date(i.paidAt).toLocaleDateString('vi-VN')}</td>
+                  <td>{viFormat.date(i.paidAt)}</td>
                   <td className="num">{formatVnd(i.totalVnd)}</td>
                   <td className="num">{formatCredit(i.credits)}</td>
                   <td>

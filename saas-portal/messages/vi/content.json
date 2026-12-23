@@ -1,0 +1,118 @@
+{
+  "banner": {
+    "title": "Banner",
+    "titleLabel": "Tiêu đề",
+    "addLabel": "Thêm banner",
+    "empty": "Chưa có banner.",
+    "fields": {
+      "subtitle": "Dòng phụ",
+      "link": "Bấm vào thì mở"
+    }
+  },
+  "service": {
+    "title": "Dịch vụ",
+    "titleLabel": "Tên dịch vụ",
+    "addLabel": "Thêm dịch vụ",
+    "empty": "Chưa có dịch vụ.",
+    "fields": {
+      "price": "Giá bán (đ)",
+      "originalPrice": "Giá gốc (đ)",
+      "sessions": "Số buổi",
+      "durationMin": "Thời lượng (phút)"
+    },
+    "hints": {
+      "originalPrice": "Để trống nếu không giảm giá"
+    }
+  },
+  "promotion": {
+    "title": "Ưu đãi",
+    "titleLabel": "Tên ưu đãi",
+    "addLabel": "Thêm ưu đãi",
+    "empty": "Chưa có ưu đãi.",
+    "fields": {
+      "label": "Dòng dẫn",
+      "highlight": "Nội dung nổi bật",
+      "note": "Ghi chú",
+      "ctaLabel": "Chữ trên nút",
+      "link": "Nút mở"
+    },
+    "hints": {
+      "label": "Ví dụ: Giảm đến",
+      "highlight": "Ví dụ: 30%"
+    }
+  },
+  "post": {
+    "title": "Tin tức",
+    "titleLabel": "Tiêu đề bài",
+    "addLabel": "Viết bài mới",
+    "empty": "Chưa có bài viết.",
+    "fields": {
+      "tag": "Nhãn",
+      "publishedAt": "Ngày đăng",
+      "body": "Nội dung"
+    }
+  },
+  "branch": {
+    "title": "Chi nhánh",
+    "titleLabel": "Tên chi nhánh",
+    "addLabel": "Thêm chi nhánh",
+    "empty": "Chưa có chi nhánh. Thêm địa chỉ để khách biết nơi đến.",
+    "fields": {
+      "address": "Địa chỉ",
+      "phone": "Số điện thoại",
+      "hours": "Giờ mở cửa"
+    },
+    "hints": {
+      "hours": "Ví dụ: 9:00–20:00"
+    }
+  },
+  "category": {
+    "title": "Danh mục",
+    "titleLabel": "Tên danh mục",
+    "addLabel": "Thêm danh mục",
+    "empty": "Chưa có danh mục. Tạo danh mục để khách tìm sản phẩm nhanh hơn.",
+    "parent": "Nằm trong danh mục",
+    "parentNone": "Không (danh mục chính)"
+  },
+  "product": {
+    "title": "Sản phẩm",
+    "titleLabel": "Tên sản phẩm",
+    "addLabel": "Thêm sản phẩm",
+    "empty": "Chưa có sản phẩm. Thêm sản phẩm đầu tiên để khách thấy trong Mini App.",
+    "parent": "Danh mục",
+    "parentNone": "Chưa phân loại",
+    "fields": {
+      "price": "Giá bán (đ)",
+      "originalPrice": "Giá gốc (đ)",
+      "unit": "Quy cách",
+      "featured": "Sản phẩm nổi bật",
+      "description": "Mô tả sản phẩm",
+      "variants": "Biến thể"
+    },
+    "hints": {
+      "originalPrice": "Để trống nếu không giảm giá",
+      "unit": "Ví dụ: Chai 30ml"
+    }
+  },
+  "page": {
+    "home": "Trang chủ",
+    "products": "Sản phẩm",
+    "services": "Dịch vụ",
+    "news": "Tin tức",
+    "cart": "Giỏ hàng",
+    "account": "Cá nhân",
+    "promotions": "Ưu đãi",
+    "branches": "Chi nhánh",
+    "orders": "Đơn hàng",
+    "about": "Giới thiệu",
+    "feedback": "Phản ánh",
+    "lookup": "Tra cứu hồ sơ"
+  },
+  "link": {
+    "page": "Trang {page}",
+    "followOa": "Quan tâm Zalo OA",
+    "chatOa": "Chat với Zalo OA",
+    "category": "Danh mục: {name}",
+    "product": "Sản phẩm: {name}"
+  }
+}

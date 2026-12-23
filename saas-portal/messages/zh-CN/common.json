@@ -1,0 +1,99 @@
+{
+  "retry": "重试",
+  "loading": "加载中…",
+  "cancel": "取消",
+  "close": "关闭",
+  "language": "语言",
+  "notice": {
+    "close": "关闭提示",
+    "closeLabel": "关闭结果提示"
+  },
+  "save": {
+    "failed": "未能保存。请查看页面顶部的错误。",
+    "saved": "✓ 已保存",
+    "dirty": "有未保存的更改"
+  },
+  "leave": "您有未保存的更改。要离开并放弃更改吗？",
+  "password": {
+    "show": "显示密码",
+    "hide": "隐藏密码"
+  },
+  "select": {
+    "missing": "请从列表中选择一项。"
+  },
+  "device": {
+    "scaled": "已缩小至 {percent}% 以适应您的屏幕"
+  },
+  "color": {
+    "confirm": "点击“确定”使用此颜色。",
+    "invalid": "颜色代码不正确。例如：#2242E2。",
+    "palette": "调色板：{label}",
+    "code": "颜色代码：{label}",
+    "ok": "确定"
+  },
+  "pagination": {
+    "label": "分页",
+    "previous": "上一页",
+    "next": "下一页",
+    "page": "第 {page} 页",
+    "size": "每页行数",
+    "perPage": "{size} 条/页",
+    "count": {
+      "customers": "<range>第 {first, number}–{last, number} 位，共 </range>{total, number} 位客户",
+      "bookings": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个预约",
+      "feedback": "<range>第 {first, number}–{last, number} 条，共 </range>{total, number} 条反馈",
+      "dossiers": "<range>第 {first, number}–{last, number} 件，共 </range>{total, number} 件办件",
+      "orders": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个订单"
+    }
+  },
+  "media": {
+    "title": "选择图片",
+    "close": "关闭图片库",
+    "upload": "上传图片",
+    "uploading": "上传中…",
+    "reload": "刷新",
+    "hint": "支持 JPEG、PNG 或 WebP，每张不超过 3 MB。可一次选择多张。",
+    "loading": "正在加载图片…",
+    "empty": "还没有图片。点击“上传图片”添加第一张。",
+    "loadFailed": "无法加载图片。点击“刷新”重试。",
+    "uploadFailed": "上传失败，请重试。",
+    "deleteFailed": "无法删除图片，请重试。",
+    "choose": "选择图片，{size}",
+    "delete": "删除图片",
+    "deleteLabel": "删除图片，{size}",
+    "keep": "保留",
+    "current": "{label}（已选）",
+    "clear": "移除图片",
+    "change": "更换图片",
+    "pick": "选择图片…",
+    "add": "添加图片…",
+    "remove": "移除",
+    "removeNth": "移除{label} {n}"
+  },
+  "scan": {
+    "eyebrow": "在手机上查看",
+    "desktop": "使用 Zalo 应用扫码",
+    "touch": "在此手机上打开"
+  },
+  "guide": {
+    "title": "扫码在手机上打开店铺",
+    "open": "在手机上<b>打开 Zalo 应用</b>",
+    "tap": "点击屏幕顶部的<b>二维码图标</b>",
+    "scan": "<b>扫描</b>此屏幕上的<b>二维码</b>",
+    "note": "店铺尚未在 Zalo Mini App 上开放，因此此码打开网页版。",
+    "qrLabel": "打开 {name} 网页版的二维码",
+    "caption": "扫码打开网页版"
+  },
+  "legal": {
+    "terms": "服务条款",
+    "privacy": "数据政策",
+    "signIn": "登录",
+    "version": "版本 {version}，更新于 {updated}",
+    "vietnameseOnly": "本文件仅提供越南语版本。",
+    "agree": {
+      "register": "注册即表示您同意<terms>服务条款</terms>和<privacy>数据政策</privacy>。",
+      "createShop": "创建店铺即表示您同意<terms>服务条款</terms>和<privacy>数据政策</privacy>。",
+      "createAccount": "创建账户即表示您同意<terms>服务条款</terms>和<privacy>数据政策</privacy>。"
+    }
+  }
+}

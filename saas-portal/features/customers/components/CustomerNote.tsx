@@ -1,15 +1,16 @@
 'use client';
 import { MAX_CUSTOMER_NOTE } from '@saas/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { ErrorBox } from '../../../components/ui/ui';
 
 const WAIT_MS = 800;
 type State = 'idle' | 'typing' | 'saving' | 'saved' | 'failed';
-const STATE_TEXT: Record<State, string> = { idle: '', typing: 'Đang soạn…', saving: 'Đang lưu…', saved: '✓ Đã lưu', failed: 'Chưa lưu được' };
 
 /** Ghi chú tự lưu khi ngừng gõ, khi rời ô và khi rời trang. Lưu hỏng thì giữ nguyên chữ để thử lại. */
 export function CustomerNote({ url, merchantId, initial }: { url: string; merchantId: string; initial: string }) {
+  const t = useTranslations('customers.note');
   const [text, setText] = useState(initial);
   const [state, setState] = useState<State>('idle');
   const [error, setError] = useState<unknown>();
@@ -68,18 +69,18 @@ export function CustomerNote({ url, merchantId, initial }: { url: string; mercha
   return (
     <section className="customer-block">
       <div className="customer-block__head">
-        <h2><label htmlFor="customer-note">Ghi chú</label></h2>
-        <span role="status" className={`save-status save-status--${state === 'failed' ? 'error' : state === 'saved' ? 'ok' : 'dirty'}`}>{STATE_TEXT[state]}</span>
+        <h2><label htmlFor="customer-note">{t('title')}</label></h2>
+        <span role="status" className={`save-status save-status--${state === 'failed' ? 'error' : state === 'saved' ? 'ok' : 'dirty'}`}>{state === 'idle' ? '' : t(state)}</span>
       </div>
       <textarea
-        id="customer-note" rows={3} value={text} maxLength={MAX_CUSTOMER_NOTE} placeholder="Ví dụ: Dị ứng tinh dầu sả, thích làm buổi sáng" aria-describedby="customer-note-hint"
+        id="customer-note" rows={3} value={text} maxLength={MAX_CUSTOMER_NOTE} placeholder={t('placeholder')} aria-describedby="customer-note-hint"
         onChange={(e) => change(e.target.value)} onBlur={() => void flush()}
       />
-      <p className="muted customer-block__hint" id="customer-note-hint">Tự lưu khi bạn gõ xong. Chỉ người của cửa hàng đọc được, khách không thấy.</p>
+      <p className="muted customer-block__hint" id="customer-note-hint">{t('hint')}</p>
       {error != null && (
         <div className="stack">
           <ErrorBox error={error} />
-          <div><button type="button" className="btn btn--ghost" onClick={() => void flush()}>Lưu lại</button></div>
+          <div><button type="button" className="btn btn--ghost" onClick={() => void flush()}>{t('retry')}</button></div>
         </div>
       )}
     </section>

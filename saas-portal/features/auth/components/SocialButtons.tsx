@@ -1,11 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { ProviderIcon } from './ProviderIcon';
 import { PROVIDER_NAME, type Provider } from '../lib/oauth';
 import { api } from '../../../lib/client';
 
 /** Đường kẻ "Hoặc đăng nhập với" và các nút Google, Facebook. Chưa bật nhà cung cấp nào thì không hiện gì. */
 export function SocialButtons({ providers, label, remember, onError }: { providers: Provider[]; label: string; remember: () => boolean; onError: (e: unknown) => void }) {
+  const t = useTranslations('auth.login');
   const [opening, setOpening] = useState<Provider>();
 
   useEffect(() => {
@@ -37,7 +39,7 @@ export function SocialButtons({ providers, label, remember, onError }: { provide
         {providers.map((p) => (
           <button key={p} type="button" className="btn-social" disabled={!!opening} aria-busy={opening === p} onClick={() => void open(p)}>
             <ProviderIcon provider={p} />
-            {opening === p ? 'Đang mở…' : PROVIDER_NAME[p]}
+            {opening === p ? t('opening') : PROVIDER_NAME[p]}
           </button>
         ))}
       </div>

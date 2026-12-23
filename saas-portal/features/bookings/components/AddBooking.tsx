@@ -1,6 +1,7 @@
 'use client';
 import { vnDate, type BookingSettings, type ManageBooking } from '@saas/schema';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { checkShopBooking, refFor, shopBookingErrors, shopDateRange, type ShopBookingFields, type ShopBookingRef } from '../lib/bookings';
 import { api, ApiFail } from '../../../lib/client';
 import { useFormUnsaved } from '../../../lib/useUnsaved';
@@ -26,6 +27,8 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
   const uid = useId();
   const [range] = useState(() => shopDateRange(new Date()));
   const unsaved = useFormUnsaved();
+  const t = useTranslations('bookings');
+  const common = useTranslations('common');
 
   useEffect(() => {
     api<Service[]>('/api/proxy/manage/content/service', { merchantId }).then((list) => setServices(list.filter((s) => s.visible)), setError);
@@ -39,7 +42,7 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
   const id = (name: string) => `${uid}-${name}`;
   const control = (name: keyof ShopBookingFields) => ({ id: id(name), name, disabled: busy, 'aria-invalid': !!errors[name], 'aria-describedby': errors[name] ? id(`${name}-error`) : undefined });
   const choice = (name: keyof ShopBookingFields) => ({ name, 'aria-invalid': !!errors[name], 'aria-describedby': errors[name] ? id(`${name}-error`) : undefined });
-  const labelText = (text: string, required = false) => <>{text} {required ? <span className="booking-add__required" aria-hidden="true">*</span> : <span className="booking-add__optional">(Không bắt buộc)</span>}</>;
+  const labelText = (text: string, required = false) => <>{text} {required ? <span className="booking-add__required" aria-hidden="true">*</span> : <span className="booking-add__optional">{t('add.optional')}</span>}</>;
   const label = (name: keyof ShopBookingFields, text: string, required = false) => <label htmlFor={id(name)}>{labelText(text, required)}</label>;
   const fieldError = (name: keyof ShopBookingFields) => errors[name] && <p className="field-error" id={id(`${name}-error`)} role="alert">{errors[name]}</p>;
 
@@ -47,7 +50,7 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
     e.preventDefault();
     if (saving.current) return;
     const fields = fieldsOf(e.currentTarget);
-    const next = shopBookingErrors(fields, range);
+    const next = shopBookingErrors(fields, t, range);
     setErrors(next);
     setError(undefined);
     const first = Object.keys(next)[0];
@@ -65,7 +68,7 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
       const serverErrors: Partial<Record<keyof ShopBookingFields, string>> = {};
       if (err instanceof ApiFail) {
         if (err.code === 'SLOT_TAKEN') serverErrors.time = err.message;
-        if (err.code === 'SERVICE_UNAVAILABLE') serverErrors.serviceId = 'Dịch vụ này không còn nhận đặt. Chọn dịch vụ khác.';
+        if (err.code === 'SERVICE_UNAVAILABLE') serverErrors.serviceId = t('add.serviceGone');
         for (const issue of err.issues) {
           const key = (issue.path[0] === 'customer' ? issue.path[1] : issue.path[0]) as keyof ShopBookingFields;
           if (key in fields) serverErrors[key] = issue.message;
@@ -85,65 +88,65 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
       if (busy || (e.relatedTarget instanceof HTMLButtonElement && e.relatedTarget.type === 'submit')) return;
       const name = fieldName(e.target) as keyof ShopBookingFields | undefined;
       if (!name) return;
-      const next = shopBookingErrors(fieldsOf(e.currentTarget), range);
+      const next = shopBookingErrors(fieldsOf(e.currentTarget), t, range);
       setErrors(previous => ({ ...previous, [name]: next[name] }));
     }}>
       <div>
-        <h2 id={id('title')}>Thêm lịch cho khách</h2>
-        <p className="muted">Dùng khi khách gọi điện hoặc đến trực tiếp. Lịch được xác nhận ngay và giữ chỗ.</p>
-        <p className="booking-add__hint">Dấu * là trường bắt buộc. Các trường khác có thể để trống.</p>
+        <h2 id={id('title')}>{t('add.title')}</h2>
+        <p className="muted">{t('add.intro')}</p>
+        <p className="booking-add__hint">{t('add.requiredHint')}</p>
       </div>
-      {services && !services.length && <div className="alert">Chưa có dịch vụ đang hiển thị. Thêm ở mục “Dịch vụ” trước.</div>}
+      {services && !services.length && <div className="alert">{t('add.noService')}</div>}
       <fieldset className="booking-add__group">
-        <legend>Lịch hẹn</legend>
-        <SelectMenu {...choice('serviceId')} label={labelText('Dịch vụ', true)} required disabled={busy || !services?.length} defaultValue=""
-          placeholder={services ? 'Chọn dịch vụ' : 'Đang tải dịch vụ…'}
-          options={services?.map((s) => ({ value: s.id, label: `${s.title} · ${s.data.durationMin ?? 60} phút` })) ?? []}>
+        <legend>{t('add.groupBooking')}</legend>
+        <SelectMenu {...choice('serviceId')} label={labelText(t('add.service'), true)} required disabled={busy || !services?.length} defaultValue=""
+          placeholder={t(services ? 'add.chooseService' : 'add.loadingServices')}
+          options={services?.map((s) => ({ value: s.id, label: t('add.serviceOption', { title: s.title, n: s.data.durationMin ?? 60 }) })) ?? []}>
           {fieldError('serviceId')}
         </SelectMenu>
         <div className="booking-add__grid">
           <div className="field">
-            {label('date', 'Ngày hẹn', true)}
+            {label('date', t('add.date'), true)}
             <input {...control('date')} type="date" required defaultValue={vnDate(new Date())} min={range.min} max={range.max} />
             {fieldError('date')}
           </div>
           <div className="field">
-            {label('time', 'Giờ hẹn', true)}
+            {label('time', t('add.time'), true)}
             <input {...control('time')} type="time" required />
             {fieldError('time')}
           </div>
         </div>
-        {active.length > 0 && <SelectMenu {...choice('staffId')} label={labelText('Nhân viên')} disabled={busy} defaultValue=""
-          options={[{ value: '', label: 'Ai rảnh cũng được' }, ...active.map((s) => ({ value: s.id, label: s.name }))]}>
+        {active.length > 0 && <SelectMenu {...choice('staffId')} label={labelText(t('add.staff'))} disabled={busy} defaultValue=""
+          options={[{ value: '', label: t('add.anyStaff') }, ...active.map((s) => ({ value: s.id, label: s.name }))]}>
           {fieldError('staffId')}
         </SelectMenu>}
       </fieldset>
       <fieldset className="booking-add__group">
-        <legend>Thông tin khách</legend>
+        <legend>{t('add.groupCustomer')}</legend>
         <div className="booking-add__grid">
           <div className="field">
-            {label('name', 'Tên khách', true)}
+            {label('name', t('add.name'), true)}
             <input {...control('name')} type="text" required maxLength={80} autoComplete="section-booking-customer name" />
             {fieldError('name')}
           </div>
           <div className="field">
-            {label('phone', 'Số điện thoại')}
+            {label('phone', t('add.phone'))}
             <input {...control('phone')} type="tel" inputMode="tel" maxLength={20} autoComplete="section-booking-customer tel" />
             {fieldError('phone')}
           </div>
         </div>
         <div className="field">
-          {label('note', 'Ghi chú')}
+          {label('note', t('add.note'))}
           <textarea {...control('note')} rows={3} maxLength={500} autoComplete="off" />
           {fieldError('note')}
         </div>
       </fieldset>
       <ErrorBox error={error} />
       <div className="actions">
-        <button type="submit" className="btn" disabled={busy || !services?.length}>{busy ? 'Đang tạo lịch…' : 'Tạo lịch hẹn'}</button>
-        <button type="button" className="btn btn--ghost" disabled={busy} onClick={onCancel}>Đóng</button>
+        <button type="submit" className="btn" disabled={busy || !services?.length}>{t(busy ? 'add.creating' : 'add.create')}</button>
+        <button type="button" className="btn btn--ghost" disabled={busy} onClick={onCancel}>{common('close')}</button>
       </div>
-      <span className="sr-only" role="status">{busy ? 'Đang tạo lịch hẹn, vui lòng chờ.' : ''}</span>
+      <span className="sr-only" role="status">{busy ? t('add.wait') : ''}</span>
     </form>
   );
 }

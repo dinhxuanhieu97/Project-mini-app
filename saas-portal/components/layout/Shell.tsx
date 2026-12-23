@@ -3,7 +3,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type MouseEvent, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslations } from 'use-intl';
 import { api } from '../../lib/client';
+import type { T } from '../../lib/i18n/messages';
+import { useFormat, useOpenLocales } from '../../lib/i18n/provider';
 import { tabTitle } from '../../features/alerts/lib/alerts';
 import { FLASH_KEY, SHOP_KEY } from '../../lib/session-keys';
 import { confirmLeave, discardAll } from '../../lib/dirty';
@@ -12,6 +15,7 @@ import { ArrivalBanner, useNewBookings, useNewFeedback, useNewOrders } from '../
 import { NotificationBell } from '../../features/alerts/components/NotificationBell';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
 import { ErrorBox, StatusNotice } from '../ui/ui';
+import { LocaleMenuItems } from '../ui/LocaleSwitch';
 import { NavIcon } from '../ui/NavIcon';
 import { COMING_SOON } from '../../features/coming-soon/lib/catalog';
 
@@ -37,84 +41,76 @@ export function useShop() {
   return v;
 }
 
-/** Menu nhóm theo việc. Nhóm đầu không có tiêu đề. */
-const NAV_GROUPS: { title?: string; items: { href: string; label: string }[] }[] = [
-  { items: [{ href: '/', label: 'Tổng quan' }] },
+type ShellKey = Parameters<T<'shell'>>[0];
+
+/** Menu nhóm theo việc; `title`, `label` là khóa trong `messages/<ngôn ngữ>/shell.json`. Nhóm đầu không có tiêu đề. */
+interface NavGroup {
+  title?: ShellKey;
+  items: { href: string; label: ShellKey }[];
+}
+const NAV_GROUPS: NavGroup[] = [
+  { items: [{ href: '/', label: 'nav.overview' }] },
   {
-    title: 'Bán hàng',
+    title: 'group.sales',
     items: [
-      { href: '/orders', label: 'Đơn hàng' },
-      { href: '/bookings', label: 'Lịch hẹn' },
-      { href: '/customers', label: 'Khách hàng' },
-      { href: '/feedback', label: 'Phản ánh' },
-      { href: '/dossiers', label: 'Hồ sơ' },
-      { href: '/payments', label: 'Thanh toán' },
-      { href: '/alerts', label: 'Thông báo' },
+      { href: '/orders', label: 'nav.orders' },
+      { href: '/bookings', label: 'nav.bookings' },
+      { href: '/customers', label: 'nav.customers' },
+      { href: '/feedback', label: 'nav.feedback' },
+      { href: '/dossiers', label: 'nav.dossiers' },
+      { href: '/payments', label: 'nav.payments' },
+      { href: '/alerts', label: 'nav.alerts' },
     ],
   },
   {
-    title: 'Nội dung',
+    title: 'group.content',
     items: [
-      { href: '/content/product', label: 'Sản phẩm' },
-      { href: '/content/category', label: 'Danh mục' },
-      { href: '/content/banner', label: 'Banner' },
-      { href: '/content/service', label: 'Dịch vụ' },
-      { href: '/content/promotion', label: 'Ưu đãi' },
-      { href: '/content/post', label: 'Tin tức' },
-      { href: '/content/branch', label: 'Chi nhánh' },
+      { href: '/content/product', label: 'nav.product' },
+      { href: '/content/category', label: 'nav.category' },
+      { href: '/content/banner', label: 'nav.banner' },
+      { href: '/content/service', label: 'nav.service' },
+      { href: '/content/promotion', label: 'nav.promotion' },
+      { href: '/content/post', label: 'nav.post' },
+      { href: '/content/branch', label: 'nav.branch' },
     ],
   },
   {
-    title: 'Giao diện',
+    title: 'group.design',
     items: [
-      { href: '/builder', label: 'Giao diện' },
-      { href: '/kho-mau', label: 'Kho mẫu' },
-      { href: '/addons', label: 'Kho tiện ích' },
+      { href: '/builder', label: 'nav.builder' },
+      { href: '/kho-mau', label: 'nav.templates' },
+      { href: '/addons', label: 'nav.addons' },
     ],
   },
   {
-    title: 'Cửa hàng',
+    title: 'group.shop',
     items: [
-      { href: '/profile', label: 'Thông tin cửa hàng' },
-      { href: '/members', label: 'Thành viên' },
+      { href: '/profile', label: 'nav.profile' },
+      { href: '/members', label: 'nav.members' },
     ],
   },
   {
-    title: 'Sắp ra mắt',
-    items: COMING_SOON.map((p) => ({ href: `/${p.slug}`, label: p.title })),
+    title: 'group.soon',
+    items: COMING_SOON.map((p) => ({ href: `/${p.slug}`, label: `soon.${p.slug}` as ShellKey })),
   },
   {
-    title: 'Tài khoản & gói',
+    title: 'group.account',
     items: [
-      { href: '/usage', label: 'Tài nguyên' },
-      { href: '/wallet', label: 'Ví Credit' },
-      { href: '/account', label: 'Cài đặt' },
+      { href: '/usage', label: 'nav.usage' },
+      { href: '/wallet', label: 'nav.wallet' },
+      { href: '/account', label: 'nav.account' },
     ],
   },
 ];
 const NAV_COLLAPSED_KEY = 'portal-nav-collapsed';
 /** Thanh điều hướng dưới trên điện thoại; các mục còn lại nằm trong ngăn "Thêm". */
 const QUICK_NAV = ['/', '/orders', '/bookings', '/builder'];
-const ROLE_LABEL: Record<ShopInfo['role'], string> = { OWNER: 'Chủ cửa hàng', ADMIN: 'Quản lý', STAFF: 'Nhân viên' };
 /** Từ 1024px trở lên mới có thanh bên cố định (giống Dashboard PNTicket). */
 const DESKTOP = '(min-width: 1024px)';
 
 /** Mục menu ứng với đường dẫn: trùng hẳn, hoặc là trang con (vd. /content/product/123). */
 function isActive(href: string, path: string) {
   return path === href || (href !== '/' && path.startsWith(href + '/'));
-}
-
-/** Ngày giờ ở đầu trang theo giờ Việt Nam. */
-function nowText() {
-  return new Intl.DateTimeFormat('vi-VN', {
-    weekday: 'long',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Ho_Chi_Minh',
-  }).format(new Date());
 }
 
 function Icon({ d, size = 18 }: { d: string; size?: number }) {
@@ -133,14 +129,51 @@ const ICON = {
   chevronDown: 'M6 9l6 6 6-6',
   chevronUp: 'M6 15l6-6 6 6',
   help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 17h.01',
+  language: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z',
   doc: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z',
   check: 'M5 12l5 5 9-10',
 };
 
+/** Mục có menu phụ trong menu tài khoản (Ngôn ngữ, Trợ giúp). */
+function AccountFlyout({ label, icon, side, children }: { label: string; icon: string; side: 'left' | 'right'; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  // Chuột: rê vào là mở, bấm chỉ giữ mở. Cảm ứng và màn hẹp: chỉ bấm mới bật/tắt; chạm cũng sinh sự kiện rê vào,
+  // nghe cả hai thì chạm lần đầu vừa mở vừa đóng.
+  const hover = () => window.matchMedia('(hover: hover) and (min-width: 641px)').matches;
+  return (
+    <div className="account__help" onMouseEnter={() => hover() && setOpen(true)} onMouseLeave={() => hover() && setOpen(false)}>
+      <button
+        type="button"
+        role="menuitem"
+        className="account__item"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => hover() || !o)}
+      >
+        <Icon d={icon} size={20} />
+        {label}
+        <span className="account__chev" aria-hidden="true">
+          <Icon d={open ? ICON.chevronUp : ICON.chevronDown} size={16} />
+        </span>
+      </button>
+      {open && (
+        <div className={`account__fly account__fly--${side}`}>
+          <div className="account__flypanel" role="group" aria-label={label}>
+            {children}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Nội dung menu tài khoản, dùng chung cho chân thanh bên và topbar (S135). Gọn theo menu của ChatGPT. */
 function AccountMenuBody({ name, email, roleLabel, manager, initial, flyout, onNavigate, onLogout }: { name: string; email: string; roleLabel: string; manager: boolean; initial: string; flyout: 'left' | 'right'; onNavigate: () => void; onLogout: () => void }) {
-  const [help, setHelp] = useState(false);
+  const t = useTranslations('shell');
+  const legal = useTranslations('common.legal');
+  const common = useTranslations('common');
+  const manyLocales = useOpenLocales().length > 1;
   const item = (href: string, label: string, icon: ReactNode) => (
     <Link href={href} role="menuitem" className="account__item" onClick={onNavigate}>
       {icon}
@@ -161,49 +194,40 @@ function AccountMenuBody({ name, email, roleLabel, manager, initial, flyout, onN
         </span>
       </div>
       <div className="account__sep" />
-      {manager && item('/wallet', 'Ví Credit', <NavIcon href="/wallet" />)}
-      {item('/usage', 'Tài nguyên', <NavIcon href="/usage" />)}
-      {manager && item('/profile', 'Thông tin cửa hàng', <NavIcon href="/profile" />)}
-      {item('/account', 'Cài đặt', <NavIcon href="/account" />)}
+      {manager && item('/wallet', t('nav.wallet'), <NavIcon href="/wallet" />)}
+      {item('/usage', t('nav.usage'), <NavIcon href="/usage" />)}
+      {manager && item('/profile', t('nav.profile'), <NavIcon href="/profile" />)}
+      {item('/account', t('nav.account'), <NavIcon href="/account" />)}
       <div className="account__sep" />
-      <div className="account__help" onMouseEnter={() => setHelp(true)} onMouseLeave={() => setHelp(false)}>
-        <button type="button" role="menuitem" className="account__item" aria-haspopup="menu" aria-expanded={help} onClick={() => {
-            // Chuột: rê vào đã mở, bấm chỉ giữ mở. Cảm ứng và màn hẹp (không rê được): bấm để bật/tắt.
-            const hover = window.matchMedia('(hover: hover) and (min-width: 641px)').matches;
-            setHelp((h) => (hover ? true : !h));
-          }}
-        >
-          <Icon d={ICON.help} size={20} />
-          Trợ giúp
-          <span className="account__chev" aria-hidden="true">
-            <Icon d={help ? ICON.chevronUp : ICON.chevronDown} size={16} />
-          </span>
-        </button>
-        {help && (
-          <div className={`account__fly account__fly--${flyout}`}>
-            <div className="account__flypanel" role="group" aria-label="Trợ giúp">
-              {item('/dieu-khoan', 'Điều khoản dịch vụ', <Icon d={ICON.doc} size={20} />)}
-              {item('/chinh-sach-du-lieu', 'Chính sách dữ liệu', <Icon d={ICON.shield} size={20} />)}
-            </div>
-          </div>
-        )}
-      </div>
+      {manyLocales && (
+        <AccountFlyout label={common('language')} icon={ICON.language} side={flyout}>
+          <LocaleMenuItems />
+        </AccountFlyout>
+      )}
+      <AccountFlyout label={t('help')} icon={ICON.help} side={flyout}>
+        {item('/dieu-khoan', legal('terms'), <Icon d={ICON.doc} size={20} />)}
+        {item('/chinh-sach-du-lieu', legal('privacy'), <Icon d={ICON.shield} size={20} />)}
+      </AccountFlyout>
       <button type="button" role="menuitem" className="account__item account__item--danger" onClick={onLogout}>
         <Icon d={ICON.logout} size={20} />
-        Đăng xuất
+        {t('signOut')}
       </button>
     </>
   );
 }
 
 /** Chỉ hiện với quản trị viên nền tảng, trong nhóm "Quản trị". */
-const PLATFORM_NAV = [
-  { href: '/platform/topups', label: 'Nạp tiền' },
-  { href: '/platform/invoices', label: 'Hóa đơn' },
+const PLATFORM_NAV: NavGroup['items'] = [
+  { href: '/platform/topups', label: 'nav.topups' },
+  { href: '/platform/invoices', label: 'nav.invoices' },
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const t = useTranslations('shell');
+  const common = useTranslations('common');
+  const format = useFormat();
+  const alerts = useTranslations('alerts');
   const [me, setMe] = useState<Me>();
   const [shopId, setShopId] = useState<string>();
   const [error, setError] = useState<unknown>();
@@ -337,11 +361,11 @@ export function Shell({ children }: { children: ReactNode }) {
   // Chỉ tính ở trình duyệt để không lệch khi hydrate.
   const [now, setNow] = useState('');
   useEffect(() => {
-    const tick = () => setNow(nowText());
+    const tick = () => setNow(format.now(new Date()));
     tick();
     const timer = setInterval(tick, 30_000);
     return () => clearInterval(timer);
-  }, []);
+  }, [format]);
 
   const [flash, setFlash] = useState<string>();
   useEffect(() => {
@@ -374,7 +398,7 @@ export function Shell({ children }: { children: ReactNode }) {
       .then((s) => setPlan(s.plan))
       .catch(() => undefined);
   }, [shopId]);
-  const notice = plan ? planNotice(plan, new Date()) : null;
+  const notice = plan ? planNotice(plan, new Date(), alerts, format) : null;
 
   const orders = useNewOrders(shopId);
   const bookings = useNewBookings(shopId);
@@ -387,12 +411,12 @@ export function Shell({ children }: { children: ReactNode }) {
     api<{ pending: number; overdue: number }>('/api/proxy/platform/invoices/summary').then(setInvoices).catch(() => undefined);
   }, [isPlatformAdmin, path]);
   const waiting: Record<string, { count: number; label: string } | undefined> = {
-    '/orders': { count: orders.count, label: `${orders.count} đơn chờ xác nhận` },
-    '/bookings': { count: bookings.count, label: `${bookings.count} lịch hẹn chờ xác nhận` },
-    '/feedback': { count: feedback.count, label: `${feedback.count} phản ánh mới` },
+    '/orders': { count: orders.count, label: t('waiting.orders', { n: orders.count }) },
+    '/bookings': { count: bookings.count, label: t('waiting.bookings', { n: bookings.count }) },
+    '/feedback': { count: feedback.count, label: t('waiting.feedback', { n: feedback.count }) },
     '/platform/invoices': invoices && {
       count: invoices.pending,
-      label: `${invoices.pending} hóa đơn chờ xuất${invoices.overdue ? `, ${invoices.overdue} quá 1 ngày` : ''}`,
+      label: t(invoices.overdue ? 'waiting.invoicesOverdue' : 'waiting.invoices', { n: invoices.pending, overdue: invoices.overdue }),
     },
   };
   useEffect(() => {
@@ -423,22 +447,23 @@ export function Shell({ children }: { children: ReactNode }) {
             <ErrorBox error={error} />
             {/* Không có khung menu khi chưa tải được tài khoản: cho thử lại tại chỗ. */}
             <button type="button" className="btn btn--ghost" onClick={() => window.location.reload()}>
-              Thử lại
+              {common('retry')}
             </button>
           </div>
         ) : (
-          'Đang tải…'
+          common('loading')
         )}
       </div>
     );
   const shop = me.merchants.find((s) => s.id === shopId);
 
-  const allNav = [...NAV_GROUPS, ...(me.user.isPlatformAdmin ? [{ title: 'Quản trị', items: PLATFORM_NAV }] : [])];
+  const groups: NavGroup[] = [...NAV_GROUPS, ...(me.user.isPlatformAdmin ? [{ title: 'group.platform' as const, items: PLATFORM_NAV }] : [])];
+  const allNav = groups.map((g) => ({ title: g.title && t(g.title), items: g.items.map((n) => ({ href: n.href, label: t(n.label) })) }));
   const flatNav = allNav.flatMap((g) => g.items.map((n) => ({ ...n, group: g.title })));
   const current = flatNav.find((n) => n.href === path) ?? flatNav.find((n) => isActive(n.href, path));
   const shopName = shop?.name ?? 'Mini App Portal';
   const userName = me.user.name?.trim() || me.user.email;
-  const roleLabel = shop ? ROLE_LABEL[shop.role] : me.user.isPlatformAdmin ? 'Quản trị nền tảng' : 'Chưa có cửa hàng';
+  const roleLabel = t(shop ? `role.${shop.role}` : me.user.isPlatformAdmin ? 'role.platform' : 'role.none');
   const initial = (s: string) => s.trim().charAt(0).toUpperCase() || 'M';
   const quick = QUICK_NAV.map((href) => flatNav.find((n) => n.href === href)!).filter(Boolean);
   const moreCount = Object.entries(waiting).reduce((sum, [href, w]) => sum + (QUICK_NAV.includes(href) ? 0 : w?.count ?? 0), 0);
@@ -455,7 +480,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <small>Mini App Portal</small>
         </span>
       </Link>
-      <nav aria-label="Điều hướng quản trị">
+      <nav aria-label={t('menuNav')}>
         {allNav.map((g) => (
           <div key={g.title ?? 'main'} className="side__group">
             {g.title && <p className="side__group-title">{g.title}</p>}
@@ -484,7 +509,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </nav>
       <div className="side__account side-account">
         {sideMenu && (
-          <div className="account__menu side-account__menu" role="menu" aria-label="Tài khoản">
+          <div className="account__menu side-account__menu" role="menu" aria-label={t('account')}>
             <AccountMenuBody name={userName} email={me.user.email} roleLabel={roleLabel} manager={shop?.role !== 'STAFF'} initial={initial(userName)} flyout="right" onNavigate={() => setSideMenu(false)} onLogout={logout} />
           </div>
         )}
@@ -493,7 +518,7 @@ export function Shell({ children }: { children: ReactNode }) {
           className="side-account__btn"
           aria-haspopup="menu"
           aria-expanded={sideMenu}
-          aria-label={`Tài khoản ${userName}`}
+          aria-label={t('accountOf', { name: userName })}
           data-label={sideMenu ? undefined : `${userName} · ${roleLabel}`}
           onClick={() => setSideMenu((o) => !o)}
         >
@@ -515,17 +540,17 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className={`shell${collapsed ? ' shell--collapsed' : ''}`} onClickCapture={guardLinks}>
       <a href="#main" className="skip-link">
-        Đến nội dung chính
+        {t('skip')}
       </a>
-      <aside className="side side--rail" aria-label="Menu" onMouseOver={showTip} onFocus={showTip} onMouseLeave={hideTip} onBlur={hideTip}>
+      <aside className="side side--rail" aria-label={t('menu')} onMouseOver={showTip} onFocus={showTip} onMouseLeave={hideTip} onBlur={hideTip}>
         <button
           type="button"
           className="side__collapse"
           onClick={toggleCollapsed}
           aria-expanded={!collapsed}
           aria-keyshortcuts="["
-          aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
-          data-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+          aria-label={t(collapsed ? 'menuExpand' : 'menuCollapse')}
+          data-label={t(collapsed ? 'menuExpand' : 'menuCollapse')}
         >
           {/* Một mũi tên, xoay 180° theo trạng thái (CSS dựa vào aria-expanded). */}
           <Icon d={ICON.chevronLeft} size={15} />
@@ -540,10 +565,10 @@ export function Shell({ children }: { children: ReactNode }) {
           document.body,
         )}
       {drawer && (
-        <div ref={drawerRef} className="drawer" role="dialog" aria-modal="true" aria-label="Điều hướng">
+        <div ref={drawerRef} className="drawer" role="dialog" aria-modal="true" aria-label={t('menuDrawer')}>
           <div className="drawer__backdrop" onClick={() => setDrawer(false)} />
           <aside className="side side--drawer">
-            <button type="button" className="shell-btn drawer__close" aria-label="Đóng menu" onClick={() => setDrawer(false)} autoFocus>
+            <button type="button" className="shell-btn drawer__close" aria-label={t('menuClose')} onClick={() => setDrawer(false)} autoFocus>
               <Icon d={ICON.close} />
             </button>
             {navigation}
@@ -551,13 +576,13 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       )}
       <header className="topbar">
-        <button type="button" className="shell-btn topbar__menu" aria-label="Mở menu" aria-expanded={drawer} aria-haspopup="dialog" onClick={openDrawer}>
+        <button type="button" className="shell-btn topbar__menu" aria-label={t('menuOpen')} aria-expanded={drawer} aria-haspopup="dialog" onClick={openDrawer}>
           <Icon d={ICON.menu} />
         </button>
         <div className="topbar__title">
           <p className="topbar__crumb">
             {current?.group && <span>{current.group} › </span>}
-            {current?.label ?? 'Quản trị'}
+            {current?.label ?? t('fallbackTitle')}
           </p>
           <p className="topbar__date">{now || '\u00a0'}</p>
         </div>
@@ -571,7 +596,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 className="shop-pick__btn"
-                aria-label={`Cửa hàng: ${shopName}. Đổi cửa hàng`}
+                aria-label={t('shopSwitch', { name: shopName })}
                 aria-haspopup="listbox"
                 aria-expanded={shopMenu}
                 onClick={() => setShopMenu((o) => !o)}
@@ -589,7 +614,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 <ul
                   className="shop-pick__menu"
                   role="listbox"
-                  aria-label="Chọn cửa hàng"
+                  aria-label={t('shopChoose')}
                   ref={(el) => el?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus()}
                   onKeyDown={(e) => {
                     const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="option"]')];
@@ -631,8 +656,8 @@ export function Shell({ children }: { children: ReactNode }) {
                         <span className="shop-pick__text">
                           <b>{s.name}</b>
                           <small>
-                            {ROLE_LABEL[s.role]}
-                            {dup && ` · mã ${s.id.slice(-4)}`}
+                            {t(`role.${s.role}`)}
+                            {dup && ` · ${t('shopCode', { code: s.id.slice(-4) })}`}
                           </small>
                         </span>
                         {selected && <Icon d={ICON.check} size={16} />}
@@ -646,7 +671,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
         {shop && <NotificationBell key={`${me.user.id}:${shop.id}`} merchantId={shop.id} userId={me.user.id} plan={notice} invoices={invoices} />}
         <div className="account" ref={accountRef}>
-          <button type="button" className="account__btn" aria-label="Tài khoản" aria-haspopup="menu" aria-expanded={account} onClick={() => setAccount((a) => !a)}>
+          <button type="button" className="account__btn" aria-label={t('account')} aria-haspopup="menu" aria-expanded={account} onClick={() => setAccount((a) => !a)}>
             <span className="avatar avatar--round">{initial(userName)}</span>
           </button>
           {account && (
@@ -659,14 +684,14 @@ export function Shell({ children }: { children: ReactNode }) {
       <main id="main" tabIndex={-1} className="main">
         {flash && (
           <div className="flash">
-            <StatusNotice>{flash} <Link href="/">Xem các bước bắt đầu</Link></StatusNotice>
+            <StatusNotice>{flash} <Link href="/">{t('firstSteps')}</Link></StatusNotice>
           </div>
         )}
         {me.user.emailVerified === false && <VerifyEmailBanner email={me.user.email} />}
         {[orders, bookings, feedback].map((f) => f.arrived && <ArrivalBanner key={f.arrived.tag} arrival={f.arrived} onClose={f.dismiss} />)}
         {path.startsWith('/platform/') ? (
           // Trang quản trị nền tảng không gắn với cửa hàng nào.
-          me.user.isPlatformAdmin ? children : <div className="alert">Chỉ quản trị viên nền tảng xem được trang này.</div>
+          me.user.isPlatformAdmin ? children : <div className="alert">{t('platformOnly')}</div>
         ) : shop ? (
           // key theo shop: đổi cửa hàng thì dựng lại toàn bộ trang, không lẫn dữ liệu.
           <ShopContext.Provider
@@ -675,20 +700,20 @@ export function Shell({ children }: { children: ReactNode }) {
           >
             {notice && (
               <div className={`alert ${notice.tone === 'error' ? 'alert--error' : ''}`} role="status">
-                {notice.text} {path !== '/usage' && <Link href="/usage">Xem tài nguyên</Link>}
+                {notice.text} {path !== '/usage' && <Link href="/usage">{t('seeUsage')}</Link>}
               </div>
             )}
-            {shop.role === 'STAFF' && <div className="alert">Vai trò STAFF xử lý được đơn hàng; các phần khác chỉ xem.</div>}
+            {shop.role === 'STAFF' && <div className="alert">{t('staffNote')}</div>}
             {children}
           </ShopContext.Provider>
         ) : (
           <div className={isGalleryPath(path) ? 'stack stack--wide' : 'stack'}>
             <div className="alert">
-              Tài khoản chưa thuộc cửa hàng nào. <Link href="/kho-mau">Tạo cửa hàng từ Kho mẫu</Link>, hoặc nhờ chủ cửa hàng gửi lời mời vào email của bạn.
+              {t.rich('noShop', { create: (text) => <Link href="/kho-mau">{text}</Link> })}
               {path !== '/account' && (
                 <>
                   {' '}
-                  Vừa xóa nhầm? <Link href="/account">Khôi phục cửa hàng</Link>.
+                  {t.rich('noShopRestore', { restore: (text) => <Link href="/account">{text}</Link> })}
                 </>
               )}
             </div>
@@ -696,10 +721,10 @@ export function Shell({ children }: { children: ReactNode }) {
             {opensWithoutShop(path) && children}
           </div>
         )}
-        <footer className="shell__foot">{shopName} · Giờ Việt Nam (UTC+7)</footer>
+        <footer className="shell__foot">{t('foot', { shop: shopName })}</footer>
       </main>
       {!drawer && (
-        <nav className="bottom-nav" aria-label="Điều hướng nhanh">
+        <nav className="bottom-nav" aria-label={t('menuQuick')}>
           {quick.map((n) => (
             <Link key={n.href} href={n.href} aria-current={isActive(n.href, path) && current?.href === n.href ? 'page' : undefined}>
               <NavIcon href={n.href} />
@@ -707,9 +732,9 @@ export function Shell({ children }: { children: ReactNode }) {
               {!!waiting[n.href]?.count && <b className="nav-dot" aria-label={waiting[n.href]!.label} />}
             </Link>
           ))}
-          <button type="button" aria-haspopup="dialog" onClick={openDrawer} aria-label={moreCount ? `Thêm, ${moreCount} việc chờ` : 'Thêm'}>
+          <button type="button" aria-haspopup="dialog" onClick={openDrawer} aria-label={moreCount ? t('moreWaiting', { n: moreCount }) : t('more')}>
             <Icon d={ICON.more} size={20} />
-            <span>Thêm</span>
+            <span>{t('more')}</span>
             {moreCount > 0 && <b className="nav-dot" aria-hidden="true" />}
           </button>
         </nav>
@@ -720,6 +745,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
 /** Email chưa xác minh (T2): nhắc mở thư, cho gửi lại. */
 function VerifyEmailBanner({ email }: { email: string }) {
+  const t = useTranslations('shell.verify');
   const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
   const [error, setError] = useState<unknown>();
 
@@ -739,12 +765,12 @@ function VerifyEmailBanner({ email }: { email: string }) {
   return (
     <div className="alert alert--warn verify-banner" role="status">
       {state === 'sent' ? (
-        <span>Đã gửi lại thư xác minh tới {email}. Kiểm tra hộp thư, cả mục thư rác.</span>
+        <span>{t('sent', { email })}</span>
       ) : (
         <>
-          <span>Email {email} chưa được xác minh. Mở thư chúng tôi đã gửi và bấm liên kết xác minh.</span>
+          <span>{t('pending', { email })}</span>
           <button type="button" className="btn btn--ghost" onClick={resend} disabled={state === 'busy'}>
-            {state === 'busy' ? 'Đang gửi…' : 'Gửi lại thư xác minh'}
+            {t(state === 'busy' ? 'sending' : 'resend')}
           </button>
         </>
       )}

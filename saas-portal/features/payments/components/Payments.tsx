@@ -1,15 +1,16 @@
 'use client';
-import { PAYMENT_REVIEW_LABELS, type BankTransaction, type PaymentAccount } from '@saas/schema';
+import { type BankTransaction, type PaymentAccount } from '@saas/schema';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { useFormUnsaved } from '../../../lib/useUnsaved';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
+import { useFormat } from '../../../lib/i18n/provider';
 
 const BASE = '/api/proxy/manage/payments';
 const REFRESH_MS = 30_000;
-const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
 
 interface AccountData {
   account: PaymentAccount | null;
@@ -19,10 +20,11 @@ interface AccountData {
 
 export function Payments() {
   const { shop } = useShop();
+  const t = useTranslations('payments');
   return (
     <div className="stack stack--wide">
       <div className="head">
-        <h1>Thanh toán</h1>
+        <h1>{t('title')}</h1>
       </div>
       <div className="page-cols">
         {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
@@ -39,6 +41,7 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
   const [saved, setSaved] = useState<string>();
   const [busy, setBusy] = useState(false);
   const unsaved = useFormUnsaved();
+  const t = useTranslations('payments');
 
   const load = useCallback(() => {
     api<AccountData>(`${BASE}/account`, { merchantId }).then(setData, setError);
@@ -68,9 +71,7 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
         setData(r);
         if (r.webhookKey) setKey(r.webhookKey);
         setSaved(
-          old && old !== r.account?.accountNumber
-            ? `Đã lưu tài khoản nhận tiền. Khách đặt đơn trước đó có thể vẫn chuyển vào tài khoản cũ ${old}. Hãy giữ tài khoản cũ trên SePay đến khi các đơn đó xong.`
-            : 'Đã lưu tài khoản nhận tiền.',
+          old && old !== r.account?.accountNumber ? t('account.savedChanged', { old }) : t('account.saved'),
         );
         unsaved.clear();
       }
@@ -83,7 +84,7 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
     }
   }
 
-  if (!data) return error ? <LoadError error={error} /> : <p>Đang tải tài khoản nhận tiền…</p>;
+  if (!data) return error ? <LoadError error={error} /> : <p>{t('account.loading')}</p>;
   const a = data.account;
   const input = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
     <label className="field">
@@ -94,26 +95,26 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
   return (
     <>
       <section className="card stack">
-        <h2>Tài khoản nhận tiền</h2>
+        <h2>{t('account.title')}</h2>
         <p className="muted">
-          Khách chuyển khoản thẳng vào tài khoản này, nền tảng không giữ tiền.
-          {!a && ' Khi chưa cài, Mini App chỉ có trả tiền khi nhận hàng.'}
-          {!isOwner && ' Chỉ chủ cửa hàng được thay đổi.'}
+          {t('account.intro')}
+          {!a && ` ${t('account.none')}`}
+          {!isOwner && ` ${t('account.ownerOnly')}`}
         </p>
         <form key={a?.updatedAt ?? 'new'} className="stack" onSubmit={submit} aria-busy={busy} onChange={(e) => { setSaved(undefined); unsaved.onChange(e); }}>
-          {input('bankCode', 'Mã ngân hàng', { defaultValue: a?.bankCode, placeholder: 'Ví dụ MBBank, Vietcombank, ACB', maxLength: 20 })}
-          {input('accountNumber', 'Số tài khoản', { defaultValue: a?.accountNumber, maxLength: 30, autoComplete: 'off' })}
-          {input('accountName', 'Tên chủ tài khoản', { defaultValue: a?.accountName, maxLength: 120 })}
-          {isOwner && input('password', 'Mật khẩu đăng nhập (xác nhận thay đổi)', { type: 'password', autoComplete: 'current-password', maxLength: 128 })}
+          {input('bankCode', t('account.bankCode'), { defaultValue: a?.bankCode, placeholder: t('account.bankCodeExample'), maxLength: 20 })}
+          {input('accountNumber', t('account.number'), { defaultValue: a?.accountNumber, maxLength: 30, autoComplete: 'off' })}
+          {input('accountName', t('account.name'), { defaultValue: a?.accountName, maxLength: 120 })}
+          {isOwner && input('password', t('account.password'), { type: 'password', autoComplete: 'current-password', maxLength: 128 })}
           <ErrorBox error={error} />
           {isOwner && (
             <div className="actions">
               <button type="submit" className="btn" disabled={busy}>
-                {busy ? 'Đang xử lý…' : 'Lưu tài khoản'}
+                {t(busy ? 'account.processing' : 'account.save')}
               </button>
               {a && (
                 <button type="submit" value="rotate" className="btn btn--ghost" disabled={busy} formNoValidate>
-                  Tạo khóa webhook mới
+                  {t('account.rotate')}
                 </button>
               )}
             </div>
@@ -123,23 +124,23 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
       </section>
       {a && (
         <section className="card stack">
-          <h2>Kết nối SePay để đơn tự chuyển “Đã thanh toán”</h2>
+          <h2>{t('sepay.title')}</h2>
           <ol className="steps">
-            <li>Trên SePay, liên kết đúng tài khoản ngân hàng ở trên.</li>
+            <li>{t('sepay.link')}</li>
             <li>
-              Thêm webhook cho giao dịch tiền vào, địa chỉ:
+              {t('sepay.webhook')}
               <code className="secret">{data.webhookUrl}</code>
             </li>
-            <li>Chọn xác thực “API Key” và dán khóa webhook của cửa hàng.</li>
-            <li>Nếu bật nhận diện mã thanh toán: tiền tố DH, phần sau 6 ký tự gồm số và chữ.</li>
+            <li>{t('sepay.apiKey')}</li>
+            <li>{t('sepay.code')}</li>
           </ol>
           {key ? (
             <div className="alert">
-              Khóa webhook (chỉ hiện một lần, chép ngay):
+              {t('sepay.keyOnce')}
               <code className="secret">{key}</code>
             </div>
           ) : (
-            <p className="muted">Khóa webhook chỉ hiện lúc tạo. Mất khóa thì tạo khóa mới rồi cập nhật trên SePay.</p>
+            <p className="muted">{t('sepay.keyHidden')}</p>
           )}
         </section>
       )}
@@ -150,6 +151,8 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
 function Transactions({ merchantId }: { merchantId: string }) {
   const [items, setItems] = useState<BankTransaction[]>();
   const [error, setError] = useState<unknown>();
+  const tr = useTranslations('payments');
+  const format = useFormat();
 
   const load = useCallback(() => {
     api<{ items: BankTransaction[] }>(`${BASE}/transactions`, { merchantId }).then((r) => {
@@ -166,27 +169,27 @@ function Transactions({ merchantId }: { merchantId: string }) {
   return (
     <section className="card stack">
       <div className="head">
-        <h2>Tiền về gần đây</h2>
+        <h2>{tr('txns.title')}</h2>
         <button type="button" className="btn btn--ghost" onClick={load}>
-          Tải lại
+          {tr('txns.reload')}
         </button>
       </div>
       <ErrorBox error={error} />
       {!items ? (
-        !error && <p>Đang tải giao dịch…</p>
+        !error && <p>{tr('txns.loading')}</p>
       ) : !items.length ? (
-        <p className="muted">Chưa có giao dịch nào SePay báo về.</p>
+        <p className="muted">{tr('txns.empty')}</p>
       ) : (
         <ul className="txns">
           {items.map((t) => (
             <li key={t.id}>
-              <strong>+{vnd(t.amount)}</strong>
+              <strong>+{format.vnd(t.amount)}</strong>
               <span>{t.orderCode ?? '—'}</span>
-              <span className="muted">{new Date(t.paidAt).toLocaleString('vi-VN')}</span>
+              <span className="muted">{format.dateTime(t.paidAt)}</span>
               <span className="muted txns__content">
-                {t.content || 'Không có nội dung'} · TK {t.accountNumber}
+                {t.content || tr('txns.noContent')} · {tr('txns.account', { number: t.accountNumber })}
               </span>
-              {t.review && <span className="badge badge--pay-unpaid">Cần kiểm tra: {PAYMENT_REVIEW_LABELS[t.review]}</span>}
+              {t.review && <span className="badge badge--pay-unpaid">{tr('txns.review', { reason: tr(`reason.${t.review}`) })}</span>}
             </li>
           ))}
         </ul>

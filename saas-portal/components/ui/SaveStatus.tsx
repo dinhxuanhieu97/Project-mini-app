@@ -1,11 +1,15 @@
+'use client';
+import { useTranslations } from 'use-intl';
+
 /** Tình trạng lưu, đặt cạnh nút Lưu để thấy ngay ở chỗ vừa bấm. */
 export function SaveStatus({ saved, dirty, failed }: { saved: boolean; dirty: boolean; failed: boolean }) {
+  const t = useTranslations('common.save');
   const [tone, text] = failed
-    ? ['error', 'Chưa lưu được. Xem lỗi ở đầu trang.']
+    ? ['error', t('failed')]
     : saved
-      ? ['ok', '✓ Đã lưu']
+      ? ['ok', t('saved')]
       : dirty
-        ? ['dirty', 'Có thay đổi chưa lưu']
+        ? ['dirty', t('dirty')]
         : ['ok', ''];
   // Luôn có mặt trong trang để trình đọc màn hình đọc được khi chữ đổi.
   return (

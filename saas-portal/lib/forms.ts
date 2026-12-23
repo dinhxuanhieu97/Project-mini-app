@@ -1,12 +1,17 @@
 /** Định nghĩa form cho từng loại nội dung và chuyển đổi form ⇄ dữ liệu API. Mã thuần, có test. */
 import { SYSTEM_PAGES, type ContentKind, type Link, type SystemPage } from '@saas/schema';
+import type { T } from './i18n/messages';
 
-export interface Field {
+type Text = T<'content'>;
+
+interface FieldRule {
   name: string;
-  label: string;
   type: 'text' | 'money' | 'number' | 'date' | 'link' | 'textarea' | 'bool';
   required?: boolean;
   max?: number;
+}
+export interface Field extends FieldRule {
+  label: string;
   hint?: string;
 }
 
@@ -21,119 +26,77 @@ export interface KindDef {
   fields: Field[];
 }
 
-export const KINDS: Record<ContentKind, KindDef> = {
-  banner: {
-    title: 'Banner',
-    addLabel: 'Thêm banner',
-    empty: 'Chưa có banner.',
-    titleLabel: 'Tiêu đề',
-    fields: [
-      { name: 'subtitle', label: 'Dòng phụ', type: 'text', max: 120 },
-      { name: 'link', label: 'Bấm vào thì mở', type: 'link' },
-    ],
-  },
-  service: {
-    title: 'Dịch vụ',
-    addLabel: 'Thêm dịch vụ',
-    empty: 'Chưa có dịch vụ.',
-    titleLabel: 'Tên dịch vụ',
-    fields: [
-      { name: 'price', label: 'Giá bán (đ)', type: 'money', required: true },
-      { name: 'originalPrice', label: 'Giá gốc (đ)', type: 'money', hint: 'Để trống nếu không giảm giá' },
-      { name: 'sessions', label: 'Số buổi', type: 'number' },
-      { name: 'durationMin', label: 'Thời lượng (phút)', type: 'number' },
-    ],
-  },
-  promotion: {
-    title: 'Ưu đãi',
-    addLabel: 'Thêm ưu đãi',
-    empty: 'Chưa có ưu đãi.',
-    titleLabel: 'Tên ưu đãi',
-    fields: [
-      { name: 'label', label: 'Dòng dẫn', type: 'text', max: 120, hint: 'Ví dụ: Giảm đến' },
-      { name: 'highlight', label: 'Nội dung nổi bật', type: 'text', required: true, max: 30, hint: 'Ví dụ: 30%' },
-      { name: 'note', label: 'Ghi chú', type: 'text', max: 120 },
-      { name: 'ctaLabel', label: 'Chữ trên nút', type: 'text', required: true, max: 20 },
-      { name: 'link', label: 'Nút mở', type: 'link', required: true },
-    ],
-  },
-  post: {
-    title: 'Tin tức',
-    addLabel: 'Viết bài mới',
-    empty: 'Chưa có bài viết.',
-    titleLabel: 'Tiêu đề bài',
-    fields: [
-      { name: 'tag', label: 'Nhãn', type: 'text', max: 30 },
-      { name: 'publishedAt', label: 'Ngày đăng', type: 'date', required: true },
-      { name: 'body', label: 'Nội dung', type: 'textarea', max: 20000 },
-    ],
-  },
-  branch: {
-    title: 'Chi nhánh',
-    addLabel: 'Thêm chi nhánh',
-    empty: 'Chưa có chi nhánh. Thêm địa chỉ để khách biết nơi đến.',
-    titleLabel: 'Tên chi nhánh',
-    fields: [
-      { name: 'address', label: 'Địa chỉ', type: 'text', required: true, max: 120 },
-      { name: 'phone', label: 'Số điện thoại', type: 'text', max: 20 },
-      { name: 'hours', label: 'Giờ mở cửa', type: 'text', max: 120, hint: 'Ví dụ: 9:00–20:00' },
-    ],
-  },
-  category: {
-    title: 'Danh mục',
-    titleLabel: 'Tên danh mục',
-    addLabel: 'Thêm danh mục',
-    empty: 'Chưa có danh mục. Tạo danh mục để khách tìm sản phẩm nhanh hơn.',
-    parent: { label: 'Nằm trong danh mục', none: 'Không (danh mục chính)' },
-    fields: [],
-  },
-  product: {
-    title: 'Sản phẩm',
-    titleLabel: 'Tên sản phẩm',
-    addLabel: 'Thêm sản phẩm',
-    empty: 'Chưa có sản phẩm. Thêm sản phẩm đầu tiên để khách thấy trong Mini App.',
-    parent: { label: 'Danh mục', none: 'Chưa phân loại' },
-    gallery: true,
-    fields: [
-      { name: 'price', label: 'Giá bán (đ)', type: 'money', required: true },
-      { name: 'originalPrice', label: 'Giá gốc (đ)', type: 'money', hint: 'Để trống nếu không giảm giá' },
-      { name: 'unit', label: 'Quy cách', type: 'text', max: 30, hint: 'Ví dụ: Chai 30ml' },
-      { name: 'featured', label: 'Sản phẩm nổi bật', type: 'bool' },
-      { name: 'description', label: 'Mô tả sản phẩm', type: 'textarea', max: 5000 },
-    ],
-  },
+/** Các ô của từng loại nội dung. Chữ hiện ra nằm ở `messages/<ngôn ngữ>/content.json`, xem `kindDef`. */
+export const FIELDS: Record<ContentKind, FieldRule[]> = {
+  banner: [
+    { name: 'subtitle', type: 'text', max: 120 },
+    { name: 'link', type: 'link' },
+  ],
+  service: [
+    { name: 'price', type: 'money', required: true },
+    { name: 'originalPrice', type: 'money' },
+    { name: 'sessions', type: 'number' },
+    { name: 'durationMin', type: 'number' },
+  ],
+  promotion: [
+    { name: 'label', type: 'text', max: 120 },
+    { name: 'highlight', type: 'text', required: true, max: 30 },
+    { name: 'note', type: 'text', max: 120 },
+    { name: 'ctaLabel', type: 'text', required: true, max: 20 },
+    { name: 'link', type: 'link', required: true },
+  ],
+  post: [
+    { name: 'tag', type: 'text', max: 30 },
+    { name: 'publishedAt', type: 'date', required: true },
+    { name: 'body', type: 'textarea', max: 20000 },
+  ],
+  branch: [
+    { name: 'address', type: 'text', required: true, max: 120 },
+    { name: 'phone', type: 'text', max: 20 },
+    { name: 'hours', type: 'text', max: 120 },
+  ],
+  category: [],
+  product: [
+    { name: 'price', type: 'money', required: true },
+    { name: 'originalPrice', type: 'money' },
+    { name: 'unit', type: 'text', max: 30 },
+    { name: 'featured', type: 'bool' },
+    { name: 'description', type: 'textarea', max: 5000 },
+  ],
 };
 
+export function kindDef(kind: ContentKind, t: Text): KindDef {
+  const text = (key: string) => t(`${kind}.${key}` as 'product.title');
+  return {
+    title: text('title'),
+    titleLabel: text('titleLabel'),
+    addLabel: text('addLabel'),
+    empty: text('empty'),
+    ...(kind === 'category' || kind === 'product' ? { parent: { label: text('parent'), none: text('parentNone') } } : {}),
+    ...(kind === 'product' ? { gallery: true } : {}),
+    fields: FIELDS[kind].map((f) => ({
+      ...f,
+      label: text(`fields.${f.name}`),
+      ...(t.has(`${kind}.hints.${f.name}` as 'product.title') ? { hint: text(`hints.${f.name}`) } : {}),
+    })),
+  };
+}
+
 /** Tên ô trên form của một loại nội dung, để báo lỗi đúng chữ chủ shop đang thấy. */
-export function fieldLabels(kind: ContentKind): Record<string, string> {
-  const def = KINDS[kind];
+export function fieldLabels(kind: ContentKind, t: Text): Record<string, string> {
+  const def = kindDef(kind, t);
   return {
     title: def.titleLabel,
     ...(def.parent ? { parentId: def.parent.label } : {}),
     ...Object.fromEntries(def.fields.map((f) => [f.name, f.label])),
-    ...(kind === 'product' ? { variants: 'Biến thể' } : {}),
+    ...(kind === 'product' ? { variants: t('product.fields.variants') } : {}),
   };
 }
 
-export const PAGE_LABELS: Record<SystemPage, string> = {
-  home: 'Trang chủ',
-  products: 'Sản phẩm',
-  services: 'Dịch vụ',
-  news: 'Tin tức',
-  cart: 'Giỏ hàng',
-  account: 'Cá nhân',
-  promotions: 'Ưu đãi',
-  branches: 'Chi nhánh',
-  orders: 'Đơn hàng',
-  about: 'Giới thiệu',
-  feedback: 'Phản ánh',
-  lookup: 'Tra cứu hồ sơ',
-};
-
-export const LINK_OPTIONS: { value: string; label: string }[] = [
-  ...SYSTEM_PAGES.map((p) => ({ value: `page:${p}`, label: `Trang ${PAGE_LABELS[p]}` })),
-  { value: 'follow_oa', label: 'Quan tâm Zalo OA' },
-  { value: 'chat_oa', label: 'Chat với Zalo OA' },
+export const linkOptions = (t: Text): { value: string; label: string }[] => [
+  ...SYSTEM_PAGES.map((p) => ({ value: `page:${p}`, label: t('link.page', { page: t(`page.${p}`) }) })),
+  { value: 'follow_oa', label: t('link.followOa') },
+  { value: 'chat_oa', label: t('link.chatOa') },
 ];
 
 export function linkToValue(link: Link | undefined): string {
@@ -155,14 +118,14 @@ export type FormValues = Record<string, string>;
 
 export function toForm(kind: ContentKind, data: Record<string, unknown> = {}): FormValues {
   return Object.fromEntries(
-    KINDS[kind].fields.map((f) => [f.name, f.type === 'link' ? linkToValue(data[f.name] as Link | undefined) : String(data[f.name] ?? '')]),
+    FIELDS[kind].map((f) => [f.name, f.type === 'link' ? linkToValue(data[f.name] as Link | undefined) : String(data[f.name] ?? '')]),
   );
 }
 
 /** Ô trống thì bỏ trường. Số tiền cho phép gõ dấu chấm/phẩy ngăn cách. Máy chủ vẫn kiểm lại. */
 export function toData(kind: ContentKind, form: FormValues): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const f of KINDS[kind].fields) {
+  for (const f of FIELDS[kind]) {
     const raw = (form[f.name] ?? '').trim();
     if (!raw) continue;
     if (f.type === 'bool') out[f.name] = raw === 'true';
@@ -190,9 +153,9 @@ export function categoryOptions(categories: CategoryRef[]): { id: string; label:
     ]);
 }
 
-export function contentLinkOptions(categories: CategoryRef[], products: { id: string; title: string }[]): { value: string; label: string }[] {
+export function contentLinkOptions(categories: CategoryRef[], products: { id: string; title: string }[], t: Text): { value: string; label: string }[] {
   return [
-    ...categoryOptions(categories).map((c) => ({ value: `category:${c.id}`, label: `Danh mục: ${c.label}` })),
-    ...products.map((p) => ({ value: `product:${p.id}`, label: `Sản phẩm: ${p.title}` })),
+    ...categoryOptions(categories).map((c) => ({ value: `category:${c.id}`, label: t('link.category', { name: c.label }) })),
+    ...products.map((p) => ({ value: `product:${p.id}`, label: t('link.product', { name: p.title }) })),
   ];
 }

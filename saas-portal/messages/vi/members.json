@@ -1,0 +1,78 @@
+{
+  "title": "Thành viên",
+  "email": "Email",
+  "role": "Vai trò",
+  "hint": {
+    "OWNER": "Toàn quyền, kể cả thanh toán, ví Credit và thành viên. Phải bật xác thực 2 lớp.",
+    "ADMIN": "Sửa giao diện, nội dung, xử lý đơn; mời được Nhân viên.",
+    "STAFF": "Xử lý đơn hàng và lịch hẹn; các phần khác chỉ xem."
+  },
+  "askLeave": "Rời cửa hàng {shop}? Bạn sẽ không vào được cửa hàng này nữa.",
+  "staffOnly": "Chỉ Chủ cửa hàng và Quản lý xem được danh sách thành viên.",
+  "leave": "Rời cửa hàng",
+  "leaveHint": "Bạn sẽ mất quyền vào {shop} ngay. Muốn quay lại thì nhờ chủ cửa hàng mời lại.",
+  "invite": {
+    "title": "Mời thành viên",
+    "email": "Email người được mời",
+    "sending": "Đang gửi…",
+    "send": "Gửi lời mời",
+    "hint": "Người được mời nhận thư có liên kết; chưa có tài khoản thì đăng ký ngay trong liên kết đó.",
+    "done": "Đã gửi lời mời tới {email}. Liên kết dùng được trong 7 ngày."
+  },
+  "current": {
+    "title": "Đang tham gia ({n})",
+    "you": "{name} (bạn)",
+    "twoFactor": "Xác thực 2 lớp",
+    "actions": "Thao tác",
+    "roleOf": "Vai trò của {name}",
+    "roleDone": "Đã đổi vai trò của {name} thành {role}.",
+    "on": "Đã bật",
+    "off": "Chưa bật",
+    "askRemove": "Gỡ {name} khỏi cửa hàng? Người này mất quyền truy cập ngay.",
+    "removed": "Đã gỡ {name}.",
+    "remove": "Gỡ"
+  },
+  "pending": {
+    "title": "Lời mời đang chờ ({n})",
+    "empty": "Chưa có lời mời nào đang chờ.",
+    "expires": "Hết hạn",
+    "cancel": "Hủy lời mời",
+    "cancelled": "Đã hủy lời mời gửi {email}."
+  },
+  "log": {
+    "title": "Nhật ký",
+    "someone": "Ai đó",
+    "withRole": "{text} ({role})",
+    "other": "{actor} {action} {target}",
+    "event": {
+      "member_invited": "{actor} mời {target}",
+      "invite_revoked": "{actor} hủy lời mời {target}",
+      "invite_accepted": "{actor} nhận lời mời {target}",
+      "member_role_changed": "{actor} đổi vai trò {target}",
+      "member_removed": "{actor} gỡ {target}",
+      "shop_deleted": "{actor} xóa cửa hàng",
+      "shop_restored": "{actor} khôi phục cửa hàng"
+    }
+  },
+  "join": {
+    "title": "Lời mời tham gia cửa hàng",
+    "broken": "Liên kết không đầy đủ. Hãy mở lại liên kết trong thư mời.",
+    "opening": "Đang mở lời mời…",
+    "intro": "Bạn được mời tham gia <b>{shop}</b> với vai trò <b>{role}</b>. Lời mời gửi tới <b>{email}</b>.",
+    "accepting": "Đang nhận…",
+    "accept": "Nhận lời mời",
+    "wrongAccount": "Bạn đang đăng nhập bằng {current}. Đăng xuất để nhận lời mời bằng {email}.",
+    "signOut": "Đăng xuất",
+    "passwordOf": "Mật khẩu của {email}",
+    "otp": "Mã 6 số trong ứng dụng xác thực (hoặc mã dự phòng)",
+    "signingIn": "Đang đăng nhập…",
+    "signInAccept": "Đăng nhập và nhận lời mời",
+    "forgot": "Quên mật khẩu?",
+    "social": "Bạn vẫn vào bằng Google hoặc Facebook? <login>Đăng nhập</login> trước, rồi mở lại liên kết trong thư mời.",
+    "yourName": "Tên của bạn",
+    "newPassword": "Mật khẩu (tối thiểu 10 ký tự)",
+    "creating": "Đang tạo…",
+    "createAccept": "Tạo tài khoản và nhận lời mời",
+    "toLogin": "Đến trang đăng nhập"
+  }
+}

@@ -2,17 +2,20 @@
 import Link from 'next/link';
 import { InputIcon } from '../../../components/ui/InputIcon';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useTranslations } from 'use-intl';
 import { ProductBrand } from '../../../components/ui/ProductBrand';
 import { ErrorBox } from '../../../components/ui/ui';
 import { ApiFail, api } from '../../../lib/client';
 import { afterLogin } from '../../templates/lib/templates';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
-import { LegalNotice } from '../../../components/ui/LegalPage';
+import { LocaleSwitch } from '../../../components/ui/LocaleSwitch';
+import { LegalNotice } from '../../../components/ui/LegalNotice';
 import { LOGIN_EMAIL_KEY } from '../../../lib/session-keys';
 import { SocialButtons } from './SocialButtons';
 import { errorText, type Provider } from '../lib/oauth';
 
 export function LoginForm({ providers }: { providers: Provider[] }) {
+  const t = useTranslations('auth');
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -27,7 +30,7 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
     const code = url.searchParams.get('loi');
     if (code) {
       // Người dùng tự bấm Hủy ở Google, Facebook thì không báo gì: đó không phải lỗi.
-      const failed = errorText('login', code);
+      const failed = errorText('login', code, t);
       if (failed) setError(new Error(failed));
       // Tải lại trang thì không báo lại lỗi cũ.
       url.searchParams.delete('loi');
@@ -35,7 +38,7 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
     }
     const saved = localStorage.getItem(LOGIN_EMAIL_KEY);
     if (saved && email.current && !email.current.value) email.current.value = saved;
-  }, []);
+  }, [t]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -58,17 +61,17 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
     <div className="center">
       <form className="card auth" onSubmit={submit} method="post">
         <ProductBrand />
-        <h1>{mode === 'login' ? 'Đăng nhập' : 'Tạo cửa hàng'}</h1>
+        <h1>{t(mode === 'login' ? 'signIn' : 'createShop')}</h1>
         {mode === 'register' && (
           <>
             <label className="field">
-              <span>Tên của bạn</span>
+              <span>{t('yourName')}</span>
               <InputIcon icon="user">
                 <input name="name" required maxLength={120} autoComplete="name" />
               </InputIcon>
             </label>
             <label className="field">
-              <span>Tên cửa hàng</span>
+              <span>{t('shopName')}</span>
               <InputIcon icon="shop">
                 <input name="shopName" required maxLength={120} />
               </InputIcon>
@@ -76,45 +79,45 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
           </>
         )}
         <label className="field">
-          <span>Email</span>
+          <span>{t('email')}</span>
           <InputIcon icon="email">
             <input ref={email} name="email" type="email" required autoComplete="username" />
           </InputIcon>
         </label>
         <label className="field">
-          <span>Mật khẩu</span>
+          <span>{t('password')}</span>
           <InputIcon icon="password">
             <PasswordInput name="password" required minLength={mode === 'register' ? 10 : 1} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
           </InputIcon>
         </label>
         {mode === 'login' && needOtp && (
           <label className="field">
-            <span>Mã 6 số trong ứng dụng xác thực</span>
+            <span>{t('otp')}</span>
             <InputIcon icon="otp">
               <input name="otp" autoComplete="one-time-code" maxLength={9} required autoFocus />
             </InputIcon>
-            <small className="muted">Mất điện thoại? Nhập một mã dự phòng dạng xxxx-xxxx.</small>
+            <small className="muted">{t('otpHint')}</small>
           </label>
         )}
         {mode === 'login' && (
           <div className="auth__row">
             <label className="check auth__remember">
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-              Ghi nhớ tài khoản
+              {t('login.remember')}
             </label>
             <Link className="auth__forgot" href="/forgot-password">
-              Quên mật khẩu?
+              {t('forgotLink')}
             </Link>
           </div>
         )}
         <ErrorBox error={error} />
         <button className="btn" disabled={busy}>
-          {busy ? 'Đang gửi…' : mode === 'login' ? 'Đăng nhập' : 'Đăng ký'}
+          {t(busy ? 'sending' : mode === 'login' ? 'signIn' : 'register')}
         </button>
         {mode === 'register' && <LegalNotice />}
-        <SocialButtons providers={providers} label={mode === 'login' ? 'Hoặc đăng nhập với' : 'Hoặc đăng ký với'} remember={() => mode === 'register' || remember} onError={setError} />
+        <SocialButtons providers={providers} label={t(mode === 'login' ? 'login.orSignIn' : 'login.orRegister')} remember={() => mode === 'register' || remember} onError={setError} />
         <p className="auth__switch">
-          {mode === 'login' ? 'Bạn chưa có tài khoản?' : 'Bạn đã có tài khoản?'}{' '}
+          {t(mode === 'login' ? 'login.noAccount' : 'login.hasAccount')}{' '}
           <button
             type="button"
             onClick={() => {
@@ -123,12 +126,13 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
               setNeedOtp(false);
             }}
           >
-            {mode === 'login' ? 'Đăng ký ngay' : 'Đăng nhập'}
+            {t(mode === 'login' ? 'login.registerNow' : 'signIn')}
           </button>
         </p>
         <Link className="auth__gallery" href="/kho-mau">
-          Xem Kho mẫu
+          {t('login.templates')}
         </Link>
+        <LocaleSwitch />
       </form>
     </div>
   );

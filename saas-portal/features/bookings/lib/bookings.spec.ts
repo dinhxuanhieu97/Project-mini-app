@@ -1,15 +1,20 @@
 import { BookingSettingsInput } from '@saas/schema';
-import { DEFAULT_BOOKING_SETTINGS, shopBookingErrors, bookingActions, checkReschedule, checkShopBooking, refFor, rescheduledNotice, shopDateRange, timing, vnParts , clockTime, dayGroup } from './bookings';
+import { DEFAULT_BOOKING_SETTINGS, shopBookingErrors, bookingActions, checkReschedule, checkShopBooking, refFor, rescheduledNotice, shopDateRange, timing, vnParts, dayGroup } from './bookings';
+import { createFormat } from '../../../lib/i18n/format';
+import { translator } from '../../../lib/i18n/messages';
+
+const t = translator('vi', 'bookings');
+const f = createFormat('vi');
 
 const now = Date.parse('2027-03-01T03:00:00Z');
 const at = (minutes: number, status: 'new' | 'confirmed' | 'done' = 'confirmed') => ({ status, startsAt: new Date(now + minutes * 60_000).toISOString() });
 
 describe('lịch hẹn ở Portal', () => {
   it('chưa đến giờ thì không có nút hoàn thành hay khách không đến', () => {
-    expect(bookingActions(at(60), now).map((a) => a.next)).toEqual(['cancelled']);
-    expect(bookingActions(at(-5), now).map((a) => a.next)).toEqual(['done', 'no_show', 'cancelled']);
-    expect(bookingActions(at(60, 'new'), now).map((a) => a.next)).toEqual(['confirmed', 'cancelled']);
-    expect(bookingActions(at(-5, 'done'), now)).toEqual([]);
+    expect(bookingActions(at(60), t, now).map((a) => a.next)).toEqual(['cancelled']);
+    expect(bookingActions(at(-5), t, now).map((a) => a.next)).toEqual(['done', 'no_show', 'cancelled']);
+    expect(bookingActions(at(60, 'new'), t, now).map((a) => a.next)).toEqual(['confirmed', 'cancelled']);
+    expect(bookingActions(at(-5, 'done'), t, now)).toEqual([]);
   });
 
   it('nhắc sắp đến giờ trong 2 giờ, và lịch đã qua giờ còn mở', () => {
@@ -45,15 +50,15 @@ describe('lịch hẹn ở Portal', () => {
     const startsAt = '2027-03-01T03:00:00.000Z';
     const previous = { startsAt };
     const staffId = '01a23808-1795-77cc-8f7e-cd6c494b3d1a';
-    expect(checkReschedule({ date: '2027-03-02', time: '14:00', staffId: '' }, previous)).toEqual({ body: { date: '2027-03-02', time: '14:00', previousStartsAt: startsAt, previousStaffId: null } });
-    expect(checkReschedule({ date: '2027-03-02', time: '14:00', staffId: '' }, { startsAt, staffId })).toEqual({ body: { date: '2027-03-02', time: '14:00', previousStartsAt: startsAt, previousStaffId: staffId } });
-    expect(checkReschedule({ date: '', time: '14:00', staffId: '' }, previous)).toEqual({ error: 'Chọn đủ ngày và giờ mới' });
+    expect(checkReschedule({ date: '2027-03-02', time: '14:00', staffId: '' }, previous, t)).toEqual({ body: { date: '2027-03-02', time: '14:00', previousStartsAt: startsAt, previousStaffId: null } });
+    expect(checkReschedule({ date: '2027-03-02', time: '14:00', staffId: '' }, { startsAt, staffId }, t)).toEqual({ body: { date: '2027-03-02', time: '14:00', previousStartsAt: startsAt, previousStaffId: staffId } });
+    expect(checkReschedule({ date: '', time: '14:00', staffId: '' }, previous, t)).toEqual({ error: 'Chọn đủ ngày và giờ mới' });
   });
 
   it('đổi giờ: nhắc shop báo khách, vì khách không được thông báo', () => {
     const b = { code: 'LH-ABCDEF', startsAt: '2027-03-02T07:00:00.000Z' };
-    expect(rescheduledNotice({ ...b, source: 'online' })).toContain('không được thông báo');
-    expect(rescheduledNotice({ ...b, source: 'shop' })).toContain('Nhớ báo cho khách');
+    expect(rescheduledNotice({ ...b, source: 'online' }, t, f)).toContain('không được thông báo');
+    expect(rescheduledNotice({ ...b, source: 'shop' }, t, f)).toContain('Nhớ báo cho khách');
   });
 
   it('cài đặt mặc định hợp lệ', () => {
@@ -64,15 +69,15 @@ describe('lịch hẹn ở Portal', () => {
 
 describe('lỗi từng trường khi shop thêm lịch', () => {
   const valid = { serviceId: '01a23808-1795-77cc-8f7e-cd6c494b3d1a', date: '2026-12-11', time: '09:30', name: 'Khách demo', phone: '', staffId: '', note: '' };
-  it('cho phép bỏ trống các trường tùy chọn', () => expect(shopBookingErrors(valid)).toEqual({}));
+  it('cho phép bỏ trống các trường tùy chọn', () => expect(shopBookingErrors(valid, t)).toEqual({}));
   it('trả lỗi đúng ô thay vì dừng ở lỗi đầu', () => {
-    expect(shopBookingErrors({ ...valid, serviceId: '', time: '', name: ' ', phone: '123' })).toMatchObject({ serviceId: expect.any(String), time: expect.any(String), name: expect.any(String), phone: expect.any(String) });
+    expect(shopBookingErrors({ ...valid, serviceId: '', time: '', name: ' ', phone: '123' }, t)).toMatchObject({ serviceId: expect.any(String), time: expect.any(String), name: expect.any(String), phone: expect.any(String) });
   });
   it('chặn ngày ngoài khoảng máy chủ nhận', () => {
-    expect(shopBookingErrors(valid, { min: '2026-12-12', max: '2027-12-11' })).toHaveProperty('date');
+    expect(shopBookingErrors(valid, t, { min: '2026-12-12', max: '2027-12-11' })).toHaveProperty('date');
   });
   it('ghi chú quá dài có lỗi riêng', () => {
-    expect(shopBookingErrors({ ...valid, note: 'a'.repeat(501) })).toHaveProperty('note');
+    expect(shopBookingErrors({ ...valid, note: 'a'.repeat(501) }, t)).toHaveProperty('note');
   });
 });
 
@@ -80,17 +85,17 @@ describe('nhóm lịch theo ngày', () => {
   const now = Date.parse('2026-12-22T03:00:00Z'); // 10:00 thứ Ba 22/12 giờ Việt Nam
 
   it('Hôm qua, Hôm nay, Ngày mai theo ngày Việt Nam, kể cả gần nửa đêm', () => {
-    expect(dayGroup('2026-12-22T16:30:00Z', now)).toMatchObject({ key: '2026-12-22', label: 'Hôm nay' });
-    expect(dayGroup('2026-12-22T17:30:00Z', now)).toMatchObject({ key: '2026-12-23', label: 'Ngày mai' });
-    expect(dayGroup('2026-12-21T05:00:00Z', now).label).toBe('Hôm qua');
-    expect(dayGroup('2026-12-22T16:30:00Z', now).sub).toBe('Thứ Ba, 22/12');
-    expect(clockTime('2026-12-22T17:30:00Z')).toBe('00:30');
+    expect(dayGroup('2026-12-22T16:30:00Z', t, f, now)).toMatchObject({ key: '2026-12-22', label: 'Hôm nay' });
+    expect(dayGroup('2026-12-22T17:30:00Z', t, f, now)).toMatchObject({ key: '2026-12-23', label: 'Ngày mai' });
+    expect(dayGroup('2026-12-21T05:00:00Z', t, f, now).label).toBe('Hôm qua');
+    expect(dayGroup('2026-12-22T16:30:00Z', t, f, now).sub).toBe('Thứ Ba, 22/12');
+    expect(f.clock('2026-12-22T17:30:00Z')).toBe('00:30');
   });
 
   it('ngày xa hơn ghi thứ và ngày, khác năm thì có năm', () => {
-    const far = dayGroup('2026-12-25T02:00:00Z', now);
+    const far = dayGroup('2026-12-25T02:00:00Z', t, f, now);
     expect(far.label).toBe('Thứ Sáu');
     expect(far.sub).toContain('25');
-    expect(dayGroup('2027-01-05T02:00:00Z', now).sub).toContain('2027');
+    expect(dayGroup('2027-01-05T02:00:00Z', t, f, now).sub).toContain('2027');
   });
 });

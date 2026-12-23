@@ -1,11 +1,13 @@
 'use client';
 import { useState, type InputHTMLAttributes } from 'react';
+import { useTranslations } from 'use-intl';
 
 /**
  * Ô mật khẩu có nút hiện/ẩn. Nhận mọi thuộc tính của <input> (name, required, value, onChange...),
  * kiểu luôn là password/text tùy nút; form vẫn đọc giá trị như ô thường.
  */
 export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const t = useTranslations('common.password');
   const [shown, setShown] = useState(false);
   return (
     <span className="pw">
@@ -14,9 +16,9 @@ export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>,
         type="button"
         className="pw__toggle"
         onClick={() => setShown((s) => !s)}
-        aria-label={shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+        aria-label={t(shown ? 'hide' : 'show')}
         aria-pressed={shown}
-        title={shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+        title={t(shown ? 'hide' : 'show')}
         disabled={props.disabled}
       >
         {shown ? (

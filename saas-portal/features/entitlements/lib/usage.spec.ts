@@ -1,4 +1,9 @@
 import { attention, describe as describeRow, expiringSoon, expiryText, extraNote, formatBytes, grantSource, level, percent, planNotice, type PlanInfo, type UsageRow } from './usage';
+import { createFormat } from '../../../lib/i18n/format';
+import { translator } from '../../../lib/i18n/messages';
+
+const t = translator('vi', 'alerts');
+const f = createFormat('vi');
 
 const row = (p: Partial<UsageRow> = {}): UsageRow => ({ key: 'items.product', label: 'Sản phẩm', unit: 'count', quota: 500, used: 0, extra: 0, extraExpiresAt: null, ...p });
 
@@ -42,16 +47,16 @@ describe('hạn gói và nhắc gia hạn', () => {
   const now = new Date('2026-12-06T00:00:00Z');
   const plan = (expiresAt: string | null, locked = false): PlanInfo => ({ key: 'pro', name: 'Pro', expiresAt, locked });
   it('không hết hạn hoặc còn xa thì không nhắc', () => {
-    expect(planNotice(plan(null), now)).toBeNull();
-    expect(planNotice(plan('2027-06-01T00:00:00Z'), now)).toBeNull();
+    expect(planNotice(plan(null), now, t, f)).toBeNull();
+    expect(planNotice(plan('2027-06-01T00:00:00Z'), now, t, f)).toBeNull();
   });
   it('trong 30 ngày thì nhắc kèm số ngày còn lại', () => {
-    const n = planNotice(plan('2026-12-16T00:00:00Z'), now)!;
+    const n = planNotice(plan('2026-12-16T00:00:00Z'), now, t, f)!;
     expect(n.tone).toBe('warn');
     expect(n.text).toContain('còn 10 ngày');
   });
   it('hết hạn thì báo khóa, nói rõ app khách vẫn chạy', () => {
-    const n = planNotice(plan('2026-12-01T00:00:00Z', true), now)!;
+    const n = planNotice(plan('2026-12-01T00:00:00Z', true), now, t, f)!;
     expect(n.tone).toBe('error');
     expect(n.text).toContain('vẫn hoạt động');
   });

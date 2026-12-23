@@ -480,7 +480,7 @@ export function Dossiers() {
         </ul>
       )}
       {page && (
-        <Pagination page={page.page} size={page.size} total={page.total} noun="hồ sơ" disabled={list.stale} onPage={list.goTo} onSize={(size) => list.change({ size })} />
+        <Pagination page={page.page} size={page.size} total={page.total} noun="dossiers" disabled={list.stale} onPage={list.goTo} onSize={(size) => list.change({ size })} />
       )}
     </div>
   );

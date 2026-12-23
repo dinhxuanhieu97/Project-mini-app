@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import { BUILTIN_ICONS, RUNTIME_CAPABILITIES } from '@saas/schema';
 import { createContext, useContext } from 'react';
+import { useTranslations } from 'use-intl';
 import { ICON_LABELS, RUNTIME_VERSION, fieldValue, getProp, setProp, type Field, type Props } from '../lib/builder';
-import { LINK_OPTIONS, linkToValue, valueToLink } from '../../../lib/forms';
+import { linkOptions as pageLinkOptions, linkToValue, valueToLink } from '../../../lib/forms';
 import { ColorField } from '../../../components/ui/ColorField';
 import { ImagePickerField } from './ImagePickerField';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
@@ -16,7 +17,8 @@ export function FieldInput({ field, props, onChange }: { field: Field; props: Pr
   const put = (v: unknown) => onChange(setProp(props, field.key, v));
   const type = (raw: string) => put(fieldValue(field, raw));
   const catalog = useContext(CatalogOptions);
-  const linkOptions = [...LINK_OPTIONS, ...catalog.links];
+  const t = useTranslations('content');
+  const linkOptions = [...pageLinkOptions(t), ...catalog.links];
   if (RUNTIME_CAPABILITIES[RUNTIME_VERSION]!.linkActions.includes('call')) {
     linkOptions.push({ value: 'call', label: 'Gọi điện cho cửa hàng' });
   }

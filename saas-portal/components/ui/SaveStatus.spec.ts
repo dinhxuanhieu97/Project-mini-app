@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderText as renderToStaticMarkup } from '../../lib/i18n/testing';
 import { SaveStatus } from './SaveStatus';
 
 const html = (p: Parameters<typeof SaveStatus>[0]) => renderToStaticMarkup(createElement(SaveStatus, p));

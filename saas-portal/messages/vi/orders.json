@@ -1,0 +1,46 @@
+{
+  "title": "Đơn hàng",
+  "reload": "Tải lại",
+  "waiting": "Có {n} đơn chờ xác nhận.",
+  "all": "Tất cả",
+  "status": {
+    "new": "Chờ xác nhận",
+    "confirmed": "Đã xác nhận",
+    "shipping": "Đang giao",
+    "done": "Hoàn thành",
+    "cancelled": "Đã hủy"
+  },
+  "loading": "Đang tải đơn hàng…",
+  "empty": "Chưa có đơn hàng. Đơn khách đặt trong Mini App sẽ hiện ở đây.",
+  "emptyFiltered": "Không có đơn nào ở mục \"{status}\".",
+  "pickupBadge": "Khách tới lấy",
+  "note": "Ghi chú: {note}",
+  "action": {
+    "confirmed": "Xác nhận đơn",
+    "shipping": "Bắt đầu giao",
+    "done": "Hoàn thành",
+    "cancelled": "Hủy đơn"
+  },
+  "keep": "Giữ đơn",
+  "money": {
+    "subtotal": "Tiền hàng",
+    "discount": "Giảm giá",
+    "shipping": "Phí giao",
+    "unknown": "chưa tính",
+    "free": "Miễn phí"
+  },
+  "place": {
+    "delivery": "Giao tới: {address}",
+    "pickupAt": "Lấy tại: {name} · {address}",
+    "pickup": "Lấy tại cửa hàng"
+  },
+  "payment": {
+    "cod": "Trả khi nhận",
+    "unpaid": "Chờ chuyển khoản",
+    "partial": "Chuyển thiếu",
+    "paid": "Đã thanh toán",
+    "partialReceived": "Chuyển thiếu · đã nhận {amount}"
+  },
+  "cancelAsk": "Hủy đơn {code}? Không khôi phục được.",
+  "cancelAskPaid": "Hủy đơn {code}? Không khôi phục được. Đơn đã nhận {amount}, bạn cần tự hoàn tiền cho khách."
+}

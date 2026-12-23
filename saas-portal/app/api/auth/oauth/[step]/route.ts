@@ -8,11 +8,11 @@ const STEPS = new Set(['pending', 'otp', 'confirm', 'signup']);
 /** Đăng nhập Google, Facebook (BR-074): `start` từ trang đăng nhập, `link` từ trang Cài đặt, rồi các bước tiếp theo. */
 export async function POST(req: NextRequest, ctx: { params: Promise<{ step: string }> }) {
   const { step } = await ctx.params;
-  if (!checkOrigin(req)) return fail(403, 'BAD_ORIGIN', 'Yêu cầu không hợp lệ');
+  if (!checkOrigin(req)) return fail(req, 403, 'BAD_ORIGIN', 'badOrigin');
 
   if (step === 'start') {
     const r = await postApi(req, 'auth/oauth/start', await req.text());
-    if (!r) return upstreamDown();
+    if (!r) return upstreamDown(req);
     if (!r.ok) return NextResponse.json(r.body, { status: r.status });
     const res = NextResponse.json({ url: r.body.url });
     setFlow(res, 'login', String(r.body.flow));
@@ -28,12 +28,12 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ step: stri
     return res;
   }
 
-  if (!STEPS.has(step)) return fail(404, 'NOT_FOUND', 'Không tìm thấy');
+  if (!STEPS.has(step)) return fail(req, 404, 'NOT_FOUND', 'notFound');
   const f = flowOf(req);
-  if (!f) return fail(400, 'OAUTH_EXPIRED', 'Lượt đăng nhập đã hết hạn. Quay lại trang đăng nhập để làm lại.');
+  if (!f) return fail(req, 400, 'OAUTH_EXPIRED', 'oauthExpired');
   const input = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const r = await postApi(req, `auth/oauth/${step}`, JSON.stringify({ ...(input ?? {}), flow: f.flow }));
-  if (!r) return upstreamDown();
+  if (!r) return upstreamDown(req);
   if (!r.ok || r.body.status !== 'session') return NextResponse.json(r.body, { status: r.status });
   const res = signedIn(r.body, r.status);
   clearFlow(res);

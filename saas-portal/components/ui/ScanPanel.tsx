@@ -1,4 +1,6 @@
+'use client';
 import type { ReactNode } from 'react';
+import { useTranslations } from 'use-intl';
 import { QrCode } from './QrCode';
 
 /**
@@ -24,14 +26,15 @@ export function ScanPanel({
   openLabel: string;
   children?: ReactNode;
 }) {
+  const t = useTranslations('common.scan');
   return (
-    <section className="scan-panel" aria-label="Xem trên điện thoại">
+    <section className="scan-panel" aria-label={t('eyebrow')}>
       <QrCode className="scan-panel__qr" text={url} label={label} />
       <div className="scan-panel__text">
-        <p className="scan-panel__eyebrow">Xem trên điện thoại</p>
+        <p className="scan-panel__eyebrow">{t('eyebrow')}</p>
         <h2 className="scan-panel__title">
-          <span className="scan-panel__desk">Quét bằng ứng dụng Zalo</span>
-          <span className="scan-panel__touch">Mở ngay trên điện thoại này</span>
+          <span className="scan-panel__desk">{t('desktop')}</span>
+          <span className="scan-panel__touch">{t('touch')}</span>
         </h2>
         <p className="scan-panel__note scan-panel__desk">{note}</p>
         <p className="scan-panel__note scan-panel__touch">{touchNote}</p>

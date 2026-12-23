@@ -5,6 +5,7 @@ import { creditToVnd, shortfall, type WalletView } from '../../wallet/lib/wallet
 import { api } from '../../../lib/client';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
+import { viFormat } from '../../../lib/i18n/format';
 
 /** Kho tiện ích: mua thêm dung lượng, chi nhánh có hạn bằng Credit trong ví. */
 export function Addons() {
@@ -33,7 +34,7 @@ export function Addons() {
     setError(undefined);
     try {
       const r = await api<{ expiresAt: string }>(`/api/proxy/manage/addons/${a.key}/claim`, { method: 'POST', merchantId: shop.id });
-      setDone(`Đã mua “${a.name}”, dùng đến ${new Date(r.expiresAt).toLocaleDateString('vi-VN')}. Xem ở trang Tài nguyên.`);
+      setDone(`Đã mua “${a.name}”, dùng đến ${viFormat.date(r.expiresAt)}. Xem ở trang Tài nguyên.`);
       await loadBalance();
     } catch (e) {
       setError(e);

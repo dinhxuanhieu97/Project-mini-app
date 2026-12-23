@@ -1,0 +1,160 @@
+{
+  "title": "Customers",
+  "tab": {
+    "all": "All customers",
+    "new": "New customers",
+    "regular": "Regulars",
+    "lapsed": "Not back in a while"
+  },
+  "tabHelp": {
+    "all": "Has placed an order or booking",
+    "new": "First order in the last {days} days",
+    "regular": "{n} or more completed",
+    "lapsed": "Nothing for over {days} days"
+  },
+  "underOne": "under 1%",
+  "sort": {
+    "recentDesc": "Most recent",
+    "recentAsc": "Longest since last visit",
+    "spentDesc": "Highest spend",
+    "spentAsc": "Lowest spend",
+    "visitsDesc": "Most orders",
+    "visitsAsc": "Fewest orders"
+  },
+  "short": {
+    "billion": "{n}B",
+    "million": "{n}M"
+  },
+  "month": {
+    "short": "{month}",
+    "title": "{month}"
+  },
+  "trend": {
+    "noBefore": "No revenue in the 30 days before",
+    "none": "No completed orders or bookings yet",
+    "same": "Same as the 30 days before",
+    "up": "Up {p}% on the 30 days before",
+    "down": "Down {p}% on the 30 days before"
+  },
+  "ago": {
+    "never": "None yet",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "days": "{n, plural, one {# day ago} other {# days ago}}",
+    "months": "{n, plural, one {# month ago} other {# months ago}}",
+    "years": "{n, plural, one {# year ago} other {# years ago}}"
+  },
+  "noPhone": "No phone number",
+  "visit": {
+    "orders": "{n, plural, one {# order} other {# orders}}",
+    "bookings": "{n, plural, one {# booking} other {# bookings}}",
+    "none": "Nothing completed"
+  },
+  "empty": {
+    "all": "No customers yet. Anyone who orders or books will appear here automatically.",
+    "search": "No customer matches “{q}”. Try a shorter name or the last few digits of the phone number.",
+    "new": "No new customers in the last {days} days.",
+    "regular": "No customer has {n} or more completed yet. Remember to tap “Complete” on finished orders and bookings so they count.",
+    "lapsed": "No customer has been away for more than {days} days."
+  },
+  "export": "Export {n, plural, one {# customer} other {# customers}} to Excel",
+  "history": {
+    "orders": "Showing the latest {shown} of {total} orders.",
+    "bookings": "Showing the latest {shown} of {total} bookings."
+  },
+  "suggest": {
+    "regular": "Regular",
+    "vip": "VIP",
+    "callBack": "Call back",
+    "cancels": "Often cancels"
+  },
+  "tagError": {
+    "empty": "Enter a tag name, for example: Regular.",
+    "tooLong": "A tag can be up to {max} characters. Shorten it and add it again.",
+    "duplicate": "This customer already has the tag “{tag}”.",
+    "tooMany": "Each customer can have up to {max} tags. Remove one and add it again."
+  },
+  "chart": {
+    "label": "Revenue by month",
+    "bar": "{month}: total {total}, returning customers {back}, new customers {fresh}",
+    "backLine": "Returning customers: {amount}",
+    "freshLine": "New customers: {amount}",
+    "back": "Returning customers",
+    "fresh": "New customers"
+  },
+  "insights": {
+    "summary": "Revenue and who to call back",
+    "revenue": "Revenue from customers, last 30 days",
+    "callBack": "Worth calling back",
+    "callHelp": "They bought before but nothing for over {days} days.",
+    "seeGroup": "See this whole group",
+    "callEmpty": "Nobody to call back yet. Past buyers who have been away for more than {days} days will appear here."
+  },
+  "call": "Call",
+  "callName": "Call {name}",
+  "callPhone": "Call {phone}",
+  "note": {
+    "title": "Note",
+    "typing": "Typing…",
+    "saving": "Saving…",
+    "saved": "✓ Saved",
+    "failed": "Not saved",
+    "placeholder": "For example: allergic to lemongrass oil, prefers mornings",
+    "hint": "Saves by itself when you stop typing. Only your shop team can read it; the customer can't.",
+    "retry": "Save again"
+  },
+  "tags": {
+    "title": "Tags",
+    "added": "Tag {tag} added",
+    "removed": "Tag {tag} removed",
+    "remove": "Remove tag {tag}",
+    "add": "Add tag",
+    "name": "Tag name",
+    "placeholder": "For example: likes tea with less sugar",
+    "saving": "Saving…",
+    "attach": "Add this tag",
+    "suggestions": "Suggested tags",
+    "quick": "Tap to add quickly:",
+    "done": "Done"
+  },
+  "profile": {
+    "customerNote": "Customer's note: {note}",
+    "bookingCode": "Code {code}",
+    "bookingNote": "Note: {note}",
+    "gone": "This customer isn't in {shop}. They may belong to another of your shops: switch shops at the top of the page, or go back to the list.",
+    "loading": "Loading customer details…",
+    "copied": "Copied",
+    "copy": "Copy number",
+    "copiedStatus": "Phone number copied",
+    "copyFailed": "The browser didn't allow copying. Press and hold the phone number to copy it.",
+    "orderCount": "Completed orders",
+    "bookingCount": "Completed bookings",
+    "spent": "Total spent",
+    "last": "Last visit",
+    "history": "History",
+    "historyView": "View history",
+    "orders": "Orders",
+    "bookings": "Bookings",
+    "noOrders": "This customer hasn't placed any orders.",
+    "noBookings": "This customer hasn't made any bookings."
+  },
+  "list": {
+    "groups": "Customer groups, tap to filter the list",
+    "label": "Customer list",
+    "searchLabel": "Search customers by name, phone number or tag",
+    "search": "Name, phone or tag",
+    "sort": "Sort",
+    "exporting": "Exporting…",
+    "exported": "{n, plural, one {# customer} other {# customers}} saved to khach-hang.csv. Open the file with Excel.",
+    "exportFailed": "Error {status}",
+    "loading": "Loading customers…",
+    "searching": "Searching…",
+    "seeAll": "See all customers",
+    "colCustomer": "Customer",
+    "colPhone": "Phone number",
+    "colDone": "Completed",
+    "colSpent": "Total spent",
+    "colLast": "Last visit",
+    "colCall": "Call"
+  }
+}

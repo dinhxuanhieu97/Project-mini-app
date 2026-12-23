@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderText as renderToStaticMarkup } from '../../../lib/i18n/testing';
 import { useShop } from '../../../components/layout/Shell';
 import { ZaloPreviewCard } from './ZaloPreviewCard';
 

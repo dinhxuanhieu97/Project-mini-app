@@ -16,6 +16,7 @@ import { feedChanged } from '../../alerts/lib/alerts';
 import {
   MAX_TOPICS, REPLY_COPY, REPLY_MAX, STATUS_FILTERS, canHandle, checkSettings, emptyFeedback, feedbackActions, formatPhone, replyError, settingsInput,
 } from '../lib/feedback';
+import { viFormat } from '../../../lib/i18n/format';
 
 interface Page extends Paged<ManageFeedback> {
   /** Số phiếu "Mới" của cả cửa hàng (không chỉ trang đang tải). */
@@ -25,7 +26,7 @@ interface Page extends Paged<ManageFeedback> {
 const BASE = '/api/proxy/manage/feedback';
 const REFRESH_MS = 30_000;
 const FILTERS = STATUS_FILTERS.map((f) => f.value);
-const when = (iso: string) => new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+const when = viFormat.dateMinute;
 
 /** Ảnh phản ánh không có đường dẫn công khai: đọc qua proxy có phiên đăng nhập rồi hiện từ bộ nhớ. */
 function TicketImage({ merchantId, ticketId, imageId, label }: { merchantId: string; ticketId: string; imageId: string; label: string }) {
@@ -466,7 +467,7 @@ export function Feedback() {
         </ul>
       )}
       {page && (
-        <Pagination page={page.page} size={page.size} total={page.total} noun="phản ánh" disabled={list.stale} onPage={list.goTo} onSize={(size) => list.change({ size })} />
+        <Pagination page={page.page} size={page.size} total={page.total} noun="feedback" disabled={list.stale} onPage={list.goTo} onSize={(size) => list.change({ size })} />
       )}
       {settings && !editSettings && settings.enabled && (
         <p className="muted">

@@ -1,0 +1,54 @@
+{
+  "hidden": "Đang ẩn các bước bắt đầu.",
+  "show": "Hiện lại",
+  "title": "Các bước bắt đầu",
+  "progress": "{done} / {total} bước cần thiết",
+  "hide": "Ẩn các bước bắt đầu",
+  "bar": "Tiến độ các bước cần thiết",
+  "all": "Xong các bước cần thiết. Bạn có thể cài thêm các mục không bắt buộc bên dưới.",
+  "optional": "Không bắt buộc",
+  "done": "đã xong",
+  "notDone": "chưa xong",
+  "saveFirst": "Lưu thay đổi ở trang Giao diện trước rồi xuất bản.",
+  "fix": {
+    "product": "Sửa sản phẩm",
+    "service": "Sửa dịch vụ"
+  },
+  "step": {
+    "content": {
+      "add": "Thêm sản phẩm hoặc dịch vụ",
+      "replace": "Thay nội dung mẫu",
+      "empty": "Mini App chưa có gì để khách chọn.",
+      "left": "Còn {n} mục mẫu chưa sửa. Tên, giá và ảnh mẫu chỉ để minh họa; nếu đã xuất bản, thay đổi hiện ngay trên bản web.",
+      "clean": "Không còn mục mẫu nào chưa sửa.",
+      "addProduct": "Thêm sản phẩm"
+    },
+    "booking": {
+      "title": "Bật đặt lịch",
+      "on": "Khách đặt lịch được trong Mini App.",
+      "off": "Khách chưa đặt lịch được. Kiểm tra ngày, giờ mở cửa, chọn “Nhận đặt lịch trong Mini App” rồi lưu.",
+      "action": "Cài đặt đặt lịch"
+    },
+    "publish": {
+      "title": "Xuất bản",
+      "done": "Bản web đã được xuất bản.",
+      "todo": "Xuất bản để có bản web đầu tiên."
+    },
+    "bank": {
+      "title": "Thêm tài khoản nhận chuyển khoản",
+      "done": "Khách chuyển khoản được khi đặt hàng.",
+      "todo": "Chưa cài thì khách chỉ trả tiền khi nhận hàng.",
+      "ownerOnly": "Chưa cài thì khách chỉ trả tiền khi nhận hàng. Chỉ chủ cửa hàng cài được.",
+      "action": "Thêm tài khoản"
+    },
+    "email": {
+      "title": "Bật email báo đơn và lịch mới",
+      "done": "Đơn và lịch mới được gửi về email.",
+      "todo": "Chưa bật thì bạn chỉ biết đơn, lịch mới khi đang mở Portal.",
+      "ownerOnly": "Chưa bật thì bạn chỉ biết đơn, lịch mới khi đang mở Portal. Chỉ chủ cửa hàng cài được.",
+      "action": "Cài email"
+    }
+  },
+  "publishWarning": "Còn {n} mục mẫu chưa sửa. Khi xuất bản, tên, giá và ảnh minh họa của các mục này sẽ hiện trên bản web.",
+  "sampleLeft": "Còn {n} mục hàng mẫu chưa sửa từ lúc tạo cửa hàng."
+}

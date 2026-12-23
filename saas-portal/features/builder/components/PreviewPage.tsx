@@ -3,7 +3,7 @@ import { AboutPage, AccountPage, BranchesPage, CatalogPage, MenuList, NewsPage, 
 import type { SystemPage } from '@saas/schema';
 import { useState } from 'react';
 import { canPreview } from '../lib/builder';
-import { PAGE_LABELS } from '../../../lib/forms';
+import { PAGE_NAMES } from '../lib/page-names';
 
 const nothing = () => undefined;
 
@@ -15,7 +15,7 @@ export function PreviewPage({ page, data, shopName }: { page: SystemPage; data: 
   return (
     <>
       <div className="rt-pagebar">
-        <h1>{PAGE_LABELS[page]}</h1>
+        <h1>{PAGE_NAMES[page]}</h1>
       </div>
       {!canPreview(page) ? (
         // Vùng cuộn chiếm hết chỗ trống, để thanh menu luôn nằm dưới đáy.
@@ -44,7 +44,7 @@ export function PreviewPage({ page, data, shopName }: { page: SystemPage; data: 
             <BranchesPage branches={d.branches ?? []} />
           ) : page === 'about' ? (
             <AboutPage name={shopName} profile={d.profile ?? {}}>
-              {!!d.branches?.length && <MenuList items={[{ icon: 'pin', label: PAGE_LABELS.branches, count: d.branches.length, onClick: nothing }]} />}
+              {!!d.branches?.length && <MenuList items={[{ icon: 'pin', label: PAGE_NAMES.branches, count: d.branches.length, onClick: nothing }]} />}
             </AboutPage>
           ) : (
             <AccountPage

@@ -1,0 +1,118 @@
+{
+  "banner": {
+    "title": "横幅",
+    "titleLabel": "标题",
+    "addLabel": "添加横幅",
+    "empty": "还没有横幅。",
+    "fields": {
+      "subtitle": "副标题",
+      "link": "点击后打开"
+    }
+  },
+  "service": {
+    "title": "服务",
+    "titleLabel": "服务名称",
+    "addLabel": "添加服务",
+    "empty": "还没有服务。",
+    "fields": {
+      "price": "售价 (đ)",
+      "originalPrice": "原价 (đ)",
+      "sessions": "次数",
+      "durationMin": "时长（分钟）"
+    },
+    "hints": {
+      "originalPrice": "无折扣时请留空"
+    }
+  },
+  "promotion": {
+    "title": "优惠",
+    "titleLabel": "优惠名称",
+    "addLabel": "添加优惠",
+    "empty": "还没有优惠。",
+    "fields": {
+      "label": "引导语",
+      "highlight": "突出内容",
+      "note": "备注",
+      "ctaLabel": "按钮文字",
+      "link": "按钮打开"
+    },
+    "hints": {
+      "label": "例如：Giảm đến（最高优惠）",
+      "highlight": "例如：30%"
+    }
+  },
+  "post": {
+    "title": "资讯",
+    "titleLabel": "文章标题",
+    "addLabel": "撰写新文章",
+    "empty": "还没有文章。",
+    "fields": {
+      "tag": "标签",
+      "publishedAt": "发布日期",
+      "body": "内容"
+    }
+  },
+  "branch": {
+    "title": "分店",
+    "titleLabel": "分店名称",
+    "addLabel": "添加分店",
+    "empty": "还没有分店。添加地址，让客户知道去哪里。",
+    "fields": {
+      "address": "地址",
+      "phone": "电话号码",
+      "hours": "营业时间"
+    },
+    "hints": {
+      "hours": "例如：9:00–20:00"
+    }
+  },
+  "category": {
+    "title": "分类",
+    "titleLabel": "分类名称",
+    "addLabel": "添加分类",
+    "empty": "还没有分类。创建分类，让客户更快找到商品。",
+    "parent": "上级分类",
+    "parentNone": "无（一级分类）"
+  },
+  "product": {
+    "title": "商品",
+    "titleLabel": "商品名称",
+    "addLabel": "添加商品",
+    "empty": "还没有商品。添加第一个商品，客户即可在 Mini App 中看到。",
+    "parent": "分类",
+    "parentNone": "未分类",
+    "fields": {
+      "price": "售价 (đ)",
+      "originalPrice": "原价 (đ)",
+      "unit": "规格",
+      "featured": "推荐商品",
+      "description": "商品描述",
+      "variants": "款式"
+    },
+    "hints": {
+      "originalPrice": "无折扣时请留空",
+      "unit": "例如：Chai 30ml（30 毫升/瓶）"
+    }
+  },
+  "page": {
+    "home": "首页",
+    "products": "商品",
+    "services": "服务",
+    "news": "资讯",
+    "cart": "购物车",
+    "account": "我的",
+    "promotions": "优惠",
+    "branches": "分店",
+    "orders": "订单",
+    "about": "关于我们",
+    "feedback": "意见反馈",
+    "lookup": "办件查询"
+  },
+  "link": {
+    "page": "{page}页面",
+    "followOa": "关注 Zalo OA",
+    "chatOa": "与 Zalo OA 聊天",
+    "category": "分类：{name}",
+    "product": "商品：{name}"
+  }
+}

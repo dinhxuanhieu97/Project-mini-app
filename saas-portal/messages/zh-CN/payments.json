@@ -1,0 +1,45 @@
+{
+  "title": "收款",
+  "account": {
+    "loading": "正在加载收款账户…",
+    "title": "收款账户",
+    "intro": "客户直接转账到此账户，平台不经手资金。",
+    "none": "设置之前，Mini App 只支持货到付款。",
+    "ownerOnly": "仅店主可以修改。",
+    "bankCode": "银行代码",
+    "bankCodeExample": "例如 MBBank、Vietcombank、ACB",
+    "number": "账号",
+    "name": "户名",
+    "password": "登录密码（确认修改）",
+    "processing": "处理中…",
+    "save": "保存账户",
+    "rotate": "生成新的 webhook 密钥",
+    "saved": "收款账户已保存。",
+    "savedChanged": "收款账户已保存。此前下单的客户可能仍会转账到旧账户 {old}。请在 SePay 上保留旧账户，直到这些订单完成。"
+  },
+  "sepay": {
+    "title": "连接 SePay，让订单自动变为“已付款”",
+    "link": "在 SePay 上绑定上述同一银行账户。",
+    "webhook": "为入账交易添加 webhook，地址为：",
+    "apiKey": "认证方式选择“API Key”，并粘贴店铺的 webhook 密钥。",
+    "code": "如开启付款码识别：前缀为 DH，后接 6 位字母和数字。",
+    "keyOnce": "Webhook 密钥（仅显示一次，请立即复制）：",
+    "keyHidden": "Webhook 密钥只在生成时显示。丢失后请生成新密钥并在 SePay 上更新。"
+  },
+  "txns": {
+    "title": "最近到账",
+    "reload": "刷新",
+    "loading": "正在加载交易…",
+    "empty": "SePay 还没有上报任何交易。",
+    "noContent": "无附言",
+    "account": "账户 {number}",
+    "review": "需要核对：{reason}"
+  },
+  "reason": {
+    "UNMATCHED": "附言中找不到订单编号",
+    "AMBIGUOUS": "附言中有多个订单编号",
+    "OVERPAID": "金额超过订单",
+    "ORDER_CLOSED": "订单已取消",
+    "OTHER_ACCOUNT": "转入了与当前设置不同的账户"
+  }
+}

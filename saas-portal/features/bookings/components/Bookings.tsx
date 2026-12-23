@@ -1,7 +1,9 @@
 'use client';
 import { type BookingPage, type BookingSettings, type BookingStatus, type ManageBooking } from '@saas/schema';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { BOOKING_FILTERS, DEFAULT_BOOKING_SETTINGS, WEEKDAYS, bookingTime, canReschedule, confirmQuestion, dayGroup, emptyBookings, rescheduledNotice, type BookingFilter } from '../lib/bookings';
+import { useTranslations } from 'use-intl';
+import { useFormat } from '../../../lib/i18n/provider';
+import { BOOKING_FILTERS, DEFAULT_BOOKING_SETTINGS, WEEKDAYS, canReschedule, confirmQuestion, dayGroup, emptyBookings, rescheduledNotice, type BookingFilter } from '../lib/bookings';
 import { bookingSettingsErrors } from '../lib/settings-validation';
 import { api } from '../../../lib/client';
 import { BOOKING_SUMMARY_URL } from '../../alerts/components/NewOrders';
@@ -21,10 +23,10 @@ import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 
 const BASE = '/api/proxy/manage/bookings';
 const REFRESH_MS = 30_000;
-const FILTERS = BOOKING_FILTERS.map((f) => f.value);
 
 export function Bookings() {
   const { shop } = useShop();
+  const t = useTranslations('bookings');
   const [view, setView] = useState<'list' | 'settings'>('list');
   const [turnOn, setTurnOn] = useState(false);
   const [settings, setSettings] = useState<BookingSettings | null>();
@@ -51,14 +53,14 @@ export function Bookings() {
       ) : (
         <>
           <div className="head">
-            <h1>Cài đặt đặt lịch</h1>
+            <h1>{t('list.settings')}</h1>
             <button type="button" className="btn btn--plain" onClick={() => confirmLeave() && setView('list')}>
-              <Icon icon="back" /> Danh sách lịch
+              <Icon icon="back" /> {t('list.back')}
             </button>
           </div>
           <ErrorBox error={error} />
           {settings === undefined ? (
-            !error && <p>Đang tải cài đặt…</p>
+            !error && <p>{t('list.loadingSettings')}</p>
           ) : (
             <Settings merchantId={shop.id} canEdit={canEdit} saved={settings} turnOn={turnOn} onSaved={setSettings} />
           )}
@@ -68,7 +70,7 @@ export function Bookings() {
   );
 }
 
-const PAST: { value: BookingFilter; label: string }[] = BOOKING_FILTERS.filter((f) => f.value !== 'open' && f.value !== 'overdue');
+const PAST: BookingFilter[] = BOOKING_FILTERS.filter((f) => f !== 'open' && f !== 'overdue');
 
 interface ListProps {
   merchantId: string;
@@ -87,13 +89,16 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
   const [notice, setNotice] = useState<string>();
   const [asking, setAsking] = useState<{ id: string; next: BookingStatus }>();
   const [busy, setBusy] = useState(false);
+  const t = useTranslations('bookings');
+  const common = useTranslations('common');
+  const format = useFormat();
 
   const fetchPage = useCallback(
     ({ filter, page, size }: ListState<BookingFilter>) => api<BookingPage>(`${BASE}?${new URLSearchParams({ filter, page: String(page), size: String(size) })}`, { merchantId }),
     [merchantId],
   );
   // Đang đổi giờ một lịch thì ngừng tự tải lại: lịch đó trượt sang trang khác là mất phần đang nhập.
-  const list = usePagedList({ filters: FILTERS, fetchPage, refreshMs: moving ? 0 : REFRESH_MS });
+  const list = usePagedList({ filters: BOOKING_FILTERS, fetchPage, refreshMs: moving ? 0 : REFRESH_MS });
   const { filter, data, error, setError, reload } = list;
   const items = data?.items;
   const overdue = data?.overdueCount ?? 0;
@@ -127,7 +132,7 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
 
   function onAdded(b: ManageBooking) {
     setAdding(false);
-    setNotice(`Đã thêm lịch ${b.code} lúc ${bookingTime(b.startsAt)}.`);
+    setNotice(t('list.added', { code: b.code, at: format.bookingTime(b.startsAt) }));
     if (filter === 'open') void reload();
     else list.change({ filter: 'open' });
   }
@@ -140,7 +145,7 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
 
   function onMoved(b: ManageBooking) {
     setMoving(undefined);
-    setNotice(rescheduledNotice(b));
+    setNotice(rescheduledNotice(b, t, format));
     void reload();
   }
 
@@ -156,10 +161,10 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
     setMoving(id);
   }
 
-  const past = PAST.some((f) => f.value === filter);
+  const past = PAST.includes(filter);
   const groups: { key: string; label: string; sub: string; items: ManageBooking[] }[] = [];
   for (const b of items ?? []) {
-    const day = dayGroup(b.startsAt);
+    const day = dayGroup(b.startsAt, t, format);
     if (groups.at(-1)?.key !== day.key) groups.push({ ...day, items: [] });
     groups.at(-1)!.items.push(b);
   }
@@ -167,14 +172,14 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
   return (
     <>
       <div className="head">
-        <h1>Lịch hẹn</h1>
+        <h1>{t('title')}</h1>
         <div className="actions">
-          <button type="button" className="btn btn--plain btn--square" aria-label="Cài đặt đặt lịch" title="Cài đặt đặt lịch" onClick={() => confirmDiscard(moveDirty) && onSettings()}>
+          <button type="button" className="btn btn--plain btn--square" aria-label={t('list.settings')} title={t('list.settings')} onClick={() => confirmDiscard(moveDirty) && onSettings()}>
             <Icon icon="settings" />
           </button>
           {!adding && (
             <button type="button" className="btn" onClick={startAdding}>
-              <Icon icon="plus" /> Thêm lịch
+              <Icon icon="plus" /> {t('add.open')}
             </button>
           )}
         </div>
@@ -183,44 +188,44 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
       {off && (
         <div className="booking-off">
           <Icon icon="info" />
-          <p>Khách chưa tự đặt lịch được trên Mini App.{!canEdit && ' Nhờ chủ hoặc quản lý cửa hàng bật.'}</p>
+          <p>{t('list.off')}{!canEdit && ` ${t('list.offStaff')}`}</p>
           {canEdit && (
             <button type="button" className="btn btn--plain" onClick={() => confirmDiscard(moveDirty) && onSettings(true)}>
-              Bật đặt lịch
+              {t('list.turnOn')}
             </button>
           )}
         </div>
       )}
       {adding && <AddBooking merchantId={merchantId} staff={staff} onAdded={onAdded} onCancel={() => setAdding(false)} />}
       {notice && <StatusNotice>{notice}</StatusNotice>}
-      <div className="booking-seg list-top" ref={list.top} role="group" aria-label="Loại lịch">
+      <div className="booking-seg list-top" ref={list.top} role="group" aria-label={t('list.kind')}>
         <button type="button" aria-pressed={filter === 'open'} onClick={() => pick('open')}>
-          Sắp tới
+          {t('list.upcoming')}
         </button>
         <button type="button" aria-pressed={filter === 'overdue'} onClick={() => pick('overdue')}>
-          Quá giờ
+          {t('list.overdue')}
           {overdue > 0 && <span className="booking-seg__count">{overdue}</span>}
         </button>
         <button type="button" aria-pressed={past} onClick={() => !past && pick('done')}>
-          Đã qua
+          {t('list.past')}
         </button>
       </div>
       {past && (
         <div className="booking-past">
-          <SelectMenu label="Loại lịch đã qua" hideLabel options={PAST} value={filter} onChange={(v) => pick(v as BookingFilter)} />
+          <SelectMenu label={t('list.pastKind')} hideLabel options={PAST.map((value) => ({ value, label: t(`filter.${value}`) }))} value={filter} onChange={(v) => pick(v as BookingFilter)} />
         </div>
       )}
       {error !== undefined && (
         <div className="booking-failed">
           <ErrorBox error={error} />
           <button type="button" className="btn btn--plain" onClick={() => void reload()}>
-            Thử lại
+            {common('retry')}
           </button>
         </div>
       )}
       {!items ? (
         !error && (
-          <div className="booking-loading" role="status" aria-label="Đang tải lịch hẹn">
+          <div className="booking-loading" role="status" aria-label={t('list.loading')}>
             <span />
             <span />
             <span />
@@ -228,10 +233,10 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
         )
       ) : !items.length ? (
         <div className="card booking-empty">
-          <p className="muted">{emptyBookings(filter)}</p>
+          <p className="muted">{emptyBookings(filter, t)}</p>
           {filter === 'open' && !adding && (
             <button type="button" className="btn" onClick={startAdding}>
-              <Icon icon="plus" /> Thêm lịch
+              <Icon icon="plus" /> {t('add.open')}
             </button>
           )}
         </div>
@@ -249,12 +254,12 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
                   ) : (
                     asking?.id === b.id && (
                       <div className="actions">
-                        <span>{confirmQuestion(b, asking.next)}</span>
+                        <span>{confirmQuestion(b, asking.next, t)}</span>
                         <button type="button" className="btn btn--danger" disabled={busy} onClick={() => void change(b.id, asking.next)}>
-                          {asking.next === 'no_show' ? 'Khách không đến' : 'Hủy lịch'}
+                          {t(asking.next === 'no_show' ? 'action.no_show' : 'action.cancelled')}
                         </button>
                         <button type="button" className="btn btn--plain" onClick={() => setAsking(undefined)}>
-                          Giữ nguyên
+                          {t('list.keep')}
                         </button>
                       </div>
                     )
@@ -266,7 +271,7 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
         ))
       )}
       {data && (
-        <Pagination page={data.page} size={data.size} total={data.total} noun="lịch" disabled={busy || list.stale} onPage={(n) => leave(() => list.goTo(n))} onSize={(size) => leave(() => list.change({ size }))} />
+        <Pagination page={data.page} size={data.size} total={data.total} noun="bookings" disabled={busy || list.stale} onPage={(n) => leave(() => list.goTo(n))} onSize={(size) => leave(() => list.change({ size }))} />
       )}
     </>
   );
@@ -285,13 +290,14 @@ const minuteOptions = twoDigits(60);
 
 function BookingTimeFields({ name, label, initial, disabled, error }: { name: 'openTime' | 'closeTime'; label: string; initial: string; disabled: boolean; error?: string }) {
   const [hour = '00', minute = '00'] = initial.split(':');
+  const t = useTranslations('bookings.form');
   return (
     <fieldset className="booking-time" disabled={disabled}>
       <legend>{label}</legend>
       <div className="booking-time__parts">
-        <SelectMenu name={`${name}Hour`} label="Giờ" hideLabel options={hourOptions} defaultValue={hour} disabled={disabled} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined} />
+        <SelectMenu name={`${name}Hour`} label={t('hour')} hideLabel options={hourOptions} defaultValue={hour} disabled={disabled} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined} />
         <span className="booking-time__separator" aria-hidden="true">:</span>
-        <SelectMenu name={`${name}Minute`} label="Phút" hideLabel options={minuteOptions} defaultValue={minute} disabled={disabled} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined} />
+        <SelectMenu name={`${name}Minute`} label={t('minute')} hideLabel options={minuteOptions} defaultValue={minute} disabled={disabled} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined} />
       </div>
       {error && <p className="field-error" id={`${name}-error`} role="alert">{error}</p>}
     </fieldset>
@@ -307,6 +313,7 @@ function Settings({ merchantId, canEdit, saved, turnOn, onSaved }: { merchantId:
   const added = useRef(0);
   const unsaved = useFormUnsaved();
   const locked = !canEdit || busy;
+  const t = useTranslations('bookings');
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement>(null);
@@ -339,7 +346,7 @@ function Settings({ merchantId, canEdit, saved, turnOn, onSaved }: { merchantId:
     const field = fieldName(target);
     if (locked || !formRef.current || field === undefined) return;
     const name = field.replace(/(Hour|Minute)$/, '');
-    const errors = bookingSettingsErrors(values(formRef.current));
+    const errors = bookingSettingsErrors(values(formRef.current), t);
     // Recheck dependent close time when opening time changes; never validate during typing.
     const names = name === 'openTime' ? [name, 'closeTime'] : [name];
     setFieldErrors(previous => {
@@ -352,7 +359,7 @@ function Settings({ merchantId, canEdit, saved, turnOn, onSaved }: { merchantId:
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const json = values(e.currentTarget);
-    const errors = bookingSettingsErrors(json);
+    const errors = bookingSettingsErrors(json, t);
     setFieldErrors(errors);
     if (Object.keys(errors).length) {
       const name = Object.keys(errors)[0]!;
@@ -369,7 +376,7 @@ function Settings({ merchantId, canEdit, saved, turnOn, onSaved }: { merchantId:
       onSaved(r.settings);
       setStaff(rows(r.settings));
       unsaved.clear();
-      setNotice('Đã lưu cài đặt đặt lịch.');
+      setNotice(t('form.saved'));
     } catch (err) {
       setError(err);
     } finally {
@@ -389,7 +396,7 @@ function Settings({ merchantId, canEdit, saved, turnOn, onSaved }: { merchantId:
   );
   const select = (name: string, label: string, value: number, options: [number, string][]) => (
     <SelectMenu name={name} label={label} defaultValue={String(value)} disabled={locked} {...fieldProps(name)}
-      options={(options.some(([v]) => v === value) ? options : [...options, [value, `${value} phút`] as [number, string]]).map(([v, text]) => ({ value: String(v), label: text }))}>
+      options={(options.some(([v]) => v === value) ? options : [...options, [value, t('form.minutes', { n: value })] as [number, string]]).map(([v, text]) => ({ value: String(v), label: text }))}>
       {fieldError(name)}
     </SelectMenu>
   );
@@ -401,81 +408,81 @@ function Settings({ merchantId, canEdit, saved, turnOn, onSaved }: { merchantId:
       if (e.relatedTarget instanceof HTMLButtonElement && e.relatedTarget.type === 'submit') return;
       validateBlur(e.target);
     }} onChange={(e) => { setNotice(undefined); unsaved.onChange(e); }}>
-      {!canEdit && <p className="muted">Chủ cửa hàng hoặc quản trị viên thay đổi cài đặt này.</p>}
+      {!canEdit && <p className="muted">{t('form.readonly')}</p>}
       <section className="booking-settings__section" aria-labelledby="booking-hours-heading">
         <div className="booking-settings__heading">
-          <h2 id="booking-hours-heading">Lịch nhận hẹn</h2>
+          <h2 id="booking-hours-heading">{t('form.hoursTitle')}</h2>
           <label className="check booking-settings__enabled">
-            <input type="checkbox" name="enabled" defaultChecked={initial.enabled || turnOn} disabled={locked} /> Nhận đặt lịch trong Mini App
+            <input type="checkbox" name="enabled" defaultChecked={initial.enabled || turnOn} disabled={locked} /> {t('form.enabled')}
           </label>
-          {turnOn && !saved?.enabled && <p className="booking-settings__hint">Bấm “Lưu cài đặt đặt lịch” để bắt đầu nhận lịch.</p>}
+          {turnOn && !saved?.enabled && <p className="booking-settings__hint">{t('form.enabledHint')}</p>}
         </div>
         <fieldset className="booking-settings__days" disabled={locked}>
-          <legend>Ngày mở cửa</legend>
+          <legend>{t('form.openDays')}</legend>
           <div className="booking-settings__week">
-            {WEEKDAYS.map(([value, label]) => (
+            {WEEKDAYS.map((value) => (
               <label key={value} className="booking-settings__day">
-                <input className="sr-only" type="checkbox" name="openDays" value={value} aria-label={value === 0 ? 'Chủ nhật' : `Thứ ${value + 1}`} defaultChecked={initial.openDays.includes(value)} {...fieldProps('openDays')} />
-                <span aria-hidden="true">{label}</span>
+                <input className="sr-only" type="checkbox" name="openDays" value={value} aria-label={t(`weekdayLong.d${value}`)} defaultChecked={initial.openDays.includes(value)} {...fieldProps('openDays')} />
+                <span aria-hidden="true">{t(`weekdayShort.d${value}`)}</span>
               </label>
             ))}
           </div>
           {fieldError('openDays')}
         </fieldset>
         <div className="booking-settings__times">
-          <BookingTimeFields name="openTime" label="Giờ mở cửa" initial={initial.openTime} disabled={locked} error={fieldErrors.openTime} />
-          <BookingTimeFields name="closeTime" label="Giờ đóng cửa" initial={initial.closeTime} disabled={locked} error={fieldErrors.closeTime} />
+          <BookingTimeFields name="openTime" label={t('form.openTime')} initial={initial.openTime} disabled={locked} error={fieldErrors.openTime} />
+          <BookingTimeFields name="closeTime" label={t('form.closeTime')} initial={initial.closeTime} disabled={locked} error={fieldErrors.closeTime} />
         </div>
       </section>
       <section className="booking-settings__section" aria-labelledby="booking-rules-heading">
-        <h2 id="booking-rules-heading">Quy tắc đặt lịch</h2>
+        <h2 id="booking-rules-heading">{t('form.rulesTitle')}</h2>
         <div className="booking-settings__grid">
-          {select('stepMinutes', 'Khoảng cách khung giờ', initial.stepMinutes, [[15, '15 phút'], [30, '30 phút'], [60, '60 phút']])}
-          {select('leadMinutes', 'Đặt trước tối thiểu', initial.leadMinutes, [[0, 'Không giới hạn'], [60, '1 giờ'], [180, '3 giờ'], [1440, '1 ngày']])}
-          {quantity('maxDaysAhead', 'Đặt trước tối đa', 'ngày', initial.maxDaysAhead, 60)}
-          {select('reminderMinutes', 'Email nhắc trước', initial.reminderMinutes, [[0, 'Không nhắc'], [60, '1 giờ'], [120, '2 giờ'], [1440, '1 ngày']])}
+          {select('stepMinutes', t('form.step'), initial.stepMinutes, [15, 30, 60].map((n): [number, string] => [n, t('form.minutes', { n })]))}
+          {select('leadMinutes', t('form.lead'), initial.leadMinutes, [[0, t('form.noLimit')], [60, t('form.hours', { n: 1 })], [180, t('form.hours', { n: 3 })], [1440, t('form.dayCount', { n: 1 })]])}
+          {quantity('maxDaysAhead', t('form.maxDays'), t('form.days'), initial.maxDaysAhead, 60)}
+          {select('reminderMinutes', t('form.reminder'), initial.reminderMinutes, [[0, t('form.noReminder')], [60, t('form.hours', { n: 1 })], [120, t('form.hours', { n: 2 })], [1440, t('form.dayCount', { n: 1 })]])}
         </div>
-        <p className="booking-settings__hint">Bật gửi email ở trang Thông báo. Chỉ lịch đã xác nhận mới được nhắc và hệ thống bỏ qua lịch đã qua mốc nhắc.</p>
+        <p className="booking-settings__hint">{t('form.reminderHelp')}</p>
       </section>
       <section className="booking-settings__section" aria-labelledby="booking-staff-heading">
         <div className="booking-settings__heading">
-          <h2 id="booking-staff-heading">Nhân viên và sức chứa</h2>
+          <h2 id="booking-staff-heading">{t('form.staffTitle')}</h2>
           {canEdit && (
             <button type="button" className="btn btn--ghost" disabled={busy || staff.length >= 30} onClick={() => {
               unsaved.mark();
               setStaff((l) => [...l, { key: `new-${++added.current}`, name: '', active: true }]);
             }}>
-              Thêm nhân viên
+              {t('form.addStaff')}
             </button>
           )}
         </div>
         {staff.map((s) => (
           <div key={s.key} className="staff-row">
             <label className="field">
-              <span>Tên nhân viên</span>
+              <span>{t('form.staffName')}</span>
               <input name={`staff.${submittedStaff.findIndex(item => item.key === s.key)}.name`} value={s.name} maxLength={60} required={!!s.id} disabled={locked} onChange={(e) => patch(s.key, { name: e.target.value })} {...fieldProps(`staff.${submittedStaff.findIndex(item => item.key === s.key)}.name`)} />
               {fieldError(`staff.${submittedStaff.findIndex(item => item.key === s.key)}.name`)}
             </label>
             <label className="check">
-              <input type="checkbox" checked={s.active} disabled={locked} onChange={(e) => patch(s.key, { active: e.target.checked })} /> Đang làm
+              <input type="checkbox" checked={s.active} disabled={locked} onChange={(e) => patch(s.key, { active: e.target.checked })} /> {t('form.active')}
             </label>
           </div>
         ))}
         {staff.some((s) => s.active) ? (
-          <p className="booking-settings__hint">Mỗi nhân viên đang làm nhận một khách tại một thời điểm.</p>
+          <p className="booking-settings__hint">{t('form.oneEach')}</p>
         ) : (
           <div className="booking-settings__grid">
-            {quantity('capacity', 'Số khách phục vụ cùng lúc', 'khách', initial.capacity, 50)}
+            {quantity('capacity', t('form.capacity'), t('form.guests'), initial.capacity, 50)}
           </div>
         )}
       </section>
       <ErrorBox error={error} />
       <StatusNotice onDismiss={() => setNotice(undefined)}>{notice}</StatusNotice>
-      {busy && <p role="status">Đang lưu cài đặt…</p>}
+      {busy && <p role="status">{t('form.savingStatus')}</p>}
       {canEdit && (
         <div className="booking-settings__footer">
           <button type="submit" className="btn" disabled={busy}>
-            {busy ? 'Đang lưu…' : 'Lưu cài đặt đặt lịch'}
+            {t(busy ? 'form.saving' : 'form.save')}
           </button>
         </div>
       )}
