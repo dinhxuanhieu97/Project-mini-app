@@ -52,7 +52,7 @@ export function Addons() {
 
   return (
     <div className="stack stack--wide">
-      <div className="head">
+      <div className="head head--wrap">
         <h1>{t('shop.title')}</h1>
         <span className="muted">{t('shop.subtitle')}</span>
       </div>

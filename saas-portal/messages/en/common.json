@@ -21,6 +21,24 @@
   "select": {
     "missing": "Choose an item from the list."
   },
+  "field": {
+    "missing": "Please fill this in.",
+    "check": "Tick this box to continue.",
+    "email": "This email isn’t right. Example: name@gmail.com",
+    "url": "This link isn’t right. Example: https://yourshop.vn",
+    "tooShort": "Use at least {min} characters. You have entered {now}.",
+    "tooLong": "Use at most {max} characters.",
+    "digits": "Enter all {count} digits.",
+    "format": "This isn’t right. Please check it.",
+    "min": "Enter {min} or more.",
+    "max": "Enter {max} or less.",
+    "minDate": "Choose {min} or later.",
+    "maxDate": "Choose {max} or earlier.",
+    "number": "Enter numbers only.",
+    "whole": "Enter a whole number.",
+    "date": "Choose the day, month and year.",
+    "time": "Choose the hour and minute."
+  },
   "device": {
     "scaled": "Scaled to {percent}% to fit your screen"
   },

@@ -31,8 +31,8 @@ export function LocaleMenuItems() {
   ));
 }
 
-/** Dãy tên ngôn ngữ ở trang chưa đăng nhập. Hiện hết để ai cũng thấy ngay tiếng của mình; chỉ có tiếng Việt thì ẩn. */
-export function LocaleSwitch() {
+/** Dãy tên ngôn ngữ ở trang chưa đăng nhập. Hiện hết để ai cũng thấy ngay tiếng của mình; chỉ có tiếng Việt thì ẩn. `keep` cất chữ đang gõ trước khi trang tải lại. */
+export function LocaleSwitch({ keep }: { keep?: () => void }) {
   const t = useTranslations('common');
   const current = useLocale();
   const open = useOpenLocales();
@@ -40,7 +40,11 @@ export function LocaleSwitch() {
   return (
     <div className="locale-switch" role="group" aria-label={t('language')}>
       {open.map((l) => (
-        <button key={l} type="button" lang={l} aria-pressed={l === current} onClick={() => l !== current && void choose(l)}>
+        <button key={l} type="button" lang={l} aria-pressed={l === current} onClick={() => {
+            if (l === current) return;
+            keep?.();
+            void choose(l);
+          }}>
           {LOCALE_NAMES[l]}
         </button>
       ))}

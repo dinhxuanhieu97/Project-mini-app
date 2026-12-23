@@ -186,29 +186,31 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
       >
         <fieldset className="alert-email__group">
           <legend>{t('config')}</legend>
-          {check('enabled', t('enabled'), s?.enabled ?? true)}
-          <SelectMenu label={t('service')} value={preset} disabled={!isOwner || busy} onChange={(v) => setPreset(v as SmtpPresetId)}
-            options={[...SMTP_PRESETS.map((p) => ({ value: p.id, label: p.label })), { value: 'custom', label: t('other') }]} />
-          {preset === 'custom' && (
-            <div className="alert-email__smtp">
-              {input('smtpHost', t('host'), { defaultValue: s?.smtpHost, required: true, placeholder: 'smtp.tenmien.vn' })}
-              <SelectMenu name="smtpPort" label={t('port')} defaultValue={String(s?.smtpPort ?? 465)} disabled={!isOwner || busy}
-                options={[{ value: '465', label: '465 (SSL)' }, { value: '587', label: '587 (STARTTLS)' }]} />
+          <div className="alert-email__fields">
+            {check('enabled', t('enabled'), s?.enabled ?? true)}
+            <SelectMenu label={t('service')} value={preset} disabled={!isOwner || busy} onChange={(v) => setPreset(v as SmtpPresetId)}
+              options={[...SMTP_PRESETS.map((p) => ({ value: p.id, label: p.label })), { value: 'custom', label: t('other') }]} />
+            {preset === 'custom' && (
+              <div className="alert-email__smtp">
+                {input('smtpHost', t('host'), { defaultValue: s?.smtpHost, required: true, placeholder: 'smtp.tenmien.vn' })}
+                <SelectMenu name="smtpPort" label={t('port')} defaultValue={String(s?.smtpPort ?? 465)} disabled={!isOwner || busy}
+                  options={[{ value: '465', label: '465 (SSL)' }, { value: '587', label: '587 (STARTTLS)' }]} />
+              </div>
+            )}
+            {input('smtpUser', t('from'), { type: 'email', autoComplete: 'section-smtp username', defaultValue: s?.smtpUser, required: true })}
+            {input('smtpPassword', t(preset === 'gmail' ? 'gmailPassword' : 'password'), {
+              type: 'password',
+              autoComplete: 'section-smtp new-password',
+              required: !s,
+              placeholder: s ? t('passwordKept') : undefined,
+              maxLength: 200,
+            })}
+            {input('fromName', t('sender'), { defaultValue: s?.fromName, maxLength: 80 })}
+            <div className="field">
+              <label htmlFor={`${fieldId}-recipients`}>{t('recipients')}</label>
+              <p className="alert-email__hint" id={`${fieldId}-recipients-hint`}>{t('recipientsHint')}</p>
+              <textarea id={`${fieldId}-recipients`} name="recipients" aria-describedby={`${fieldId}-recipients-hint`} rows={3} required disabled={!isOwner || busy} defaultValue={s?.recipients.join('\n')} />
             </div>
-          )}
-          {input('smtpUser', t('from'), { type: 'email', autoComplete: 'section-smtp username', defaultValue: s?.smtpUser, required: true })}
-          {input('smtpPassword', t(preset === 'gmail' ? 'gmailPassword' : 'password'), {
-            type: 'password',
-            autoComplete: 'section-smtp new-password',
-            required: !s,
-            placeholder: s ? t('passwordKept') : undefined,
-            maxLength: 200,
-          })}
-          {input('fromName', t('sender'), { defaultValue: s?.fromName, maxLength: 80 })}
-          <div className="field">
-            <label htmlFor={`${fieldId}-recipients`}>{t('recipients')}</label>
-            <p className="alert-email__hint" id={`${fieldId}-recipients-hint`}>{t('recipientsHint')}</p>
-            <textarea id={`${fieldId}-recipients`} name="recipients" aria-describedby={`${fieldId}-recipients-hint`} rows={3} required disabled={!isOwner || busy} defaultValue={s?.recipients.join('\n')} />
           </div>
         </fieldset>
         <fieldset className="alert-email__group">
@@ -223,7 +225,9 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
         {isOwner && (
           <fieldset className="alert-email__group">
             <legend>{t('confirm')}</legend>
-            {input('password', t('loginPassword'), { type: 'password', autoComplete: 'current-password', required: true, maxLength: 128 })}
+            <div className="alert-email__fields">
+              {input('password', t('loginPassword'), { type: 'password', autoComplete: 'current-password', required: true, maxLength: 128 })}
+            </div>
           </fieldset>
         )}
         <ErrorBox error={error} />

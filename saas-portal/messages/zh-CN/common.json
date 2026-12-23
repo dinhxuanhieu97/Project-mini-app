@@ -21,6 +21,24 @@
   "select": {
     "missing": "请从列表中选择一项。"
   },
+  "field": {
+    "missing": "请填写此项。",
+    "check": "请勾选此项后继续。",
+    "email": "邮箱格式不正确。例如：name@gmail.com",
+    "url": "链接格式不正确。例如：https://yourshop.vn",
+    "tooShort": "至少需要 {min} 个字符，您输入了 {now} 个。",
+    "tooLong": "最多 {max} 个字符。",
+    "digits": "请输入完整的 {count} 位数字。",
+    "format": "内容不正确，请检查此项。",
+    "min": "请输入不小于 {min} 的数。",
+    "max": "请输入不大于 {max} 的数。",
+    "minDate": "请选择 {min} 或之后的日期。",
+    "maxDate": "请选择 {max} 或之前的日期。",
+    "number": "请只输入数字。",
+    "whole": "请输入整数。",
+    "date": "请选择完整的年月日。",
+    "time": "请选择小时和分钟。"
+  },
   "device": {
     "scaled": "已缩小至 {percent}% 以适应您的屏幕"
   },
