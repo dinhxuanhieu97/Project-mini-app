@@ -607,22 +607,24 @@
     "issue": {
       "required": "Chưa nhập",
       "number": "Phải là số",
-      "min": "Tối thiểu {n, number}",
-      "max": "Tối đa {n, number}",
+      "min": "Nhỏ nhất là {n, number}",
+      "max": "Lớn nhất là {n, number}",
       "maxChars": "Tối đa {n, number} ký tự",
-      "minItems": "Tối thiểu {n, number} mục",
-      "maxItems": "Tối đa {n, number} mục",
-      "invalid": "Giá trị không hợp lệ"
+      "minItems": "Cần ít nhất {n, number} mục",
+      "maxItems": "Nhiều nhất {n, number} mục",
+      "invalid": "Chưa đúng, hãy chọn lại",
+      "unknown": "Có phần Mini App không đọc được. Hãy xóa đi rồi thêm lại"
     },
     "schema": {
-      "category": "Nguồn \"category\" cần categoryId",
-      "pageOnce": "Mỗi trang chỉ xuất hiện một lần",
-      "navHome": "Thanh điều hướng phải có Trang chủ",
-      "color": "Màu phải ở dạng #RRGGBB hoặc #RRGGBBAA",
-      "image": "Ảnh phải là đường dẫn https",
-      "blockType": "Loại khối không hỗ trợ",
-      "blockVariant": "Kiểu hiển thị không có cho khối này",
+      "category": "Hãy chọn danh mục",
+      "pageOnce": "Có trang bị trùng, mỗi trang chỉ thêm một lần",
+      "navHome": "Phải có mục Trang chủ",
+      "color": "Mã màu chưa đúng, ví dụ đúng: #FF6600",
+      "image": "Hãy chọn lại ảnh từ thư viện ảnh",
+      "blockType": "Loại khối này không còn dùng được, hãy xóa khối",
+      "blockVariant": "Khối này không có kiểu đang chọn, hãy chọn kiểu khác",
       "feature": "Phiên bản Mini App hiện tại chưa hỗ trợ"
-    }
+    },
+    "homeBlocks": "Các khối ở trang chủ"
   }
 }

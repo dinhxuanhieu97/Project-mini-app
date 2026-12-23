@@ -9,7 +9,6 @@ import {
   type BlockType,
   type RawBlock, SYSTEM_PAGES, type SystemPage } from '@saas/schema';
 import { z } from 'zod';
-import type { Locale } from '../../../lib/i18n/locales';
 import type { T } from '../../../lib/i18n/messages';
 import { deriveForm } from './schema-form';
 import { issueText, schemaText } from './schema-text';
@@ -153,9 +152,8 @@ export interface Checked {
 }
 
 /** Kiểm cấu hình; câu lỗi do Zod sinh theo ngôn ngữ của Portal. Cài đặt của Zod là chung cả trang nên trả lại ngay. */
-function validate(config: AppConfig, t: Text, locale: Locale) {
+function validate(config: AppConfig, t: Text) {
   const input = structuredClone(config);
-  if (locale === 'vi') return validateAppConfig(input, { runtimeVersion: RUNTIME_VERSION });
   const { localeError } = z.config();
   z.config({ localeError: (issue) => issueText(issue, t) });
   try {
@@ -176,21 +174,24 @@ export function previewConfig(config: AppConfig): AppConfig | null {
   return rest.ok ? rest.config : null;
 }
 
-export function checkConfig(config: AppConfig, t: Text, locale: Locale): Checked {
-  const r = validate(config, t, locale);
+export function checkConfig(config: AppConfig, t: Text): Checked {
+  const r = validate(config, t);
   if (r.ok) return { preview: r.config, blockErrors: {}, otherErrors: [], ok: true };
   const blocks = config.pages.home.blocks;
   const blockErrors: Record<string, string[]> = {};
   const otherErrors: string[] = [];
   for (const issue of r.issues) {
     const [a, b, c, idx, ...rest] = issue.path;
-    const message = locale === 'vi' ? issue.message : schemaText(issue.message, t);
+    const message = schemaText(issue.message, t);
     const block = a === 'pages' && b === 'home' && c === 'blocks' && typeof idx === 'number' ? blocks[idx] : undefined;
     if (block) (blockErrors[block.id] ??= []).push(t('check.at', { where: describePath(block, rest, t), message }));
     else otherErrors.push(t('check.at', { where: describeGeneral(issue.path, t), message }));
   }
   return { preview: previewConfig(config), blockErrors, otherErrors, ok: false };
 }
+
+/** Phần của `style` có nhãn riêng trong khung sửa khối. */
+const LOOK_KEYS = ['titleColor', 'accentColor', 'background', 'backgroundTo', 'backgroundImage', 'radius', 'margin', 'padding', 'shadow'] as const;
 
 function describePath(block: RawBlock, path: (string | number)[], t: Text): string {
   const meta = isBlockType(block.type) ? blockMeta(block.type, t) : undefined;
@@ -201,13 +202,22 @@ function describePath(block: RawBlock, path: (string | number)[], t: Text): stri
     return f ? t('check.itemField', { ...at, field: f.label }) : t('editor.itemNth', at);
   }
   const key = p.join('.');
-  return meta?.fields.find((x) => x.key === key)?.label ?? (key || t('check.block'));
+  if (key === 'variant') return t('editor.variant');
+  if (key === 'items') return meta?.items?.label ?? t('check.block');
+  if (p[0] === 'style') {
+    const look = LOOK_KEYS.find((k) => k === p[1]);
+    return look ? t(`editor.${look}`) : t('editor.look');
+  }
+  // Lỗi có thể nằm sâu hơn hoặc nông hơn ô trong form (`link.kind`, `source`); không bao giờ hiện tên thuộc tính.
+  const near = meta?.fields.find((x) => x.key === key) ?? meta?.fields.find((x) => key && (key.startsWith(`${x.key}.`) || x.key.startsWith(`${key}.`)));
+  return near?.label ?? t('check.block');
 }
 
 function describeGeneral(path: (string | number)[], t: Text): string {
   if (path[0] === 'navigation') return typeof path[2] === 'number' ? t('check.navItem', { n: path[2] + 1 }) : t('check.nav');
   if (path[0] === 'theme') return t('check.theme');
-  return path.join('.') || t('check.config');
+  if (path.join('.') === 'pages.home.blocks') return t('check.homeBlocks');
+  return t('check.config');
 }
 
 export const sameConfig = (a: AppConfig, b: AppConfig) => stable(a) === stable(b);

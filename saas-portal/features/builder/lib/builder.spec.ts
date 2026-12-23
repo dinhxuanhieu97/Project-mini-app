@@ -4,7 +4,7 @@ import { MAX_BLOCKS, blockMeta, variantLabel, previewConfig, checkConfig, duplic
 import { toBlockData } from './preview';
 
 const t = translator('vi', 'builder');
-const check = (config: AppConfig) => checkConfig(config, t, 'vi');
+const check = (config: AppConfig) => checkConfig(config, t);
 const base = (): AppConfig => {
   const r = validateAppConfig(defaultAppConfig('Luna Spa'));
   if (!r.ok) throw new Error('default config');
@@ -208,7 +208,7 @@ describe('Portal ở ngôn ngữ khác', () => {
     (bad.props.items as { label: string }[])[0]!.label = '';
     const config = withBlocks(base(), [good, bad]);
     const before = JSON.stringify(config);
-    const r = checkConfig(config, translator(locale, 'builder'), locale);
+    const r = checkConfig(config, translator(locale, 'builder'));
     expect(JSON.stringify(config)).toBe(before);
     expect(r.preview).toEqual(check(config).preview);
     expect(r.preview).toEqual(previewConfig(config));
@@ -231,11 +231,39 @@ describe('Portal ở ngôn ngữ khác', () => {
     const configs = [c, general, twice];
     const first = configs.map(check);
     const all = configs.flatMap((x) => {
-      const r = checkConfig(x, translator(locale, 'builder'), locale);
+      const r = checkConfig(x, translator(locale, 'builder'));
       return [...r.otherErrors, ...Object.values(r.blockErrors).flat()];
     });
     expect(all.length).toBeGreaterThan(20);
     expect(all.filter((m) => VIETNAMESE.test(m) || /Too |Invalid/.test(m))).toEqual([]);
     expect(configs.map(check)).toEqual(first);
+  });
+});
+
+describe('câu lỗi ở màn Giao diện viết cho chủ tiệm (S394)', () => {
+  const errorsOf = (config: AppConfig) => {
+    const r = check(config);
+    return [...r.otherErrors, ...Object.values(r.blockErrors).flat()];
+  };
+
+  it.each(BLOCK_TYPES)('khối %s: không lộ từ kỹ thuật hay tên thuộc tính', (type) => {
+    const b = newBlock(type, [], 'x');
+    const broken = [
+      { ...b, id: 'a', props: { ...b.props, title: '', columns: 9, limit: 999, intervalMs: 1, link: { kind: 'x' }, action: 'x', source: { kind: 'category', limit: 5 } } },
+      { ...b, id: 'b', variant: 'xyz', props: { title: 'x'.repeat(999), items: [{ label: '', title: '', name: '', imageUrl: 'ftp://x', iconUrl: 'x', link: {} }] } },
+      { ...b, id: 'c', props: { ...b.props, items: [], source: {}, style: { titleColor: 'red', radius: 999, margin: 'x', backgroundImage: 'x', shadow: 'x' } } },
+      { ...b, id: 'd', type: 'khong-co' },
+    ] as RawBlock[];
+    const all = errorsOf(withBlocks(base(), broken));
+    expect(all.length).toBeGreaterThan(5);
+    expect(all.filter((m) => /mong đợi|Đầu vào|Khóa |categoryId|https?|["<>=]|[a-z]\.[a-z]|^(source|items|variant|type|link|style)\b/i.test(m))).toEqual([]);
+  });
+
+  it('nói đúng ô và cách sửa', () => {
+    const grid = newBlock('product_grid', [], 'x');
+    const config = withBlocks(base(), [{ ...grid, props: { ...grid.props, source: { kind: 'category', limit: 5 } } }]);
+    expect(errorsOf(config)).toEqual(['Danh mục: Hãy chọn danh mục']);
+    const many = withBlocks(base(), Array.from({ length: 51 }, (_, i) => ({ ...grid, id: `b${i}` })));
+    expect(errorsOf(many)).toEqual(['Các khối ở trang chủ: Nhiều nhất 50 mục']);
   });
 });

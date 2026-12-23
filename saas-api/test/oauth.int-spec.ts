@@ -111,7 +111,7 @@ describe('Đăng nhập bằng Google, Facebook (S279)', () => {
 
     it('nơi quay về chỉ nhận trang tạo cửa hàng của mẫu', async () => {
       fake.google = gmail();
-      for (const [next, want] of [['https://evil.test', null], ['//evil.test', null], ['/mau/spa/tao', '/mau/spa/tao'], ['/kho-mau/spa/tao', '/kho-mau/spa/tao']] as const) {
+      for (const [next, want] of [['https://evil.test', null], ['//evil.test', null], ['/mau/spa/tao', '/mau/spa/tao'], ['/kho-mau/spa/tao', '/kho-mau/spa/tao'], ['/kho-mau?doi=1', '/kho-mau?doi=1'], ['/kho-mau?doi=2', null]] as const) {
         const { flow } = await via('google', { next });
         expect((await http.post('/v1/auth/oauth/pending').send({ flow })).body.next).toBe(want);
       }

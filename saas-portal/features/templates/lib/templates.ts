@@ -65,9 +65,11 @@ export function templateFacts({ config, content }: TemplateView, t: Text) {
   };
 }
 
-/** Sau khi đăng nhập chỉ quay lại trang tạo cửa hàng của một mẫu; mọi địa chỉ khác về Tổng quan. */
-/** Chỉ đi tiếp tới trang tạo shop từ mẫu của chính Portal. Giữ cả `/mau/...` cũ vì link đã gửi hoặc đã lưu vẫn còn dùng; Next tự chuyển sang `/kho-mau/...` (xem `next.config.mjs`). */
-export const afterLogin = (next: string | null) => (next && /^\/(?:kho-mau|mau)\/[a-z0-9-]{1,40}\/tao$/.test(next) ? next : '/');
+/** Trang Đổi mẫu, cũng là nơi quay lại sau khi đăng nhập (S395). */
+export const SWITCH_PATH = '/kho-mau?doi=1';
+
+/** Sau khi đăng nhập chỉ quay lại trang tạo shop từ mẫu hoặc trang Đổi mẫu; mọi địa chỉ khác về Tổng quan. `safeNext` ở API giữ cùng danh sách. Giữ cả `/mau/...` cũ vì link đã gửi hoặc đã lưu vẫn còn dùng; Next tự chuyển sang `/kho-mau/...` (xem `next.config.mjs`). */
+export const afterLogin = (next: string | null) => (next && /^\/(?:(?:kho-mau|mau)\/[a-z0-9-]{1,40}\/tao|kho-mau\?doi=1)$/.test(next) ? next : '/');
 
 /** Link mở mẫu bằng chính Mini App (`?mau=`, S336), để quét QR xem trên điện thoại. */
 export function templateDemoLink(runtimeUrl: string, slug: string): string {
