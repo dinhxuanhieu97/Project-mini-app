@@ -13,7 +13,7 @@
     "receive": "将获得 {credit}",
     "bank": "银行",
     "account": "账号",
-    "holder": "账户姓名",
+    "holder": "户名",
     "content": "转账附言",
     "copy": "复制",
     "contentHelp": "请准确填写转账附言，系统才能自动增加 Credit。每家店铺有专属代码，每次充值均可使用。到账后余额自动更新，通常只需几分钟。",

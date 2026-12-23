@@ -11,7 +11,7 @@
     "number": "Account number",
     "name": "Account holder name",
     "nameIsEmail": "The account holder’s name is an email address, so customers see the wrong recipient. Enter the name on the bank account, then select “Save account”.",
-    "password": "Login password (to confirm the change)",
+    "password": "Sign-in password (to confirm the change)",
     "processing": "Processing…",
     "save": "Save account",
     "rotate": "Create a new webhook key",
@@ -19,19 +19,19 @@
     "savedChanged": "Receiving account saved. Customers who ordered earlier may still transfer to the old account {old}. Keep the old account on SePay until those orders are finished."
   },
   "sepay": {
-    "title": "Connect SePay so orders turn “Paid” by themselves",
+    "title": "Connect SePay so orders are marked “Paid” automatically",
     "link": "On SePay, link the same bank account as above.",
     "webhook": "Add a webhook for incoming transactions, with this address:",
-    "apiKey": "Choose “API Key” authentication and paste your shop's webhook key.",
-    "code": "If payment code recognition is on: prefix DH, followed by 6 characters of letters and digits.",
+    "apiKey": "Choose “API Key” authentication and paste your shop’s webhook key.",
+    "code": "If payment code recognition is on: prefix DH, followed by 6 letters and digits.",
     "keyOnce": "Webhook key (shown only once, copy it now):",
     "keyHidden": "The webhook key is only shown when created. If you lose it, create a new one and update it on SePay."
   },
   "txns": {
-    "title": "Recent money received",
+    "title": "Recent payments received",
     "reload": "Reload",
     "loading": "Loading transactions…",
-    "empty": "SePay hasn't reported any transactions yet.",
+    "empty": "SePay hasn’t reported any transactions yet.",
     "noContent": "No description",
     "account": "Acct {number}",
     "review": "Please check: {reason}"
@@ -40,7 +40,7 @@
     "UNMATCHED": "No order code found in the description",
     "AMBIGUOUS": "The description has several order codes",
     "OVERPAID": "More than the order amount",
-    "ORDER_CLOSED": "The order was cancelled",
+    "ORDER_CLOSED": "The order was canceled",
     "OTHER_ACCOUNT": "Went to a different account from the one set up"
   }
 }

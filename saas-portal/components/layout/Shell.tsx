@@ -391,7 +391,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => desktop.removeEventListener('change', close);
   }, []);
 
-  // Menu trái cuộn riêng: tải trang, đổi trang hay mở ngăn menu thì đưa mục đang mở vào tầm nhìn (S417).
+  // Menu trái cuộn riêng: tải trang, đổi trang, thu gọn/mở rộng hay mở ngăn menu thì đưa mục đang mở vào tầm nhìn (S417, S419).
   const signedIn = !!me;
   useLayoutEffect(() => {
     const reveal = () =>
@@ -405,7 +405,7 @@ export function Shell({ children }: { children: ReactNode }) {
     // Nhóm đang gọn vừa tự mở (S400) thì chờ mở xong rồi mới đo được chỗ đúng.
     const timer = setTimeout(reveal, 260);
     return () => clearTimeout(timer);
-  }, [path, drawer, signedIn]);
+  }, [path, drawer, signedIn, collapsed]);
 
   // Chỉ tính ở trình duyệt để không lệch khi hydrate.
   const [now, setNow] = useState('');

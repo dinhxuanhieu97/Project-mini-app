@@ -22,7 +22,7 @@
   "current": {
     "title": "Current members ({n})",
     "you": "{name} (you)",
-    "twoFactor": "2-step login",
+    "twoFactor": "Two-step verification",
     "actions": "Actions",
     "roleOf": "Role of {name}",
     "roleDone": "{name} is now {role}.",
@@ -37,7 +37,7 @@
     "empty": "No pending invitations.",
     "expires": "Expires",
     "cancel": "Cancel invitation",
-    "cancelled": "Invitation to {email} cancelled."
+    "cancelled": "Invitation to {email} canceled."
   },
   "log": {
     "title": "Activity log",
@@ -46,7 +46,7 @@
     "other": "{actor} {action} {target}",
     "event": {
       "member_invited": "{actor} invited {target}",
-      "invite_revoked": "{actor} cancelled the invitation to {target}",
+      "invite_revoked": "{actor} canceled the invitation to {target}",
       "invite_accepted": "{actor} accepted the invitation sent to {target}",
       "member_role_changed": "{actor} changed the role of {target}",
       "member_removed": "{actor} removed {target}",

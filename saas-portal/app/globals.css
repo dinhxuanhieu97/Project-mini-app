@@ -93,6 +93,10 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 /* Hiệu ứng chỉ có trong lúc bấm thu gọn; để thường trực thì tải trang nội dung cũng trượt ra từ dưới menu (S408). */
 .shell--sliding { transition: padding-left 200ms ease; }
 .shell--sliding .side { transition: width 200ms ease; }
+/* Đang trượt mở: chữ giữ bề rộng lúc mở xong, không xuống dòng theo thanh còn hẹp rồi đẩy menu xuống (S419). */
+.shell--sliding .side--rail :is(.side__brand, .side-account__btn) { overflow: hidden; }
+.shell--sliding .side--rail .side__brand .side__text { flex: 0 0 calc(var(--side-w) - 94px); }
+.shell--sliding .side--rail .side-account__who { white-space: nowrap; }
 /* Thanh đầu trang nổi cách mép trên và bo góc, nên cần nền che để nội dung cuộn qua không lộ ra quanh nó (S398). */
 .shell::before { content: ''; position: fixed; inset: 0 0 auto; z-index: 19; height: calc(var(--topbar-bottom) + 16px); background: linear-gradient(var(--bg) var(--topbar-bottom), transparent); pointer-events: none; }
 .shell--collapsed { --side-w: var(--side-w-collapsed); }

@@ -66,7 +66,8 @@ export const initial = (name: string) => (name.trim().split(/\s+/).at(-1)?.[0] ?
 /** Gợi ý để bấm thay vì gõ. */
 export const tagSuggestions = (t: CT) => (['regular', 'vip', 'callBack', 'cancels'] as const).map((k) => t(`suggest.${k}`));
 
-export const viDay = (iso: string) => vnDate(new Date(iso)).split('-').reverse().join('/');
+/** Ngày đủ năm theo cách viết của ngôn ngữ đang chọn, tính theo giờ Việt Nam (S413). */
+export const visitDay = (iso: string, format: Pick<Format, 'dayMonth'>) => format.dayMonth(vnDate(new Date(iso)), true);
 export const showPhone = (phone: string | null, t: CT) => phone?.replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3') ?? t('noPhone');
 
 export function daysAgo(iso: string | null, t: CT, now = Date.now()): string {

@@ -76,7 +76,7 @@
     "titleLabel": "Category name",
     "addLabel": "Add category",
     "empty": "No categories yet. Create one so customers find products faster.",
-    "parent": "Inside category",
+    "parent": "Parent category",
     "parentNone": "None (main category)",
     "editLabel": "Edit category"
   },
@@ -118,14 +118,14 @@
     "offHelp": "Only your shop sees it. Turn it on when you want to sell.",
     "categoryHidden": "Customers can’t see it because its category is hidden",
     "trashedOn": "Deleted on {date}",
-    "forever": "Once deleted for good, it can’t be recovered.",
+    "forever": "Once permanently deleted, it can’t be recovered.",
     "delete": "Delete",
     "toTrash": "Move {name} to the trash",
     "restore": "Restore",
     "restoreItem": "Restore {name}",
-    "purge": "Delete for good",
-    "purgeItem": "Delete {name} for good",
-    "confirmPurge": "Confirm: delete for good",
+    "purge": "Delete permanently",
+    "purgeItem": "Permanently delete {name}",
+    "confirmPurge": "Confirm permanent deletion",
     "keep": "Keep",
     "undo": "Undo",
     "nowDraft": "“{name}” is now a draft. Customers no longer see it.",
@@ -133,8 +133,8 @@
     "nowBlocked": "“{name}” is on sale, but customers can’t see it because its category is hidden.",
     "nowTrashed": "Moved “{name}” to the trash.",
     "restored": "Restored “{name}” as a draft. Turn on the switch to sell it again.",
-    "undone": "Undone for “{name}”.",
-    "purged": "Deleted “{name}” for good."
+    "undone": "Change to “{name}” undone.",
+    "purged": "Permanently deleted “{name}”."
   },
   "page": {
     "home": "Home",
@@ -193,13 +193,13 @@
     "remove": "Remove",
     "removeNth": "Remove variant {n}",
     "add": "Add variant",
-    "lowest": "Customers will see “from” the lowest price: {price}."
+    "lowest": "Customers will see “From {price}”."
   },
   "stock": {
     "track": "Track stock",
-    "on": "The number goes down when customers order and goes back up when an order is cancelled. At 0, customers see that it is out of stock and can’t order.",
+    "on": "The number goes down when customers order and goes back up when an order is canceled. At 0, customers see that it is out of stock and can’t order.",
     "off": "Off: customers can order any quantity.",
-    "willClear": "When you press Save, the current stock numbers are deleted. If you turn this on again, you’ll have to enter them again.",
+    "willClear": "When you select Save, the current stock numbers are deleted. If you turn this on again, you’ll have to enter them again.",
     "perVariant": "Enter the stock of each variant in the Variants section above.",
     "label": "In stock",
     "left": "In stock",

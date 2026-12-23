@@ -22,18 +22,18 @@
     "saved": "Saved",
     "dirty": "Unsaved changes",
     "invalid": "Unsaved changes (not saved automatically because there are errors)",
-    "failed": "Couldn’t save automatically. It will try again on your next edit. Press Save draft to try now",
+    "failed": "Couldn’t save automatically. It will try again on your next edit. Select Save draft to try now",
     "soon": "Unsaved, saving soon…"
   },
   "notice": {
-    "draftSaved": "Draft saved. Press Publish to update the web version.",
+    "draftSaved": "Draft saved. Select Publish to update the web version.",
     "published": "Version {version} published.",
     "restored": "Version {version} restored. Your draft is unchanged.",
     "templateRestored": "Back to the previous design. The web version is unchanged.",
     "draftLoaded": "Latest draft loaded."
   },
   "gate": {
-    "colorPending": "A color is waiting for OK. Press OK to apply it before saving or publishing.",
+    "colorPending": "A color is waiting for OK. Select OK to apply it before saving or publishing.",
     "verifyEmail": "Verify your email before publishing."
   },
   "release": {
@@ -93,10 +93,10 @@
     "logo": "Logo: changed",
     "change": "{label}: {from} → {to}",
     "none": "none",
-    "nav": "Navigation bar: {from} → {to}",
+    "nav": "Menu bar: {from} → {to}",
     "navStyle": "Menu bar: style or color changed",
-    "navShow": "Navigation bar: {from} → {to} (text shown under icons)",
-    "navHide": "Navigation bar: {from} → {to} (text hidden under icons)",
+    "navShow": "Menu bar: {from} → {to} (text shown under icons)",
+    "navHide": "Menu bar: {from} → {to} (text hidden under icons)",
     "feature": {
       "miniChat": "Chat with the shop",
       "miniGame": "Mini game"
@@ -131,7 +131,7 @@
   "preview": {
     "title": "Draft preview",
     "vietnamese": "Your customers still see Vietnamese.",
-    "broken": "Fix the errors in the general design or navigation to see the preview.",
+    "broken": "Fix the errors in the general design or menu bar to see the preview.",
     "pages": "Choose a page to preview",
     "device": "This page depends on each customer’s orders, so it can’t be previewed.",
     "feedback": "People choose a topic, write their message, add photos if they have any, then press “Gửi phản ánh” (Send feedback). Turn this on and edit the topics on the Feedback page.",
@@ -147,7 +147,7 @@
     "promotion": "Offers",
     "cta_oa": "Follow the OA",
     "news": "News",
-    "benefits": "Commitments",
+    "benefits": "Why choose us",
     "partners": "Partners",
     "membership": "Loyalty card",
     "cta": "Call to action"
@@ -178,7 +178,7 @@
       "promotion": "Offer, voucher and discount cards (display only).",
       "news": "News and new posts from the shop.",
       "partners": "Logos of brands and partners that work with the shop.",
-      "benefits": "Your commitments and the reasons to choose the shop.",
+      "benefits": "What you promise customers and why they should choose the shop.",
       "membership": "A loyalty card for customers to sign in and follow their points.",
       "cta_oa": "Invite customers to follow or chat with the shop’s Zalo OA."
     },
@@ -259,7 +259,7 @@
     "crown": "Crown",
     "clock": "Clock",
     "heart": "Heart",
-    "search": "Magnifier"
+    "search": "Magnifying glass"
   },
   "prop": {
     "title": "Section title",
@@ -324,8 +324,8 @@
       }
     },
     "benefits": {
-      "item": "Commitment",
-      "add": "Add commitment",
+      "item": "Reason",
+      "add": "Add reason",
       "items": {
         "title": "Title",
         "description": "Description",
@@ -420,6 +420,15 @@
     "copyItem": "Duplicate {name}",
     "delete": "Delete block",
     "keep": "Keep"
+  },
+  "dragging": {
+    "help": "Press Space to pick up a block, then use the up and down arrow keys to move it. Press Space again to drop it, or Esc to cancel.",
+    "role": "draggable item",
+    "start": "Picked up {name}.",
+    "over": "{name} is now at position {n} of {total}.",
+    "out": "{name} is not over a position.",
+    "end": "Dropped {name} at position {n} of {total}.",
+    "cancel": "Canceled. {name} stays where it was."
   },
   "tools": {
     "label": "Actions for block {name}",
@@ -523,7 +532,7 @@
     "bottom": "Always at the bottom",
     "summary": "{n, plural, one {# item} other {# items}}: {items}",
     "shapes": "Menu bar style",
-    "shapesHint": "Tap a style to see it on the phone preview.",
+    "shapesHint": "Select a style to see it on the phone preview.",
     "shape": {
       "default": {
         "name": "Default",
@@ -598,10 +607,10 @@
   },
   "switch": {
     "managerOnly": "Only the owner or a manager can change the template.",
-    "done": "Changed to the {name} template. It goes live on the web version when you publish.",
-    "doneImported": "Changed to the {name} template. Its sample items were added to your content as hidden. The template goes live on the web version when you publish.",
+    "done": "Template changed to {name}. It goes live on the web version when you publish.",
+    "doneImported": "Template changed to {name}. Its sample items were added to your content as hidden. The template goes live on the web version when you publish.",
     "another": "← Choose another template",
-    "tryTitle": "Your shop with the {name} template",
+    "tryTitle": "Your shop with this template: {name}",
     "compare": "Compare designs",
     "next": "New template",
     "current": "In use",
@@ -617,7 +626,7 @@
     "use": "Use this design",
     "back": "← Back to Design",
     "title": "Choose a new template",
-    "lead": "Press a template to preview it with your items. Items, orders, bookings and customers stay the same.",
+    "lead": "Select a template to preview it with your items. Items, orders, bookings and customers stay the same.",
     "try": "Preview"
   },
   "switched": {
@@ -631,8 +640,8 @@
     "itemField": "{item} {n} › {field}",
     "item": "Item",
     "block": "Block",
-    "nav": "Navigation bar",
-    "navItem": "Navigation, item {n}",
+    "nav": "Menu bar",
+    "navItem": "Menu bar, item {n}",
     "theme": "General design",
     "config": "Settings",
     "issue": {

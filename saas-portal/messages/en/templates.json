@@ -23,24 +23,24 @@
     "preview": "Preview",
     "previewOf": "Preview {name}",
     "use": "Use template",
-    "useOf": "Use the {name} template",
+    "useOf": "Use template: {name}",
     "pick": "{action}: {name}",
     "pickCurrent": "{action}: {name} (in use)",
     "current": "In use",
-    "phone": "Home page of the {name} template"
+    "phone": "Template home page: {name}"
   },
   "detail": {
     "back": "← Templates",
     "free": "Free",
     "use": "Use this template <arrow>›</arrow>",
-    "qr": "QR code to view the {name} template on a phone",
+    "qr": "QR code to view this template on a phone: {name}",
     "open": "Open the sample",
     "note": "Open Zalo, tap the QR icon at the top of the screen and scan the code to see the template. Ordering and booking don’t work in the sample.",
     "touchNote": "See the template as customers will. Ordering and booking don’t work in the sample.",
     "local": "This link only opens on the computer running the test version.",
     "facts": "What’s included",
     "blocks": "On the home page",
-    "navigation": "Navigation bar",
+    "navigation": "Menu bar",
     "sample": "Sample content",
     "same": "Same industry",
     "others": "Other templates"
@@ -78,7 +78,7 @@
     "submit": "Create shop",
     "haveAccount": "Already have an account? Sign in",
     "note": "The shop comes with sample content. Edit it before you publish.",
-    "done": "Shop created. Edit the content, then press Publish.",
+    "done": "Shop created. Edit the content, then select Publish.",
     "emailTaken": "This email is already registered. Sign in or use another email."
   },
   "images": {
@@ -193,11 +193,11 @@
     },
     "dat-lanh": {
       "name": "New Porch Homes",
-      "summary": "Present projects and example reservation amounts, and take enquiries through Zalo."
+      "summary": "Present projects and example reservation amounts, and take inquiries through Zalo."
     },
     "song-xanh": {
       "name": "Blue River Residence",
-      "summary": "Present riverside apartments and example reservation amounts, and take enquiries through Zalo."
+      "summary": "Present riverside apartments and example reservation amounts, and take inquiries through Zalo."
     },
     "phong-kham-tam-duc": {
       "name": "Tam Duc Clinic",
