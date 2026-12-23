@@ -533,6 +533,14 @@
         "name": "Gạch chân",
         "hint": "Gọn, nhẹ."
       },
+      "solid": {
+        "name": "Biểu tượng đậm",
+        "hint": "Mục đang mở được tô đậm."
+      },
+      "pill": {
+        "name": "Viên thuốc",
+        "hint": "Chỉ mục đang mở có chữ. Hợp với 3 đến 4 mục."
+      },
       "raised": {
         "name": "Nút giữa nổi",
         "hint": "Làm nổi một mục quan trọng."
@@ -569,6 +577,7 @@
     "border": "Đường viền",
     "help": "Từ 2 đến 5 mục, luôn có Trang chủ.",
     "labels": "Hiện chữ dưới biểu tượng",
+    "labelsPill": "Hiện chữ ở mục đang mở",
     "item": "Mục {n}",
     "upItem": "Đưa mục {n} lên",
     "downItem": "Đưa mục {n} xuống",

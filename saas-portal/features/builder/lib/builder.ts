@@ -245,9 +245,11 @@ const SHAPE_KEYS = ['shape', 'radius', 'margin', 'shadow', 'border', 'activeRadi
 const COLOR_KEYS = ['background', 'color', 'activeColor', 'activeBackground'] as const;
 
 /** Kiểu dáng thanh menu (tên ở `nav.shape`): chủ shop chọn bằng mắt, không phải hiểu từng thông số. */
-export const NAV_SHAPES: NavLook<'default' | 'floating' | 'underline' | 'raised' | 'notch'>[] = [
+export const NAV_SHAPES: NavLook<'default' | 'floating' | 'underline' | 'solid' | 'pill' | 'raised' | 'notch'>[] = [
   { key: 'default', style: () => ({}) },
   { key: 'underline', style: () => ({ shape: 'underline' }) },
+  { key: 'solid', style: () => ({ shape: 'solid' }) },
+  { key: 'pill', style: () => ({ shape: 'pill', radius: 28, margin: 10, shadow: 'md', border: false }) },
   { key: 'raised', style: () => ({ shape: 'raised' }) },
   { key: 'notch', style: () => ({ shape: 'notch' }) },
   { key: 'floating', style: () => ({ radius: 24, margin: 10, shadow: 'md', border: false, activeRadius: 24 }) },

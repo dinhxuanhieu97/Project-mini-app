@@ -1,6 +1,6 @@
 'use client';
 import { BottomNav, themeVars } from '@saas/blocks';
-import { navCenter, type AppConfig } from '@saas/schema';
+import { hasNavCenter, navCenter, type AppConfig } from '@saas/schema';
 import { Fragment } from 'react';
 import { useTranslations } from 'use-intl';
 import { NAV_SHAPES, addNavItem, navShapeOf, withNavShape } from '../lib/builder';
@@ -27,7 +27,7 @@ export function NavStylePicker({ nav, theme, onChange }: { nav: Nav; theme: AppC
     const { style: _old, ...rest } = from;
     return style ? { ...rest, style } : rest;
   };
-  const centered = nav.style?.shape === 'raised' || nav.style?.shape === 'notch';
+  const centered = hasNavCenter(nav.style);
   const center = navCenter(nav);
   const note = !centered ? '' : center === null ? t('centerNeeds', { n: nav.items.length }) : t('centerIs', { label: nav.items[center]!.label });
 
@@ -40,7 +40,7 @@ export function NavStylePicker({ nav, theme, onChange }: { nav: Nav; theme: AppC
           const look = withNavShape(nav.style, style(theme.primaryColor));
           const own = apply(nav, look);
           // Shop đang có số mục chẵn: hình vẽ sẵn kết quả sau khi bấm "Thêm một mục".
-          const needsOne = (key === 'raised' || key === 'notch') && navCenter(own) === null;
+          const needsOne = hasNavCenter(look) && navCenter(own) === null;
           return (
             <Fragment key={key}>
               <li className="picker__item">
