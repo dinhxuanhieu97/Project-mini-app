@@ -6,12 +6,12 @@ import { api } from '../../../lib/client';
 import { useFormat } from '../../../lib/i18n/provider';
 import { useShop } from '../../../components/layout/Shell';
 import { LoadError } from '../../../components/ui/ui';
+import { Loading } from '../../../components/ui/Loading';
 
 /** Tài nguyên của cửa hàng: gói và hạn dùng, hạn mức đã dùng, tiện ích còn hạn. Chỉ đọc. */
 export function Usage() {
   const { shop } = useShop();
   const t = useTranslations('entitlements');
-  const common = useTranslations('common');
   const format = useFormat();
   const [data, setData] = useState<UsageSummary>();
   const [error, setError] = useState<unknown>();
@@ -22,7 +22,7 @@ export function Usage() {
   }, [shop.id]);
 
   if (error) return <LoadError error={error} />;
-  if (!data) return <p role="status">{common('loading')}</p>;
+  if (!data) return <Loading shape="page" count={8} />;
   const warn = attention(data.limits);
   const now = new Date();
 

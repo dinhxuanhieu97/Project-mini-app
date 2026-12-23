@@ -9,6 +9,7 @@ import { ImagePicker } from '../../../components/ui/MediaLibrary';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
 import { SaveStatus } from '../../../components/ui/SaveStatus';
+import { Loading } from '../../../components/ui/Loading';
 
 const BASE = '/api/proxy/manage/profile';
 
@@ -75,7 +76,7 @@ export function ShopProfile() {
             </button>
           </div>
         ) : (
-          <p>{common('loading')}</p>
+          <section className="card"><Loading shape="fields" count={6} tall={2} /></section>
         )
       ) : (
         <form className="card" onSubmit={save}>

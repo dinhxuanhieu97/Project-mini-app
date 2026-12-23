@@ -1,14 +1,19 @@
 'use client';
 import type { SetupStatus } from '@saas/schema';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { nextStep, setupProgress, setupSteps, type SetupStep } from '../lib/setup';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
 
+/** Tình trạng các bước bắt đầu. Lỗi ở khung phụ này không che trang Tổng quan nên trả undefined. */
+export const readSetup = (merchantId: string) => api<SetupStatus>('/api/proxy/manage/setup', { merchantId }).catch(() => undefined);
+
 type Props = {
+  /** Trang đọc sẵn cùng dữ liệu của mình, để khung này không hiện sau rồi đẩy phần dưới xuống. */
+  initial: SetupStatus | undefined;
   /** Đổi giá trị này (vừa xuất bản) thì đọc lại tình trạng. */
   version: number;
   onPublish: () => void;
@@ -16,20 +21,21 @@ type Props = {
   busy: boolean;
 };
 
-export function SetupGuide({ version, onPublish, unsaved, busy }: Props) {
+export function SetupGuide({ initial, version, onPublish, unsaved, busy }: Props) {
   const t = useTranslations('setup');
   const { shop, canEdit } = useShop();
-  const [status, setStatus] = useState<SetupStatus>();
+  const [status, setStatus] = useState(initial);
+  const read = useRef(version);
   const [error, setError] = useState<unknown>();
   const [saving, setSaving] = useState(false);
   /** undefined = chưa bấm gì, mở bước tiếp theo. */
   const [open, setOpen] = useState<SetupStep['id'] | null>();
 
   useEffect(() => {
-    if (!canEdit) return;
-    setStatus(undefined);
-    // Lỗi ở khung phụ này không che trang Tổng quan.
-    api<SetupStatus>('/api/proxy/manage/setup', { merchantId: shop.id }).then(setStatus, () => undefined);
+    if (!canEdit || read.current === version) return;
+    read.current = version;
+    // Giữ khung cũ tới khi có tình trạng mới; đọc lỗi thì vẫn giữ.
+    void readSetup(shop.id).then((s) => s && setStatus(s));
   }, [shop.id, canEdit, version]);
 
   async function hide(hidden: boolean) {

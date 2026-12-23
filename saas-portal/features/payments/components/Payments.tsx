@@ -8,6 +8,7 @@ import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { useFormat } from '../../../lib/i18n/provider';
+import { Loading } from '../../../components/ui/Loading';
 
 const BASE = '/api/proxy/manage/payments';
 const REFRESH_MS = 30_000;
@@ -21,20 +22,22 @@ interface AccountData {
 export function Payments() {
   const { shop, userEmail } = useShop();
   const t = useTranslations('payments');
+  // Thẻ tài khoản cao thấp tùy cửa hàng: biết độ cao rồi mới vẽ thẻ giao dịch bên dưới, để thẻ này không bị đẩy đi.
+  const [ready, setReady] = useState(shop.role === 'STAFF');
   return (
     <div className="stack stack--wide">
       <div className="head">
         <h1>{t('title')}</h1>
       </div>
       <div className="page-cols">
-        {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} userEmail={userEmail} />}
-        <Transactions merchantId={shop.id} />
+        {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} userEmail={userEmail} onReady={() => setReady(true)} />}
+        {ready && <Transactions merchantId={shop.id} />}
       </div>
     </div>
   );
 }
 
-function Account({ merchantId, isOwner, userEmail }: { merchantId: string; isOwner: boolean; userEmail: string }) {
+function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: string; isOwner: boolean; userEmail: string; onReady: () => void }) {
   const [data, setData] = useState<AccountData>();
   const [key, setKey] = useState<string>();
   const [error, setError] = useState<unknown>();
@@ -44,7 +47,7 @@ function Account({ merchantId, isOwner, userEmail }: { merchantId: string; isOwn
   const t = useTranslations('payments');
 
   const load = useCallback(() => {
-    api<AccountData>(`${BASE}/account`, { merchantId }).then(setData, setError);
+    api<AccountData>(`${BASE}/account`, { merchantId }).then(setData, setError).finally(onReady);
   }, [merchantId]);
   useEffect(load, [load]);
 
@@ -84,7 +87,7 @@ function Account({ merchantId, isOwner, userEmail }: { merchantId: string; isOwn
     }
   }
 
-  if (!data) return error ? <LoadError error={error} /> : <p>{t('account.loading')}</p>;
+  if (!data) return error ? <LoadError error={error} /> : <section className="card"><Loading label={t('account.loading')} shape="fields" count={4} /></section>;
   const a = data.account;
   const input = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
     <label className="field">
@@ -179,7 +182,7 @@ function Transactions({ merchantId }: { merchantId: string }) {
       </div>
       <ErrorBox error={error} />
       {!items ? (
-        !error && <p>{tr('txns.loading')}</p>
+        !error && <Loading label={tr('txns.loading')} count={3} />
       ) : !items.length ? (
         <p className="muted">{tr('txns.empty')}</p>
       ) : (

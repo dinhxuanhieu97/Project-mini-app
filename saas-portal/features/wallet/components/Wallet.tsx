@@ -7,12 +7,12 @@ import { BillingSection } from './BillingSection';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError } from '../../../components/ui/ui';
 import { useFormat } from '../../../lib/i18n/provider';
+import { Loading } from '../../../components/ui/Loading';
 
 /** Ví Credit: số dư, nạp bằng chuyển khoản (tự đối soát), lịch sử biến động. Chỉ OWNER/ADMIN. */
 export function Wallet() {
   const { shop, isManager } = useShop();
   const t = useTranslations('wallet');
-  const common = useTranslations('common');
   const format = useFormat();
   const [data, setData] = useState<WalletView>();
   const [error, setError] = useState<unknown>();
@@ -45,7 +45,7 @@ export function Wallet() {
   }
 
   if (!isManager) return <div className="alert">{t('managersOnly')}</div>;
-  if (!data) return error ? <LoadError error={error} /> : <p role="status">{common('loading')}</p>;
+  if (!data) return error ? <LoadError error={error} /> : <Loading shape="page" count={3} size="l" />;
 
   return (
     <div className="stack stack--wide">

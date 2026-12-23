@@ -11,6 +11,7 @@ import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 import { useFormat } from '../../../lib/i18n/provider';
+import { Loading } from '../../../components/ui/Loading';
 
 const BASE = '/api/proxy/manage/alerts';
 
@@ -97,7 +98,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
   }, [merchantId]);
   useEffect(() => load('settings'), [load]);
 
-  if (!data) return error ? <LoadError error={error} /> : <p>{t('loading')}</p>;
+  if (!data) return error ? <LoadError error={error} /> : <Loading label={t('loading')} shape="page" count={3} size="l" />;
   const s = data.settings;
   const chosen = SMTP_PRESETS.find((p) => p.id === preset);
 

@@ -8,12 +8,12 @@ import { api } from '../../../lib/client';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { useFormat } from '../../../lib/i18n/provider';
+import { Loading } from '../../../components/ui/Loading';
 
 /** Kho tiện ích: mua thêm dung lượng, chi nhánh có hạn bằng Credit trong ví. */
 export function Addons() {
   const { shop, isManager } = useShop();
   const t = useTranslations('entitlements');
-  const common = useTranslations('common');
   const format = useFormat();
   const [list, setList] = useState<Addon[]>();
   const [error, setError] = useState<unknown>();
@@ -28,8 +28,8 @@ export function Addons() {
 
   useEffect(() => {
     setList(undefined);
-    api<Addon[]>('/api/proxy/manage/addons', { merchantId: shop.id }).then(setList).catch(setError);
-    loadBalance().catch(setError);
+    // Chờ cả số dư rồi mới vẽ: số dư nằm trên cùng, hiện sau thì đẩy cả danh sách xuống.
+    Promise.all([api<Addon[]>('/api/proxy/manage/addons', { merchantId: shop.id }), loadBalance().catch(setError)]).then(([addons]) => setList(addons), setError);
   }, [shop.id]);
 
   async function claim(a: Addon) {
@@ -48,7 +48,7 @@ export function Addons() {
     }
   }
 
-  if (!list) return error ? <LoadError error={error} /> : <p role="status">{common('loading')}</p>;
+  if (!list) return error ? <LoadError error={error} /> : <Loading shape="page" count={3} size="l" />;
 
   return (
     <div className="stack stack--wide">

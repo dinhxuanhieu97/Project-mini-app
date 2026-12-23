@@ -8,6 +8,7 @@ import { api } from '../../../lib/client';
 import { Icon } from '../../../components/ui/IconButton';
 import { LoadError } from '../../../components/ui/ui';
 import { daysAgo, monthLabel, monthTitle, monthTotal, shortVnd, showPhone, trendText } from '../lib/customers';
+import { Loading } from '../../../components/ui/Loading';
 
 /** Phần cao nhất của cột, chừa chỗ cho số trên đầu. */
 const BAR_AREA_PX = 148;
@@ -76,7 +77,6 @@ export function CustomerInsights({ merchantId, open, kept, href, onSeeAll }: Pro
   }, [load]);
 
   const t = useTranslations('customers');
-  const common = useTranslations('common');
   const format = useFormat();
   const { vnd } = format;
   const trend = data && trendText(data.last30, data.previous30, t, format);
@@ -98,13 +98,13 @@ export function CustomerInsights({ merchantId, open, kept, href, onSeeAll }: Pro
                 <RevenueChart months={data.months} />
               </>
             ) : (
-              <p className="muted">{common('loading')}</p>
+              <Loading count={1} size="l" />
             )}
           </section>
           <section className="card insight" aria-labelledby="insight-call">
             <h2 id="insight-call">{t('insights.callBack')}</h2>
             {!data ? (
-              <p className="muted">{common('loading')}</p>
+              <Loading count={1} size="l" />
             ) : data.callBack.length ? (
               <>
                 <p className="insight__trend">{t('insights.callHelp', { days: CUSTOMER_LAPSED_DAYS })}</p>

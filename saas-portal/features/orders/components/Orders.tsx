@@ -13,6 +13,7 @@ import { useShop } from '../../../components/layout/Shell';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox } from '../../../components/ui/ui';
 import { useFormat } from '../../../lib/i18n/provider';
+import { Loading } from '../../../components/ui/Loading';
 
 interface Page extends Paged<ManageOrder> {
   newCount: number;
@@ -66,7 +67,6 @@ export function Orders() {
           {t('reload')}
         </button>
       </div>
-      {!!page?.newCount && <div className="alert">{t('waiting', { n: page.newCount })}</div>}
       <div className="tabs list-top" ref={list.top}>
         {STATUS_FILTERS.map((f) => (
           <button key={f} type="button" aria-pressed={filter === f} onClick={() => list.change({ filter: f })}>
@@ -74,9 +74,11 @@ export function Orders() {
           </button>
         ))}
       </div>
+      {/* Nằm dưới hàng lọc: số đơn về sau hàng lọc, đặt ở trên thì hàng lọc bị đẩy xuống. */}
+      {!!page?.newCount && <div className="alert">{t('waiting', { n: page.newCount })}</div>}
       <ErrorBox error={error} />
       {!page ? (
-        !error && <p>{t('loading')}</p>
+        !error && <Loading label={t('loading')} count={4} size="l" />
       ) : !page.items.length ? (
         <div className="card muted">{emptyOrders(filter, t)}</div>
       ) : (

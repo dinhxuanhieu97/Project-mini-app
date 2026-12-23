@@ -7,6 +7,7 @@ import { formatCredit } from '../lib/wallet';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
 import { useFormat } from '../../../lib/i18n/provider';
+import { Loading } from '../../../components/ui/Loading';
 
 const EMPTY: BillingProfile = { buyerType: 'company', taxCode: '', legalName: '', address: '', email: '' };
 
@@ -73,7 +74,7 @@ export function BillingSection() {
       <h2>{t('billing.title')}</h2>
       {error ? <ErrorBox error={error} /> : null}
       {profile === undefined ? (
-        <p role="status">{common('loading')}</p>
+        <Loading shape="fields" count={4} />
       ) : editing ? (
         <form className="stack billing-form" onSubmit={save} noValidate>
           {!profile && <p className="muted">{t('billing.intro')}</p>}

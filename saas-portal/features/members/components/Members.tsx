@@ -7,6 +7,7 @@ import { api } from '../../../lib/client';
 import { canChangeRole, canRemove, eventText, invitableRoles, type Invite, type Member, type MemberEvent, type Role } from '../lib/members';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 import { useFormat } from '../../../lib/i18n/provider';
+import { Loading } from '../../../components/ui/Loading';
 
 interface MemberList {
   members: Member[];
@@ -17,7 +18,6 @@ interface MemberList {
 export function Members() {
   const t = useTranslations('members');
   const shell = useTranslations('shell');
-  const common = useTranslations('common');
   const dateTime = useFormat().dateTimeShort;
   const roleName = (role: Role) => shell(`role.${role}`);
   const { shop, userId } = useShop();
@@ -134,7 +134,7 @@ export function Members() {
         )}
 
         {!data ? (
-          !error && <p role="status">{common('loading')}</p>
+          !error && <Loading count={2} size="l" />
         ) : (
           <div className="stack">
             <section className="card">

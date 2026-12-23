@@ -28,6 +28,7 @@ import { NavEditor, ThemeEditor } from './Settings';
 import { ReloadBlockData } from './ShopLogoField';
 import { ColorPendingContext } from '../../../components/ui/ColorField';
 import { draftBlock, publishBlock } from '../lib/publish-gate';
+import { Loading } from '../../../components/ui/Loading';
 
 interface Draft {
   revision: number;
@@ -42,7 +43,6 @@ const TABS = ['blocks', 'theme', 'nav', 'history'] as const;
 export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
   const { shop, canEdit, isManager, emailVerified } = useShop();
   const t = useTranslations('builder');
-  const common = useTranslations('common');
   const content = useTranslations('content');
   // Ô màu đang chờ bấm OK, theo mã ô. Màu chưa áp dụng không nằm trong bản nháp nên phải chặn lưu và xuất bản (S225).
   const [pendingColor, setPendingColor] = useState<Record<string, boolean>>({});
@@ -255,7 +255,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [canEdit, confirming, restoring]);
 
-  if (!config || !checked) return error ? <LoadError error={error} /> : <p>{common('loading')}</p>;
+  if (!config || !checked) return error ? <LoadError error={error} /> : <Loading shape="page" count={8} />;
   const blocked = !canEdit || busy;
   const draftGate = draftBlock(pendingColors);
   const publishGate = publishBlock({ pendingColors, emailVerified });
