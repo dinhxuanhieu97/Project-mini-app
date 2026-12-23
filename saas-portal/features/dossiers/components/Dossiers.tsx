@@ -15,6 +15,7 @@ import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { canHandle } from '../../feedback/lib/feedback';
 import { ignoredText, shownErrors } from '../../content/lib/product-csv';
+import { Loading } from '../../../components/ui/Loading';
 import {
   FIELD_ORDER, SAMPLE_CSV, STATUS_FILTERS, checkForm, emptyDossiers, emptyForm, filterLabel, formOf, importButton, importSummary, isLate,
   noteKind, noteRequired, sameForm, toInput, type DossierErrors, type DossierField, type DossierForm,
@@ -439,7 +440,7 @@ export function Dossiers() {
       {error && !page ? (
         <button type="button" className="btn btn--ghost" onClick={() => void reload()}>{common('retry')}</button>
       ) : !page ? (
-        <p role="status">{t('list.loading')}</p>
+        <Loading label={t('list.loading')} />
       ) : !items.length ? (
         <div className="card muted">{emptyDossiers(filter, q, t)}</div>
       ) : wide ? (

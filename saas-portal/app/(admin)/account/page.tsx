@@ -1,6 +1,5 @@
 import { DeletedShops } from '../../../features/profile/components/DeletedShops';
-import { SignInMethods } from '../../../features/auth/components/SignInMethods';
-import { TwoFactorSettings } from '../../../features/auth/components/TwoFactorSettings';
+import { AccountSecurity } from '../../../features/auth/components/AccountSecurity';
 import { translator } from '../../../lib/i18n/messages';
 import { getLocale } from '../../../lib/i18n/server';
 
@@ -13,8 +12,7 @@ export default async function Page() {
       </div>
       <div className="page-cols">
         <DeletedShops />
-        <SignInMethods />
-        <TwoFactorSettings />
+        <AccountSecurity />
       </div>
     </div>
   );

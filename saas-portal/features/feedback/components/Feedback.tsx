@@ -18,6 +18,8 @@ import {
   MAX_TOPICS, REPLY_MAX, STATUS_FILTERS, canHandle, checkSettings, emptyFeedback, feedbackActions, filterLabel, formatPhone, replyError, settingsInput,
 } from '../lib/feedback';
 import { useFormat } from '../../../lib/i18n/provider';
+import { Loading } from '../../../components/ui/Loading';
+import { useSettled } from '../../../lib/useSettled';
 
 interface Page extends Paged<ManageFeedback> {
   /** Số phiếu "Mới" của cả cửa hàng (không chỉ trang đang tải). */
@@ -313,7 +315,6 @@ function Detail({ merchantId, ticket, manager, onBack, onChanged }: { merchantId
 
 export function Feedback() {
   const t = useTranslations('feedback');
-  const common = useTranslations('common');
   const when = useFormat().dateMinute;
   const { shop } = useShop();
   const m = shop.id;
@@ -345,6 +346,8 @@ export function Feedback() {
   const items = page?.items ?? [];
   const open = opened && (items.find((o) => o.id === opened.id && o.updatedAt >= opened.updatedAt) ?? opened);
   const newCount = page?.newCount ?? 0;
+  // Khung nhắc bật nhận phản ánh nằm trên hàng lọc: chờ biết cài đặt rồi mới vẽ, kẻo hàng lọc bị đẩy xuống.
+  const shown = useSettled(!!(settings || settingsError) && !!(page || error));
 
   const changed = async (next: ManageFeedback) => {
     setOpened(next);
@@ -393,6 +396,7 @@ export function Feedback() {
           }}
         />
       ) : (
+        shown &&
         settings &&
         !settings.enabled && (
           <div className="alert alert--warn">
@@ -407,17 +411,17 @@ export function Feedback() {
           </div>
         )
       )}
-      {newCount > 0 && <div className="alert">{t('list.waiting', { n: newCount })}</div>}
-      <div className="tabs list-top" ref={list.top} role="group" aria-label={t('filter.label')}>
+      {shown && newCount > 0 && <div className="alert">{t('list.waiting', { n: newCount })}</div>}
+      {shown && <div className="tabs list-top" ref={list.top} role="group" aria-label={t('filter.label')}>
         {STATUS_FILTERS.map((f) => (
           <button key={f} type="button" aria-pressed={filter === f} onClick={() => list.change({ filter: f })}>
             {filterLabel(f, t)}
           </button>
         ))}
-      </div>
+      </div>}
       <ErrorBox error={error} />
-      {!page ? (
-        !error && <p>{t('list.loading')}</p>
+      {!page || !shown ? (
+        !error && <Loading label={t('list.loading')} />
       ) : !items.length ? (
         <div className="card muted">{emptyFeedback(filter, t)}</div>
       ) : wide ? (

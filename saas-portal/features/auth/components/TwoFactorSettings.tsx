@@ -5,6 +5,7 @@ import { ErrorBox, LoadError } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { api } from '../../../lib/client';
 import { qrModel } from '../../../lib/qr';
+import { Loading } from '../../../components/ui/Loading';
 
 const strong = { b: (text: ReactNode) => <strong>{text}</strong> };
 
@@ -69,7 +70,7 @@ export function TwoFactorSettings() {
     await load();
   }
 
-  if (!me) return error ? <LoadError error={error} /> : <p role="status">{common('loading')}</p>;
+  if (!me) return error ? <LoadError error={error} /> : <Loading count={1} size="l" />;
   const on = !!me.user.twoFactorEnabled;
   // Chưa xác minh email thì chưa bật được (S211); dải nhắc ở đầu trang có nút gửi lại thư.
   const needsEmail = !on && me.user.emailVerified === false;

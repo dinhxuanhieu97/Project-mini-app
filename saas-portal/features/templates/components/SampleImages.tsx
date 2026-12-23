@@ -1,6 +1,6 @@
 'use client';
 import type { SampleImagesResult, SampleImagesStatus } from '@saas/schema';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { useShop } from '../../../components/layout/Shell';
@@ -8,20 +8,18 @@ import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 
 const URL = '/api/proxy/manage/sample-images';
 
-/** Chỉ hiện khi cửa hàng còn ảnh mẫu cũ (hoặc vừa cập nhật xong). */
-export function SampleImages({ onUpdated }: { onUpdated: () => void }) {
+/** Số ảnh mẫu cũ còn dùng. Không đọc được thì coi như không có: ẩn thẻ, trang Tổng quan vẫn dùng bình thường. */
+export const readOutdatedImages = (merchantId: string) => api<SampleImagesStatus>(URL, { merchantId }).then((s) => s.outdated, () => 0);
+
+/** Chỉ hiện khi cửa hàng còn ảnh mẫu cũ (hoặc vừa cập nhật xong). `initial`: trang đọc sẵn, xem `readOutdatedImages`. */
+export function SampleImages({ initial, onUpdated }: { initial: number; onUpdated: () => void }) {
   const { shop, canEdit } = useShop();
   const t = useTranslations('templates.images');
-  const [outdated, setOutdated] = useState(0);
+  const [outdated, setOutdated] = useState(initial);
   const [asking, setAsking] = useState(false);
   const [done, setDone] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
-
-  useEffect(() => {
-    // Không đọc được thì ẩn thẻ; trang Tổng quan vẫn dùng bình thường.
-    api<SampleImagesStatus>(URL, { merchantId: shop.id }).then((s) => setOutdated(s.outdated)).catch(() => undefined);
-  }, [shop.id]);
 
   async function update() {
     setBusy(true);

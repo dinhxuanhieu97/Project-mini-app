@@ -20,6 +20,7 @@ import { StockEditor } from './StockEditor';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
+import { Loading } from '../../../components/ui/Loading';
 
 interface Item {
   id: string;
@@ -341,7 +342,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
 
       {isProduct && items && (items.length > 0 || trash.length > 0) && <StatusTabs view={view} counts={countStatus(items, trash.length)} onChange={setView} />}
       {!items ? (
-        !error && <p>{common('loading')}</p>
+        !error && <Loading count={6} size="m" />
       ) : isProduct && view === 'trash' ? (
         <ProductTrash
           items={trash}

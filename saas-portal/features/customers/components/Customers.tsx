@@ -16,6 +16,7 @@ import { SelectMenu } from '../../../components/ui/SelectMenu';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { DEFAULT_FILTER, daysAgo, emptyCustomers, exportLabel, initial, listQuery, nextSort, readFilter, shareText, showPhone, sortOptions, tabHelp, tabLabel, viDay, visitText, type CustomerFilter } from '../lib/customers';
 import { CustomerInsights } from './CustomerInsights';
+import { Loading } from '../../../components/ui/Loading';
 
 const BASE = '/api/proxy/manage/customers';
 const SEARCH_WAIT_MS = 300;
@@ -226,10 +227,7 @@ export function Customers() {
               {error ? (
                 <LoadError error={error} onRetry={() => void load()} />
               ) : !page || !filter ? (
-                <div className="customers__loading" role="status">
-                  <span className="sr-only">{t('list.loading')}</span>
-                  {[0, 1, 2, 3, 4, 5].map((n) => <span key={n} aria-hidden="true" />)}
-                </div>
+                <Loading label={t('list.loading')} />
               ) : !page.items.length ? (
                 <div className="card customers__empty" role="status">
                   <p>{stale ? t('list.searching') : emptyCustomers(filter.tab, filter.q, t)}</p>
