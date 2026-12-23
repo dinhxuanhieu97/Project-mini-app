@@ -19,7 +19,7 @@ interface AccountData {
 }
 
 export function Payments() {
-  const { shop } = useShop();
+  const { shop, userEmail } = useShop();
   const t = useTranslations('payments');
   return (
     <div className="stack stack--wide">
@@ -27,14 +27,14 @@ export function Payments() {
         <h1>{t('title')}</h1>
       </div>
       <div className="page-cols">
-        {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
+        {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} userEmail={userEmail} />}
         <Transactions merchantId={shop.id} />
       </div>
     </div>
   );
 }
 
-function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }) {
+function Account({ merchantId, isOwner, userEmail }: { merchantId: string; isOwner: boolean; userEmail: string }) {
   const [data, setData] = useState<AccountData>();
   const [key, setKey] = useState<string>();
   const [error, setError] = useState<unknown>();
@@ -101,10 +101,13 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
           {!a && ` ${t('account.none')}`}
           {!isOwner && ` ${t('account.ownerOnly')}`}
         </p>
+        {a?.accountName.includes('@') && <div className="alert alert--warn">{t('account.nameIsEmail')}</div>}
         <form key={a?.updatedAt ?? 'new'} className="stack" onSubmit={submit} aria-busy={busy} onChange={(e) => { setSaved(undefined); unsaved.onChange(e); }}>
           {input('bankCode', t('account.bankCode'), { defaultValue: a?.bankCode, placeholder: t('account.bankCodeExample'), maxLength: 20 })}
           {input('accountNumber', t('account.number'), { defaultValue: a?.accountNumber, maxLength: 30, autoComplete: 'off' })}
-          {input('accountName', t('account.name'), { defaultValue: a?.accountName, maxLength: 120 })}
+          {input('accountName', t('account.name'), { defaultValue: a?.accountName, maxLength: 120, autoComplete: 'off' })}
+          {/* Trình quản lý mật khẩu điền email vào ô chữ đứng ngay trước ô mật khẩu; có ô này thì nó không điền vào tên chủ tài khoản (S399). */}
+          {isOwner && <input type="text" autoComplete="username" defaultValue={userEmail} readOnly hidden />}
           {isOwner && input('password', t('account.password'), { type: 'password', autoComplete: 'current-password', maxLength: 128 })}
           <ErrorBox error={error} />
           {isOwner && (

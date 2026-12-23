@@ -57,6 +57,7 @@
   "menuQuick": "快捷导航",
   "menuOpen": "打开菜单",
   "menuClose": "关闭菜单",
+  "groupWaiting": "{group}，{n} 项待处理",
   "menuExpand": "展开菜单",
   "menuCollapse": "收起菜单",
   "skip": "跳到主要内容",
@@ -77,7 +78,7 @@
   "foot": "{shop} · 越南时间 (UTC+7)",
   "verify": {
     "sent": "验证邮件已重新发送至 {email}。请检查收件箱和垃圾邮件。",
-    "pending": "邮箱 {email} 尚未验证。请打开我们发送的邮件并点击验证链接。",
+    "pending": "请验证邮箱 {email}，验证后才能发布 Mini App。请打开我们发送的邮件并点击其中的链接。",
     "sending": "发送中…",
     "resend": "重新发送验证邮件"
   },

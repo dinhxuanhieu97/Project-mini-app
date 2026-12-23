@@ -68,7 +68,8 @@
 }
 /* Kho mẫu trong khung quản trị: khung đã có lề và nền, nên bỏ lề riêng của trang công khai. */
 .g-page--shell .g-wrap { max-width: none; margin: 0; padding: 0; }
-.g-page--shell .g-filters { top: calc(var(--sticky-top, 0px)); }
+/* Dính sát thanh đầu trang, không chừa khe cho ảnh mẫu lộ ra (S398). Đệm trên thêm 6px để tránh phần nền mờ dần. */
+.g-page--shell .g-filters { top: var(--topbar-bottom); margin: -6px -10px 0; padding: 16px 10px 10px; }
 .g-switch { display: flex; align-items: center; gap: 8px; }
 /* Vùng chạm tối thiểu 44px trên màn cảm ứng và màn hẹp (S289, design_rules mục UX). Thẻ mẫu và khung điện thoại nằm ở @saas/ui. */
 @media (pointer: coarse), (max-width: 640px) {

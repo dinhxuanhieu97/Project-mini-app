@@ -15,6 +15,8 @@ export const Theme = z
 /** Kiểu thanh menu. Không có mặc định: cấu hình cũ giữ nguyên, để trống thì theo CSS của runtime. */
 export const NavStyle = z
   .object({
+    /** Gạch chân, nút giữa nổi, nút giữa lõm. Hai kiểu sau chỉ vẽ nút giữa khi số mục lẻ (S401). */
+    shape: z.enum(['underline', 'raised', 'notch']).optional(),
     background: HexColor.optional(),
     color: HexColor.optional(),
     activeColor: HexColor.optional(),
@@ -29,6 +31,12 @@ export const NavStyle = z
   })
   .strict();
 export type NavStyle = z.infer<typeof NavStyle>;
+
+/** Vị trí nút giữa của thanh menu; `null` là kiểu này không có hoặc số mục chẵn nên không có mục ở giữa. */
+export function navCenter(nav: { items: readonly unknown[]; style?: { shape?: NavStyle['shape'] } }): number | null {
+  const centered = nav.style?.shape === 'raised' || nav.style?.shape === 'notch';
+  return centered && nav.items.length >= 3 && nav.items.length % 2 === 1 ? (nav.items.length - 1) / 2 : null;
+}
 
 export const Navigation = z
   .object({

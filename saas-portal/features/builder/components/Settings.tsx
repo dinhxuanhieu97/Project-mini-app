@@ -1,12 +1,12 @@
 'use client';
 import { useTranslations } from 'use-intl';
 import { RUNTIME_CAPABILITIES, SYSTEM_PAGES, type AppConfig, type SystemPage } from '@saas/schema';
-import { NAV_PRESETS, RUNTIME_VERSION, move, navPresetOf, patchNavStyle } from '../lib/builder';
+import { NAV_TONES, RUNTIME_VERSION, addNavItem, move, navToneOf, patchNavStyle, withNavTone } from '../lib/builder';
 import { OptionalColor } from './fields';
 import { LevelSelect, RADIUS_LEVELS, SHADOW_LEVELS, SPACE_LEVELS } from './LevelSelect';
-import { PAGE_NAMES } from '../lib/page-names';
 import { ColorField } from '../../../components/ui/ColorField';
 import { IconButton } from '../../../components/ui/IconButton';
+import { NavStylePicker } from './NavStylePicker';
 import { ShopLogoField } from './ShopLogoField';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 
@@ -92,16 +92,18 @@ export function NavEditor({ config, disabled, onChange }: Edit) {
     onChange({ ...config, navigation: style ? { ...rest, style } : rest });
   };
   const patch = (p: Parameters<typeof patchNavStyle>[1]) => setLook(patchNavStyle(look, p));
-  const preset = navPresetOf(look, config.theme.primaryColor);
+  const tone = navToneOf(look, config.theme.primaryColor);
+  const more = addNavItem(nav);
 
   return (
     <fieldset disabled={disabled} className="card">
-      <div className="field" role="group" aria-label={t('presets')}>
-        <span>{t('presets')}</span>
+      <NavStylePicker nav={nav} theme={config.theme} onChange={(navigation) => onChange({ ...config, navigation })} />
+      <div className="field" role="group" aria-label={t('tones')}>
+        <span>{t('tones')}</span>
         <div className="tabs">
-          {NAV_PRESETS.map((p) => (
-            <button key={p.key} type="button" aria-pressed={preset === p.key} onClick={() => setLook(p.style(config.theme.primaryColor))}>
-              {t(`preset.${p.key}`)}
+          {NAV_TONES.map((p) => (
+            <button key={p.key} type="button" aria-pressed={tone === p.key} onClick={() => setLook(withNavTone(look, p.style(config.theme.primaryColor)))}>
+              {t(`tone.${p.key}`)}
             </button>
           ))}
         </div>
@@ -112,14 +114,14 @@ export function NavEditor({ config, disabled, onChange }: Edit) {
           <OptionalColor label={t('background')} value={look?.background} onChange={(background) => patch({ background })} />
           <OptionalColor label={t('color')} value={look?.color} onChange={(color) => patch({ color })} />
           <OptionalColor label={t('activeColor')} value={look?.activeColor} onChange={(activeColor) => patch({ activeColor })} />
-          <OptionalColor label={t('activeBackground')} value={look?.activeBackground} onChange={(activeBackground) => patch({ activeBackground })} />
-          <LevelSelect label={t('activeRadius')} levels={RADIUS_LEVELS} value={look?.activeRadius} onChange={(activeRadius) => patch({ activeRadius })} />
+          {!look?.shape && <OptionalColor label={t('activeBackground')} value={look?.activeBackground} onChange={(activeBackground) => patch({ activeBackground })} />}
+          {!look?.shape && <LevelSelect label={t('activeRadius')} levels={RADIUS_LEVELS} value={look?.activeRadius} onChange={(activeRadius) => patch({ activeRadius })} />}
           <LevelSelect label={t('labelSize')} levels={[[10, 'size.sm'], [12, 'size.md'], [14, 'size.lg']]} value={look?.labelSize} onChange={(labelSize) => patch({ labelSize })} />
           <LevelSelect label={t('iconSize')} levels={[[18, 'size.sm'], [22, 'size.md'], [26, 'size.lg']]} value={look?.iconSize} onChange={(iconSize) => patch({ iconSize })} />
           <LevelSelect label={t('radius')} levels={RADIUS_LEVELS} value={look?.radius} onChange={(radius) => patch({ radius })} />
           <LevelSelect label={t('margin')} levels={SPACE_LEVELS} value={look?.margin} onChange={(margin) => patch({ margin })} />
-          <LevelSelect label={t('shadow')} levels={SHADOW_LEVELS} value={look?.shadow} onChange={(shadow) => patch({ shadow })} />
-          <LevelSelect<string> label={t('border')} levels={[['on', 'border.on'], ['off', 'border.off']]} value={look?.border === undefined ? undefined : look.border ? 'on' : 'off'} onChange={(v) => patch({ border: v === undefined ? undefined : v === 'on' })} />
+          {look?.shape !== 'notch' && <LevelSelect label={t('shadow')} levels={SHADOW_LEVELS} value={look?.shadow} onChange={(shadow) => patch({ shadow })} />}
+          {look?.shape !== 'notch' && <LevelSelect<string> label={t('border')} levels={[['on', 'border.on'], ['off', 'border.off']]} value={look?.border === undefined ? undefined : look.border ? 'on' : 'off'} onChange={(v) => patch({ border: v === undefined ? undefined : v === 'on' })} />}
         </div>
       </details>
       <p className="muted">{t('help')}</p>
@@ -147,8 +149,8 @@ export function NavEditor({ config, disabled, onChange }: Edit) {
       <button
         type="button"
         className="btn btn--ghost"
-        disabled={nav.items.length >= 5 || !free.length}
-        onClick={() => set({ items: [...nav.items, { page: free[0]!, label: PAGE_NAMES[free[0]!] }] })}
+        disabled={!more}
+        onClick={() => more && onChange({ ...config, navigation: more })}
       >
         {t('add')}
       </button>

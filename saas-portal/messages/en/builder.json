@@ -3,7 +3,7 @@
   "tab": {
     "blocks": "Home page blocks",
     "theme": "Colors",
-    "nav": "Navigation",
+    "nav": "Menu bar",
     "history": "Version history"
   },
   "bar": {
@@ -34,12 +34,7 @@
   },
   "gate": {
     "colorPending": "A color is waiting for OK. Press OK to apply it before saving or publishing.",
-    "verifyEmail": "Verify your email before publishing. If you can’t find the email, press “Send the email again”."
-  },
-  "verify": {
-    "sent": "Verification email sent again. Check your inbox and spam folder.",
-    "sending": "Sending…",
-    "resend": "Send the email again"
+    "verifyEmail": "Verify your email before publishing."
   },
   "release": {
     "changed": "The web version was just changed elsewhere. Check the version number and confirm again.",
@@ -99,6 +94,7 @@
     "change": "{label}: {from} → {to}",
     "none": "none",
     "nav": "Navigation bar: {from} → {to}",
+    "navStyle": "Menu bar: style or color changed",
     "navShow": "Navigation bar: {from} → {to} (text shown under icons)",
     "navHide": "Navigation bar: {from} → {to} (text hidden under icons)",
     "feature": {
@@ -526,11 +522,37 @@
     "edit": "Edit the menu bar",
     "bottom": "Always at the bottom",
     "summary": "{n, plural, one {# item} other {# items}}: {items}",
-    "presets": "Menu bar style",
-    "preset": {
-      "default": "Default",
-      "floating": "Floating, rounded",
-      "brand": "Brand color",
+    "shapes": "Menu bar style",
+    "shapesHint": "Tap a style to see it on the phone preview.",
+    "shape": {
+      "default": {
+        "name": "Default",
+        "hint": "The open item has a light background."
+      },
+      "underline": {
+        "name": "Underline",
+        "hint": "Clean and light."
+      },
+      "raised": {
+        "name": "Raised center button",
+        "hint": "Highlights one important item."
+      },
+      "notch": {
+        "name": "Curved center button",
+        "hint": "The center button sits in a curve."
+      },
+      "floating": {
+        "name": "Floating, rounded",
+        "hint": "Rounded bar, set away from the edge."
+      }
+    },
+    "centerIs": "The center item is {label}. To change it, use the up and down buttons in the item list below.",
+    "centerNeeds": "This style needs 3 or 5 items to have a center button. You have {n}.",
+    "centerAdd": "Add one item",
+    "tones": "Menu bar color",
+    "tone": {
+      "light": "Light",
+      "brand": "Shop color",
       "dark": "Dark"
     },
     "look": "Adjust colors, sizes and frame",

@@ -57,6 +57,7 @@
   "menuQuick": "Điều hướng nhanh",
   "menuOpen": "Mở menu",
   "menuClose": "Đóng menu",
+  "groupWaiting": "{group}, {n} việc đang chờ",
   "menuExpand": "Mở rộng menu",
   "menuCollapse": "Thu gọn menu",
   "skip": "Đến nội dung chính",
@@ -77,7 +78,7 @@
   "foot": "{shop} · Giờ Việt Nam (UTC+7)",
   "verify": {
     "sent": "Đã gửi lại thư xác minh tới {email}. Kiểm tra hộp thư, cả mục thư rác.",
-    "pending": "Email {email} chưa được xác minh. Mở thư chúng tôi đã gửi và bấm liên kết xác minh.",
+    "pending": "Xác minh email {email} để xuất bản được Mini App. Mở thư chúng tôi đã gửi rồi bấm liên kết trong thư.",
     "sending": "Đang gửi…",
     "resend": "Gửi lại thư xác minh"
   },

@@ -10,6 +10,7 @@ import {
   type RawBlock, SYSTEM_PAGES, type SystemPage } from '@saas/schema';
 import { z } from 'zod';
 import type { T } from '../../../lib/i18n/messages';
+import { PAGE_NAMES } from './page-names';
 import { deriveForm } from './schema-form';
 import { issueText, schemaText } from './schema-text';
 import { CREATE } from './shop-text';
@@ -237,21 +238,45 @@ export function navSummary(nav: AppConfig['navigation'], t: Text): string {
 
 type NavStyle = NonNullable<AppConfig['navigation']['style']>;
 
-/** Mẫu thanh menu (tên ở `nav.preset`): chủ shop chọn bằng mắt, không phải hiểu từng thông số. */
-export const NAV_PRESETS: { key: 'default' | 'floating' | 'brand' | 'dark'; style: (primary: string) => NavStyle | undefined }[] = [
-  { key: 'default', style: () => undefined },
+type NavLook<K extends string> = { key: K; style: (primary: string) => NavStyle };
+
+/** Hai nhóm thông số độc lập, nên kiểu nào cũng ghép được với màu nào (S401). */
+const SHAPE_KEYS = ['shape', 'radius', 'margin', 'shadow', 'border', 'activeRadius'] as const;
+const COLOR_KEYS = ['background', 'color', 'activeColor', 'activeBackground'] as const;
+
+/** Kiểu dáng thanh menu (tên ở `nav.shape`): chủ shop chọn bằng mắt, không phải hiểu từng thông số. */
+export const NAV_SHAPES: NavLook<'default' | 'floating' | 'underline' | 'raised' | 'notch'>[] = [
+  { key: 'default', style: () => ({}) },
+  { key: 'underline', style: () => ({ shape: 'underline' }) },
+  { key: 'raised', style: () => ({ shape: 'raised' }) },
+  { key: 'notch', style: () => ({ shape: 'notch' }) },
   { key: 'floating', style: () => ({ radius: 24, margin: 10, shadow: 'md', border: false, activeRadius: 24 }) },
-  {
-    key: 'brand',
-    style: (primary) => ({ background: primary, color: '#f8fafc', activeColor: '#ffffff', activeBackground: '#00000033' }),
-  },
+];
+
+/** Màu thanh menu (tên ở `nav.tone`). */
+export const NAV_TONES: NavLook<'light' | 'brand' | 'dark'>[] = [
+  { key: 'light', style: () => ({}) },
+  { key: 'brand', style: (primary) => ({ background: primary, color: '#f8fafc', activeColor: '#ffffff', activeBackground: '#00000033' }) },
   { key: 'dark', style: () => ({ background: '#0f172a', color: '#94a3b8', activeColor: '#ffffff', activeBackground: '#334155' }) },
 ];
 
-const styleKey = (s: NavStyle | undefined) => JSON.stringify(Object.entries(s ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+const pick = (style: NavStyle | undefined, keys: readonly (keyof NavStyle)[]) => JSON.stringify(keys.map((k) => style?.[k] ?? null));
 
-export function navPresetOf(style: NavStyle | undefined, primary: string): string | null {
-  return NAV_PRESETS.find((p) => styleKey(p.style(primary)) === styleKey(style))?.key ?? null;
+/** `null` là đã chỉnh tay, không trùng lựa chọn nào. */
+export const navShapeOf = (style: NavStyle | undefined) => NAV_SHAPES.find((p) => pick(p.style(''), SHAPE_KEYS) === pick(style, SHAPE_KEYS))?.key ?? null;
+export const navToneOf = (style: NavStyle | undefined, primary: string) => NAV_TONES.find((p) => pick(p.style(primary), COLOR_KEYS) === pick(style, COLOR_KEYS))?.key ?? null;
+
+const replaceKeys = (style: NavStyle | undefined, keys: readonly (keyof NavStyle)[], next: NavStyle) =>
+  patchNavStyle(style, { ...Object.fromEntries(keys.map((k) => [k, undefined])), ...next });
+
+export const withNavShape = (style: NavStyle | undefined, next: NavStyle) => replaceKeys(style, SHAPE_KEYS, next);
+export const withNavTone = (style: NavStyle | undefined, next: NavStyle) => replaceKeys(style, COLOR_KEYS, next);
+
+/** Thêm mục cho trang đầu tiên chưa có trên thanh; `null` là đã đủ 5 mục hoặc hết trang. */
+export function addNavItem(nav: AppConfig['navigation']): AppConfig['navigation'] | null {
+  const page = SYSTEM_PAGES.find((p) => !nav.items.some((i) => i.page === p));
+  if (!page || nav.items.length >= 5) return null;
+  return { ...nav, items: [...nav.items, { page, label: PAGE_NAMES[page] }] };
 }
 
 /** Đổi vài giá trị; `undefined` là về mặc định, hết giá trị thì gỡ hẳn `style`. */

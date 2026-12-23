@@ -22,8 +22,14 @@ describe('so bản nháp với bản đang chạy khi xuất bản', () => {
     draft.features.miniChat = true;
     const lines = describePublish(live, draft, t);
     expect(lines).toContain(`Màu thương hiệu: ${live.theme.primaryColor} → #112233`);
-    expect(lines.some((l) => l.startsWith('Thanh điều hướng:'))).toBe(true);
+    expect(lines.some((l) => l.startsWith('Thanh menu:'))).toBe(true);
     expect(lines).toContain('Chat với shop: bật');
+  });
+
+  it('chỉ đổi kiểu thanh menu thì nói đổi kiểu, không liệt kê lại các mục', () => {
+    const draft = base();
+    draft.navigation.style = { shape: 'raised' };
+    expect(describePublish(base(), draft, t)).toEqual(['Thanh menu: đổi kiểu hoặc màu']);
   });
 
   it('khối: thêm, xóa, ẩn, sửa nội dung, đổi kiểu, đổi thứ tự', () => {

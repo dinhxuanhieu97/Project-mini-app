@@ -3,7 +3,7 @@
   "tab": {
     "blocks": "Khối trang chủ",
     "theme": "Màu sắc",
-    "nav": "Điều hướng",
+    "nav": "Thanh menu",
     "history": "Lịch sử phiên bản"
   },
   "bar": {
@@ -34,12 +34,7 @@
   },
   "gate": {
     "colorPending": "Còn màu chưa bấm OK. Bấm OK để áp dụng màu rồi mới lưu hoặc xuất bản.",
-    "verifyEmail": "Xác minh email trước khi xuất bản. Chưa thấy thư thì bấm \"Gửi lại thư xác minh\"."
-  },
-  "verify": {
-    "sent": "Đã gửi lại thư xác minh. Kiểm tra hộp thư, cả mục thư rác.",
-    "sending": "Đang gửi…",
-    "resend": "Gửi lại thư xác minh"
+    "verifyEmail": "Xác minh email trước khi xuất bản."
   },
   "release": {
     "changed": "Bản web vừa được thay đổi ở nơi khác. Hãy kiểm tra số phiên bản rồi xác nhận lại.",
@@ -98,9 +93,10 @@
     "logo": "Logo: đã đổi",
     "change": "{label}: {from} → {to}",
     "none": "không có",
-    "nav": "Thanh điều hướng: {from} → {to}",
-    "navShow": "Thanh điều hướng: {from} → {to} (hiện chữ dưới biểu tượng)",
-    "navHide": "Thanh điều hướng: {from} → {to} (ẩn chữ dưới biểu tượng)",
+    "nav": "Thanh menu: {from} → {to}",
+    "navStyle": "Thanh menu: đổi kiểu hoặc màu",
+    "navShow": "Thanh menu: {from} → {to} (hiện chữ dưới biểu tượng)",
+    "navHide": "Thanh menu: {from} → {to} (ẩn chữ dưới biểu tượng)",
     "feature": {
       "miniChat": "Chat với shop",
       "miniGame": "Mini game"
@@ -526,12 +522,38 @@
     "edit": "Sửa Thanh menu",
     "bottom": "Luôn ở dưới cùng",
     "summary": "{n} mục: {items}",
-    "presets": "Mẫu thanh menu",
-    "preset": {
-      "default": "Mặc định",
-      "floating": "Nổi bo tròn",
-      "brand": "Nền màu thương hiệu",
-      "dark": "Nền tối"
+    "shapes": "Kiểu thanh menu",
+    "shapesHint": "Bấm một kiểu để xem ngay trên khung điện thoại.",
+    "shape": {
+      "default": {
+        "name": "Mặc định",
+        "hint": "Mục đang mở có nền nhạt."
+      },
+      "underline": {
+        "name": "Gạch chân",
+        "hint": "Gọn, nhẹ."
+      },
+      "raised": {
+        "name": "Nút giữa nổi",
+        "hint": "Làm nổi một mục quan trọng."
+      },
+      "notch": {
+        "name": "Nút giữa lõm",
+        "hint": "Nút giữa nằm trong đường cong."
+      },
+      "floating": {
+        "name": "Nổi bo tròn",
+        "hint": "Thanh tách khỏi mép, bo tròn."
+      }
+    },
+    "centerIs": "Mục ở giữa đang là {label}. Muốn đổi, dùng nút lên, xuống ở danh sách mục bên dưới.",
+    "centerNeeds": "Kiểu này cần 3 hoặc 5 mục để có nút ở giữa. Bạn đang có {n} mục.",
+    "centerAdd": "Thêm một mục",
+    "tones": "Màu thanh menu",
+    "tone": {
+      "light": "Sáng",
+      "brand": "Màu cửa hàng",
+      "dark": "Tối"
     },
     "look": "Chỉnh màu, cỡ và khung",
     "background": "Màu nền thanh",
@@ -601,7 +623,7 @@
     "item": "Mục",
     "block": "Khối",
     "nav": "Thanh điều hướng",
-    "navItem": "Điều hướng, mục {n}",
+    "navItem": "Thanh menu, mục {n}",
     "theme": "Giao diện chung",
     "config": "Cấu hình",
     "issue": {

@@ -10,6 +10,7 @@
     "bankCodeExample": "For example MBBank, Vietcombank, ACB",
     "number": "Account number",
     "name": "Account holder name",
+    "nameIsEmail": "The account holder’s name is an email address, so customers see the wrong recipient. Enter the name on the bank account, then select “Save account”.",
     "password": "Login password (to confirm the change)",
     "processing": "Processing…",
     "save": "Save account",

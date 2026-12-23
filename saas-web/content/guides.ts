@@ -80,7 +80,7 @@ export const guides: Guide[] = [
         heading: 'Sửa các khối',
         steps: ['Mở trang **Giao diện**, mục **Khối trang chủ**.', 'Bấm vào một khối để sửa chữ, ảnh và kiểu hiển thị.', 'Dùng mũi tên lên xuống hoặc kéo để đổi thứ tự. Có thể ẩn, nhân bản hay xóa từng khối.', 'Bấm **Thêm khối** khi cần khối mới.'],
       },
-      { heading: 'Đổi màu và thanh menu', text: 'Mục **Màu sắc** chỉnh màu thương hiệu và nền. Mục **Điều hướng** chọn từ 2 đến 5 nút ở thanh dưới của Mini App.' },
+      { heading: 'Đổi màu và thanh menu', text: 'Mục **Màu sắc** chỉnh màu thương hiệu và nền. Mục **Thanh menu** chọn kiểu, màu và từ 2 đến 5 mục cho thanh dưới của Mini App.' },
       { heading: 'Lỡ tay thì sao', text: 'Bấm **Hoàn tác** để lùi từng bước. Khách chỉ thấy giao diện mới sau khi bạn xuất bản.' },
     ],
   },
