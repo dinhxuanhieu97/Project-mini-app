@@ -1,5 +1,5 @@
 /** Gửi và xem lại đơn qua Public API. */
-import { OrderCustomer, OrderQuote, OrderReceipt, PickupCustomer, type Fulfillment, type OrderInput, type QuoteInput } from '@saas/schema';
+import { GATEWAY_PROVIDERS, GatewayPayment, OrderCustomer, OrderQuote, OrderReceipt, PickupCustomer, isGateway, type Fulfillment, type OrderInput, type PaymentMethod, type QuoteInput } from '@saas/schema';
 
 export interface CustomerForm {
   name: string;
@@ -77,16 +77,37 @@ export async function loadQuote(apiUrl: string, merchantId: string, input: Quote
   return r.ok ? { ok: true, quote: r.value } : r;
 }
 
-/** Cửa hàng có nhận chuyển khoản không. Không hỏi được thì chỉ còn trả khi nhận. */
-export async function loadBankTransfer(apiUrl: string, merchantId: string, fetchFn: typeof fetch = fetch): Promise<boolean> {
+/** Cách trả tiền khách chọn được, luôn có trả khi nhận. Không hỏi được thì chỉ còn cách đó; cổng bản này chưa biết thì bỏ qua. */
+export async function loadPaymentMethods(apiUrl: string, merchantId: string, fetchFn: typeof fetch = fetch): Promise<PaymentMethod[]> {
   try {
     const res = await fetchFn(`${apiUrl.replace(/\/$/, '')}/v1/public/payment-options?merchantId=${encodeURIComponent(merchantId)}`, {
       headers: { accept: 'application/json' },
     });
-    return res.ok && ((await res.json()) as { bankTransfer?: unknown }).bankTransfer === true;
+    if (!res.ok) return ['cod'];
+    const body = (await res.json()) as { bankTransfer?: unknown; gateways?: unknown };
+    const open = Array.isArray(body.gateways) ? body.gateways : [];
+    return ['cod', ...GATEWAY_PROVIDERS.filter((g) => open.includes(g)), ...(body.bankTransfer === true ? (['bank'] as const) : [])];
   } catch {
-    return false;
+    return ['cod'];
   }
+}
+
+/** Số tiền khách còn phải trả qua cổng; 0 khi đơn đã đủ tiền, đã đóng hoặc chọn cách trả khác. */
+export const gatewayDue = (o: Pick<OrderReceipt, 'paymentMethod' | 'status' | 'total' | 'paidAmount'>): number =>
+  isGateway(o.paymentMethod) && o.status !== 'cancelled' && o.status !== 'done' ? Math.max(0, o.total - o.paidAmount) : 0;
+
+export type PayResult = { ok: true; payment: GatewayPayment } | { ok: false; message: string };
+
+/** Xin mã trả tiền cho đơn đã đặt. Gọi lại khi mã còn hạn thì nhận đúng mã đó. */
+export async function requestPayment(apiUrl: string, merchantId: string, ref: string, fetchFn: typeof fetch = fetch): Promise<PayResult> {
+  const r = await post(
+    `${base(apiUrl)}/${encodeURIComponent(ref)}/payments?merchantId=${encodeURIComponent(merchantId)}`,
+    {},
+    (b) => GatewayPayment.safeParse(b).data,
+    'Chưa tạo được mã trả tiền. Đơn của bạn đã được lưu, kiểm tra mạng rồi bấm Thử lại.',
+    fetchFn,
+  );
+  return r.ok ? { ok: true, payment: r.value } : { ok: false, message: r.message };
 }
 
 export type ReceiptResult = { ok: true; receipt: OrderReceipt } | { ok: false; reason: 'gone' | 'error' };

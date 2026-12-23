@@ -7,6 +7,7 @@ import { useFormUnsaved } from '../../../lib/useUnsaved';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
+import { ZaloPayCard } from './ZaloPayCard';
 import { useFormat } from '../../../lib/i18n/provider';
 
 const BASE = '/api/proxy/manage/payments';
@@ -28,6 +29,7 @@ export function Payments() {
       </div>
       <div className="page-cols">
         {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
+        {shop.role !== 'STAFF' && <ZaloPayCard key={shop.id} merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
         <Transactions merchantId={shop.id} />
       </div>
     </div>
@@ -187,7 +189,7 @@ function Transactions({ merchantId }: { merchantId: string }) {
               <span>{t.orderCode ?? '—'}</span>
               <span className="muted">{format.dateTime(t.paidAt)}</span>
               <span className="muted txns__content">
-                {t.content || tr('txns.noContent')} · {tr('txns.account', { number: t.accountNumber })}
+                {t.source === 'bank' ? `${t.content || tr('txns.noContent')} · ${tr('txns.account', { number: t.accountNumber })}` : tr('txns.gateway', { id: t.content })}
               </span>
               {t.review && <span className="badge badge--pay-unpaid">{tr('txns.review', { reason: tr(`reason.${t.review}`) })}</span>}
             </li>

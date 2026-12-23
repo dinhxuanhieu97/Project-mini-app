@@ -1,6 +1,6 @@
 // Luồng chép từ PNTicket (alerts/staff-alerts.service.ts), đổi sang đơn hàng và RLS theo shop.
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { AlertSettingsInput, moneyLines, type AlertSettings, type BookingStatus, type FeedbackStatus, type OrderMoney, type OrderStatus, type PickupBranch } from '@saas/schema';
+import { GATEWAY_LABELS, isGateway, type PaymentMethod, AlertSettingsInput, moneyLines, type AlertSettings, type BookingStatus, type FeedbackStatus, type OrderMoney, type OrderStatus, type PickupBranch } from '@saas/schema';
 import type { PoolClient } from 'pg';
 import { AuthService } from '../auth/auth.service';
 import { ApiError, badRequest } from '../common/errors';
@@ -48,7 +48,7 @@ export interface AlertOrder extends OrderMoney {
   customerPhone: string;
   pickupBranch?: PickupBranch;
   paidAmount: number;
-  paymentMethod: 'cod' | 'bank';
+  paymentMethod: PaymentMethod;
   items: { name: string; variant?: string | null; quantity: number }[];
 }
 
@@ -56,7 +56,7 @@ export interface AlertOrder extends OrderMoney {
 export function alertMessage(type: OrderAlertType, o: AlertOrder, portalUrl: string | null, locale: UserLocale = 'vi'): Omit<MailMessage, 'to'> {
   const { order: t, colon, noReply } = MAIL[locale];
   const vnd = (n: number) => mailVnd(n, locale);
-  const payment = o.paidAmount >= o.total && o.total > 0 ? t.paid : o.paymentMethod !== 'bank' ? t.cod : o.paidAmount > 0 ? t.bankPart : t.bankWaiting;
+  const payment = o.paidAmount >= o.total && o.total > 0 ? t.paid : o.paymentMethod === 'cod' ? t.cod : isGateway(o.paymentMethod) ? (o.paidAmount > 0 ? t.gatewayPart : t.gatewayWaiting)(GATEWAY_LABELS[o.paymentMethod]) : o.paidAmount > 0 ? t.bankPart : t.bankWaiting;
   const paid = type === 'order_paid';
   const text = [
     paid ? t.paidHead : t.newHead,

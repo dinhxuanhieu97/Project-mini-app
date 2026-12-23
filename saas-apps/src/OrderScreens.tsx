@@ -1,15 +1,22 @@
 import { formatVnd } from '@saas/blocks';
-import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, type OrderReceipt } from '@saas/schema';
+import { ORDER_STATUS_LABELS, paymentStatusLabel, type OrderReceipt } from '@saas/schema';
 import { useEffect, useState, type ReactNode } from 'react';
 import { MoneyRows } from './MoneyRows';
-import { loadReceipt } from './order';
+import { GatewayBox } from './GatewayBox';
+import { gatewayDue, loadReceipt } from './order';
 import { CART_COPY } from './shop-copy';
 import type { OrdersCopy } from './shop-kind';
 import { TransferBox } from './TransferBox';
 
 const when = (iso: string) => new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
 
-function OrderCard({ order }: { order: OrderReceipt }) {
+interface ShopRef {
+  apiUrl: string;
+  merchantId: string;
+}
+
+/** `autoPay`: vừa đặt xong thì tự hiện mã; xem lại đơn cũ thì chờ khách bấm. */
+function OrderCard({ order, orderRef, shop, autoPay, onReceipt }: { order: OrderReceipt; orderRef: string; shop: ShopRef; autoPay?: boolean; onReceipt?: (order: OrderReceipt) => void }) {
   return (
     <section className="rt-section">
       <div className="rt-total rt-total--row">
@@ -37,9 +44,9 @@ function OrderCard({ order }: { order: OrderReceipt }) {
           )}
         </p>
       )}
-      {(order.paymentMethod === 'bank' || order.paidAmount > 0) && (
+      {(order.paymentMethod !== 'cod' || order.paidAmount > 0) && (
         <div className="rt-total rt-total--row">
-          <span className={`rt-status rt-status--${order.paymentStatus}`}>{PAYMENT_STATUS_LABELS[order.paymentStatus]}</span>
+          <span className={`rt-status rt-status--${order.paymentStatus}`}>{paymentStatusLabel(order.paymentMethod, order.paymentStatus)}</span>
           {order.paymentStatus === 'partial' && (
             <span>
               {CART_COPY.paidSoFar} {formatVnd(order.paidAmount)}
@@ -48,6 +55,7 @@ function OrderCard({ order }: { order: OrderReceipt }) {
         </div>
       )}
       {order.transfer && <TransferBox transfer={order.transfer} />}
+      {gatewayDue(order) > 0 && <GatewayBox {...shop} orderRef={orderRef} order={order} auto={autoPay} onReceipt={onReceipt} />}
     </section>
   );
 }
@@ -56,9 +64,9 @@ const POLL_MS = 5_000;
 
 export function OrderPlaced({ apiUrl, merchantId, orderRef, receipt, onOrders, onBrowse }: { apiUrl: string; merchantId: string; orderRef: string; receipt: OrderReceipt; onOrders: () => void; onBrowse: () => void }) {
   const [order, setOrder] = useState(receipt);
-  const waiting = !!order.transfer;
+  const waiting = !!order.transfer || gatewayDue(order) > 0;
 
-  // Đơn còn chờ chuyển khoản thì hỏi lại định kỳ để màn hình tự đổi sang "Đã thanh toán".
+  // Đơn còn chờ tiền thì hỏi lại định kỳ để màn hình tự đổi sang "Đã thanh toán".
   useEffect(() => {
     if (!waiting) return;
     let cancelled = false;
@@ -71,7 +79,7 @@ export function OrderPlaced({ apiUrl, merchantId, orderRef, receipt, onOrders, o
     };
   }, [apiUrl, merchantId, orderRef, waiting]);
 
-  const body = order.paymentStatus === 'paid' ? CART_COPY.donePaid : order.transfer ? CART_COPY.doneBank : CART_COPY.doneBody;
+  const body = order.paymentStatus === 'paid' ? CART_COPY.donePaid : order.transfer ? CART_COPY.doneBank : gatewayDue(order) > 0 ? CART_COPY.doneGateway : CART_COPY.doneBody;
   return (
     <>
       <div className="rt-scroll">
@@ -82,7 +90,7 @@ export function OrderPlaced({ apiUrl, merchantId, orderRef, receipt, onOrders, o
           <h2 className="rt-error__title">{CART_COPY.doneTitle}</h2>
           <p className="rt-error__body">{body}</p>
         </div>
-        <OrderCard order={order} />
+        <OrderCard order={order} orderRef={orderRef} shop={{ apiUrl, merchantId }} autoPay />
       </div>
       <div className="rt-buybar rt-buybar--split">
         <button type="button" className="blk-button blk-button--block rt-button--ghost" onClick={onOrders}>
@@ -97,18 +105,18 @@ export function OrderPlaced({ apiUrl, merchantId, orderRef, receipt, onOrders, o
 }
 
 export function OrdersScreen({ apiUrl, merchantId, refs, copy, onBrowse, top }: { apiUrl: string; merchantId: string; refs: string[]; copy: OrdersCopy; onBrowse: () => void; top?: ReactNode }) {
-  const [state, setState] = useState<{ orders: OrderReceipt[]; failed: boolean }>();
+  const [state, setState] = useState<{ orders: { ref: string; order: OrderReceipt }[]; failed: boolean }>();
   const [attempt, setAttempt] = useState(0);
   const key = refs.join(',');
 
   useEffect(() => {
     let cancelled = false;
     setState(undefined);
-    void Promise.all((key ? key.split(',') : []).map((ref) => loadReceipt(apiUrl, merchantId, ref))).then((results) => {
+    void Promise.all((key ? key.split(',') : []).map(async (ref) => ({ ref, r: await loadReceipt(apiUrl, merchantId, ref) }))).then((results) => {
       if (cancelled) return;
       setState({
-        orders: results.flatMap((r) => (r.ok ? [r.receipt] : [])),
-        failed: results.some((r) => !r.ok && r.reason === 'error'),
+        orders: results.flatMap(({ ref, r }) => (r.ok ? [{ ref, order: r.receipt }] : [])),
+        failed: results.some(({ r }) => !r.ok && r.reason === 'error'),
       });
     });
     return () => {
@@ -148,15 +156,21 @@ export function OrdersScreen({ apiUrl, merchantId, refs, copy, onBrowse, top }: 
     <div className="rt-scroll">
       {top}
       <p className="rt-section blk-note">{state.failed ? CART_COPY.ordersError : CART_COPY.ordersNote}</p>
-      {state.orders.some((o) => o.transfer) && (
+      {state.orders.some(({ order: o }) => o.transfer || gatewayDue(o) > 0) && (
         <p className="rt-section">
           <button type="button" className="blk-button" onClick={() => setAttempt((n) => n + 1)}>
             {CART_COPY.refresh}
           </button>
         </p>
       )}
-      {state.orders.map((o) => (
-        <OrderCard key={o.code} order={o} />
+      {state.orders.map(({ ref, order }) => (
+        <OrderCard
+          key={order.code}
+          order={order}
+          orderRef={ref}
+          shop={{ apiUrl, merchantId }}
+          onReceipt={(fresh) => setState((s) => s && { ...s, orders: s.orders.map((o) => (o.ref === ref ? { ref, order: fresh } : o)) })}
+        />
       ))}
     </div>
   );

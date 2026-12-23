@@ -30,7 +30,7 @@
     "recipientsHint": "One address per line, up to 5.",
     "events": "When to send an email",
     "onNewOrder": "When a new order arrives",
-    "onPaid": "When an order is fully paid by transfer",
+    "onPaid": "When an order is fully paid",
     "onBooking": "New bookings and reminders before the appointment",
     "onFeedback": "When new feedback arrives",
     "confirm": "Confirm the change",

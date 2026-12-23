@@ -1,9 +1,9 @@
 import { formatVnd, type BlockData, type ProductData } from '@saas/blocks';
-import { FULFILLMENT_LABELS, type Fulfillment, type OrderQuote, type OrderReceipt, type PaymentMethod } from '@saas/schema';
+import { GATEWAY_LABELS, isGateway, FULFILLMENT_LABELS, type Fulfillment, type OrderQuote, type OrderReceipt, type PaymentMethod } from '@saas/schema';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { lineKey, priceCart, type Cart } from './cart';
 import { MoneyRows } from './MoneyRows';
-import { checkCustomer, loadBankTransfer, loadQuote, submitOrder, type CustomerErrors, type CustomerForm, type PickupChoice } from './order';
+import { checkCustomer, loadPaymentMethods, loadQuote, submitOrder, type CustomerErrors, type CustomerForm, type PickupChoice } from './order';
 import { ACCOUNT_COPY, CART_COPY } from './shop-copy';
 
 interface Props {
@@ -70,13 +70,13 @@ export function CheckoutScreen(props: Props) {
   const [rejected, setRejected] = useState(0);
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [canTransfer, setCanTransfer] = useState(false);
+  const [methods, setMethods] = useState<PaymentMethod[]>(['cod']);
   const [chosen, setChosen] = useState<PaymentMethod>('cod');
   const formEl = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     let cancelled = false;
-    void loadBankTransfer(apiUrl, merchantId).then((ok) => !cancelled && setCanTransfer(ok));
+    void loadPaymentMethods(apiUrl, merchantId).then((m) => !cancelled && setMethods(m));
     return () => {
       cancelled = true;
     };
@@ -108,8 +108,10 @@ export function CheckoutScreen(props: Props) {
   const fulfillment = pending || quoteError ? (choice.fulfillment ?? quote.fulfillment) : quote.fulfillment;
   const isPickup = fulfillment === 'pickup';
   const branch = branches.length === 1 ? branches[0] : branches.find((b) => b.id === choice.branchId);
-  const method: PaymentMethod = canTransfer && quote.total > 0 ? chosen : 'cod';
+  const method: PaymentMethod = quote.total > 0 && methods.includes(chosen) ? chosen : 'cod';
   const cod = isPickup ? CART_COPY.paymentPickup : CART_COPY.payment;
+  const methodLabel = (m: PaymentMethod) => (m === 'cod' ? cod : isGateway(m) ? CART_COPY.gateway(GATEWAY_LABELS[m]) : CART_COPY.bank);
+  const methodNote = method === 'bank' ? CART_COPY.bankNote : isGateway(method) ? CART_COPY.gatewayNote(GATEWAY_LABELS[method]) : !isPickup && quote.shippingFee === undefined ? CART_COPY.paymentNoteFee : CART_COPY.paymentNote;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -136,7 +138,7 @@ export function CheckoutScreen(props: Props) {
     if (r.stale) {
       onStale();
       reload();
-      void loadBankTransfer(apiUrl, merchantId).then(setCanTransfer);
+      void loadPaymentMethods(apiUrl, merchantId).then(setMethods);
     }
   }
 
@@ -223,17 +225,17 @@ export function CheckoutScreen(props: Props) {
         )}
         <section className="rt-section">
           <h2>{CART_COPY.paymentTitle}</h2>
-          {canTransfer && quote.total > 0 ? (
-            (['cod', 'bank'] as const).map((m) => (
+          {methods.length > 1 && quote.total > 0 ? (
+            methods.map((m) => (
               <label key={m} className="rt-choice">
                 <input type="radio" name="paymentMethod" value={m} checked={method === m} onChange={() => setChosen(m)} />
-                <span>{m === 'cod' ? cod : CART_COPY.bank}</span>
+                <span>{methodLabel(m)}</span>
               </label>
             ))
           ) : (
             <p>{cod}</p>
           )}
-          <p className="blk-note">{method === 'bank' ? CART_COPY.bankNote : !isPickup && quote.shippingFee === undefined ? CART_COPY.paymentNoteFee : CART_COPY.paymentNote}</p>
+          <p className="blk-note">{methodNote}</p>
         </section>
         <section className={`rt-section${pending || quoteError ? ' rt-stale' : ''}`} aria-busy={pending}>
           <h2>{CART_COPY.orderTitle}</h2>

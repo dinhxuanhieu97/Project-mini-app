@@ -1,4 +1,4 @@
-import { EMPTY_CUSTOMER, checkCustomer, loadBankTransfer, loadQuote, submitOrder } from './order';
+import { EMPTY_CUSTOMER, checkCustomer, gatewayDue, loadPaymentMethods, loadQuote, requestPayment, submitOrder } from './order';
 
 const reply = (status: number, body: unknown) => (async () => ({ ok: status < 300, status, json: async () => body })) as unknown as typeof fetch;
 const input = { clientRef: '0190a5f2-0000-7000-8000-000000000001', items: [], customer: { name: 'A', phone: '0912345678', address: 'Đường 1' }, expectedTotal: 0 };
@@ -21,12 +21,27 @@ describe('đặt hàng', () => {
   });
 });
 
-describe('chuyển khoản', () => {
-  it('chỉ mời chuyển khoản khi máy chủ nói rõ là có; lỗi thì thôi', async () => {
-    expect(await loadBankTransfer('http://x', 'm', reply(200, { bankTransfer: true }))).toBe(true);
-    for (const f of [reply(200, {}), reply(404, { bankTransfer: true }), (async () => Promise.reject(new Error('net'))) as unknown as typeof fetch]) {
-      expect(await loadBankTransfer('http://x', 'm', f)).toBe(false);
-    }
+describe('cách trả tiền', () => {
+  const broken = (async () => Promise.reject(new Error('net'))) as unknown as typeof fetch;
+
+  it('chỉ mời cách máy chủ nói rõ là có; lỗi, máy chủ cũ hay cổng lạ thì bỏ qua', async () => {
+    expect(await loadPaymentMethods('http://x', 'm', reply(200, { bankTransfer: true, gateways: ['zalopay', 'cong-moi'] }))).toEqual(['cod', 'zalopay', 'bank']);
+    expect(await loadPaymentMethods('http://x', 'm', reply(200, { bankTransfer: true }))).toEqual(['cod', 'bank']);
+    for (const f of [reply(200, {}), reply(404, { bankTransfer: true, gateways: ['zalopay'] }), broken]) expect(await loadPaymentMethods('http://x', 'm', f)).toEqual(['cod']);
+  });
+
+  it('chỉ đòi trả qua cổng khi đơn còn mở và còn thiếu tiền', () => {
+    const o = { paymentMethod: 'zalopay', status: 'new', total: 5000, paidAmount: 0 } as const;
+    expect(gatewayDue(o)).toBe(5000);
+    expect(gatewayDue({ ...o, paidAmount: 2000 })).toBe(3000);
+    expect([gatewayDue({ ...o, paidAmount: 5000 }), gatewayDue({ ...o, status: 'cancelled' }), gatewayDue({ ...o, status: 'done' }), gatewayDue({ ...o, paymentMethod: 'cod' })]).toEqual([0, 0, 0, 0]);
+  });
+
+  it('xin mã: đọc mã hợp lệ; lỗi cổng, mất mạng hay trả lời lạ thì nói rõ đơn đã lưu', async () => {
+    const payment = { provider: 'zalopay', amount: 5000, qrContent: '000201', expiresAt: '2026-12-23T10:00:00.000Z', expiresIn: 900 };
+    expect(await requestPayment('http://x', 'm', 'r', reply(200, payment))).toEqual({ ok: true, payment });
+    expect(await requestPayment('http://x', 'm', 'r', reply(409, { message: 'Tạm ngưng' }))).toEqual({ ok: false, message: 'Tạm ngưng' });
+    for (const f of [reply(502, { message: 'x' }), reply(200, {}), broken]) expect(await requestPayment('http://x', 'm', 'r', f)).toMatchObject({ ok: false, message: expect.stringContaining('đã được lưu') });
   });
 });
 

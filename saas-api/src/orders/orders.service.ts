@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { ORDER_STATUSES, ORDER_STATUS_LABELS, OrderInput, OrderStatus, QuoteInput, nextStatuses, type ManageOrder, type OrderQuote, type OrderReceipt, type PickupBranch, type OrderSummary, type PaymentStatus, type TransferInfo } from '@saas/schema';
+import { GATEWAY_LABELS, ORDER_STATUSES, ORDER_STATUS_LABELS, OrderInput, OrderStatus, QuoteInput, isGateway, nextStatuses, type ManageOrder, type OrderQuote, type OrderReceipt, type PickupBranch, type OrderSummary, type PaymentStatus, type TransferInfo } from '@saas/schema';
 import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import type { ZodError } from 'zod';
@@ -10,6 +10,7 @@ import { limitOffset, pageAt, readPaging } from '../common/paging';
 import { SHOWN, assertLive } from '../content/content.service';
 import { customerFor } from '../customers/link';
 import { DbService } from '../db/db.service';
+import { GatewaysService, openPayment } from '../payments/gateways.service';
 import { sepayQrUrl } from '../payments/sepay';
 import { returnStock, takeStock } from '../stock/stock';
 import { ORDER_OPTIONS } from '../tokens';
@@ -103,6 +104,7 @@ export class OrdersService {
 
   constructor(
     private readonly db: DbService,
+    private readonly gateways: GatewaysService,
     @Inject(ORDER_OPTIONS) private readonly opts: OrderOptions,
   ) {
     this.limiter = new IpLimiter(opts.perIp, opts.ipWindowSeconds, tooMany);
@@ -113,7 +115,8 @@ export class OrdersService {
     const row = r.rows[0];
     if (!row) return undefined;
     const info = transfer(row);
-    return { ...receipt(row), ...(info ? { transfer: info } : {}) };
+    const open = await openPayment(c, row, this.gateways.now());
+    return { ...receipt(row), ...(info ? { transfer: info } : {}), ...(open ? { gatewayPayment: open } : {}) };
   }
 
   /** Tính tiền giỏ hàng cho khách xem trước khi đặt, cùng hàm với `place`. */
@@ -172,6 +175,9 @@ export class OrdersService {
         if (!ready) {
           throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_UNAVAILABLE', 'Cửa hàng chưa nhận chuyển khoản cho đơn này. Chọn trả tiền khi nhận hàng rồi đặt lại.');
         }
+      }
+      if (isGateway(order.paymentMethod) && !(total > 0 && (await this.gateways.ready(c, order.paymentMethod)))) {
+        throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_UNAVAILABLE', `Cửa hàng không nhận ${GATEWAY_LABELS[order.paymentMethod]} cho đơn này. Chọn cách trả tiền khác rồi đặt lại.`);
       }
 
       const customerId = await customerFor(c, merchantId, order.customer);

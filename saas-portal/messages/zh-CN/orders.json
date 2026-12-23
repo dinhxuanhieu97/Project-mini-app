@@ -39,7 +39,9 @@
     "unpaid": "待转账",
     "partial": "付款不足",
     "paid": "已付款",
-    "partialReceived": "付款不足 · 已收 {amount}"
+    "partialReceived": "付款不足 · 已收 {amount}",
+    "gatewayUnpaid": "待 ZaloPay 付款",
+    "gatewayPartial": "付款不足 · 已收 {amount}"
   },
   "cancelAsk": "取消订单 {code}？取消后无法恢复。",
   "cancelAskPaid": "取消订单 {code}？取消后无法恢复。该订单已收款 {amount}，需要您自行退款给客户。"

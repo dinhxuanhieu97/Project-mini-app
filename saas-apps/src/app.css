@@ -89,6 +89,7 @@ body { background: #e2e8f0; }
 .rt-status--paid { background: #dcfce7; color: #166534; }
 .rt-transfer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--blk-border); display: flex; flex-direction: column; gap: 8px; }
 .rt-transfer h2 { margin: 0; }
+.rt-transfer__qr { align-self: center; width: min(240px, 100%); height: auto; border-radius: 8px; }
 .rt-transfer img { align-self: center; max-width: 100%; height: auto; background: #fff; border-radius: 8px; }
 .rt-transfer__row { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 8px; font-size: 13px; min-height: 32px; }
 .rt-transfer__row strong { overflow-wrap: anywhere; }

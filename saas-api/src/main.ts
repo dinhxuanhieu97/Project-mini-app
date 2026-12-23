@@ -52,6 +52,7 @@ async function bootstrap() {
       oauth: { providers: config.oauthProviders },
       media: { ...DEFAULT_MEDIA_LIMITS, dir: config.mediaDir, publicBaseUrl: config.publicBaseUrl },
       wallet: { account: config.platformBank ? platformAccount(config.platformBank) : null, vatRate: parseVatRate(process.env.PLATFORM_VAT_RATE) },
+      gateways: { zalopay: config.zalopayEnv, intervalMs: config.alertIntervalMs },
       alerts: {
         secretKey: config.secretKey,
         intervalMs: config.alertIntervalMs,

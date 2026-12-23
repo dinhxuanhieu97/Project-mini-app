@@ -1,10 +1,11 @@
 /**
+ * Hai cách nhận tiền trước: chuyển khoản và cổng thanh toán (ADR-007).
  * Chuyển khoản VietQR tự đối soát (SePay). Mỗi shop dùng tài khoản ngân hàng của chính mình:
  * tiền đi thẳng vào tài khoản shop, nền tảng không giữ tiền (ADR-001 D3).
  */
 import { z } from 'zod';
 
-export const PAYMENT_METHODS = ['cod', 'bank'] as const;
+export const PAYMENT_METHODS = ['cod', 'bank', 'zalopay'] as const;
 export const PaymentMethod = z.enum(PAYMENT_METHODS);
 export type PaymentMethod = z.infer<typeof PaymentMethod>;
 
@@ -16,6 +17,19 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   partial: 'Chuyển thiếu',
   paid: 'Đã thanh toán',
 };
+
+/** Cổng thanh toán shop tự nối bằng tài khoản của mình. */
+export const GATEWAY_PROVIDERS = ['zalopay'] as const;
+export const GatewayProvider = z.enum(GATEWAY_PROVIDERS);
+export type GatewayProvider = z.infer<typeof GatewayProvider>;
+export const GATEWAY_LABELS: Record<GatewayProvider, string> = { zalopay: 'ZaloPay' };
+export const isGateway = (method: PaymentMethod): method is GatewayProvider => (GATEWAY_PROVIDERS as readonly string[]).includes(method);
+
+/** Nhãn trạng thái tiền cho khách, theo cách trả đã chọn. */
+export function paymentStatusLabel(method: PaymentMethod, status: PaymentStatus): string {
+  if (!isGateway(method) || status === 'paid') return PAYMENT_STATUS_LABELS[status];
+  return status === 'unpaid' ? `Chờ trả qua ${GATEWAY_LABELS[method]}` : 'Trả thiếu';
+}
 
 export const BankCode = z.string().trim().regex(/^[A-Za-z0-9]{2,20}$/, 'Mã ngân hàng gồm 2–20 chữ hoặc số, ví dụ MBBank');
 export const AccountNumber = z.string().trim().regex(/^[0-9A-Za-z]{4,30}$/, 'Số tài khoản gồm 4–30 chữ số hoặc chữ cái, không dấu cách');
@@ -50,8 +64,53 @@ export const TransferInfo = z.object({
 });
 export type TransferInfo = z.infer<typeof TransferInfo>;
 
+const zalopayKey = (name: string) =>
+  z.string().trim().regex(/^[\x21-\x7e]{8,128}$/, `${name} gồm 8–128 ký tự, không dấu cách. Sao chép lại từ trang ZaloPay.`);
+
+/** Nối ZaloPay của shop. Đổi nơi nhận tiền phải nhập lại mật khẩu. */
+export const ZaloPayInput = z
+  .object({
+    appId: z.string().trim().regex(/^[1-9][0-9]{0,8}$/, 'App ID chỉ gồm chữ số, ví dụ 2554'),
+    key1: zalopayKey('Key 1'),
+    key2: zalopayKey('Key 2'),
+    password: z.string().min(1, 'Nhập mật khẩu đăng nhập').max(128),
+  })
+  .strict()
+  .refine((v) => v.key1 !== v.key2, { path: ['key2'], message: 'Key 2 đang giống Key 1. Sao chép lại hai khóa.' });
+export type ZaloPayInput = z.input<typeof ZaloPayInput>;
+
+/** Cổng shop đang nối. Khóa không bao giờ được trả lại. */
+export const GatewayView = z.object({
+  provider: GatewayProvider,
+  publicId: z.string(),
+  connectedAt: z.iso.datetime(),
+  /** Cổng vừa từ chối khóa: khách không tạo được mã cho tới khi nối lại. */
+  rejected: z.boolean(),
+});
+export type GatewayView = z.infer<typeof GatewayView>;
+
+export const GatewayList = z.object({
+  /** Cổng nền tảng đang mở cho shop nối. */
+  available: z.array(GatewayProvider),
+  /** Máy chủ đang dùng môi trường thử của cổng: không có tiền thật. */
+  sandbox: z.boolean(),
+  gateways: z.array(GatewayView),
+});
+export type GatewayList = z.infer<typeof GatewayList>;
+
+/** Mã trả tiền còn hạn của một đơn. Mini App tự vẽ QR từ `qrContent`. */
+export const GatewayPayment = z.object({
+  provider: GatewayProvider,
+  amount: z.number().int().min(1),
+  qrContent: z.string().min(1),
+  expiresAt: z.iso.datetime(),
+  /** Số giây còn lại theo đồng hồ máy chủ, vì đồng hồ điện thoại khách có thể sai. */
+  expiresIn: z.number().int().min(0),
+});
+export type GatewayPayment = z.infer<typeof GatewayPayment>;
+
 /** Lý do một khoản tiền vào cần người kiểm tra. */
-export const PAYMENT_REVIEWS = ['UNMATCHED', 'AMBIGUOUS', 'OVERPAID', 'ORDER_CLOSED', 'OTHER_ACCOUNT'] as const;
+export const PAYMENT_REVIEWS = ['UNMATCHED', 'AMBIGUOUS', 'OVERPAID', 'ORDER_CLOSED', 'OTHER_ACCOUNT', 'AMOUNT_MISMATCH'] as const;
 export const PaymentReview = z.enum(PAYMENT_REVIEWS);
 export type PaymentReview = z.infer<typeof PaymentReview>;
 export const PAYMENT_REVIEW_LABELS: Record<PaymentReview, string> = {
@@ -60,12 +119,16 @@ export const PAYMENT_REVIEW_LABELS: Record<PaymentReview, string> = {
   OVERPAID: 'Chuyển dư so với đơn',
   ORDER_CLOSED: 'Đơn đã hủy',
   OTHER_ACCOUNT: 'Vào tài khoản khác tài khoản đang cài',
+  AMOUNT_MISMATCH: 'Số tiền nhận khác số tiền của mã',
 };
 
 export const BankTransaction = z.object({
   id: z.uuid(),
+  /** Tiền vào từ đâu. `content` là nội dung chuyển khoản hoặc mã giao dịch bên cổng. */
+  source: z.enum(['bank', ...GATEWAY_PROVIDERS]),
   amount: z.number().int().min(1),
   content: z.string(),
+  /** Số tài khoản, hoặc mã ứng dụng của shop bên cổng. */
   accountNumber: z.string(),
   paidAt: z.iso.datetime(),
   orderCode: z.string().optional(),

@@ -1,13 +1,14 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { PaymentAccountInput, type BankTransaction, type PaymentAccount, type PaymentReview } from '@saas/schema';
+import { PaymentAccountInput, type BankTransaction, type GatewayProvider, type PaymentAccount, type PaymentReview } from '@saas/schema';
 import { randomBytes } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
-import { enqueueAlert } from '../alerts/enqueue';
 import { AuthService } from '../auth/auth.service';
 import { ApiError, badRequest, notFound } from '../common/errors';
 import { assertLive } from '../content/content.service';
 import { DbService } from '../db/db.service';
+import { applyPayment } from './apply';
+import { GatewaysService } from './gateways.service';
 import { SepayWebhook, extractOrderCodes, hashWebhookKey, verifyApiKeyHeader } from './sepay';
 
 const LIST_SIZE = 50;
@@ -25,13 +26,14 @@ export class PaymentsService {
   constructor(
     private readonly db: DbService,
     private readonly auth: AuthService,
+    private readonly gateways: GatewaysService,
   ) {}
 
-  /** Khách có chọn được "chuyển khoản" không. Không lộ số tài khoản. */
-  options(merchantId: string): Promise<{ bankTransfer: boolean }> {
+  /** Khách trả trước được bằng cách nào. Không lộ số tài khoản hay mã ứng dụng. */
+  options(merchantId: string): Promise<{ bankTransfer: boolean; gateways: GatewayProvider[] }> {
     return this.db.withMerchant(merchantId, async (c) => {
       await assertLive(c, merchantId);
-      return { bankTransfer: !!(await readAccount(c)) };
+      return { bankTransfer: !!(await readAccount(c)), gateways: await this.gateways.offered(c) };
     });
   }
 
@@ -88,15 +90,22 @@ export class PaymentsService {
     });
   }
 
+  /** Tiền về gần đây từ cả chuyển khoản lẫn cổng thanh toán, mới nhất trước. */
   transactions(merchantId: string): Promise<{ items: BankTransaction[] }> {
     return this.db.withMerchant(merchantId, async (c) => {
       const r = await c.query(
-        `SELECT t.id, t.amount, t.content, t.account_number, t.transaction_at, t.review, o.code AS order_code
-         FROM bank_transactions t LEFT JOIN orders o ON o.id = t.order_id ORDER BY t.id DESC LIMIT ${LIST_SIZE}`,
+        `SELECT t.*, o.code AS order_code FROM (
+           (SELECT id, 'bank' AS source, amount, content, account_number, transaction_at, review, order_id, received_at
+            FROM bank_transactions ORDER BY id DESC LIMIT ${LIST_SIZE})
+           UNION ALL
+           (SELECT i.id, g.provider, i.paid_amount, COALESCE(i.provider_txn_id, i.provider_ref), g.public_id, i.paid_at, i.review, i.order_id, i.settled_at
+            FROM payment_intents i JOIN payment_gateways g ON g.id = i.gateway_id WHERE i.status = 'paid' ORDER BY i.settled_at DESC LIMIT ${LIST_SIZE})
+         ) t LEFT JOIN orders o ON o.id = t.order_id ORDER BY t.received_at DESC, t.id DESC LIMIT ${LIST_SIZE}`,
       );
       return {
         items: r.rows.map((t) => ({
           id: t.id,
+          source: t.source,
           amount: Number(t.amount),
           content: t.content,
           accountNumber: t.account_number,
@@ -154,17 +163,7 @@ export class PaymentsService {
       if (found.length !== 1) return void (await mark(null, found.length ? 'AMBIGUOUS' : 'UNMATCHED'));
 
       const order = found[0];
-      if (order.status === 'cancelled') return void (await mark(order.id, 'ORDER_CLOSED'));
-      const applied = Math.min(t.amount, Number(order.total) - Number(order.paid_amount));
-      if (applied > 0) {
-        await c.query(
-          `UPDATE orders SET paid_amount = paid_amount + $2, paid_at = CASE WHEN paid_amount + $2 >= total THEN $3::timestamptz END, updated_at = now()
-           WHERE id = $1`,
-          [order.id, applied, paidAt],
-        );
-        if (Number(order.paid_amount) + applied >= Number(order.total)) await enqueueAlert(c, merchantId, 'order_paid', order.id);
-      }
-      await mark(order.id, t.amount > applied ? 'OVERPAID' : null);
+      await mark(order.id, await applyPayment(c, merchantId, order, t.amount, paidAt));
     });
   }
 }

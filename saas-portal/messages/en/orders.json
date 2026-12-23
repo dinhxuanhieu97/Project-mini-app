@@ -39,7 +39,9 @@
     "unpaid": "Awaiting transfer",
     "partial": "Underpaid",
     "paid": "Paid",
-    "partialReceived": "Underpaid · received {amount}"
+    "partialReceived": "Underpaid · received {amount}",
+    "gatewayUnpaid": "Awaiting ZaloPay payment",
+    "gatewayPartial": "Underpaid · received {amount}"
   },
   "cancelAsk": "Cancel order {code}? This can't be undone.",
   "cancelAskPaid": "Cancel order {code}? This can't be undone. {amount} has been received for it, so you need to refund the customer yourself."

@@ -1,6 +1,6 @@
 /** Đơn hàng: khách đặt từ Mini App, trả khi nhận hoặc chuyển khoản. Giá luôn do máy chủ tính. */
 import { z } from 'zod';
-import { PaymentMethod, PaymentStatus, TransferInfo } from './payment';
+import { GatewayPayment, PaymentMethod, PaymentStatus, TransferInfo } from './payment';
 import { Fulfillment } from './shipping';
 
 export const MAX_ORDER_LINES = 50;
@@ -150,6 +150,8 @@ export const OrderReceipt = z.object({
   paidAmount: z.number().int().min(0),
   /** Chỉ có khi đơn chọn chuyển khoản, còn thiếu tiền và chưa hủy. */
   transfer: TransferInfo.optional(),
+  /** Chỉ có khi đơn chọn trả qua cổng, còn thiếu tiền và mã vẫn còn hạn. */
+  gatewayPayment: GatewayPayment.optional(),
 });
 export type OrderReceipt = z.infer<typeof OrderReceipt>;
 

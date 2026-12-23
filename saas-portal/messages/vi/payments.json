@@ -4,7 +4,7 @@
     "loading": "Đang tải tài khoản nhận tiền…",
     "title": "Tài khoản nhận tiền",
     "intro": "Khách chuyển khoản thẳng vào tài khoản này, nền tảng không giữ tiền.",
-    "none": "Khi chưa cài, Mini App chỉ có trả tiền khi nhận hàng.",
+    "none": "Khi chưa cài, khách không chuyển khoản được.",
     "ownerOnly": "Chỉ chủ cửa hàng được thay đổi.",
     "bankCode": "Mã ngân hàng",
     "bankCodeExample": "Ví dụ MBBank, Vietcombank, ACB",
@@ -26,20 +26,51 @@
     "keyOnce": "Khóa webhook (chỉ hiện một lần, chép ngay):",
     "keyHidden": "Khóa webhook chỉ hiện lúc tạo. Mất khóa thì tạo khóa mới rồi cập nhật trên SePay."
   },
+  "zalopay": {
+    "loading": "Đang tải kết nối ZaloPay…",
+    "title": "Nhận tiền qua ZaloPay",
+    "intro": "Khách quét mã QR bằng ZaloPay hoặc app ngân hàng. Tiền vào thẳng tài khoản ZaloPay của cửa hàng, nền tảng không giữ tiền.",
+    "ownerOnly": "Chỉ chủ cửa hàng được thay đổi.",
+    "sandbox": "Đang ở chế độ thử của ZaloPay: khách trả bằng tiền thử, cửa hàng không nhận được tiền thật.",
+    "on": "Đang nhận",
+    "linked": "App ID {id}, kết nối từ {date}.",
+    "notLinked": "Cửa hàng chưa kết nối ZaloPay.",
+    "rejected": "ZaloPay vừa từ chối khóa của cửa hàng nên khách không trả tiền được. Bấm “Đổi thông tin kết nối” và nhập lại.",
+    "step1": "Đăng ký tài khoản người bán với ZaloPay và chờ duyệt. Ví ZaloPay cá nhân không dùng được ở đây.",
+    "step2": "Trong trang quản lý bán hàng của ZaloPay, lấy ba thông tin: App ID, Key 1 và Key 2. Không thấy thì hỏi nhân viên ZaloPay phụ trách cửa hàng.",
+    "step3": "Dán vào đây. Hai khóa này dùng để nhận tiền: chỉ nhập ở trang này, đừng gửi cho ai.",
+    "appId": "App ID",
+    "appIdExample": "Ví dụ 2554",
+    "key1": "Key 1",
+    "key2": "Key 2",
+    "password": "Mật khẩu đăng nhập (xác nhận thay đổi)",
+    "checking": "Đang kiểm tra với ZaloPay…",
+    "save": "Kết nối ZaloPay",
+    "keep": "Giữ như cũ",
+    "change": "Đổi thông tin kết nối",
+    "stop": "Ngừng nhận qua ZaloPay",
+    "stopAsk": "Khách sẽ không chọn được ZaloPay khi đặt hàng. Đơn đã trả tiền không bị ảnh hưởng. Muốn nhận lại thì nhập lại App ID và hai khóa.",
+    "stopping": "Đang ngừng…",
+    "keepOn": "Tiếp tục nhận",
+    "saved": "Đã kết nối ZaloPay. Hãy tự đặt một đơn nhỏ và trả thử để chắc tiền về đúng tài khoản.",
+    "stopped": "Đã ngừng nhận qua ZaloPay."
+  },
   "txns": {
     "title": "Tiền về gần đây",
     "reload": "Tải lại",
     "loading": "Đang tải giao dịch…",
-    "empty": "Chưa có giao dịch nào SePay báo về.",
+    "empty": "Chưa có khoản tiền nào về.",
     "noContent": "Không có nội dung",
     "account": "TK {number}",
-    "review": "Cần kiểm tra: {reason}"
+    "review": "Cần kiểm tra: {reason}",
+    "gateway": "Mã giao dịch ZaloPay {id}"
   },
   "reason": {
     "UNMATCHED": "Không tìm thấy mã đơn trong nội dung",
     "AMBIGUOUS": "Nội dung có nhiều mã đơn",
-    "OVERPAID": "Chuyển dư so với đơn",
+    "OVERPAID": "Nhiều hơn số tiền của đơn",
     "ORDER_CLOSED": "Đơn đã hủy",
-    "OTHER_ACCOUNT": "Vào tài khoản khác tài khoản đang cài"
+    "OTHER_ACCOUNT": "Vào tài khoản khác tài khoản đang cài",
+    "AMOUNT_MISMATCH": "Số tiền nhận khác số tiền của mã"
   }
 }

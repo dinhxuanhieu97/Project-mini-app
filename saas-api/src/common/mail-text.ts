@@ -75,6 +75,8 @@ export interface MailText {
     cod: string;
     bankPart: string;
     bankWaiting: string;
+    gatewayPart: (gateway: string) => string;
+    gatewayWaiting: (gateway: string) => string;
     see: string;
   };
   booking: {
@@ -172,7 +174,7 @@ export const MAIL: Record<UserLocale, MailText> = {
     test: { subject: 'Thư thử từ Mini App Portal', text: 'Cấu hình gửi email hoạt động. Cửa hàng sẽ nhận thư theo các lựa chọn trong trang Thông báo.' },
     noReply: 'Thư tự động, không cần trả lời.',
     order: {
-      paidHead: 'Đơn đã nhận đủ tiền chuyển khoản.',
+      paidHead: 'Đơn đã nhận đủ tiền.',
       newHead: 'Có đơn hàng mới từ Mini App.',
       paidSubject: (code, total) => `Đã nhận đủ tiền đơn ${code}: ${total}`,
       newSubject: (code, total) => `Đơn mới ${code}: ${total}`,
@@ -188,6 +190,8 @@ export const MAIL: Record<UserLocale, MailText> = {
       cod: 'Trả khi nhận hàng',
       bankPart: 'Chuyển khoản, chưa đủ tiền',
       bankWaiting: 'Chuyển khoản, chờ tiền về',
+      gatewayPart: (g) => `${g}, chưa đủ tiền`,
+      gatewayWaiting: (g) => `${g}, chờ tiền về`,
       see: 'Xem đơn',
     },
     booking: {
@@ -286,7 +290,7 @@ export const MAIL: Record<UserLocale, MailText> = {
     test: { subject: 'Test email from Mini App Portal', text: 'Your email settings work. Your shop will get emails according to the choices on the Notifications page.' },
     noReply: 'Automatic email. No reply needed.',
     order: {
-      paidHead: 'The bank transfer for this order has been received in full.',
+      paidHead: 'This order has been paid in full.',
       newHead: 'You have a new order from the Mini App.',
       paidSubject: (code, total) => `Order ${code} fully paid: ${total}`,
       newSubject: (code, total) => `New order ${code}: ${total}`,
@@ -302,6 +306,8 @@ export const MAIL: Record<UserLocale, MailText> = {
       cod: 'Pay on delivery',
       bankPart: 'Bank transfer, partly paid',
       bankWaiting: 'Bank transfer, waiting for the money',
+      gatewayPart: (g) => `${g}, partly paid`,
+      gatewayWaiting: (g) => `${g}, waiting for the money`,
       see: 'See orders',
     },
     booking: {
@@ -390,7 +396,7 @@ export const MAIL: Record<UserLocale, MailText> = {
     test: { subject: '来自 Mini App Portal 的测试邮件', text: '邮件发送设置正常。店铺将按照“通知”页面中的选择接收邮件。' },
     noReply: '本邮件为自动发送，无需回复。',
     order: {
-      paidHead: '该订单的转账款项已全部到账。',
+      paidHead: '该订单款项已全部到账。',
       newHead: '小程序有新订单。',
       paidSubject: (code, total) => `订单 ${code} 已全额到账：${total}`,
       newSubject: (code, total) => `新订单 ${code}：${total}`,
@@ -406,6 +412,8 @@ export const MAIL: Record<UserLocale, MailText> = {
       cod: '货到付款',
       bankPart: '银行转账，尚未付清',
       bankWaiting: '银行转账，等待到账',
+      gatewayPart: (g) => `${g}，尚未付清`,
+      gatewayWaiting: (g) => `${g}，等待到账`,
       see: '查看订单',
     },
     booking: {

@@ -4,7 +4,7 @@
     "loading": "Loading the receiving account…",
     "title": "Receiving account",
     "intro": "Customers transfer straight into this account; the platform never holds the money.",
-    "none": "Until this is set up, the Mini App only offers pay on delivery.",
+    "none": "Until this is set up, customers can’t pay by bank transfer.",
     "ownerOnly": "Only the shop owner can change this.",
     "bankCode": "Bank code",
     "bankCodeExample": "For example MBBank, Vietcombank, ACB",
@@ -26,20 +26,51 @@
     "keyOnce": "Webhook key (shown only once, copy it now):",
     "keyHidden": "The webhook key is only shown when created. If you lose it, create a new one and update it on SePay."
   },
+  "zalopay": {
+    "loading": "Loading the ZaloPay connection…",
+    "title": "Get paid with ZaloPay",
+    "intro": "Customers scan a QR code with ZaloPay or a banking app. The money goes straight to your shop’s ZaloPay account; the platform never holds it.",
+    "ownerOnly": "Only the shop owner can change this.",
+    "sandbox": "ZaloPay test mode: customers pay with test money and your shop receives no real money.",
+    "on": "On",
+    "linked": "App ID {id}, connected since {date}.",
+    "notLinked": "This shop is not connected to ZaloPay.",
+    "rejected": "ZaloPay has just refused your shop’s keys, so customers can’t pay. Press “Change connection details” and enter them again.",
+    "step1": "Sign up for a ZaloPay merchant account and wait for approval. A personal ZaloPay wallet won’t work here.",
+    "step2": "On ZaloPay’s merchant page, find three details: App ID, Key 1 and Key 2. If you can’t find them, ask your ZaloPay contact.",
+    "step3": "Paste them here. These two keys are for receiving money: enter them only on this page and never send them to anyone.",
+    "appId": "App ID",
+    "appIdExample": "For example 2554",
+    "key1": "Key 1",
+    "key2": "Key 2",
+    "password": "Login password (to confirm the change)",
+    "checking": "Checking with ZaloPay…",
+    "save": "Connect ZaloPay",
+    "keep": "Keep as is",
+    "change": "Change connection details",
+    "stop": "Stop accepting ZaloPay",
+    "stopAsk": "Customers won’t be able to choose ZaloPay when ordering. Paid orders are not affected. To accept it again, you’ll need to re-enter the App ID and both keys.",
+    "stopping": "Stopping…",
+    "keepOn": "Keep accepting",
+    "saved": "ZaloPay is connected. Place a small order yourself and pay for it to make sure the money reaches the right account.",
+    "stopped": "ZaloPay payments are now off."
+  },
   "txns": {
     "title": "Recent money received",
     "reload": "Reload",
     "loading": "Loading transactions…",
-    "empty": "SePay hasn't reported any transactions yet.",
+    "empty": "No money received yet.",
     "noContent": "No description",
     "account": "Acct {number}",
-    "review": "Please check: {reason}"
+    "review": "Please check: {reason}",
+    "gateway": "ZaloPay transaction {id}"
   },
   "reason": {
     "UNMATCHED": "No order code found in the description",
     "AMBIGUOUS": "The description has several order codes",
     "OVERPAID": "More than the order amount",
     "ORDER_CLOSED": "The order was cancelled",
-    "OTHER_ACCOUNT": "Went to a different account from the one set up"
+    "OTHER_ACCOUNT": "Went to a different account from the one set up",
+    "AMOUNT_MISMATCH": "The amount received differs from the QR code amount"
   }
 }
