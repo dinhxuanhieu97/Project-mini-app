@@ -95,5 +95,9 @@
       "createShop": "By creating a shop, you agree to the <terms>Terms of service</terms> and <privacy>Data policy</privacy>.",
       "createAccount": "By creating an account, you agree to the <terms>Terms of service</terms> and <privacy>Data policy</privacy>."
     }
+  },
+  "quantity": {
+    "less": "Decrease {label} by 1",
+    "more": "Increase {label} by 1"
   }
 }

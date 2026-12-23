@@ -1,8 +1,8 @@
 /** Trang Sản phẩm và trang chi tiết. Thuần hiển thị: dữ liệu và điều hướng do runtime truyền vào. */
 import { useState, type ReactNode } from 'react';
-import { Media, ProductCard } from './blocks';
+import { Media, ProductCard, STOCK_COPY, isLow } from './blocks';
 import type { BlockData, CategoryData, ProductData, ProductDetailData } from './data';
-import { categoryTree, productsIn } from './data';
+import { categoryTree, productsIn, stockLeft } from './data';
 
 export const CATALOG_COPY = {
   all: 'Tất cả',
@@ -17,12 +17,12 @@ export const CATALOG_COPY = {
   variants: 'Lựa chọn',
   from: 'Từ',
   ask: 'Chat hỏi shop',
-  soldOut: 'Hết hàng',
+  soldOut: STOCK_COPY.soldOut,
 } as const;
 
-function Chip({ active, onClick, children, className }: { active: boolean; onClick: () => void; children: ReactNode; className: string }) {
+function Chip({ active, onClick, children, className, disabled }: { active: boolean; onClick: () => void; children: ReactNode; className: string; disabled?: boolean }) {
   return (
-    <button type="button" className={active ? `${className} ${className}--active` : className} aria-pressed={active} onClick={onClick}>
+    <button type="button" className={active ? `${className} ${className}--active` : className} aria-pressed={active} disabled={disabled} onClick={onClick}>
       {children}
     </button>
   );
@@ -122,8 +122,7 @@ export function ProductDetail({
   const variants = product.variants ?? [];
   const chosen = variants.find((v) => v.id === variantId);
   const price = chosen?.price ?? product.price;
-  const outOfStock = product.stock !== undefined && product.stock === 0 && !chosen;
-  const chosenOutOfStock = chosen && chosen.stock !== undefined && chosen.stock === 0;
+  const left = stockLeft(product, chosen?.id);
   return (
     <div className="blk-detail">
       <div className="blk-detail__gallery">
@@ -155,9 +154,8 @@ export function ProductDetail({
               <span className="blk-detail__badge">-{Math.round((1 - price / product.originalPrice) * 100)}%</span>
             </>
           )}
-          {(outOfStock || chosenOutOfStock) && (
-            <span className="blk-detail__badge blk-detail__badge--sold-out">{CATALOG_COPY.soldOut}</span>
-          )}
+          {left === 0 && <span className="blk-detail__badge blk-detail__badge--sold-out">{CATALOG_COPY.soldOut}</span>}
+          {isLow(left) && <span className="blk-item__left">{STOCK_COPY.left(left)}</span>}
         </div>
         <h2 className="blk-detail__name">{product.name}</h2>
         {(product.unit || categoryName) && <p className="blk-detail__meta">{[categoryName, product.unit].filter(Boolean).join(' · ')}</p>}
@@ -167,12 +165,11 @@ export function ProductDetail({
           <h3 className="blk-detail__heading">{CATALOG_COPY.variants}</h3>
           <div className="blk-variants">
             {variants.map((v) => (
-              <Chip key={v.id} className="blk-variant" active={v.id === variantId} onClick={() => onVariant?.(v.id)}>
+              <Chip key={v.id} className="blk-variant" active={v.id === variantId} disabled={v.stock === 0} onClick={() => onVariant?.(v.id)}>
                 <span className="blk-variant__name">{v.name}</span>
                 <span className="blk-variant__price">{formatPrice(v.price)}</span>
-                {v.stock !== undefined && v.stock === 0 && (
-                  <span className="blk-variant__sold-out">{CATALOG_COPY.soldOut}</span>
-                )}
+                {v.stock === 0 && <span className="blk-variant__sold-out">{CATALOG_COPY.soldOut}</span>}
+                {isLow(v.stock) && <span className="blk-variant__left">{STOCK_COPY.left(v.stock)}</span>}
               </Chip>
             ))}
           </div>

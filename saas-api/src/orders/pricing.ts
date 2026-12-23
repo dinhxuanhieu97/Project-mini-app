@@ -8,6 +8,7 @@ import type { PoolClient } from 'pg';
 import { ApiError } from '../common/errors';
 import { SHOWN } from '../content/content.service';
 import { readShipping, type ShippingRule } from '../shipping/rule';
+import { checkStock } from '../stock/stock';
 
 export type { ShippingRule };
 
@@ -19,6 +20,8 @@ export interface PricedLine {
   unit: string | null;
   price: number;
   quantity: number;
+  /** Dòng tồn kho của món; null = không theo dõi số lượng. */
+  stockLevelId: string | null;
 }
 
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
@@ -39,13 +42,13 @@ export function sumOrder(lines: { price: number; quantity: number }[], fulfillme
 }
 
 /** Giá từng món theo dữ liệu đang bán. Mỗi dòng phải khớp sản phẩm đang hiện và đúng biến thể. */
-async function priceLines(c: PoolClient, items: OrderInput['items']): Promise<PricedLine[]> {
+async function priceLines(c: PoolClient, items: OrderInput['items'], hold: boolean): Promise<PricedLine[]> {
   const found = await c.query(
     `SELECT i.id, i.title, i.data FROM content_items i WHERE i.id = ANY($1::uuid[]) AND i.kind = 'product' AND ${SHOWN}`,
     [items.map((i) => i.productId)],
   );
   const products = new Map<string, any>(found.rows.map((r) => [r.id, r]));
-  const lines: PricedLine[] = [];
+  const lines: Omit<PricedLine, 'stockLevelId'>[] = [];
   const missing: { path: (string | number)[]; message: string }[] = [];
   for (const [n, it] of items.entries()) {
     const p = products.get(it.productId);
@@ -69,12 +72,16 @@ async function priceLines(c: PoolClient, items: OrderInput['items']): Promise<Pr
   if (missing.length) {
     throw new ApiError(HttpStatus.CONFLICT, 'ITEM_UNAVAILABLE', 'Có sản phẩm không còn bán hoặc đã đổi lựa chọn. Xem lại giỏ hàng rồi đặt lại.', missing);
   }
-  return lines;
+  const levels = await checkStock(c, lines, hold);
+  return lines.map((l, n) => ({ ...l, stockLevelId: levels[n]! }));
 }
 
-/** Tính tiền một giỏ. Cách nhận khách muốn mà cửa hàng không mở thì tính theo cách đang mở; nơi gọi so lại `fulfillment`. */
-export async function priceOrder(c: PoolClient, input: { items: OrderInput['items']; fulfillment?: Fulfillment }) {
-  const lines = await priceLines(c, input.items);
+/**
+ * Tính tiền một giỏ và kiểm còn đủ hàng. `hold` (chỉ khi đặt đơn) giữ khóa tồn kho tới hết transaction.
+ * Cách nhận khách muốn mà cửa hàng không mở thì tính theo cách đang mở; nơi gọi so lại `fulfillment`.
+ */
+export async function priceOrder(c: PoolClient, input: { items: OrderInput['items']; fulfillment?: Fulfillment }, { hold = false } = {}) {
+  const lines = await priceLines(c, input.items, hold);
   const shipping = await readShipping(c);
   const methods: Fulfillment[] = shipping ? [...(shipping.delivery ? (['delivery'] as const) : []), ...(shipping.pickup ? (['pickup'] as const) : [])] : ['delivery'];
   const fulfillment = input.fulfillment && methods.includes(input.fulfillment) ? input.fulfillment : methods[0]!;

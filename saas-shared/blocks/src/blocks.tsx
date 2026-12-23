@@ -1,6 +1,6 @@
 import type { BlockProps, BuiltinIcon, Link, SystemPage, ShadowLevel } from '@saas/schema';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { formatCount, formatVnd, pickProducts, type BlockData, type ProductData } from './data';
+import { LOW_STOCK, formatCount, formatVnd, pickProducts, stockLeft, type BlockData, type ProductData } from './data';
 import { Icon } from './icons';
 
 /** Ngữ cảnh chung mà runtime (và khung xem trước của Builder) truyền cho mọi khối. */
@@ -14,6 +14,8 @@ export interface BlockContext {
   onAddToCart?: (productId: string) => void;
   /** Có thì nút "Đặt ngay" đi thẳng tới đặt lịch; bấm ảnh hay thẻ vẫn mở trang chi tiết. */
   onBook?: (serviceId: string) => void;
+  /** Có thì ô tìm ở đầu trang bấm được và mở trang Tìm kiếm. */
+  onSearch?: () => void;
 }
 
 type Style = NonNullable<BlockProps<'news'>['style']>;
@@ -115,7 +117,7 @@ function Section({ className, style, children, flush }: { className?: string; st
 
 /* ───────────── Header ───────────── */
 
-export function HeaderBlock({ variant, props, logo }: { variant: string; props: BlockProps<'header'>; /** Logo trong Thông tin cửa hàng. */ logo?: string }) {
+export function HeaderBlock({ variant, props, logo, onSearch }: { variant: string; props: BlockProps<'header'>; /** Logo trong Thông tin cửa hàng. */ logo?: string; onSearch?: () => void }) {
   const logoUrl = props.logoUrl ?? logo;
   // h1 (mặc định): nền trắng, tên shop màu thương hiệu. h2: nền màu thương hiệu.
   const filled = variant === 'h2' || variant === 'h4';
@@ -144,13 +146,10 @@ export function HeaderBlock({ variant, props, logo }: { variant: string; props: 
         </div>
       </div>
       {props.showSearch && (
-        <div className="blk-header__search" role="search">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="m16 16 4 4" strokeLinecap="round" />
-          </svg>
+        <button type="button" className="blk-header__search" aria-label={`Tìm kiếm: ${props.searchPlaceholder}`} onClick={onSearch}>
+          <Icon name="search" size={14} />
           <span>{props.searchPlaceholder}</span>
-        </div>
+        </button>
       )}
     </header>
   );
@@ -315,21 +314,26 @@ export function ProductCard({
   extra?: ReactNode;
   compact?: boolean;
 }) {
+  const left = stockLeft(product);
+  const soldOut = left === 0;
+  const canAdd = onAdd && !soldOut;
   return (
-    <div className={cls('blk-product', !!onAdd && 'blk-product--add')}>
+    <div className={cls('blk-product', canAdd && 'blk-product--add', soldOut && 'blk-product--sold-out')}>
       <button type="button" className="blk-item" onClick={() => onOpen(product.id)}>
         <div className="blk-item__media-wrap">
           <Media src={product.imageUrl} icon="bag" className="blk-item__media" />
-          {!compact && <Discount price={product.price} original={product.originalPrice} />}
+          {!compact && !soldOut && <Discount price={product.price} original={product.originalPrice} />}
+          {soldOut && <span className="blk-item__sold-out">{STOCK_COPY.soldOut}</span>}
         </div>
         <div className="blk-item__body">
           <p className="blk-item__name">{product.name}</p>
           {!compact && product.unit && <span className="blk-item__meta">{product.unit}</span>}
           <Price price={product.price} original={compact ? undefined : product.originalPrice} from={!!product.variants?.length} />
+          {isLow(left) && <span className="blk-item__left">{STOCK_COPY.left(left)}</span>}
           {!compact && extra}
         </div>
       </button>
-      {onAdd && (
+      {canAdd && (
         <button type="button" className="blk-product__add" aria-label={product.variants?.length ? `Chọn lựa chọn của ${product.name}` : `Thêm ${product.name} vào giỏ`} onClick={() => onAdd(product.id)}>
           +
         </button>
@@ -337,6 +341,10 @@ export function ProductCard({
     </div>
   );
 }
+
+export const STOCK_COPY = { soldOut: 'Hết hàng', left: (n: number) => `Chỉ còn ${n}` };
+/** Còn ít tới mức đáng báo cho khách. */
+export const isLow = (left: number | undefined): left is number => left !== undefined && left > 0 && left <= LOW_STOCK;
 
 export function Discount({ price, original }: { price: number; original?: number }) {
   if (!original || original <= price) return null;

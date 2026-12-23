@@ -1,6 +1,6 @@
 /** Dựng dữ liệu cho khung xem trước từ API quản lý, giống cách Public API trả cho khách. */
-import type { BlockData } from '@saas/blocks';
-import { PublicContent, type ContentKind, type ManageProfile } from '@saas/schema';
+import { withStock, type BlockData } from '@saas/blocks';
+import { PublicContent, type ContentKind, type ManageProfile, type StockLevel } from '@saas/schema';
 
 export interface ManageItem {
   id: string;
@@ -12,6 +12,14 @@ export interface ManageItem {
   updatedAt?: string;
   sortOrder: number;
   visible: boolean;
+  stock?: StockLevel[] | null;
+}
+
+/** Tồn kho theo hình dạng Public API. */
+function publicStock(stock: StockLevel[] | null | undefined) {
+  if (!stock) return {};
+  const single = stock.find((l) => l.variantId === null);
+  return single ? { stock: single.quantity } : { variantStock: Object.fromEntries(stock.map((l) => [l.variantId, l.quantity])) };
 }
 
 const LIMIT = 50;
@@ -47,7 +55,7 @@ export function toBlockData(lists: Record<ContentKind, ManageItem[]>, { logoId: 
     products: products.map((i) => {
       const { title, ...x } = base(i);
       const { description: _d, gallery: _g, ...data } = i.data;
-      return { ...x, name: title, featured: false, ...data, createdAt: i.createdAt, ...(i.parentId ? { categoryId: i.parentId } : {}) };
+      return { ...x, name: title, featured: false, ...data, ...publicStock(i.stock), createdAt: i.createdAt, ...(i.parentId ? { categoryId: i.parentId } : {}) };
     }),
     banners: shown('banner').map((i) => ({ ...base(i), ...i.data })),
     services: shown('service').map((i) => {
@@ -61,6 +69,6 @@ export function toBlockData(lists: Record<ContentKind, ManageItem[]>, { logoId: 
     }),
   });
   if (!parsed.success) return undefined;
-  const { news, ...rest } = parsed.data;
-  return { ...rest, news: news.map(({ publishedAt, ...n }) => ({ ...n, date: publishedAt.split('-').reverse().join('/') })) };
+  const { news, products: items, ...rest } = parsed.data;
+  return { ...rest, products: items.map(withStock), news: news.map(({ publishedAt, ...n }) => ({ ...n, date: publishedAt.split('-').reverse().join('/') })) };
 }

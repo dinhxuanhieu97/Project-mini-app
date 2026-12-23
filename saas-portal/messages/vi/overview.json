@@ -25,7 +25,10 @@
     "reload": "Tải lại",
     "newTab": "Mở tab mới",
     "frame": "Xem trước Mini App",
-    "empty": "Chưa xuất bản. Chọn “Bản nháp” để xem giao diện đã lưu."
+    "empty": "Chưa xuất bản. Chọn “Bản nháp” để xem giao diện đã lưu.",
+    "loading": "Đang tải bản web…",
+    "failed": "Chưa tải được bản web",
+    "failedHelp": "Kiểm tra kết nối mạng rồi bấm Thử lại. Nếu vẫn không được, có thể khách cũng chưa mở được cửa hàng."
   },
   "zalo": {
     "title": "Mở cho khách trên Zalo",

@@ -95,5 +95,9 @@
       "createShop": "Bằng việc tạo cửa hàng, bạn đồng ý với <terms>Điều khoản dịch vụ</terms> và <privacy>Chính sách dữ liệu</privacy>.",
       "createAccount": "Bằng việc tạo tài khoản, bạn đồng ý với <terms>Điều khoản dịch vụ</terms> và <privacy>Chính sách dữ liệu</privacy>."
     }
+  },
+  "quantity": {
+    "less": "Bớt 1 {label}",
+    "more": "Thêm 1 {label}"
   }
 }

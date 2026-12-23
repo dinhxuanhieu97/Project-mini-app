@@ -11,6 +11,7 @@ import { SHOWN, assertLive } from '../content/content.service';
 import { customerFor } from '../customers/link';
 import { DbService } from '../db/db.service';
 import { sepayQrUrl } from '../payments/sepay';
+import { returnStock, takeStock } from '../stock/stock';
 import { ORDER_OPTIONS } from '../tokens';
 import { newOrderCode, transferContent } from './code';
 import { priceOrder, quoteView } from './pricing';
@@ -147,7 +148,7 @@ export class OrdersService {
 
       // Mini App bản cũ không gửi cách nhận: coi là giao tận nơi.
       const wanted = order.fulfillment ?? 'delivery';
-      const { lines, fulfillment, ...money } = await priceOrder(c, { items: order.items, fulfillment: wanted });
+      const { lines, fulfillment, ...money } = await priceOrder(c, { items: order.items, fulfillment: wanted }, { hold: true });
       if (fulfillment !== wanted) {
         throw new ApiError(
           HttpStatus.CONFLICT,
@@ -186,10 +187,11 @@ export class OrdersService {
       );
       for (const [n, l] of lines.entries()) {
         await c.query(
-          'INSERT INTO order_items (order_id, merchant_id, position, product_id, variant_id, variant, name, unit, price, quantity) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
-          [id, merchantId, n, l.productId, l.variantId, l.variant, l.name, l.unit, l.price, l.quantity],
+          'INSERT INTO order_items (order_id, merchant_id, position, product_id, variant_id, variant, name, unit, price, quantity, stock_level_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)',
+          [id, merchantId, n, l.productId, l.variantId, l.variant, l.name, l.unit, l.price, l.quantity, l.stockLevelId],
         );
       }
+      await takeStock(c, id);
       await enqueueAlert(c, merchantId, 'order_new', id);
       return (await this.byRef(c, order.clientRef))!;
     });
@@ -254,6 +256,7 @@ export class OrdersService {
         );
       }
       await c.query('UPDATE orders SET status = $2, updated_at = now() WHERE id = $1', [id, next.data]);
+      if (next.data === 'cancelled') await returnStock(c, id);
       const out = await c.query(`${ORDER_SELECT} WHERE o.id = $1`, [id]);
       return manageView(out.rows[0]);
     });

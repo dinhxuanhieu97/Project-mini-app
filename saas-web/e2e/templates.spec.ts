@@ -1,3 +1,4 @@
+import { templates } from '../content/templates';
 import { expect, openHome, test } from './fixtures';
 
 test('ảnh mẫu chỉ tải khi cuộn gần; Xem thêm, lọc ngành, liên kết', async ({ page }) => {
@@ -11,7 +12,7 @@ test('ảnh mẫu chỉ tải khi cuộn gần; Xem thêm, lọc ngành, liên k
   const cards = section.locator('.hac');
   await expect(cards).toHaveCount(8);
   await section.getByRole('button', { name: /^Xem thêm \d+ mẫu$/ }).click();
-  await expect(cards).toHaveCount(20);
+  await expect(cards).toHaveCount(templates.length);
   expect(shots.length).toBeGreaterThan(0);
 
   const estate = section.getByRole('button', { name: /^Bất động sản/ });

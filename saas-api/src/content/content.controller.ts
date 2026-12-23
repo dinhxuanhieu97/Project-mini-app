@@ -43,6 +43,13 @@ export class ContentController {
     return this.content.remove(a.merchantId!, assertKind(kind), assertUuid(id, 'id'));
   }
 
+  @Put('products/:id/stock')
+  @BuilderWrite()
+  @MerchantRoles('OWNER', 'ADMIN')
+  setStock(@Auth() a: AuthContext, @Param('id') id: string, @Body() body: unknown) {
+    return this.content.setStock(a.merchantId!, assertUuid(id, 'id'), body);
+  }
+
   @Get('media')
   listMedia(@Auth() a: AuthContext) {
     return this.media.list(a.merchantId!);

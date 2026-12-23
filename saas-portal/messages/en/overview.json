@@ -25,7 +25,10 @@
     "reload": "Reload",
     "newTab": "Open in new tab",
     "frame": "Mini App preview",
-    "empty": "Not published yet. Choose “Draft” to see the saved design."
+    "empty": "Not published yet. Choose “Draft” to see the saved design.",
+    "loading": "Loading the web version…",
+    "failed": "Couldn’t load the web version",
+    "failedHelp": "Check your internet connection, then press Try again. If it still doesn’t load, your customers may not be able to open the shop either."
   },
   "zalo": {
     "title": "Open to customers on Zalo",

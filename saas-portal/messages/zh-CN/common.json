@@ -95,5 +95,9 @@
       "createShop": "创建店铺即表示您同意<terms>服务条款</terms>和<privacy>数据政策</privacy>。",
       "createAccount": "创建账户即表示您同意<terms>服务条款</terms>和<privacy>数据政策</privacy>。"
     }
+  },
+  "quantity": {
+    "less": "{label}减 1",
+    "more": "{label}加 1"
   }
 }

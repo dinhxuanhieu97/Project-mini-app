@@ -118,7 +118,7 @@ export function BookingScreen({ apiUrl, merchantId, service, form, onForm, onBro
     return (
       <label className="rt-field">
         <span>{label}</span>
-        <input {...props} name={name} value={form[name]} aria-invalid={!!error} onChange={(e) => onForm({ ...form, [name]: e.target.value })} />
+        <input {...props} name={name} value={form[name]} aria-invalid={!!error} onChange={(e) => (setErrors((x) => ({ ...x, [name]: undefined })), onForm({ ...form, [name]: e.target.value }))} />
         {error && <small className="rt-warn">{error}</small>}
       </label>
     );
