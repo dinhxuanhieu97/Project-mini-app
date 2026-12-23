@@ -28,7 +28,6 @@ import { NavEditor, ThemeEditor } from './Settings';
 import { ReloadBlockData } from './ShopLogoField';
 import { ColorPendingContext } from '../../../components/ui/ColorField';
 import { draftBlock, publishBlock } from '../lib/publish-gate';
-import { ResendVerify } from './ResendVerify';
 
 interface Draft {
   revision: number;
@@ -269,33 +268,38 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
       <div className="stack">
         <div className="toolbar">
           <h1>{t('title')}</h1>
-          <span className="muted" role="status" style={{ margin: 0 }}>
+          <div className="toolbar__edit">
+            <button type="button" className="btn btn--link" disabled={blocked || !canUndo(hist!)} onClick={() => setHist((h) => h && undo(h))} title={t('bar.undoTip')}>
+              {t('bar.undo')}
+            </button>
+            <button type="button" className="btn btn--link" disabled={blocked || !canRedo(hist!)} onClick={() => setHist((h) => h && redo(h))} title={t('bar.redoTip')}>
+              {t('bar.redo')}
+            </button>
+            <button type="button" className="btn btn--link" disabled={!dirty || busy} onClick={() => edit(saved!.config)}>
+              {t('bar.discard')}
+            </button>
+            {isManager && (
+              <button type="button" className="btn btn--ghost" disabled={blocked || !checked.ok || !!draftGate} onClick={openSwitch}>
+                {t('bar.switch')}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="toolbar__save">
+          <span className="muted" role="status">
             {t(`status.${saveStatus({ dirty, valid, canEdit, busy, conflict, saving, failed: autoFailed })}`)}
           </span>
-          <button type="button" className="btn btn--link" disabled={blocked || !canUndo(hist!)} onClick={() => setHist((h) => h && undo(h))} title={t('bar.undoTip')}>
-            {t('bar.undo')}
-          </button>
-          <button type="button" className="btn btn--link" disabled={blocked || !canRedo(hist!)} onClick={() => setHist((h) => h && redo(h))} title={t('bar.redoTip')}>
-            {t('bar.redo')}
-          </button>
-          <button type="button" className="btn btn--link" disabled={!dirty || busy} onClick={() => edit(saved!.config)}>
-            {t('bar.discard')}
-          </button>
-          {isManager && (
-            <button type="button" className="btn btn--ghost" disabled={blocked || !checked.ok || !!draftGate} onClick={openSwitch}>
-              {t('bar.switch')}
-            </button>
-          )}
           <button type="button" className="btn btn--ghost" disabled={blocked || !dirty || !checked.ok || !!draftGate} onClick={save}>
             {t('bar.save')}
           </button>
-          <button type="button" className="btn" disabled={blocked || !releasesReady || saving || conflict || !checked.ok || !!publishGate} onClick={() => setConfirming(true)}>
+          <button type="button" className="btn" disabled={blocked || !releasesReady || saving || conflict || !checked.ok || !!publishGate} title={publishGate ? t(`gate.${publishGate}`) : undefined} onClick={() => setConfirming(true)}>
             {t(dirty ? 'bar.savePublish' : 'bar.publish')}
           </button>
         </div>
-        {publishGate && (
+        {/* Chưa xác minh email thì dải nhắc chung ở đầu trang đã nói lý do và có nút gửi lại, không nhắc lần hai. */}
+        {draftGate && (
           <div className="alert alert--warn" role="status">
-            {t(`gate.${publishGate}`)} {!emailVerified && <ResendVerify />}
+            {t(`gate.${draftGate}`)}
           </div>
         )}
         {isManager && saved?.restorable && <SwitchedNotice merchantId={m} disabled={blocked} onRestore={restoreTemplate} />}

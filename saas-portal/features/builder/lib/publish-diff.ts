@@ -22,7 +22,13 @@ export function describePublish(live: AppConfig | null, draft: AppConfig, t: T<'
   if (stable(live.navigation) !== stable(draft.navigation)) {
     const names = (c: AppConfig) => c.navigation.items.map((i) => i.label).join(' · ');
     const labels = draft.navigation.showLabels;
-    out.push(t(live.navigation.showLabels === labels ? 'diff.nav' : labels ? 'diff.navShow' : 'diff.navHide', { from: names(live), to: names(draft) }));
+    const { style: was, ...before } = live.navigation;
+    const { style: now, ...after } = draft.navigation;
+    if (stable(before) !== stable(after)) {
+      out.push(t(live.navigation.showLabels === labels ? 'diff.nav' : labels ? 'diff.navShow' : 'diff.navHide', { from: names(live), to: names(draft) }));
+    }
+    // Chỉ đổi kiểu thì tên mục hai bên giống hệt nhau, phải nói riêng (S401).
+    if (stable(was ?? {}) !== stable(now ?? {})) out.push(t('diff.navStyle'));
   }
 
   for (const f of FEATURE_KEYS) {

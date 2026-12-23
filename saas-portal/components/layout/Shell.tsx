@@ -32,9 +32,9 @@ interface Me {
 
 /**
  * `canEdit`: được sửa nội dung (không phải STAFF, gói chưa hết hạn, chủ shop đã bật 2FA). `isManager`: OWNER/ADMIN, kể cả khi bị khóa.
- * `userId`: tài khoản đang đăng nhập.
+ * `userId`, `userEmail`: tài khoản đang đăng nhập.
  */
-const ShopContext = createContext<{ shop: ShopInfo; canEdit: boolean; isManager: boolean; userId: string; emailVerified: boolean; renameShop: (name: string) => void } | null>(null);
+const ShopContext = createContext<{ shop: ShopInfo; canEdit: boolean; isManager: boolean; userId: string; userEmail: string; emailVerified: boolean; renameShop: (name: string) => void } | null>(null);
 export function useShop() {
   const v = useContext(ShopContext);
   if (!v) throw new Error('useShop phải nằm trong Shell');
@@ -106,6 +106,16 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 const NAV_COLLAPSED_KEY = 'portal-nav-collapsed';
+/** Các nhóm menu đang thu gọn trên trình duyệt này (mảng khóa `title`). */
+const NAV_CLOSED_KEY = 'portal-nav-closed';
+function readClosed(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(NAV_CLOSED_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 /** Thanh điều hướng dưới trên điện thoại; các mục còn lại nằm trong ngăn "Thêm". */
 const QUICK_NAV = ['/', '/orders', '/bookings', '/builder'];
 /** Từ 1024px trở lên mới có thanh bên cố định (giống Dashboard PNTicket). */
@@ -246,6 +256,20 @@ export function Shell({ children }: { children: ReactNode }) {
       localStorage.setItem(NAV_COLLAPSED_KEY, c ? '0' : '1');
       return !c;
     });
+  }
+  // Thu gọn từng nhóm menu. Mở trang nằm trong nhóm đang gọn thì nhóm đó tự mở để thấy mình đang ở đâu.
+  const [closed, setClosed] = useState<string[]>([]);
+  useEffect(() => {
+    const here = [...NAV_GROUPS, { title: 'group.platform' as const, items: PLATFORM_NAV }].find((g) => g.items.some((n) => isActive(n.href, path)))?.title;
+    const saved = readClosed();
+    const next = saved.filter((k) => k !== here);
+    if (next.length !== saved.length) localStorage.setItem(NAV_CLOSED_KEY, JSON.stringify(next));
+    setClosed(next);
+  }, [path]);
+  function toggleGroup(key: string) {
+    const next = closed.includes(key) ? closed.filter((k) => k !== key) : [...closed, key];
+    localStorage.setItem(NAV_CLOSED_KEY, JSON.stringify(next));
+    setClosed(next);
   }
   // Phím "[" thu gọn/mở rộng thanh bên trên máy tính, trừ khi đang gõ.
   useEffect(() => {
@@ -462,7 +486,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const shop = me.merchants.find((s) => s.id === shopId);
 
   const groups: NavGroup[] = [...NAV_GROUPS, ...(me.user.isPlatformAdmin ? [{ title: 'group.platform' as const, items: PLATFORM_NAV }] : [])];
-  const allNav = groups.map((g) => ({ title: g.title && t(g.title), items: g.items.map((n) => ({ href: n.href, label: t(n.label) })) }));
+  const allNav = groups.map((g) => ({ key: g.title, title: g.title && t(g.title), items: g.items.map((n) => ({ href: n.href, label: t(n.label) })) }));
   const flatNav = allNav.flatMap((g) => g.items.map((n) => ({ ...n, group: g.title })));
   const current = flatNav.find((n) => n.href === path) ?? flatNav.find((n) => isActive(n.href, path));
   const shopName = shop?.name ?? 'Mini App Portal';
@@ -485,31 +509,55 @@ export function Shell({ children }: { children: ReactNode }) {
         </span>
       </Link>
       <nav aria-label={t('menuNav')}>
-        {allNav.map((g) => (
-          <div key={g.title ?? 'main'} className="side__group">
-            {g.title && <p className="side__group-title">{g.title}</p>}
-            {g.items.map((n) => {
-              const w = waiting[n.href];
-              return (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  data-label={n.label}
-                  aria-label={w?.count ? `${n.label}, ${w.label}` : n.label}
-                  aria-current={isActive(n.href, path) && current?.href === n.href ? 'page' : undefined}
+        {allNav.map((g) => {
+          const open = !g.key || !closed.includes(g.key);
+          const count = g.items.reduce((sum, n) => sum + (waiting[n.href]?.count ?? 0), 0);
+          return (
+            <div key={g.key ?? 'main'} className={`side__group${open ? '' : ' side__group--closed'}`}>
+              {g.key && (
+                <button
+                  type="button"
+                  className="side__group-title"
+                  aria-expanded={open}
+                  aria-label={!open && count ? t('groupWaiting', { group: g.title!, n: count }) : undefined}
+                  onClick={() => toggleGroup(g.key!)}
                 >
-                  <NavIcon href={n.href} />
-                  <span className="side__label">{n.label}</span>
-                  {!!w?.count && (
+                  <span>{g.title}</span>
+                  {!open && count > 0 && (
                     <span className="nav-count" aria-hidden="true">
-                      {w.count}
+                      {count}
                     </span>
                   )}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+                  <Icon d={ICON.chevronUp} size={16} />
+                </button>
+              )}
+              <div className="side__items">
+                <div>
+                  {g.items.map((n) => {
+                    const w = waiting[n.href];
+                    return (
+                      <Link
+                        key={n.href}
+                        href={n.href}
+                        data-label={n.label}
+                        aria-label={w?.count ? `${n.label}, ${w.label}` : n.label}
+                        aria-current={isActive(n.href, path) && current?.href === n.href ? 'page' : undefined}
+                      >
+                        <NavIcon href={n.href} />
+                        <span className="side__label">{n.label}</span>
+                        {!!w?.count && (
+                          <span className="nav-count" aria-hidden="true">
+                            {w.count}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </nav>
       <div className="side__account side-account">
         {sideMenu && (
@@ -700,7 +748,7 @@ export function Shell({ children }: { children: ReactNode }) {
           // key theo shop: đổi cửa hàng thì dựng lại toàn bộ trang, không lẫn dữ liệu.
           <ShopContext.Provider
             key={shop.id}
-            value={{ shop, canEdit: shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, emailVerified: me.user.emailVerified !== false, renameShop: (name) => setMe({ ...me, merchants: me.merchants.map((m) => (m.id === shop.id ? { ...m, name } : m)) }) }}
+            value={{ shop, canEdit: shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, userEmail: me.user.email, emailVerified: me.user.emailVerified !== false, renameShop: (name) => setMe({ ...me, merchants: me.merchants.map((m) => (m.id === shop.id ? { ...m, name } : m)) }) }}
           >
             {notice && (
               <div className={`alert ${notice.tone === 'error' ? 'alert--error' : ''}`} role="status">

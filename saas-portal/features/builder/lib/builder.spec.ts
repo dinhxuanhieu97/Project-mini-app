@@ -1,6 +1,6 @@
 import { BLOCK_DEFINITIONS, BLOCK_TYPES, defaultAppConfig, validateAppConfig, type AppConfig, type RawBlock } from '@saas/schema';
 import { translator } from '../../../lib/i18n/messages';
-import { MAX_BLOCKS, blockMeta, variantLabel, previewConfig, checkConfig, duplicateBlock, fieldValue, getProp, move, newBlock, sameConfig, reorderById, setProp, withBlocks, NAV_BLOCK_ID, navSummary, NAV_PRESETS, navPresetOf, patchNavStyle, previewPages, canPreview } from './builder';
+import { MAX_BLOCKS, blockMeta, variantLabel, previewConfig, checkConfig, duplicateBlock, fieldValue, getProp, move, newBlock, sameConfig, reorderById, setProp, withBlocks, NAV_BLOCK_ID, navSummary, NAV_SHAPES, NAV_TONES, addNavItem, navShapeOf, navToneOf, patchNavStyle, withNavShape, withNavTone, previewPages, canPreview } from './builder';
 import { toBlockData } from './preview';
 
 const t = translator('vi', 'builder');
@@ -145,17 +145,44 @@ describe('thẻ Thanh menu (S181)', () => {
 });
 
 describe('mẫu thanh menu (S183)', () => {
-  it('mẫu "Mặc định" bỏ hết kiểu riêng, các mẫu khác theo màu thương hiệu', () => {
-    expect(NAV_PRESETS.map((p) => t(`nav.preset.${p.key}`))).toEqual(['Mặc định', 'Nổi bo tròn', 'Nền màu thương hiệu', 'Nền tối']);
-    expect(NAV_PRESETS[0]!.style('#ff0000')).toBeUndefined();
-    expect(NAV_PRESETS[2]!.style('#ff0000')).toMatchObject({ background: '#ff0000' });
+  const P = '#ff0000';
+  const shape = (key: string) => NAV_SHAPES.find((s) => s.key === key)!.style(P);
+  const tone = (key: string) => NAV_TONES.find((s) => s.key === key)!.style(P);
+
+  it('mọi kiểu và màu đều có tên, cấu hình hợp lệ và nhận ra lại được khi ghép với nhau', () => {
+    for (const s of NAV_SHAPES) {
+      for (const c of NAV_TONES) {
+        const style = withNavTone(withNavShape(undefined, s.style(P)), c.style(P));
+        expect([navShapeOf(style), navToneOf(style, P)]).toEqual([s.key, c.key]);
+        const config = defaultAppConfig('A');
+        if (style) config.navigation.style = style;
+        expect(validateAppConfig(config).ok).toBe(true);
+        expect(t(`nav.shape.${s.key}.name`) && t(`nav.tone.${c.key}`)).toBeTruthy();
+      }
+    }
   });
 
-  it('biết mẫu nào đang dùng; chỉnh tay thì không trùng mẫu nào', () => {
-    expect(navPresetOf(undefined, '#ff0000')).toBe('default');
-    const floating = NAV_PRESETS[1]!.style('#ff0000')!;
-    expect(navPresetOf(floating, '#ff0000')).toBe(NAV_PRESETS[1]!.key);
-    expect(navPresetOf({ ...floating, radius: 3 }, '#ff0000')).toBeNull();
+  it('đổi kiểu giữ màu và cỡ chữ; đổi màu giữ kiểu; về mặc định thì gỡ hẳn style', () => {
+    const style = withNavShape({ ...tone('dark'), labelSize: 14, radius: 24, shape: 'raised' }, shape('notch'));
+    expect(style).toEqual({ ...tone('dark'), labelSize: 14, shape: 'notch' });
+    expect(withNavTone(style, tone('light'))).toEqual({ labelSize: 14, shape: 'notch' });
+    expect(withNavShape({ shape: 'raised' }, shape('default'))).toBeUndefined();
+  });
+
+  it('cấu hình lưu từ trước S401 vẫn nhận đúng; chỉnh tay thì không trùng lựa chọn nào', () => {
+    expect(navShapeOf({ radius: 24, margin: 10, shadow: 'md', border: false, activeRadius: 24 })).toBe('floating');
+    expect(navShapeOf({ radius: 3 })).toBeNull();
+    expect(navToneOf({ background: '#123456' }, P)).toBeNull();
+  });
+
+  it('thêm mục: lấy trang chưa có, đủ 5 mục thì thôi', () => {
+    let nav: AppConfig['navigation'] | null = { showLabels: true, items: [{ page: 'home', label: 'Trang chủ' }, { page: 'cart', label: 'Giỏ' }], style: { shape: 'raised' } };
+    nav = addNavItem(nav)!;
+    expect(nav.items).toHaveLength(3);
+    expect(nav.style).toEqual({ shape: 'raised' });
+    nav = addNavItem(addNavItem(nav)!)!;
+    expect(new Set(nav.items.map((i) => i.page)).size).toBe(5);
+    expect(addNavItem(nav)).toBeNull();
   });
 
   it('bỏ lựa chọn cuối cùng thì gỡ hẳn style', () => {
