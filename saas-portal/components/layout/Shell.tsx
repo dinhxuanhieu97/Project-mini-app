@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type MouseEvent, type SyntheticEvent } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'use-intl';
 import { api } from '../../lib/client';
@@ -11,6 +11,7 @@ import { tabTitle } from '../../features/alerts/lib/alerts';
 import { FLASH_KEY, SHOP_KEY } from '../../lib/session-keys';
 import { confirmLeave, discardAll } from '../../lib/dirty';
 import { isGalleryPath, opensWithoutShop } from '../../lib/shell-paths';
+import { scrollToShow } from '../../lib/scrollToShow';
 import { ArrivalBanner, useNewBookings, useNewFeedback, useNewOrders } from '../../features/alerts/components/NewOrders';
 import { NotificationBell } from '../../features/alerts/components/NotificationBell';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
@@ -387,6 +388,22 @@ export function Shell({ children }: { children: ReactNode }) {
     desktop.addEventListener('change', close);
     return () => desktop.removeEventListener('change', close);
   }, []);
+
+  // Menu trái cuộn riêng: tải trang, đổi trang hay mở ngăn menu thì đưa mục đang mở vào tầm nhìn (S417).
+  const signedIn = !!me;
+  useLayoutEffect(() => {
+    const reveal = () =>
+      document.querySelectorAll<HTMLElement>('.side nav a[aria-current="page"]').forEach((item) => {
+        const nav = item.closest('nav')!;
+        if (!nav.clientHeight) return;
+        const { top, bottom } = nav.getBoundingClientRect();
+        nav.scrollTop = scrollToShow({ top, bottom, scrollTop: nav.scrollTop }, item.getBoundingClientRect());
+      });
+    reveal();
+    // Nhóm đang gọn vừa tự mở (S400) thì chờ mở xong rồi mới đo được chỗ đúng.
+    const timer = setTimeout(reveal, 260);
+    return () => clearTimeout(timer);
+  }, [path, drawer, signedIn]);
 
   // Chỉ tính ở trình duyệt để không lệch khi hydrate.
   const [now, setNow] = useState('');
