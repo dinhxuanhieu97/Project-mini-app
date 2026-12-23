@@ -8,6 +8,7 @@ import { api, ApiFail, isPublishReplace, isRevisionConflict } from '../../../lib
 import { Preview } from '../../builder/components/Preview';
 import { useBlockData } from '../../builder/components/useBlockData';
 import { PublishConfirm } from '../../builder/components/PublishConfirm';
+import { LiveFrame } from './LiveFrame';
 import { PublishedDialog } from '../../builder/components/PublishedDialog';
 import { currentVersion, RELEASE_CHANGED, RELEASE_DRAFT_CONFLICT, type Release } from '../../builder/lib/releases';
 import { PublishWarning } from '../../setup/components/PublishWarning';
@@ -185,7 +186,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
           <Preview config={draftPreview} data={data} title={null} shopName={shop.name} />
         ) : live ? (
           <DeviceFrame>
-            <iframe key={preview} src={appUrl} title="Xem trước Mini App" />
+            <LiveFrame key={preview} src={appUrl} />
           </DeviceFrame>
         ) : (
           <div className="preview__empty">Chưa xuất bản. Chọn “Bản nháp” để xem giao diện đã lưu.</div>

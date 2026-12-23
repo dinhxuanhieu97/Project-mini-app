@@ -1,6 +1,7 @@
 import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, SEARCH_COPY, SearchPage, ServiceDetail, accountMenu, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
 import type { Link, OrderReceipt, SystemPage } from '@saas/schema';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { announceOpened } from './embed';
 import { BookingPlaced, BookingScreen, MyBookings, ServicesScreen } from './BookingScreens';
 import { CartScreen } from './CartScreen';
 import { CheckoutScreen } from './CheckoutScreen';
@@ -88,6 +89,7 @@ export function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, [guard]);
   const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => announceOpened(), []);
   const [toast, setToast] = useState<{ message: string; cart?: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 

@@ -349,6 +349,13 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .device__content > * { width: 100%; height: 100%; }
 .phone-mock .phone__frame { border: 0; border-radius: 0; }
 .device__content iframe { border: 0; border-radius: 0; }
+.live-frame { position: relative; }
+.live-frame iframe { display: block; width: 100%; height: 100%; }
+/* Khung điện thoại bị thu nhỏ: nhân --unscale để chữ và nút giữ cỡ thường. */
+.live-frame__notice { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(10px * var(--unscale)); padding: calc(16px * var(--unscale)); background: var(--surface); color: var(--muted); font-size: calc(14px * var(--unscale)); line-height: 1.5; text-align: center; }
+.live-frame__notice strong { color: var(--text); font-size: calc(16px * var(--unscale)); }
+.live-frame__notice p { margin: 0; }
+.shell.shell .live-frame__notice .btn { min-height: calc(44px * var(--unscale)); padding: 0 calc(16px * var(--unscale)); border-radius: calc(12px * var(--unscale)); font-size: calc(14px * var(--unscale)); }
 /* Nút thao tác nằm ngay trên khối đang chọn trong khung xem trước. */
 .phone__scroll { position: relative; }
 .phone__tools { position: absolute; right: 6px; z-index: 6; display: flex; gap: 4px; padding: 4px; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18); }
