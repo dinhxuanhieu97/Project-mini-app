@@ -77,7 +77,7 @@ export class DraftTemplateService {
   private async merge(c: PoolClient, config: AppConfig, slug: string): Promise<AppConfig> {
     const current = validateAppConfig(config);
     if (!current.ok) throw badRequest('Giao diện đang sửa còn lỗi, hãy sửa trước khi đổi mẫu', current.issues);
-    const rows = (await c.query('SELECT kind, count(*)::int AS total, (count(*) FILTER (WHERE visible))::int AS visible FROM content_items GROUP BY kind')).rows;
+    const rows = (await c.query('SELECT kind, count(*)::int AS total, (count(*) FILTER (WHERE visible))::int AS visible FROM content_items WHERE trashed_at IS NULL GROUP BY kind')).rows;
     const of = (kind: string) => {
       const row = rows.find((r) => r.kind === kind);
       return { total: row?.total ?? 0, visible: row?.visible ?? 0 };

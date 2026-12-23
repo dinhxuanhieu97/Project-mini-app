@@ -564,6 +564,13 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .badge--stock-out { background: #fee2e2; color: #991b1b; }
 .badge--stock-low { background: #fef3c7; color: #92400e; }
 .stock-form { display: grid; gap: 12px; }
+/* Trạng thái sản phẩm (S396) */
+.sell { display: flex; align-items: center; gap: var(--space-2); }
+.sell .badge { white-space: nowrap; }
+.sell__blocked { color: #92400e; }
+.notice-top { position: sticky; top: var(--sticky-top); z-index: 15; }
+.notice-top:has(> .sr-only) { position: absolute; }
+.notice-top .btn--link { margin-block: -12px; }
 .stock-form p { margin: 0; }
 
 

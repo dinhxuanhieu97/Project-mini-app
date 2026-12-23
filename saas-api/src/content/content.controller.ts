@@ -43,6 +43,18 @@ export class ContentController {
     return this.content.remove(a.merchantId!, assertKind(kind), assertUuid(id, 'id'));
   }
 
+  @Get('products/trash')
+  trash(@Auth() a: AuthContext) {
+    return this.content.trash(a.merchantId!);
+  }
+
+  @Put('products/:id/status')
+  @BuilderWrite()
+  @MerchantRoles('OWNER', 'ADMIN')
+  setStatus(@Auth() a: AuthContext, @Param('id') id: string, @Body() body: unknown) {
+    return this.content.setStatus(a.merchantId!, assertUuid(id, 'id'), body);
+  }
+
   @Put('products/:id/stock')
   @BuilderWrite()
   @MerchantRoles('OWNER', 'ADMIN')

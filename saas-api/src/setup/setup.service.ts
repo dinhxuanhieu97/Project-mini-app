@@ -17,7 +17,7 @@ export class SetupService {
       const r = await c.query(
         `SELECT
            (SELECT count(*)::int FROM content_items WHERE kind = 'service') AS "services",
-           (SELECT count(*)::int FROM content_items WHERE kind = 'product') AS "products",
+           (SELECT count(*)::int FROM content_items WHERE kind = 'product' AND trashed_at IS NULL) AS "products",
            (SELECT count(*)::int FROM content_items i
              WHERE a.template_id IS NOT NULL
                AND i.created_at = m.created_at AND i.updated_at = i.created_at) AS "sampleLeft",

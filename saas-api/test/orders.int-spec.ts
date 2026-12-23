@@ -44,6 +44,7 @@ describe('Đơn hàng', () => {
     expect(JSON.stringify(r)).not.toContain('912345678');
 
     // Đổi giá và xóa sản phẩm không làm đổi đơn cũ.
+    await http.put(`/v1/manage/products/${a.id}/status`).set(s.h).send({ status: 'trash' }).expect(200);
     await http.delete(`/v1/manage/content/product/${a.id}`).set(s.h).expect(204);
     const l = (await list(s).expect(200)).body;
     expect(ManageOrder.safeParse(l.items[0]).success).toBe(true);

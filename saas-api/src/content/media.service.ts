@@ -200,7 +200,7 @@ function inUseSql(id: string): string {
 }
 
 const mediaInUse = () =>
-  new ApiError(HttpStatus.CONFLICT, 'MEDIA_IN_USE', 'Ảnh đang được dùng (sản phẩm, logo hoặc giao diện đã lưu/phát hành hoặc phản ánh), gỡ ảnh khỏi những chỗ đó trước khi xóa');
+  new ApiError(HttpStatus.CONFLICT, 'MEDIA_IN_USE', 'Ảnh đang được dùng (sản phẩm kể cả trong thùng rác, logo hoặc giao diện đã lưu/phát hành hoặc phản ánh), gỡ ảnh khỏi những chỗ đó trước khi xóa');
 
 export interface MediaListItem {
   id: string;
