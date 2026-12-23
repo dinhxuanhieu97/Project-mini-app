@@ -1,4 +1,4 @@
-import { Media, formatVnd, type ProductData } from '@saas/blocks';
+import { Media, formatVnd, isLow, type ProductData } from '@saas/blocks';
 import { MAX_QUANTITY } from '@saas/schema';
 import { lineKey, priceCart, type Cart } from './cart';
 import { CART_COPY } from './shop-copy';
@@ -32,7 +32,7 @@ export function CartScreen({ cart, products, onQuantity, onOpen, onBrowse, onOrd
     <>
       <div className="rt-scroll">
         <ul className="rt-list">
-          {rows.map(({ line, product, price }) => (
+          {rows.map(({ line, product, price, left, short }) => (
             <li key={lineKey(line)} className="rt-line">
               <Media src={product?.imageUrl} icon="bag" className="rt-line__media" />
               <div className="rt-line__body">
@@ -44,7 +44,9 @@ export function CartScreen({ cart, products, onQuantity, onOpen, onBrowse, onOrd
                   <strong className="rt-line__name">{line.name}</strong>
                 )}
                 {line.variant && <span className="rt-line__variant">{line.variant}</span>}
-                {product ? (
+                {product && left === 0 ? (
+                  <span className="rt-warn">{CART_COPY.soldOut}</span>
+                ) : product ? (
                   <>
                     <span className="rt-line__price">{formatVnd(price!)}</span>
                     <div className="rt-stepper">
@@ -55,12 +57,22 @@ export function CartScreen({ cart, products, onQuantity, onOpen, onBrowse, onOrd
                       <button
                         type="button"
                         aria-label={`Thêm 1 ${product.name}`}
-                        disabled={line.quantity >= MAX_QUANTITY}
+                        disabled={line.quantity >= Math.min(MAX_QUANTITY, left ?? MAX_QUANTITY)}
                         onClick={() => onQuantity(lineKey(line), line.quantity + 1)}
                       >
                         +
                       </button>
                     </div>
+                    {short ? (
+                      <div className="rt-short" role="alert">
+                        <span className="rt-warn">{CART_COPY.left(left!)}</span>
+                        <button type="button" className="rt-short__fix" onClick={() => onQuantity(lineKey(line), left!)}>
+                          {CART_COPY.reduce(left!)}
+                        </button>
+                      </div>
+                    ) : (
+                      (isLow(left) || left === line.quantity) && <span className="rt-left">{CART_COPY.left(left!)}</span>
+                    )}
                   </>
                 ) : (
                   <span className="rt-warn">{CART_COPY.gone}</span>
@@ -81,6 +93,11 @@ export function CartScreen({ cart, products, onQuantity, onOpen, onBrowse, onOrd
           </span>
           <strong>{formatVnd(total)}</strong>
         </div>
+        {!orderable && (
+          <p className="rt-warn" role="status">
+            {CART_COPY.fixFirst}
+          </p>
+        )}
         <button type="button" className="blk-button blk-button--block" disabled={!orderable} onClick={onCheckout}>
           {CART_COPY.checkout}
         </button>

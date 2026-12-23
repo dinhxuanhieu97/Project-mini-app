@@ -1,6 +1,6 @@
 import type { BlockProps, BuiltinIcon, Link, SystemPage, ShadowLevel } from '@saas/schema';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { formatCount, formatVnd, pickProducts, type BlockData, type ProductData } from './data';
+import { LOW_STOCK, formatCount, formatVnd, pickProducts, stockLeft, type BlockData, type ProductData } from './data';
 import { Icon } from './icons';
 
 /** Ngữ cảnh chung mà runtime (và khung xem trước của Builder) truyền cho mọi khối. */
@@ -314,21 +314,26 @@ export function ProductCard({
   extra?: ReactNode;
   compact?: boolean;
 }) {
+  const left = stockLeft(product);
+  const soldOut = left === 0;
+  const canAdd = onAdd && !soldOut;
   return (
-    <div className={cls('blk-product', !!onAdd && 'blk-product--add')}>
+    <div className={cls('blk-product', canAdd && 'blk-product--add', soldOut && 'blk-product--sold-out')}>
       <button type="button" className="blk-item" onClick={() => onOpen(product.id)}>
         <div className="blk-item__media-wrap">
           <Media src={product.imageUrl} icon="bag" className="blk-item__media" />
-          {!compact && <Discount price={product.price} original={product.originalPrice} />}
+          {!compact && !soldOut && <Discount price={product.price} original={product.originalPrice} />}
+          {soldOut && <span className="blk-item__sold-out">{STOCK_COPY.soldOut}</span>}
         </div>
         <div className="blk-item__body">
           <p className="blk-item__name">{product.name}</p>
           {!compact && product.unit && <span className="blk-item__meta">{product.unit}</span>}
           <Price price={product.price} original={compact ? undefined : product.originalPrice} from={!!product.variants?.length} />
+          {isLow(left) && <span className="blk-item__left">{STOCK_COPY.left(left)}</span>}
           {!compact && extra}
         </div>
       </button>
-      {onAdd && (
+      {canAdd && (
         <button type="button" className="blk-product__add" aria-label={product.variants?.length ? `Chọn lựa chọn của ${product.name}` : `Thêm ${product.name} vào giỏ`} onClick={() => onAdd(product.id)}>
           +
         </button>
@@ -336,6 +341,10 @@ export function ProductCard({
     </div>
   );
 }
+
+export const STOCK_COPY = { soldOut: 'Hết hàng', left: (n: number) => `Chỉ còn ${n}` };
+/** Còn ít tới mức đáng báo cho khách. */
+export const isLow = (left: number | undefined): left is number => left !== undefined && left > 0 && left <= LOW_STOCK;
 
 export function Discount({ price, original }: { price: number; original?: number }) {
   if (!original || original <= price) return null;

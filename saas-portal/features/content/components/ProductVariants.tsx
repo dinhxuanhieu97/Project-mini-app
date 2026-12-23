@@ -1,8 +1,9 @@
 'use client';
+import { digits, type StockForm } from '../lib/stock';
 import { MAX_VARIANTS, lowestPrice, newVariantId, type VariantRow } from '../lib/variants';
 
-/** Danh sách biến thể (cỡ, màu, dung tích...) của một sản phẩm, mỗi biến thể một giá. */
-export function ProductVariants({ rows, onChange }: { rows: VariantRow[]; onChange: (rows: VariantRow[]) => void }) {
+/** Danh sách biến thể (cỡ, màu, dung tích...) của một sản phẩm, mỗi biến thể một giá, và số còn khi có `stock`. */
+export function ProductVariants({ rows, onChange, stock, onStock }: { rows: VariantRow[]; onChange: (rows: VariantRow[]) => void; stock?: StockForm; onStock: (stock: StockForm) => void }) {
   const patch = (id: string, change: Partial<VariantRow>) => onChange(rows.map((r) => (r.id === id ? { ...r, ...change } : r)));
   const low = lowestPrice(rows);
   return (
@@ -15,7 +16,7 @@ export function ProductVariants({ rows, onChange }: { rows: VariantRow[]; onChan
         không dùng nữa (mỗi biến thể có tên và giá riêng): danh sách hiện “Từ” giá thấp nhất.
       </small>
       {rows.map((r, i) => (
-        <div className="variant-row" key={r.id}>
+        <div className={stock ? 'variant-row variant-row--stock' : 'variant-row'} key={r.id}>
           <input
             value={r.name}
             maxLength={40}
@@ -30,6 +31,18 @@ export function ProductVariants({ rows, onChange }: { rows: VariantRow[]; onChan
             aria-label={`Giá biến thể ${i + 1} (đ)`}
             onChange={(e) => patch(r.id, { price: e.target.value })}
           />
+          {stock && (
+            <label className="variant-row__stock">
+              <span>Còn</span>
+              <input
+                value={stock.levels[r.id]?.text ?? ''}
+                inputMode="numeric"
+                required
+                aria-label={`Số còn của biến thể ${i + 1}`}
+                onChange={(e) => onStock({ ...stock, levels: { ...stock.levels, [r.id]: { seen: stock.levels[r.id]?.seen ?? null, text: digits(e.target.value) } } })}
+              />
+            </label>
+          )}
           <button type="button" className="btn btn--link" aria-label={`Bỏ biến thể ${i + 1}`} onClick={() => onChange(rows.filter((x) => x.id !== r.id))}>
             Bỏ
           </button>

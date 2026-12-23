@@ -116,7 +116,7 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
           <h2 id="csv-title">Nhập sản phẩm từ file CSV</h2>
           <p className="muted">
             Lưu bảng tính Excel hoặc Google Sheets thành CSV. Bắt buộc có hai cột “Tên sản phẩm” và “Giá bán”. Sản phẩm trùng tên sẽ được cập nhật, tên mới sẽ được thêm. Cột có trong file ghi đè dữ liệu hiện có;
-            cột không có thì giữ nguyên. Ảnh không nhập bằng CSV, bạn thêm ở từng sản phẩm. Bạn xem kết quả trước khi ghi.
+            cột không có thì giữ nguyên. Ảnh và số còn không nhập bằng CSV: ảnh thêm ở từng sản phẩm, số còn giữ nguyên. Bạn xem kết quả trước khi ghi.
           </p>
           <div className="actions">
             <label className="btn btn--ghost" style={{ cursor: 'pointer' }}>

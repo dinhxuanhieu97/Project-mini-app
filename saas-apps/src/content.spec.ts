@@ -13,6 +13,14 @@ describe('loadContent', () => {
     expect(data?.news?.[0]?.date).toBe('28/11/2026');
   });
 
+  it('ghép số còn của biến thể; máy chủ bản cũ không gửi số thì vẫn đọc được', async () => {
+    const v = { id: '0190a5f2-0000-4000-8000-000000000002', name: 'M', price: 1 };
+    const p = { id: ID, name: 'Áo', price: 1, featured: false, createdAt: '2026-12-23T00:00:00.000Z', variants: [v] };
+    const read = async (extra: object) => (await loadContent('http://api', ID, fake(200, { ...empty, products: [{ ...p, ...extra }] })))?.products?.[0];
+    expect(await read({ variantStock: { [v.id]: 0 } })).toEqual({ ...p, variants: [{ ...v, stock: 0 }] });
+    expect(await read({})).toEqual(p);
+  });
+
   it('loại dữ liệu có liên kết ra ngoài hoặc ảnh giao thức lạ', async () => {
     const link = { ...empty, banners: [{ id: ID, title: 'x', link: { kind: 'url', url: 'https://evil.example' } }] };
     const img = { ...empty, banners: [{ id: ID, title: 'x', imageUrl: 'javascript:alert(1)' }] };
