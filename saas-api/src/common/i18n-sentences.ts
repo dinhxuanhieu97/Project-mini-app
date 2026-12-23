@@ -240,6 +240,7 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Mã ngân hàng gồm 2–20 chữ hoặc số, ví dụ MBBank', 'The bank code has 2–20 letters or numbers, for example MBBank', '银行代码为 2–20 个字母或数字，例如 MBBank'],
   ['Số tài khoản gồm 4–30 chữ số hoặc chữ cái, không dấu cách', 'The account number has 4–30 digits or letters, without spaces', '账号为 4–30 个数字或字母，不含空格'],
   ['Nhập tên chủ tài khoản', 'Enter the account holder’s name', '请输入账户姓名'],
+  ['Nhập tên trên tài khoản ngân hàng, không phải email', 'Enter the name on the bank account, not an email', '请输入银行账户上的姓名，不是邮箱'],
 
   // Lịch hẹn
   ['Thông tin lịch hẹn chưa đúng', 'Some booking details are not right', '预约信息有误'],

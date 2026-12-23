@@ -66,6 +66,9 @@ describe('Chuyển khoản tự đối soát', () => {
 
   it('đổi tài khoản nhận tiền cần đúng mật khẩu và vai trò chủ shop', async () => {
     const s = await openShop();
+    // Trình quản lý mật khẩu của trình duyệt từng điền email vào tên chủ tài khoản (S399).
+    const email = (await save(s, { accountName: 'chu-shop@example.com' }).expect(400)).body;
+    expect(email.issues).toEqual([{ path: ['accountName'], message: 'Nhập tên trên tài khoản ngân hàng, không phải email' }]);
     expect((await save(s, { password: 'sai-mat-khau' }).expect(400)).body.code).toBe('WRONG_PASSWORD');
     const other = await registerShop(http);
     await addMember(s.merchantId, other.userId, 'ADMIN');

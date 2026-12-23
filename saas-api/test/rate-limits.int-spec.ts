@@ -14,7 +14,7 @@ describe('Giới hạn theo IP', () => {
   beforeAll(async () => {
     app = await createTestApp({
       clock,
-      limits: { loginPerIp: 8, loginFailsPerIpEmail: 3, registerPerIp: 2, publicPerMinute: 5 },
+      limits: { loginPerIp: 8, loginFailsPerIpEmail: 3, registerPerIp: 2, publicPerMinute: 5, templateImagesPerMinute: 8 },
     });
     http = request(app.getHttpServer());
   });
@@ -85,6 +85,17 @@ describe('Giới hạn theo IP', () => {
     }
     clock.advance(61_000);
     await http.get('/v1/public/templates').set(from('198.51.100.30')).expect(200);
+  });
+
+  it('ảnh Kho mẫu đếm riêng: hết lượt xem ảnh vẫn gọi được trang công khai, và ngược lại (S412)', async () => {
+    const image = (ip: string) => http.get('/v1/public/templates/spa/images/0?v=photo3').set(from(ip));
+    for (let i = 0; i < 8; i++) await image('198.51.100.50').expect(200);
+    const r = await image('198.51.100.50').expect(429);
+    expect(r.headers['retry-after']).toBe('60');
+    for (let i = 0; i < 5; i++) await http.get('/v1/public/templates').set(from('198.51.100.50')).expect(200);
+    await http.get('/v1/public/templates').set(from('198.51.100.50')).expect(429);
+    clock.advance(61_000);
+    await image('198.51.100.50').expect(200);
   });
 
   it('IP khách lấy từ X-Forwarded-For mà proxy tin cậy ghi: khách tự khai thêm IP phía trước không lách được', async () => {

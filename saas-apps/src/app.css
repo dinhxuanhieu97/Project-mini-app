@@ -34,7 +34,7 @@ body { background: #e2e8f0; }
 /* Trên cả nút nổi của khối (z-index 1–5), nếu không "Xem tất cả" đè lên và chặn nút "Xem giỏ". */
 .rt-toast {
   z-index: 6;
-  position: absolute; left: 16px; right: 16px; bottom: 72px;
+  position: absolute; left: 16px; right: 16px; bottom: calc(72px + min(var(--nav-lift, 0px), 24px));
   display: flex; align-items: center; justify-content: center; gap: 12px;
   padding: 10px 14px; border-radius: 10px; background: rgba(15, 23, 42, 0.9); color: #fff; font-size: 13px; text-align: center;
 }

@@ -1,0 +1,661 @@
+{
+  "title": "Design",
+  "tab": {
+    "blocks": "Home page blocks",
+    "theme": "Colors",
+    "nav": "Menu bar",
+    "history": "Version history"
+  },
+  "bar": {
+    "undo": "Undo",
+    "undoTip": "Undo (Ctrl/Cmd+Z)",
+    "redo": "Redo",
+    "redoTip": "Redo (Ctrl/Cmd+Shift+Z)",
+    "discard": "Discard changes",
+    "switch": "Change template",
+    "save": "Save draft",
+    "publish": "Publish",
+    "savePublish": "Save and publish"
+  },
+  "status": {
+    "saving": "Saving automatically…",
+    "saved": "Saved",
+    "dirty": "Unsaved changes",
+    "invalid": "Unsaved changes (not saved automatically because there are errors)",
+    "failed": "Couldn’t save automatically. It will try again on your next edit. Press Save draft to try now",
+    "soon": "Unsaved, saving soon…"
+  },
+  "notice": {
+    "draftSaved": "Draft saved. Press Publish to update the web version.",
+    "published": "Version {version} published.",
+    "restored": "Version {version} restored. Your draft is unchanged.",
+    "templateRestored": "Back to the previous design. The web version is unchanged.",
+    "draftLoaded": "Latest draft loaded."
+  },
+  "gate": {
+    "colorPending": "A color is waiting for OK. Press OK to apply it before saving or publishing.",
+    "verifyEmail": "Verify your email before publishing."
+  },
+  "release": {
+    "changed": "The web version was just changed elsewhere. Check the version number and confirm again.",
+    "draftConflict": "Not published because the draft was just edited elsewhere. Load the latest draft, check it, then confirm publishing.",
+    "loadLatest": "Load the latest draft",
+    "loadLatestDiscard": "Load the latest draft (discards your changes)"
+  },
+  "errors": {
+    "notSaved": "Not saved because there are errors.",
+    "blocks": "{n, plural, one {# block needs} other {# blocks need}} fixing."
+  },
+  "history": {
+    "empty": "Not published yet.",
+    "help": "You can go back to an earlier version. The draft you are editing stays as it is.",
+    "version": "Version {version}",
+    "current": "In use",
+    "restore": "Restore version {version}"
+  },
+  "publish": {
+    "title": "Publish the new design?",
+    "restoreTitle": "Restore this version?",
+    "shop": "Shop <b>{shop}</b>",
+    "version": "Version {version}",
+    "noVersion": "No version yet",
+    "newVersion": "new version",
+    "effect": "Customers who open the web link will see the new design. The link and QR code stay the same.",
+    "restoreEffect": "Customers who open the web link will see version {version}. The link and QR code stay the same.",
+    "draftKept": "The draft you are editing stays as it is.",
+    "back": "Go back",
+    "publishing": "Publishing…",
+    "anyway": "Publish anyway",
+    "confirm": "Publish",
+    "restoring": "Restoring…",
+    "restoreAnyway": "Restore anyway",
+    "restore": "Restore version",
+    "comparing": "Comparing with the live version…",
+    "compareFailed": "Couldn’t load the live version. Please try again.",
+    "changes": "Changes from the live version",
+    "first": "What will be published",
+    "same": "The design is the same as the live version. This will create one more version.",
+    "done": "Published. The web version is up to date.",
+    "using": "Version {version} is in use.",
+    "openWeb": "Open the web version",
+    "copy": "Copy link",
+    "copied": "Link copied.",
+    "copyFailed": "Couldn’t copy. Open the web version and copy its address instead."
+  },
+  "diff": {
+    "first": "First publish: the whole current design will go live on the web version.",
+    "theme": {
+      "primaryColor": "Brand color",
+      "textColor": "Text color",
+      "backgroundColor": "Background color",
+      "radius": "Corner rounding"
+    },
+    "logo": "Logo: changed",
+    "change": "{label}: {from} → {to}",
+    "none": "none",
+    "nav": "Navigation bar: {from} → {to}",
+    "navStyle": "Menu bar: style or color changed",
+    "navShow": "Navigation bar: {from} → {to} (text shown under icons)",
+    "navHide": "Navigation bar: {from} → {to} (text hidden under icons)",
+    "feature": {
+      "miniChat": "Chat with the shop",
+      "miniGame": "Mini game"
+    },
+    "on": "{name}: on",
+    "off": "{name}: off",
+    "removed": "Block deleted: {name}",
+    "added": "Block added: {name} (position {n})",
+    "hidden": "Block hidden: {name} (position {n})",
+    "shown": "Block shown: {name} (position {n})",
+    "variant": "Block style changed: {name} (position {n})",
+    "edited": "Block content edited: {name} (position {n})",
+    "order": "Home page blocks reordered"
+  },
+  "phone": {
+    "qr": "QR code to preview the draft",
+    "open": "Open the preview",
+    "touchNote": "See the draft as customers will. Customers can’t see this draft yet. The link expires at {time}.",
+    "note": "Open Zalo, tap the QR icon at the top of the screen and scan the code. Customers can’t see this draft yet. The code expires at {time}.",
+    "copy": "Copy preview link",
+    "copied": "Preview link copied.",
+    "copyFailed": "Couldn’t copy. You can open the preview and copy the address from your browser.",
+    "download": "Download QR (PNG)",
+    "downloaded": "The QR image is in your downloads.",
+    "downloadFailed": "Couldn’t download the QR image. Try again or copy the preview link.",
+    "local": "This link only opens on the computer running the test version.",
+    "expired": "The code has expired. Create a new one to keep previewing.",
+    "creating": "Creating code…",
+    "createNew": "Create a new code",
+    "create": "Create a preview code"
+  },
+  "preview": {
+    "title": "Draft preview",
+    "vietnamese": "Your customers still see Vietnamese.",
+    "broken": "Fix the errors in the general design or navigation to see the preview.",
+    "pages": "Choose a page to preview",
+    "device": "This page depends on each customer’s orders, so it can’t be previewed.",
+    "feedback": "People choose a topic, write their message, add photos if they have any, then press “Gửi phản ánh” (Send feedback). Turn this on and edit the topics on the Feedback page.",
+    "lookup": "People enter the receipt code and the last 4 digits of their phone number to see whether their application is ready and when to collect it. Add applications on the Applications page."
+  },
+  "block": {
+    "header": "Header",
+    "banner": "Banner",
+    "quick_actions": "Quick actions",
+    "category_grid": "Categories",
+    "product_grid": "Products",
+    "service_grid": "Services",
+    "promotion": "Offers",
+    "cta_oa": "Follow the OA",
+    "news": "News",
+    "benefits": "Commitments",
+    "partners": "Partners",
+    "membership": "Loyalty card",
+    "cta": "Call to action"
+  },
+  "picker": {
+    "open": "+ Add block",
+    "full": "You have reached the maximum number of blocks.",
+    "label": "Choose a block to add",
+    "search": "Search blocks",
+    "placeholder": "Search blocks: products, offers, zalo…",
+    "empty": "No blocks match “{query}”.",
+    "add": "Add {block}, {variant}",
+    "addSample": "Add {block}, {variant} (Sample)",
+    "group": {
+      "start": "Top of page",
+      "sell": "Sales",
+      "content": "Content",
+      "connect": "Stay in touch"
+    },
+    "description": {
+      "cta": "A title, a description and one big button for customers to act right away.",
+      "header": "Shop name, slogan and search box at the top of the page.",
+      "banner": "Large sliding images to show offers and events.",
+      "quick_actions": "A row of round buttons that lead to bookings, products or contact.",
+      "category_grid": "A grid of categories for customers to choose from.",
+      "product_grid": "A grid of new or featured products, or products from one category.",
+      "service_grid": "A list of services with duration, price and a booking button.",
+      "promotion": "Offer, voucher and discount cards (display only).",
+      "news": "News and new posts from the shop.",
+      "partners": "Logos of brands and partners that work with the shop.",
+      "benefits": "Your commitments and the reasons to choose the shop.",
+      "membership": "A loyalty card for customers to sign in and follow their points.",
+      "cta_oa": "Invite customers to follow or chat with the shop’s Zalo OA."
+    },
+    "keywords": {
+      "cta": "cta button book now contact",
+      "header": "name logo search top",
+      "banner": "image slide slider ad photo",
+      "quick_actions": "button shortcut icon",
+      "category_grid": "group collection category",
+      "product_grid": "item goods price buy sell",
+      "service_grid": "booking appointment treatment spa",
+      "promotion": "promotion voucher discount sale",
+      "news": "post article blog",
+      "partners": "brand logo company",
+      "benefits": "benefit guarantee trust promise",
+      "membership": "member points card loyalty",
+      "cta_oa": "zalo oa chat follow"
+    }
+  },
+  "variant": {
+    "feature": "First item highlighted",
+    "image-cards": "Image with category name on top",
+    "grid-3": "Three products per row",
+    "ticket": "Offer ticket",
+    "compact": "Compact one-line card",
+    "h1": "Style 1 (light background)",
+    "h2": "Style 2 (colored background)",
+    "h3": "Style 3",
+    "h4": "Style 4 (colored background)",
+    "h5": "Style 5",
+    "16:9": "16:9 ratio",
+    "2:3": "2:3 ratio",
+    "1:1": "Square",
+    "3:1": "Wide strip 3:1",
+    "16:9-peek": "16:9, next image peeking",
+    "icon-square": "Square icons",
+    "icon-circle": "Round icons",
+    "icon-plain": "Icons without background",
+    "image-labeled": "Images with text",
+    "card-horizontal": "Horizontal cards",
+    "grid": "Grid",
+    "scroll": "Scroll sideways",
+    "chips": "Labels",
+    "grid-2": "2-column grid",
+    "list": "List",
+    "cards": "Cards",
+    "vouchers": "Vouchers",
+    "banner": "Color strip",
+    "card": "Card",
+    "follow": "Follow button",
+    "chat": "Chat button",
+    "row": "One row"
+  },
+  "icon": {
+    "home": "House",
+    "grid": "Grid",
+    "chat": "Chat bubble",
+    "cart": "Cart",
+    "user": "Person",
+    "sparkle": "Sparkle",
+    "drop": "Water drop",
+    "hand": "Hand",
+    "leaf": "Leaf",
+    "zap": "Lightning",
+    "message": "Message",
+    "calendar": "Calendar",
+    "clipboard": "Clipboard",
+    "gift": "Gift",
+    "tag": "Price tag",
+    "star": "Star",
+    "shield": "Shield",
+    "award": "Medal",
+    "headset": "Headset",
+    "pin": "Map pin",
+    "news": "Newspaper",
+    "percent": "Percent",
+    "bag": "Shopping bag",
+    "crown": "Crown",
+    "clock": "Clock",
+    "heart": "Heart",
+    "search": "Magnifier"
+  },
+  "prop": {
+    "title": "Section title",
+    "hideTitle": "Hide title",
+    "hideSeeAll": "Hide “Xem tất cả” (See all)",
+    "limit": "Maximum items",
+    "source": {
+      "limit": "Maximum items",
+      "kind": "Products to show",
+      "categoryId": "Category"
+    },
+    "subtitle": "Subtitle",
+    "description": "Description",
+    "icon": "Icon",
+    "link": "When tapped, open",
+    "hidden": "Hide this item",
+    "label": "Text",
+    "autoplay": "Change images automatically",
+    "intervalMs": "Time per image (milliseconds)",
+    "columns": "Columns",
+    "verified": "Verified mark",
+    "showSearch": "Show search box",
+    "searchPlaceholder": "Hint text in the search box",
+    "buttonLabel": "Button text",
+    "action": "When the button is tapped",
+    "showSold": "Show number sold",
+    "showRating": "Show ratings",
+    "iconUrl": "Icon image"
+  },
+  "option": {
+    "source": {
+      "kind": {
+        "latest": "Newest",
+        "featured": "Featured",
+        "category": "From a category"
+      }
+    },
+    "action": {
+      "follow": "Follow the OA",
+      "chat": "Chat with the OA"
+    }
+  },
+  "form": {
+    "header": {
+      "fields": {
+        "title": "Display name",
+        "subtitle": "Slogan",
+        "verified": "Verified mark"
+      }
+    },
+    "quick_actions": {
+      "item": "Button",
+      "add": "Add button",
+      "items": {
+        "hidden": "Hide this button",
+        "iconUrl": "Button image"
+      }
+    },
+    "cta_oa": {
+      "fields": {
+        "title": "OA name"
+      }
+    },
+    "benefits": {
+      "item": "Commitment",
+      "add": "Add commitment",
+      "items": {
+        "title": "Title",
+        "description": "Description",
+        "iconUrl": "Icon image"
+      }
+    },
+    "partners": {
+      "item": "Partner",
+      "add": "Add partner",
+      "items": {
+        "name": "Name",
+        "imageUrl": "Logo"
+      }
+    },
+    "membership": {
+      "fields": {
+        "title": "Title"
+      }
+    },
+    "cta": {
+      "fields": {
+        "title": "Title",
+        "subtitle": "Description",
+        "buttonLabel": "Button text",
+        "link": "When tapped, open",
+        "imageUrl": "Image"
+      }
+    }
+  },
+  "field": {
+    "default": "Default",
+    "custom": "Custom",
+    "call": "Call the shop",
+    "categoryGone": "Deleted category",
+    "categoryPick": "Choose a category…",
+    "linkCurrent": "Current link",
+    "noPhone": "No phone number yet. <link>Add it in Shop details</link>",
+    "toDefault": "Reset to default",
+    "isDefault": "Using default"
+  },
+  "level": {
+    "shadow": {
+      "none": "None",
+      "sm": "Light",
+      "md": "Medium",
+      "lg": "Strong"
+    },
+    "radius": {
+      "none": "Square",
+      "sm": "Slightly rounded",
+      "md": "Rounded",
+      "lg": "Very rounded"
+    },
+    "space": {
+      "none": "None",
+      "sm": "Narrow",
+      "md": "Medium",
+      "lg": "Wide"
+    },
+    "size": {
+      "sm": "Small",
+      "md": "Medium",
+      "lg": "Large"
+    },
+    "border": {
+      "on": "Yes",
+      "off": "No"
+    }
+  },
+  "move": {
+    "up": "Move up",
+    "down": "Move down",
+    "delete": "Delete",
+    "upItem": "Move {name} up",
+    "downItem": "Move {name} down",
+    "deleteItem": "Delete {name}"
+  },
+  "list": {
+    "empty": "The home page has no blocks yet.",
+    "named": "{block} (position {n})",
+    "drag": "Drag to move",
+    "dragItem": "Drag to move {name}",
+    "edit": "Edit {name}",
+    "hidden": "Hidden",
+    "shown": "Visible",
+    "errors": "{n, plural, one {# error} other {# errors}}",
+    "show": "Show block",
+    "hide": "Hide block",
+    "showItem": "Show {name}",
+    "hideItem": "Hide {name}",
+    "copy": "Duplicate",
+    "copyItem": "Duplicate {name}",
+    "delete": "Delete block",
+    "keep": "Keep"
+  },
+  "tools": {
+    "label": "Actions for block {name}",
+    "up": "Move block {name} up in the preview",
+    "down": "Move block {name} down in the preview",
+    "hide": "Hide block {name} in the preview",
+    "delete": "Delete block {name} in the preview"
+  },
+  "editor": {
+    "unsupported": "This type of block is no longer supported. Please delete the block.",
+    "variant": "Display style",
+    "itemNth": "{item} {n}",
+    "look": "Block frame and colors",
+    "reset": "Reset to default",
+    "titleColor": "Title color",
+    "accentColor": "Accent color",
+    "background": "Block background color",
+    "backgroundTo": "Background fades to",
+    "backgroundImage": "Block background image",
+    "radius": "Block corners",
+    "margin": "Space between blocks",
+    "padding": "Inner spacing",
+    "shadow": "Shadow"
+  },
+  "source": {
+    "hint": "Add images and content for this block in “{menu}”. If you have already published, changes show on the web version right away.",
+    "banner": {
+      "menu": "Banners",
+      "shown": "Showing: {n, plural, one {# banner} other {# banners}}.",
+      "none": "No banners are showing yet.",
+      "add": "Add a banner",
+      "manage": "Manage banners"
+    },
+    "category": {
+      "menu": "Categories",
+      "shown": "Showing: {n, plural, one {# category} other {# categories}}.",
+      "none": "No categories are showing yet.",
+      "add": "Add a category",
+      "manage": "Manage categories"
+    },
+    "product": {
+      "menu": "Products",
+      "shown": "Showing: {n, plural, one {# product} other {# products}}.",
+      "none": "No products are showing yet.",
+      "add": "Add a product",
+      "manage": "Manage products"
+    },
+    "service": {
+      "menu": "Services",
+      "shown": "Showing: {n, plural, one {# service} other {# services}}.",
+      "none": "No services are showing yet.",
+      "add": "Add a service",
+      "manage": "Manage services"
+    },
+    "promotion": {
+      "menu": "Offers",
+      "shown": "Showing: {n, plural, one {# offer} other {# offers}}.",
+      "none": "No offers are showing yet.",
+      "add": "Add an offer",
+      "manage": "Manage offers"
+    },
+    "post": {
+      "menu": "News",
+      "shown": "Showing: {n, plural, one {# post} other {# posts}}.",
+      "none": "No news is showing yet.",
+      "add": "Add a post",
+      "manage": "Manage news"
+    }
+  },
+  "theme": {
+    "primary": "Brand color",
+    "text": "Text color",
+    "card": "Card background color",
+    "radius": "Corner rounding: {radius}px",
+    "page": "Home page background",
+    "pageKind": {
+      "none": "Default",
+      "color": "One color",
+      "gradient": "Gradient",
+      "image": "Image (keep as is)"
+    },
+    "pageColor": "Background color",
+    "pageFrom": "Top color",
+    "pageTo": "Bottom color",
+    "features": "Extra features",
+    "unsupported": "Not supported in the current Mini App version (needs a Zalo OA and a version approved by Zalo).",
+    "feature": {
+      "miniChat": {
+        "label": "Chat with the shop",
+        "hint": "A floating chat button above the menu bar. Needs your Zalo OA ID in Shop details."
+      },
+      "miniGame": {
+        "label": "Mini game",
+        "hint": "A small game that gives customers offers."
+      }
+    }
+  },
+  "nav": {
+    "title": "Menu bar",
+    "edit": "Edit the menu bar",
+    "bottom": "Always at the bottom",
+    "summary": "{n, plural, one {# item} other {# items}}: {items}",
+    "shapes": "Menu bar style",
+    "shapesHint": "Tap a style to see it on the phone preview.",
+    "shape": {
+      "default": {
+        "name": "Default",
+        "hint": "The open item has a light background."
+      },
+      "underline": {
+        "name": "Underline",
+        "hint": "Clean and light."
+      },
+      "solid": {
+        "name": "Filled icon",
+        "hint": "The open item is filled in."
+      },
+      "pill": {
+        "name": "Pill",
+        "hint": "Only the open item shows text. Best with 3 to 4 items."
+      },
+      "raised": {
+        "name": "Raised center button",
+        "hint": "Highlights one important item."
+      },
+      "notch": {
+        "name": "Curved center button",
+        "hint": "The center button sits in a curve."
+      },
+      "floating": {
+        "name": "Floating, rounded",
+        "hint": "Rounded bar, set away from the edge."
+      }
+    },
+    "centerIs": "The center item is {label}. To change it, use the up and down buttons in the item list below.",
+    "centerNeeds": "This style needs 3 or 5 items to have a center button. You have {n}.",
+    "centerAdd": "Add one item",
+    "tones": "Menu bar color",
+    "tone": {
+      "light": "Light",
+      "brand": "Shop color",
+      "dark": "Dark"
+    },
+    "look": "Adjust colors, sizes and frame",
+    "background": "Bar background color",
+    "color": "Item color",
+    "activeColor": "Selected item color",
+    "activeBackground": "Selected item background",
+    "activeRadius": "Selected item corners",
+    "labelSize": "Text size",
+    "iconSize": "Icon size",
+    "radius": "Bar corners",
+    "margin": "Space from the edge",
+    "shadow": "Shadow",
+    "border": "Border",
+    "help": "2 to 5 items. Home is always included.",
+    "labels": "Show text under icons",
+    "labelsPill": "Show text on the open item",
+    "item": "Item {n}",
+    "upItem": "Move item {n} up",
+    "downItem": "Move item {n} down",
+    "deleteItem": "Delete item {n}",
+    "page": "Opens page",
+    "label": "Text shown *",
+    "add": "Add item"
+  },
+  "logo": {
+    "legacy": "This block uses its own image instead of the shop logo (set before logos were merged).",
+    "useShop": "Use the shop logo",
+    "locked": "Your plan is locked, so the shop logo can’t be changed yet.",
+    "managerOnly": "Only the owner or a manager can change the shop logo.",
+    "label": "Shop logo",
+    "hint": "Used in the header, the About page and the OA block. If you have already published, the logo changes on the web version right away. A square image works best.",
+    "loading": "Loading logo…",
+    "saved": "Shop logo saved."
+  },
+  "switch": {
+    "managerOnly": "Only the owner or a manager can change the template.",
+    "done": "Changed to the {name} template. It goes live on the web version when you publish.",
+    "doneImported": "Changed to the {name} template. Its sample items were added to your content as hidden. The template goes live on the web version when you publish.",
+    "another": "← Choose another template",
+    "tryTitle": "Your shop with the {name} template",
+    "compare": "Compare designs",
+    "next": "New template",
+    "current": "In use",
+    "building": "Building a preview with your items…",
+    "changes": "Will change",
+    "changesText": "Colors, background, the order and style of the home page blocks, and the menu bar style. Colors you set for individual blocks will follow the new template.",
+    "keeps": "Stays the same",
+    "keepsText": "Products, services, orders, bookings, customers, images, banners, text and the buttons you set up.",
+    "import": "Import sample content",
+    "importText": "Adds the template’s products, services, categories, banners and offers to your content as hidden. Your existing items stay the same. Turn on the ones you want. “Go back to the previous design” does not remove them.",
+    "help": "The new template goes live on the web version when you publish. If you don’t like it, you can go back to the previous design.",
+    "using": "Changing…",
+    "use": "Use this design",
+    "back": "← Back to Design",
+    "title": "Choose a new template",
+    "lead": "Press a template to preview it with your items. Items, orders, bookings and customers stay the same.",
+    "try": "Preview"
+  },
+  "switched": {
+    "title": "Template changed in the draft.",
+    "ask": "Go back to the design from before you changed the template? Edits you made on the Design page since then will be lost. Items and orders are not affected.",
+    "keep": "Keep the new template",
+    "restore": "Go back to the previous design"
+  },
+  "check": {
+    "at": "{where}: {message}",
+    "itemField": "{item} {n} › {field}",
+    "item": "Item",
+    "block": "Block",
+    "nav": "Navigation bar",
+    "navItem": "Navigation, item {n}",
+    "theme": "General design",
+    "config": "Settings",
+    "issue": {
+      "required": "Please fill this in",
+      "number": "Must be a number",
+      "min": "Must be at least {n, number}",
+      "max": "Must be at most {n, number}",
+      "maxChars": "Must be at most {n, plural, one {# character} other {# characters}}",
+      "minItems": "Needs at least {n, plural, one {# item} other {# items}}",
+      "maxItems": "At most {n, plural, one {# item} other {# items}}",
+      "invalid": "Not valid, please choose again",
+      "unknown": "The Mini App cannot read part of this. Delete it and add it again"
+    },
+    "schema": {
+      "category": "Choose a category",
+      "pageOnce": "A page is repeated. Add each page only once",
+      "navHome": "Must include Home",
+      "color": "This color code is not valid. Example: #FF6600",
+      "image": "Choose the image again from the image library",
+      "blockType": "This type of block can no longer be used. Please delete it",
+      "blockVariant": "This block does not have the chosen style. Pick another one",
+      "feature": "Not supported in the current Mini App version"
+    },
+    "homeBlocks": "Home page blocks"
+  }
+}

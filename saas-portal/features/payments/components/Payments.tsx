@@ -9,6 +9,7 @@ import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { ZaloPayCard } from './ZaloPayCard';
 import { useFormat } from '../../../lib/i18n/provider';
+import { Loading } from '../../../components/ui/Loading';
 
 const BASE = '/api/proxy/manage/payments';
 const REFRESH_MS = 30_000;
@@ -20,23 +21,25 @@ interface AccountData {
 }
 
 export function Payments() {
-  const { shop } = useShop();
+  const { shop, userEmail } = useShop();
   const t = useTranslations('payments');
+  // Thẻ tài khoản cao thấp tùy cửa hàng: biết độ cao rồi mới vẽ thẻ giao dịch bên dưới, để thẻ này không bị đẩy đi.
+  const [ready, setReady] = useState(shop.role === 'STAFF');
   return (
     <div className="stack stack--wide">
       <div className="head">
         <h1>{t('title')}</h1>
       </div>
       <div className="page-cols">
-        {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
-        {shop.role !== 'STAFF' && <ZaloPayCard key={shop.id} merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
-        <Transactions merchantId={shop.id} />
+        {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} userEmail={userEmail} onReady={() => setReady(true)} />}
+        {ready && shop.role !== 'STAFF' && <ZaloPayCard key={shop.id} merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
+        {ready && <Transactions merchantId={shop.id} />}
       </div>
     </div>
   );
 }
 
-function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }) {
+function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: string; isOwner: boolean; userEmail: string; onReady: () => void }) {
   const [data, setData] = useState<AccountData>();
   const [key, setKey] = useState<string>();
   const [error, setError] = useState<unknown>();
@@ -46,7 +49,7 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
   const t = useTranslations('payments');
 
   const load = useCallback(() => {
-    api<AccountData>(`${BASE}/account`, { merchantId }).then(setData, setError);
+    api<AccountData>(`${BASE}/account`, { merchantId }).then(setData, setError).finally(onReady);
   }, [merchantId]);
   useEffect(load, [load]);
 
@@ -86,7 +89,7 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
     }
   }
 
-  if (!data) return error ? <LoadError error={error} /> : <p>{t('account.loading')}</p>;
+  if (!data) return error ? <LoadError error={error} /> : <section className="card"><Loading label={t('account.loading')} shape="fields" count={4} /></section>;
   const a = data.account;
   const input = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
     <label className="field">
@@ -103,10 +106,13 @@ function Account({ merchantId, isOwner }: { merchantId: string; isOwner: boolean
           {!a && ` ${t('account.none')}`}
           {!isOwner && ` ${t('account.ownerOnly')}`}
         </p>
+        {a?.accountName.includes('@') && <div className="alert alert--warn">{t('account.nameIsEmail')}</div>}
         <form key={a?.updatedAt ?? 'new'} className="stack" onSubmit={submit} aria-busy={busy} onChange={(e) => { setSaved(undefined); unsaved.onChange(e); }}>
           {input('bankCode', t('account.bankCode'), { defaultValue: a?.bankCode, placeholder: t('account.bankCodeExample'), maxLength: 20 })}
           {input('accountNumber', t('account.number'), { defaultValue: a?.accountNumber, maxLength: 30, autoComplete: 'off' })}
-          {input('accountName', t('account.name'), { defaultValue: a?.accountName, maxLength: 120 })}
+          {input('accountName', t('account.name'), { defaultValue: a?.accountName, maxLength: 120, autoComplete: 'off' })}
+          {/* Trình quản lý mật khẩu điền email vào ô chữ đứng ngay trước ô mật khẩu; có ô này thì nó không điền vào tên chủ tài khoản (S399). */}
+          {isOwner && <input type="text" autoComplete="username" defaultValue={userEmail} readOnly hidden />}
           {isOwner && input('password', t('account.password'), { type: 'password', autoComplete: 'current-password', maxLength: 128 })}
           <ErrorBox error={error} />
           {isOwner && (
@@ -178,7 +184,7 @@ function Transactions({ merchantId }: { merchantId: string }) {
       </div>
       <ErrorBox error={error} />
       {!items ? (
-        !error && <p>{tr('txns.loading')}</p>
+        !error && <Loading label={tr('txns.loading')} count={3} />
       ) : !items.length ? (
         <p className="muted">{tr('txns.empty')}</p>
       ) : (

@@ -57,6 +57,7 @@
   "menuQuick": "Quick navigation",
   "menuOpen": "Open menu",
   "menuClose": "Close menu",
+  "groupWaiting": "{group}, {n} waiting",
   "menuExpand": "Expand menu",
   "menuCollapse": "Collapse menu",
   "skip": "Skip to main content",
@@ -77,7 +78,7 @@
   "foot": "{shop} · Vietnam time (UTC+7)",
   "verify": {
     "sent": "Verification email sent again to {email}. Check your inbox and spam folder.",
-    "pending": "{email} is not verified yet. Open the email we sent and press the verification link.",
+    "pending": "Verify {email} so you can publish your Mini App. Open the email we sent and press the link in it.",
     "sending": "Sending…",
     "resend": "Send the email again"
   },

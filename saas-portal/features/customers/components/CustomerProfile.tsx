@@ -14,6 +14,7 @@ import { orderPlace } from '../../orders/lib/orders';
 import { daysAgo, historyNote, listQuery, readFilter, showPhone, viDay } from '../lib/customers';
 import { CustomerNote } from './CustomerNote';
 import { CustomerTags } from './CustomerTags';
+import { Loading } from '../../../components/ui/Loading';
 
 /** Đơn mở ra tại chỗ để xem món đã mua: trang Đơn hàng chưa có màn riêng cho từng đơn. */
 function OrderLine({ order: o }: { order: ManageOrder }) {
@@ -120,11 +121,7 @@ export function CustomerProfile({ id }: { id: string }) {
       ) : error ? (
         <LoadError error={error} onRetry={() => void load()} />
       ) : !customer ? (
-        <div className="customers__loading" role="status">
-          <span className="sr-only">{t('profile.loading')}</span>
-          <span aria-hidden="true" className="customer__skeleton" />
-          <span aria-hidden="true" className="customer__skeleton" />
-        </div>
+        <Loading label={t('profile.loading')} count={2} size="l" />
       ) : (
         <div className="customer__cols">
           <section className="card customer__card">

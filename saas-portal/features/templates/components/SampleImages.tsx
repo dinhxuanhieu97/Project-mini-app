@@ -1,25 +1,25 @@
 'use client';
 import type { SampleImagesResult, SampleImagesStatus } from '@saas/schema';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 
 const URL = '/api/proxy/manage/sample-images';
 
-/** Chỉ hiện khi cửa hàng còn ảnh mẫu cũ (hoặc vừa cập nhật xong). */
-export function SampleImages({ onUpdated }: { onUpdated: () => void }) {
+/** Số ảnh mẫu cũ còn dùng. Không đọc được thì coi như không có: ẩn thẻ, trang Tổng quan vẫn dùng bình thường. */
+export const readOutdatedImages = (merchantId: string) => api<SampleImagesStatus>(URL, { merchantId }).then((s) => s.outdated, () => 0);
+
+/** Chỉ hiện khi cửa hàng còn ảnh mẫu cũ (hoặc vừa cập nhật xong). `initial`: trang đọc sẵn, xem `readOutdatedImages`. */
+export function SampleImages({ initial, onUpdated }: { initial: number; onUpdated: () => void }) {
   const { shop, canEdit } = useShop();
-  const [outdated, setOutdated] = useState(0);
+  const t = useTranslations('templates.images');
+  const [outdated, setOutdated] = useState(initial);
   const [asking, setAsking] = useState(false);
   const [done, setDone] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
-
-  useEffect(() => {
-    // Không đọc được thì ẩn thẻ; trang Tổng quan vẫn dùng bình thường.
-    api<SampleImagesStatus>(URL, { merchantId: shop.id }).then((s) => setOutdated(s.outdated)).catch(() => undefined);
-  }, [shop.id]);
 
   async function update() {
     setBusy(true);
@@ -40,36 +40,36 @@ export function SampleImages({ onUpdated }: { onUpdated: () => void }) {
   if (done) {
     return (
       <StatusNotice>
-        Đã cập nhật ảnh ở {done} mục. Ảnh chỉ để minh họa, hãy thay bằng ảnh thật của cửa hàng khi có.
+        {t('done', { n: done })}
       </StatusNotice>
     );
   }
   if (!outdated) return null;
   return (
     <section className="card">
-      <h2>Ảnh mẫu mới</h2>
-      <p className="muted">{outdated} mục vẫn dùng ảnh mẫu cũ. Đổi sang ảnh chụp mới; tên, giá và ảnh bạn tự tải lên giữ nguyên.</p>
+      <h2>{t('title')}</h2>
+      <p className="muted">{t('help', { n: outdated })}</p>
       <ErrorBox error={error} />
       {!canEdit ? (
-        <p className="muted">Chủ shop hoặc quản trị viên mới cập nhật được.</p>
+        <p className="muted">{t('managerOnly')}</p>
       ) : asking ? (
         // Xác nhận ngay trên thẻ, không dùng window.confirm (có trình duyệt nhúng tự trả lời "Hủy").
         <div role="group" aria-labelledby="sample-confirm">
           <p id="sample-confirm">
-            Thay ảnh mẫu cũ ở {outdated} mục? Nếu đã xuất bản, ảnh mới hiện ngay trên bản web. Không hoàn tác được.
+            {t('ask', { n: outdated })}
           </p>
           <div className="actions">
             <button type="button" className="btn btn--ghost" onClick={() => setAsking(false)} disabled={busy} autoFocus>
-              Giữ ảnh cũ
+              {t('keep')}
             </button>
             <button type="button" className="btn" onClick={update} disabled={busy}>
-              {busy ? 'Đang thay ảnh…' : 'Thay ảnh'}
+              {t(busy ? 'replacing' : 'replace')}
             </button>
           </div>
         </div>
       ) : (
         <button type="button" className="btn" onClick={() => setAsking(true)}>
-          Cập nhật ảnh mẫu
+          {t('update')}
         </button>
       )}
     </section>

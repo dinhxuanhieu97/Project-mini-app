@@ -11,6 +11,7 @@ function renderCard(role: 'OWNER' | 'STAFF') {
     canEdit: role === 'OWNER',
     isManager: role === 'OWNER',
     userId: 'user-id',
+    userEmail: 'chu@example.com',
     emailVerified: true,
     renameShop: jest.fn(),
   });

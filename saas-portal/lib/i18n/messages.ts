@@ -19,6 +19,8 @@ import enFeedback from '../../messages/en/feedback.json';
 import enDossiers from '../../messages/en/dossiers.json';
 import enSoon from '../../messages/en/soon.json';
 import enShell from '../../messages/en/shell.json';
+import enBuilder from '../../messages/en/builder.json';
+import enTemplates from '../../messages/en/templates.json';
 import viCommon from '../../messages/vi/common.json';
 import viContent from '../../messages/vi/content.json';
 import viErrors from '../../messages/vi/errors.json';
@@ -38,6 +40,8 @@ import viFeedback from '../../messages/vi/feedback.json';
 import viDossiers from '../../messages/vi/dossiers.json';
 import viSoon from '../../messages/vi/soon.json';
 import viShell from '../../messages/vi/shell.json';
+import viBuilder from '../../messages/vi/builder.json';
+import viTemplates from '../../messages/vi/templates.json';
 import zhCommon from '../../messages/zh-CN/common.json';
 import zhContent from '../../messages/zh-CN/content.json';
 import zhErrors from '../../messages/zh-CN/errors.json';
@@ -57,10 +61,12 @@ import zhFeedback from '../../messages/zh-CN/feedback.json';
 import zhDossiers from '../../messages/zh-CN/dossiers.json';
 import zhSoon from '../../messages/zh-CN/soon.json';
 import zhShell from '../../messages/zh-CN/shell.json';
+import zhBuilder from '../../messages/zh-CN/builder.json';
+import zhTemplates from '../../messages/zh-CN/templates.json';
 import { TIME_ZONE } from './format';
 import type { Locale } from './locales';
 
-const vi = { common: viCommon, shell: viShell, errors: viErrors, content: viContent, auth: viAuth, members: viMembers, setup: viSetup, overview: viOverview, orders: viOrders, bookings: viBookings, customers: viCustomers, payments: viPayments, alerts: viAlerts, profile: viProfile, wallet: viWallet, entitlements: viEntitlements, feedback: viFeedback, dossiers: viDossiers, soon: viSoon };
+const vi = { common: viCommon, shell: viShell, errors: viErrors, content: viContent, auth: viAuth, members: viMembers, setup: viSetup, overview: viOverview, orders: viOrders, bookings: viBookings, customers: viCustomers, payments: viPayments, alerts: viAlerts, profile: viProfile, wallet: viWallet, entitlements: viEntitlements, feedback: viFeedback, dossiers: viDossiers, soon: viSoon, builder: viBuilder, templates: viTemplates };
 export type Messages = typeof vi;
 export type Namespace = keyof Messages;
 
@@ -74,8 +80,8 @@ declare module 'use-intl' {
 /** Bản dịch thô từng ngôn ngữ, có thể còn thiếu khóa khi ngôn ngữ chưa mở. */
 export const RAW: Record<Locale, object> = {
   vi,
-  en: { common: enCommon, shell: enShell, errors: enErrors, content: enContent, auth: enAuth, members: enMembers, setup: enSetup, overview: enOverview, orders: enOrders, bookings: enBookings, customers: enCustomers, payments: enPayments, alerts: enAlerts, profile: enProfile, wallet: enWallet, entitlements: enEntitlements, feedback: enFeedback, dossiers: enDossiers, soon: enSoon },
-  'zh-CN': { common: zhCommon, shell: zhShell, errors: zhErrors, content: zhContent, auth: zhAuth, members: zhMembers, setup: zhSetup, overview: zhOverview, orders: zhOrders, bookings: zhBookings, customers: zhCustomers, payments: zhPayments, alerts: zhAlerts, profile: zhProfile, wallet: zhWallet, entitlements: zhEntitlements, feedback: zhFeedback, dossiers: zhDossiers, soon: zhSoon },
+  en: { common: enCommon, shell: enShell, errors: enErrors, content: enContent, auth: enAuth, members: enMembers, setup: enSetup, overview: enOverview, orders: enOrders, bookings: enBookings, customers: enCustomers, payments: enPayments, alerts: enAlerts, profile: enProfile, wallet: enWallet, entitlements: enEntitlements, feedback: enFeedback, dossiers: enDossiers, soon: enSoon, builder: enBuilder, templates: enTemplates },
+  'zh-CN': { common: zhCommon, shell: zhShell, errors: zhErrors, content: zhContent, auth: zhAuth, members: zhMembers, setup: zhSetup, overview: zhOverview, orders: zhOrders, bookings: zhBookings, customers: zhCustomers, payments: zhPayments, alerts: zhAlerts, profile: zhProfile, wallet: zhWallet, entitlements: zhEntitlements, feedback: zhFeedback, dossiers: zhDossiers, soon: zhSoon, builder: zhBuilder, templates: zhTemplates },
 };
 
 type Tree = { [key: string]: string | Tree };

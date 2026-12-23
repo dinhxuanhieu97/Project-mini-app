@@ -50,7 +50,7 @@ export const TEST_PUBLIC_URL = 'http://api.test';
 export const TEST_PLATFORM_BANK = { bankCode: 'MBBank', accountNumber: '9999988888', accountName: 'NEN TANG TEST', webhookKey: 'test-platform-sepay-key' };
 export const TEST_PLATFORM_SMTP = { host: 'smtp.platform.test', port: 465 as const, user: 'no-reply@platform.test', password: 'platform-secret', fromName: 'Mini App Portal' };
 
-export const TEST_LOOSE_LIMITS: Partial<RateLimits> = { publicPerMinute: 100_000, loginPerIp: 100_000, loginFailsPerIpEmail: 100_000, registerPerIp: 100_000, mailPerIp: 100_000, mailPerEmail: 100_000, tokenPerIp: 100_000 };
+export const TEST_LOOSE_LIMITS: Partial<RateLimits> = { publicPerMinute: 100_000, templateImagesPerMinute: 100_000, loginPerIp: 100_000, loginFailsPerIpEmail: 100_000, registerPerIp: 100_000, mailPerIp: 100_000, mailPerEmail: 100_000, tokenPerIp: 100_000 };
 
 export async function createTestApp(opts: { runtimeVersion?: number; clock?: TestClock; quotaBytes?: number; orders?: { perIp?: number; perPhonePerHour?: number }; mailer?: MailSender; platformSmtp?: boolean; wallet?: boolean; vatRate?: number | null; alertClock?: TestClock; bookingClock?: TestClock; limits?: Partial<RateLimits>; gateways?: Partial<GatewayOptions>; oauth?: Omit<OAuthOptions, 'portalUrl'> } = {}): Promise<NestExpressApplication> {
   await migrate(TEST_DB_ADMIN_URL);

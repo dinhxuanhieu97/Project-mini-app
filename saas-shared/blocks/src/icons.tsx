@@ -31,7 +31,36 @@ const PATHS: Record<BuiltinIcon, string> = {
   search: 'M10.5 17.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.5 15.5 20.5 20.5',
 };
 
-export function Icon({ name, size = 20, className }: { name: BuiltinIcon; size?: number; className?: string }) {
+/** Bản tô đặc cho mục đang mở của thanh menu (S402). `fill` tô kín, đường con bên trong là chỗ khoét; `line` là nét vẽ thêm. */
+const SOLID = {
+  home: { fill: 'M10.8 3.4a1.8 1.8 0 0 1 2.4 0l7.5 6.6a1 1 0 0 1-.7 1.7h-.5v7.8a1.5 1.5 0 0 1-1.5 1.5h-3.6v-5.3a1 1 0 0 0-1-1h-2.8a1 1 0 0 0-1 1V21H6a1.5 1.5 0 0 1-1.5-1.5v-7.8H4a1 1 0 0 1-.7-1.7z' },
+  bag: { fill: 'M5.9 7.5h12.2a1.3 1.3 0 0 1 1.3 1.2l.9 10.6a1.6 1.6 0 0 1-1.6 1.7H5.3a1.6 1.6 0 0 1-1.6-1.7l.9-10.6a1.3 1.3 0 0 1 1.3-1.2z', line: 'M8.6 7.5v-.9a3.4 3.4 0 0 1 6.8 0v.9' },
+  sparkle: { fill: PATHS.sparkle, line: PATHS.sparkle },
+  news: {
+    fill: 'M5 3.5h10.5A1.5 1.5 0 0 1 17 5v14a3 3 0 0 0 .4 1.5H6A2.5 2.5 0 0 1 3.5 18V5A1.5 1.5 0 0 1 5 3.5zM7 7h6.5v3.2H7zM7 12.4h6.5V14H7zM7 16h6.5v1.6H7zM18.4 8.5h1.3a1 1 0 0 1 1 1V19a1.15 1.15 0 0 1-2.3 0z',
+  },
+  cart: {
+    fill: 'M6.2 6.5h13.7a1 1 0 0 1 1 1.3l-1.9 6.6a1.6 1.6 0 0 1-1.5 1.1H9.2a1.6 1.6 0 0 1-1.6-1.3zM9.6 17.8a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM16.9 17.8a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4z',
+    line: 'M2.8 3.8h1.8a1 1 0 0 1 1 .8l.6 2.7',
+  },
+  user: { fill: 'M12 3.2a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2zM12 14c-4.7 0-8 2.4-8.6 5.8a1 1 0 0 0 1 1.2h15.2a1 1 0 0 0 1-1.2C20 16.4 16.7 14 12 14z' },
+  percent: {
+    fill: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.3 7.5l1.2 1.2-7.8 7.8-1.2-1.2zM8.9 7.2a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM15.1 13.4a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4z',
+  },
+  pin: { fill: 'M12 2.7a7.3 7.3 0 0 0-7.3 7.3c0 5 4.9 9.7 6.6 11.2a1 1 0 0 0 1.4 0c1.7-1.5 6.6-6.2 6.6-11.2A7.3 7.3 0 0 0 12 2.7zM12 7.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4z' },
+  clipboard: {
+    fill: 'M9.5 2.5h5a1 1 0 0 1 1 1V6a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1zM7 4.5V6a2.5 2.5 0 0 0 2.5 2.5h5A2.5 2.5 0 0 0 17 6V4.5h1a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM15.7 11.3l1.2 1.2-5.7 5.7-3.3-3.3 1.2-1.2 2.1 2.1z',
+  },
+  message: { fill: 'M7 3.5h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6.2l-4.2 3.7a.8.8 0 0 1-1.3-.6v-3.6A3 3 0 0 1 4 13.5v-7a3 3 0 0 1 3-3zM8 7.5h8v1.7H8zM8 11h5v1.7H8z' },
+  chat: {
+    fill: 'M5.5 4h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.5l-4.6 3.7a.9.9 0 0 1-1.4-.7V6a2 2 0 0 1 2-2zM8 9.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM12 9.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM16 9.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z',
+  },
+  search: { fill: 'M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM10.5 6.2a4.3 4.3 0 1 1 0 8.6 4.3 4.3 0 0 1 0-8.6zM15 17.2l2.2-2.2 3.9 3.9a1.55 1.55 0 0 1-2.2 2.2z' },
+} satisfies Partial<Record<BuiltinIcon, { fill: string; line?: string }>>;
+export type SolidIcon = keyof typeof SOLID;
+
+export function Icon({ name, size = 20, className, solid = false }: { name: BuiltinIcon; size?: number; className?: string; solid?: boolean }) {
+  const filled: { fill: string; line?: string } | undefined = solid ? SOLID[name as SolidIcon] : undefined;
   return (
     <svg
       className={className}
@@ -45,7 +74,14 @@ export function Icon({ name, size = 20, className }: { name: BuiltinIcon; size?:
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={PATHS[name]} />
+      {filled ? (
+        <>
+          <path d={filled.fill} fill="currentColor" fillRule="evenodd" stroke="none" />
+          {filled.line && <path d={filled.line} />}
+        </>
+      ) : (
+        <path d={PATHS[name]} />
+      )}
     </svg>
   );
 }

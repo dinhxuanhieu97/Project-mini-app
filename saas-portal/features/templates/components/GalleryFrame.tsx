@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { useTranslations } from 'use-intl';
 import { ProductBrand } from '../../../components/ui/ProductBrand';
 import { Shell } from '../../../components/layout/Shell';
 import { GalleryNav } from './GalleryNav';
@@ -13,10 +14,11 @@ import { useSignedIn } from './useSignedIn';
  */
 /** `homeUrl`: logo ở đầu trang công khai về trang giới thiệu (S330); chưa cấu hình thì về `/kho-mau`. */
 export function GalleryFrame({ children, homeUrl }: { children: ReactNode; homeUrl: string }) {
+  const t = useTranslations('templates');
   /** undefined = đang hỏi. */
   const signedIn = useSignedIn();
 
-  if (signedIn === undefined) return <div className="g-page"><div className="g-wrap"><div className="g-skel" style={{ height: 420 }} aria-label="Đang tải" /></div></div>;
+  if (signedIn === undefined) return <div className="g-page"><div className="g-wrap"><div className="g-skel" style={{ height: 420 }} aria-label={t('loading')} /></div></div>;
   if (signedIn) {
     return (
       <Shell>
@@ -34,7 +36,7 @@ export function GalleryFrame({ children, homeUrl }: { children: ReactNode; homeU
             <ProductBrand />
           </Link>
         ) : (
-          <a className="g-home" href={homeUrl} aria-label="Mini App Portal, về trang chủ">
+          <a className="g-home" href={homeUrl} aria-label={t('home')}>
             <ProductBrand />
           </a>
         )}

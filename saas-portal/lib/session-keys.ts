@@ -4,3 +4,5 @@ export const SHOP_KEY = 'portal.shop';
 export const FLASH_KEY = 'portal.flash';
 /** Email điền sẵn ở trang đăng nhập khi đã chọn "Ghi nhớ tài khoản". Không bao giờ lưu mật khẩu. */
 export const LOGIN_EMAIL_KEY = 'portal.login-email';
+/** Chữ đang gõ dở ở trang đăng nhập, giữ qua lần tải lại khi đổi ngôn ngữ. Không bao giờ có mật khẩu. */
+export const LOGIN_DRAFT_KEY = 'portal.login-draft';

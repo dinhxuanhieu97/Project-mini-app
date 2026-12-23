@@ -20,6 +20,8 @@ import { useShop } from '../../../components/layout/Shell';
 import { Pagination } from '../../../components/ui/Pagination';
 import { fieldName, SelectMenu } from '../../../components/ui/SelectMenu';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
+import { Loading } from '../../../components/ui/Loading';
+import { useSettled } from '../../../lib/useSettled';
 
 const BASE = '/api/proxy/manage/bookings';
 const REFRESH_MS = 30_000;
@@ -49,7 +51,7 @@ export function Bookings() {
   return (
     <div className="stack stack--wide bookings-page">
       {view === 'list' ? (
-        <List merchantId={shop.id} staff={settings?.staff ?? []} off={settings !== undefined && !settings?.enabled} canEdit={canEdit} settingsError={error} onSettings={openSettings} />
+        <List merchantId={shop.id} staff={settings?.staff ?? []} ready={settings !== undefined || error !== undefined} off={settings !== undefined && !settings?.enabled} canEdit={canEdit} settingsError={error} onSettings={openSettings} />
       ) : (
         <>
           <div className="head">
@@ -75,6 +77,8 @@ const PAST: BookingFilter[] = BOOKING_FILTERS.filter((f) => f !== 'open' && f !=
 interface ListProps {
   merchantId: string;
   staff: BookingSettings['staff'];
+  /** Đã biết cài đặt: khung nhắc bật đặt lịch nằm trên hàng lọc, hiện sau thì đẩy hàng lọc xuống. */
+  ready: boolean;
   /** Khách chưa tự đặt được trên Mini App. */
   off: boolean;
   canEdit: boolean;
@@ -82,7 +86,7 @@ interface ListProps {
   onSettings: (enable?: boolean) => void;
 }
 
-function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: ListProps) {
+function List({ merchantId, staff, ready, off, canEdit, settingsError, onSettings }: ListProps) {
   const [adding, setAdding] = useState(false);
   const [moving, setMoving] = useState<string>();
   const [moveDirty, setMoveDirty] = useState(false);
@@ -102,6 +106,7 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
   const { filter, data, error, setError, reload } = list;
   const items = data?.items;
   const overdue = data?.overdueCount ?? 0;
+  const shown = useSettled(ready && (items !== undefined || error !== undefined));
 
   async function change(id: string, status: BookingStatus) {
     setAsking(undefined);
@@ -185,7 +190,7 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
         </div>
       </div>
       <ErrorBox error={settingsError} />
-      {off && (
+      {shown && off && (
         <div className="booking-off">
           <Icon icon="info" />
           <p>{t('list.off')}{!canEdit && ` ${t('list.offStaff')}`}</p>
@@ -198,7 +203,7 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
       )}
       {adding && <AddBooking merchantId={merchantId} staff={staff} onAdded={onAdded} onCancel={() => setAdding(false)} />}
       {notice && <StatusNotice>{notice}</StatusNotice>}
-      <div className="booking-seg list-top" ref={list.top} role="group" aria-label={t('list.kind')}>
+      {shown && <div className="booking-seg list-top" ref={list.top} role="group" aria-label={t('list.kind')}>
         <button type="button" aria-pressed={filter === 'open'} onClick={() => pick('open')}>
           {t('list.upcoming')}
         </button>
@@ -209,7 +214,7 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
         <button type="button" aria-pressed={past} onClick={() => !past && pick('done')}>
           {t('list.past')}
         </button>
-      </div>
+      </div>}
       {past && (
         <div className="booking-past">
           <SelectMenu label={t('list.pastKind')} hideLabel options={PAST.map((value) => ({ value, label: t(`filter.${value}`) }))} value={filter} onChange={(v) => pick(v as BookingFilter)} />
@@ -223,13 +228,9 @@ function List({ merchantId, staff, off, canEdit, settingsError, onSettings }: Li
           </button>
         </div>
       )}
-      {!items ? (
+      {!items || !shown ? (
         !error && (
-          <div className="booking-loading" role="status" aria-label={t('list.loading')}>
-            <span />
-            <span />
-            <span />
-          </div>
+          <Loading label={t('list.loading')} count={3} size="m" />
         )
       ) : !items.length ? (
         <div className="card booking-empty">

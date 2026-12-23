@@ -1,4 +1,4 @@
-import type { AppConfig, BlockProps, BlockType, BuiltinIcon, RawBlock, SystemPage } from '@saas/schema';
+import { hasNavCenter, navCenter, type AppConfig, type BlockProps, type BlockType, type BuiltinIcon, type RawBlock, type SystemPage } from '@saas/schema';
 import type { CSSProperties, ReactElement } from 'react';
 import {
   BannerBlock,
@@ -19,7 +19,7 @@ import {
 } from './blocks';
 import { BlockBoundary } from './boundary';
 import { pickProducts } from './data';
-import { Icon } from './icons';
+import { Icon, type SolidIcon } from './icons';
 
 type Renderer = (variant: string, props: Record<string, unknown>, ctx: BlockContext) => ReactElement;
 const as = <K extends BlockType>(p: Record<string, unknown>) => p as unknown as BlockProps<K>;
@@ -132,7 +132,7 @@ export function HomePage({ config, ctx }: { config: AppConfig; ctx: BlockContext
   );
 }
 
-const NAV_ICON: Record<SystemPage, BuiltinIcon> = {
+const NAV_ICON: Record<SystemPage, SolidIcon> = {
   home: 'home',
   products: 'bag',
   services: 'sparkle',
@@ -159,15 +159,23 @@ export function ChatBubble({ onClick }: { onClick: () => void }) {
 }
 
 /** Chỉ gắn những gì chủ shop đã chọn; còn lại để blocks.css lo. */
-function navStyle(s: AppConfig['navigation']['style']): CSSProperties | undefined {
+function navStyle(s: AppConfig['navigation']['style'], notched: boolean): CSSProperties | undefined {
   if (!s) return undefined;
   const px = (n: number | undefined) => (n === undefined ? undefined : `${n}px`);
+  // Thanh lõm vẽ nền ở lớp riêng để khoét được, nên viền và bóng hình chữ nhật không dùng được.
+  const frame: Record<string, string | undefined> = notched
+    ? { '--nav-radius': px(s.radius), '--nav-margin': px(s.margin) }
+    : {
+        background: s.background,
+        borderRadius: px(s.radius),
+        margin: px(s.margin),
+        border: s.border === undefined ? undefined : s.border ? '1px solid var(--blk-border)' : 'none',
+        boxShadow: shadowCss(s.shadow),
+      };
   return {
-    background: s.background,
-    borderRadius: px(s.radius),
-    margin: px(s.margin),
-    border: s.border === undefined ? undefined : s.border ? '1px solid var(--blk-border)' : 'none',
-    boxShadow: shadowCss(s.shadow),
+    ...frame,
+    '--nav-bg': s.background,
+    '--nav-icon': px(s.iconSize),
     '--nav-color': s.color,
     '--nav-active': s.activeColor,
     '--nav-active-bg': s.activeBackground,
@@ -189,19 +197,22 @@ export function BottomNav({
   badges?: Partial<Record<SystemPage, number>>;
 }) {
   const look = navigation.style;
+  const center = navCenter(navigation);
+  // Số mục chẵn thì không có mục ở giữa: vẽ như thanh thường, không bỏ trống chỗ khoét.
+  const shape = hasNavCenter(look) && center === null ? undefined : look?.shape;
   return (
-    <nav className="blk-nav" aria-label="Điều hướng chính" style={navStyle(look)}>
-      {navigation.items.map((item) => (
+    <nav className={shape ? `blk-nav blk-nav--${shape}` : 'blk-nav'} aria-label="Điều hướng chính" style={navStyle(look, shape === 'notch')}>
+      {navigation.items.map((item, i) => (
         <button
           key={item.page}
           type="button"
-          className={item.page === current ? 'blk-nav__item blk-nav__item--active' : 'blk-nav__item'}
+          className={`blk-nav__item${item.page === current ? ' blk-nav__item--active' : ''}${i === center ? ' blk-nav__item--center' : ''}`}
           aria-current={item.page === current ? 'page' : undefined}
           aria-label={badges?.[item.page] ? `${item.label}, ${badges[item.page]} món` : item.label}
           onClick={() => onSelect(item.page)}
         >
           <span className="blk-nav__icon-wrap">
-            <Icon name={NAV_ICON[item.page]} size={look?.iconSize ?? 20} className="blk-nav__icon" />
+            <Icon name={NAV_ICON[item.page]} size={look?.iconSize ?? 20} className="blk-nav__icon" solid={shape === 'solid' && item.page === current} />
             {!!badges?.[item.page] && <span className="blk-count" aria-hidden="true">{badges[item.page]}</span>}
           </span>
           {navigation.showLabels && <span className="blk-nav__label">{item.label}</span>}

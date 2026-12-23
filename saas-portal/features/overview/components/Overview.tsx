@@ -1,10 +1,10 @@
 'use client';
 import { ZaloPreviewCard } from './ZaloPreviewCard';
-import type { AppConfig } from '@saas/schema';
+import type { AppConfig, SetupStatus } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { checkConfig } from '../../builder/lib/builder';
+import { previewConfig } from '../../builder/lib/builder';
 import { api, ApiFail, isPublishReplace, isRevisionConflict } from '../../../lib/client';
 import { Preview } from '../../builder/components/Preview';
 import { useBlockData } from '../../builder/components/useBlockData';
@@ -13,10 +13,11 @@ import { LiveFrame } from './LiveFrame';
 import { PublishedDialog } from '../../builder/components/PublishedDialog';
 import { currentVersion, type Release } from '../../builder/lib/releases';
 import { PublishWarning } from '../../setup/components/PublishWarning';
-import { SampleImages } from '../../templates/components/SampleImages';
-import { SetupGuide } from '../../setup/components/SetupGuide';
+import { SampleImages, readOutdatedImages } from '../../templates/components/SampleImages';
+import { SetupGuide, readSetup } from '../../setup/components/SetupGuide';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
+import { Loading } from '../../../components/ui/Loading';
 import { DeviceFrame } from '../../../components/ui/DeviceFrame';
 import { useFormat } from '../../../lib/i18n/provider';
 
@@ -27,13 +28,14 @@ interface Draft {
 export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
   const { shop, canEdit } = useShop();
   const t = useTranslations('overview');
-  const common = useTranslations('common');
   const format = useFormat();
   const base = `/api/proxy/manage/apps/${shop.appId}`;
   const m = shop.id;
   const [draft, setDraft] = useState<Draft>();
   const [releases, setReleases] = useState<Release[]>([]);
   const live = releases.find((r) => r.published);
+  /** Hai khung nhắc ở đầu trang: đọc cùng lúc với bản nháp, hiện sau thì đẩy các nút xuống. */
+  const [tips, setTips] = useState<{ setup: SetupStatus | undefined; outdated: number }>();
   const [error, setError] = useState<unknown>();
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,7 +47,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
   const [view, setView] = useState<'draft' | 'live'>('draft');
   const [contentVersion, setContentVersion] = useState(0);
   const data = useBlockData(m, contentVersion);
-  const draftPreview = useMemo(() => (draft ? checkConfig(draft.config).preview : null), [draft]);
+  const draftPreview = useMemo(() => (draft ? previewConfig(draft.config) : null), [draft]);
 
   const load = useCallback(async () => {
     const [d, r] = await Promise.all([api<Draft>(`${base}/draft`, { merchantId: m }), api<Release[]>(`${base}/releases`, { merchantId: m })]);
@@ -55,7 +57,8 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
 
   useEffect(() => {
     load().catch(setError);
-  }, [load]);
+    void Promise.all([canEdit ? readSetup(m) : undefined, readOutdatedImages(m)]).then(([setup, outdated]) => setTips({ setup, outdated }));
+  }, [load, canEdit, m]);
 
   async function run(action: () => Promise<string>) {
     setBusy(true);
@@ -99,15 +102,16 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
     if (!conflict) setConfirming(true);
   };
 
-  if (!draft) return error ? <LoadError error={error} /> : <p>{common('loading')}</p>;
+  if (!draft || !tips) return error ? <LoadError error={error} /> : <Loading shape="page" count={3} size="l" />;
   const appUrl = `${runtimeUrl}/?merchantId=${shop.id}`;
 
   return (
     <div className="overview">
       <div className="stack">
         <h1>{t('title')}</h1>
-        <SetupGuide version={live?.version ?? 0} onPublish={askPublish} unsaved={false} busy={busy || conflict} />
+        <SetupGuide initial={tips.setup} version={live?.version ?? 0} onPublish={askPublish} unsaved={false} busy={busy || conflict} />
         <SampleImages
+          initial={tips.outdated}
           onUpdated={() => {
             setContentVersion((n) => n + 1);
             setPreview((n) => n + 1);

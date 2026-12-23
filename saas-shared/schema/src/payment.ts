@@ -39,7 +39,7 @@ export const PaymentAccountInput = z
   .object({
     bankCode: BankCode,
     accountNumber: AccountNumber,
-    accountName: z.string().trim().min(1, 'Nhập tên chủ tài khoản').max(120),
+    accountName: z.string().trim().min(1, 'Nhập tên chủ tài khoản').max(120).refine((v) => !v.includes('@'), 'Nhập tên trên tài khoản ngân hàng, không phải email'),
     password: z.string().min(1, 'Nhập mật khẩu đăng nhập').max(128),
   })
   .strict();

@@ -6,6 +6,7 @@ import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { api } from '../../../lib/client';
 import { ProviderIcon } from './ProviderIcon';
 import { PROVIDER_NAME, errorText, isProvider, type Provider } from '../lib/oauth';
+import { Loading } from '../../../components/ui/Loading';
 
 interface Methods {
   email: string;
@@ -15,7 +16,7 @@ interface Methods {
 }
 
 /** Trang Cài đặt: nối, gỡ Google và Facebook; đặt mật khẩu cho tài khoản chưa có (BR-074). */
-export function SignInMethods() {
+export function SignInMethods({ onReady }: { onReady: () => void }) {
   const t = useTranslations('auth.methods');
   const auth = useTranslations('auth');
   const common = useTranslations('common');
@@ -37,7 +38,7 @@ export function SignInMethods() {
       url.searchParams.delete('loi');
       window.history.replaceState(null, '', url.pathname + url.search);
     }
-    void load();
+    void load().finally(onReady);
   }, [t, auth]);
 
   async function run(fn: () => Promise<void>) {
@@ -73,7 +74,7 @@ export function SignInMethods() {
       setDone(t('passwordSent', { email: m!.email }));
     });
 
-  if (!m) return error ? <LoadError error={error} /> : <p role="status">{common('loading')}</p>;
+  if (!m) return error ? <LoadError error={error} /> : <Loading count={1} size="l" />;
   if (m.hasPassword && !m.providers.length) return null;
   const row = m.providers.find((p) => p.provider === active);
 

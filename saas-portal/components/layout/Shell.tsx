@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type MouseEvent, type SyntheticEvent } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'use-intl';
 import { api } from '../../lib/client';
@@ -11,11 +11,12 @@ import { tabTitle } from '../../features/alerts/lib/alerts';
 import { FLASH_KEY, SHOP_KEY } from '../../lib/session-keys';
 import { confirmLeave, discardAll } from '../../lib/dirty';
 import { isGalleryPath, opensWithoutShop } from '../../lib/shell-paths';
+import { scrollToShow } from '../../lib/scrollToShow';
 import { ArrivalBanner, useNewBookings, useNewFeedback, useNewOrders } from '../../features/alerts/components/NewOrders';
 import { NotificationBell } from '../../features/alerts/components/NotificationBell';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
 import { ErrorBox, StatusNotice } from '../ui/ui';
-import { LocaleMenuItems } from '../ui/LocaleSwitch';
+import { LANGUAGE_ICON, LocaleMenuItems, LocalePicker } from '../ui/LocaleSwitch';
 import { NavIcon } from '../ui/NavIcon';
 import { COMING_SOON } from '../../features/coming-soon/lib/catalog';
 
@@ -32,14 +33,17 @@ interface Me {
 
 /**
  * `canEdit`: được sửa nội dung (không phải STAFF, gói chưa hết hạn, chủ shop đã bật 2FA). `isManager`: OWNER/ADMIN, kể cả khi bị khóa.
- * `userId`: tài khoản đang đăng nhập.
+ * `userId`, `userEmail`: tài khoản đang đăng nhập.
  */
-const ShopContext = createContext<{ shop: ShopInfo; canEdit: boolean; isManager: boolean; userId: string; emailVerified: boolean; renameShop: (name: string) => void } | null>(null);
+const ShopContext = createContext<{ shop: ShopInfo; canEdit: boolean; isManager: boolean; userId: string; userEmail: string; emailVerified: boolean; renameShop: (name: string) => void } | null>(null);
 export function useShop() {
   const v = useContext(ShopContext);
   if (!v) throw new Error('useShop phải nằm trong Shell');
   return v;
 }
+
+/** Trang vừa có trong khung quản trị vừa có bản công khai (Kho mẫu) hỏi trước khi dùng `useShop`. */
+export const useInShell = () => useContext(ShopContext) !== null;
 
 type ShellKey = Parameters<T<'shell'>>[0];
 
@@ -103,6 +107,16 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 const NAV_COLLAPSED_KEY = 'portal-nav-collapsed';
+/** Các nhóm menu đang thu gọn trên trình duyệt này (mảng khóa `title`). */
+const NAV_CLOSED_KEY = 'portal-nav-closed';
+function readClosed(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(NAV_CLOSED_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 /** Thanh điều hướng dưới trên điện thoại; các mục còn lại nằm trong ngăn "Thêm". */
 const QUICK_NAV = ['/', '/orders', '/bookings', '/builder'];
 /** Từ 1024px trở lên mới có thanh bên cố định (giống Dashboard PNTicket). */
@@ -129,7 +143,6 @@ const ICON = {
   chevronDown: 'M6 9l6 6 6-6',
   chevronUp: 'M6 15l6-6 6 6',
   help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 17h.01',
-  language: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z',
   doc: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z',
   check: 'M5 12l5 5 9-10',
@@ -200,8 +213,8 @@ function AccountMenuBody({ name, email, roleLabel, manager, initial, flyout, onN
       {item('/account', t('nav.account'), <NavIcon href="/account" />)}
       <div className="account__sep" />
       {manyLocales && (
-        <AccountFlyout label={common('language')} icon={ICON.language} side={flyout}>
-          <LocaleMenuItems />
+        <AccountFlyout label={common('language')} icon={LANGUAGE_ICON} side={flyout}>
+          <LocaleMenuItems signedIn />
         </AccountFlyout>
       )}
       <AccountFlyout label={t('help')} icon={ICON.help} side={flyout}>
@@ -234,15 +247,32 @@ export function Shell({ children }: { children: ReactNode }) {
   const [error, setError] = useState<unknown>();
   // Thu gọn sidebar, nhớ lựa chọn giữa các lần mở.
   const [collapsed, setCollapsed] = useState(false);
+  // Chỉ trượt khi người dùng bấm thu gọn; tải trang hay đổi khổ màn hình thì vào chỗ ngay (S408).
+  const [sliding, setSliding] = useState(false);
   useEffect(() => {
     setCollapsed(localStorage.getItem(NAV_COLLAPSED_KEY) === '1');
   }, []);
   function toggleCollapsed() {
     setTip(null);
+    setSliding(true);
     setCollapsed((c) => {
       localStorage.setItem(NAV_COLLAPSED_KEY, c ? '0' : '1');
       return !c;
     });
+  }
+  // Thu gọn từng nhóm menu. Mở trang nằm trong nhóm đang gọn thì nhóm đó tự mở để thấy mình đang ở đâu.
+  const [closed, setClosed] = useState<string[]>([]);
+  useEffect(() => {
+    const here = [...NAV_GROUPS, { title: 'group.platform' as const, items: PLATFORM_NAV }].find((g) => g.items.some((n) => isActive(n.href, path)))?.title;
+    const saved = readClosed();
+    const next = saved.filter((k) => k !== here);
+    if (next.length !== saved.length) localStorage.setItem(NAV_CLOSED_KEY, JSON.stringify(next));
+    setClosed(next);
+  }, [path]);
+  function toggleGroup(key: string) {
+    const next = closed.includes(key) ? closed.filter((k) => k !== key) : [...closed, key];
+    localStorage.setItem(NAV_CLOSED_KEY, JSON.stringify(next));
+    setClosed(next);
   }
   // Phím "[" thu gọn/mở rộng thanh bên trên máy tính, trừ khi đang gõ.
   useEffect(() => {
@@ -359,6 +389,22 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => desktop.removeEventListener('change', close);
   }, []);
 
+  // Menu trái cuộn riêng: tải trang, đổi trang hay mở ngăn menu thì đưa mục đang mở vào tầm nhìn (S417).
+  const signedIn = !!me;
+  useLayoutEffect(() => {
+    const reveal = () =>
+      document.querySelectorAll<HTMLElement>('.side nav a[aria-current="page"]').forEach((item) => {
+        const nav = item.closest('nav')!;
+        if (!nav.clientHeight) return;
+        const { top, bottom } = nav.getBoundingClientRect();
+        nav.scrollTop = scrollToShow({ top, bottom, scrollTop: nav.scrollTop }, item.getBoundingClientRect());
+      });
+    reveal();
+    // Nhóm đang gọn vừa tự mở (S400) thì chờ mở xong rồi mới đo được chỗ đúng.
+    const timer = setTimeout(reveal, 260);
+    return () => clearTimeout(timer);
+  }, [path, drawer, signedIn]);
+
   // Chỉ tính ở trình duyệt để không lệch khi hydrate.
   const [now, setNow] = useState('');
   useEffect(() => {
@@ -459,7 +505,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const shop = me.merchants.find((s) => s.id === shopId);
 
   const groups: NavGroup[] = [...NAV_GROUPS, ...(me.user.isPlatformAdmin ? [{ title: 'group.platform' as const, items: PLATFORM_NAV }] : [])];
-  const allNav = groups.map((g) => ({ title: g.title && t(g.title), items: g.items.map((n) => ({ href: n.href, label: t(n.label) })) }));
+  const allNav = groups.map((g) => ({ key: g.title, title: g.title && t(g.title), items: g.items.map((n) => ({ href: n.href, label: t(n.label) })) }));
   const flatNav = allNav.flatMap((g) => g.items.map((n) => ({ ...n, group: g.title })));
   const current = flatNav.find((n) => n.href === path) ?? flatNav.find((n) => isActive(n.href, path));
   const shopName = shop?.name ?? 'Mini App Portal';
@@ -482,31 +528,55 @@ export function Shell({ children }: { children: ReactNode }) {
         </span>
       </Link>
       <nav aria-label={t('menuNav')}>
-        {allNav.map((g) => (
-          <div key={g.title ?? 'main'} className="side__group">
-            {g.title && <p className="side__group-title">{g.title}</p>}
-            {g.items.map((n) => {
-              const w = waiting[n.href];
-              return (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  data-label={n.label}
-                  aria-label={w?.count ? `${n.label}, ${w.label}` : n.label}
-                  aria-current={isActive(n.href, path) && current?.href === n.href ? 'page' : undefined}
+        {allNav.map((g) => {
+          const open = !g.key || !closed.includes(g.key);
+          const count = g.items.reduce((sum, n) => sum + (waiting[n.href]?.count ?? 0), 0);
+          return (
+            <div key={g.key ?? 'main'} className={`side__group${open ? '' : ' side__group--closed'}`}>
+              {g.key && (
+                <button
+                  type="button"
+                  className="side__group-title"
+                  aria-expanded={open}
+                  aria-label={!open && count ? t('groupWaiting', { group: g.title!, n: count }) : undefined}
+                  onClick={() => toggleGroup(g.key!)}
                 >
-                  <NavIcon href={n.href} />
-                  <span className="side__label">{n.label}</span>
-                  {!!w?.count && (
+                  <span>{g.title}</span>
+                  {!open && count > 0 && (
                     <span className="nav-count" aria-hidden="true">
-                      {w.count}
+                      {count}
                     </span>
                   )}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+                  <Icon d={ICON.chevronUp} size={16} />
+                </button>
+              )}
+              <div className="side__items">
+                <div>
+                  {g.items.map((n) => {
+                    const w = waiting[n.href];
+                    return (
+                      <Link
+                        key={n.href}
+                        href={n.href}
+                        data-label={n.label}
+                        aria-label={w?.count ? `${n.label}, ${w.label}` : n.label}
+                        aria-current={isActive(n.href, path) && current?.href === n.href ? 'page' : undefined}
+                      >
+                        <NavIcon href={n.href} />
+                        <span className="side__label">{n.label}</span>
+                        {!!w?.count && (
+                          <span className="nav-count" aria-hidden="true">
+                            {w.count}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </nav>
       <div className="side__account side-account">
         {sideMenu && (
@@ -539,7 +609,11 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className={`shell${collapsed ? ' shell--collapsed' : ''}`} onClickCapture={guardLinks}>
+    <div
+      className={`shell${collapsed ? ' shell--collapsed' : ''}${sliding ? ' shell--sliding' : ''}`}
+      onClickCapture={guardLinks}
+      onTransitionEnd={(e) => e.target === e.currentTarget && setSliding(false)}
+    >
       <a href="#main" className="skip-link">
         {t('skip')}
       </a>
@@ -670,6 +744,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </>
           )}
         </div>
+        <LocalePicker signedIn />
         {shop && <NotificationBell key={`${me.user.id}:${shop.id}`} merchantId={shop.id} userId={me.user.id} plan={notice} invoices={invoices} />}
         <div className="account" ref={accountRef}>
           <button type="button" className="account__btn" aria-label={t('account')} aria-haspopup="menu" aria-expanded={account} onClick={() => setAccount((a) => !a)}>
@@ -697,7 +772,7 @@ export function Shell({ children }: { children: ReactNode }) {
           // key theo shop: đổi cửa hàng thì dựng lại toàn bộ trang, không lẫn dữ liệu.
           <ShopContext.Provider
             key={shop.id}
-            value={{ shop, canEdit: shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, emailVerified: me.user.emailVerified !== false, renameShop: (name) => setMe({ ...me, merchants: me.merchants.map((m) => (m.id === shop.id ? { ...m, name } : m)) }) }}
+            value={{ shop, canEdit: shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, userEmail: me.user.email, emailVerified: me.user.emailVerified !== false, renameShop: (name) => setMe({ ...me, merchants: me.merchants.map((m) => (m.id === shop.id ? { ...m, name } : m)) }) }}
           >
             {notice && (
               <div className={`alert ${notice.tone === 'error' ? 'alert--error' : ''}`} role="status">

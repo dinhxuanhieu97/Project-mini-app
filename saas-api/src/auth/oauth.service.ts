@@ -42,8 +42,8 @@ const SignupBody = z
   })
   .strict();
 
-/** Sau đăng nhập chỉ được quay lại trang tạo cửa hàng của một mẫu (giống `afterLogin` ở Portal): không thành chuyển hướng mở. */
-const safeNext = (v: string | undefined) => (v && /^\/(?:kho-mau|mau)\/[a-z0-9-]{1,40}\/tao$/.test(v) ? v : null);
+/** Sau đăng nhập chỉ được quay lại trang tạo cửa hàng của một mẫu hoặc trang Đổi mẫu (giống `afterLogin` ở Portal): không thành chuyển hướng mở. */
+const safeNext = (v: string | undefined) => (v && /^\/(?:(?:kho-mau|mau)\/[a-z0-9-]{1,40}\/tao|kho-mau\?doi=1)$/.test(v) ? v : null);
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('base64url');
 const derive = (flow: string, label: string) => createHmac('sha256', flow).update(label).digest('base64url');

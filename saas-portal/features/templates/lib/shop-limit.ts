@@ -1,3 +1,5 @@
+import type { T } from '../../../lib/i18n/messages';
+
 export interface ShopQuota {
   owned: number;
   /** null = gói không giới hạn số cửa hàng. */
@@ -5,7 +7,7 @@ export interface ShopQuota {
 }
 
 /** Thông báo khi tài khoản đã dùng hết suất cửa hàng của gói; null nếu còn chỗ hoặc chưa biết. */
-export function shopLimitMessage(q: ShopQuota | undefined): string | null {
+export function shopLimitMessage(q: ShopQuota | undefined, t: T<'templates'>): string | null {
   if (!q || q.limit === null || q.owned < q.limit) return null;
-  return `Gói của bạn cho tối đa ${q.limit} cửa hàng và bạn đã có ${q.owned}. Vào cửa hàng hiện có để quản lý. Muốn tạo thêm, hãy xóa bớt một cửa hàng trước.`;
+  return t('create.limit', { limit: q.limit, owned: q.owned });
 }

@@ -122,6 +122,7 @@ describe('kiểu thanh menu và khung khối (S183)', () => {
   it.each([
     [{ radius: 99 }, {}],
     [{ css: 'x' }, {}],
+    [{ shape: 'tron' }, {}],
     [{}, { margin: -1 }],
     [{}, { backgroundImage: 'javascript:alert(1)' }],
   ])('từ chối giá trị ngoài khuôn %j %j', (nav, block) => {

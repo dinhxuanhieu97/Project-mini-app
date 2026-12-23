@@ -12,7 +12,7 @@ import '@saas/blocks/src/blocks.css';
 import { BottomNav, ChatBubble, HomePage, themeVars, type BlockData } from '@saas/blocks';
 import type { AppConfig, RawBlock, SystemPage } from '@saas/schema';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 import { BlockTools } from './BlockTools';
 import { PreviewPage } from './PreviewPage';
 import { DeviceFrame } from '../../../components/ui/DeviceFrame';
@@ -25,14 +25,16 @@ type Props = {
   data?: BlockData;
   selected?: string | null;
   onSelect?: (id: string) => void;
-  /** `null`: nơi dùng đã có tiêu đề riêng. */
+  /** Không truyền: "Xem trước bản nháp". `null`: nơi dùng đã có tiêu đề riêng. */
   title?: string | null;
   /** Có thì khối đang chọn hiện nút đổi vị trí, ẩn, xóa. */
   onBlocksChange?: (blocks: RawBlock[]) => void;
   shopName?: string;
 };
 
-export function Preview({ config, data, selected = null, onSelect, title = 'Xem trước bản nháp', onBlocksChange, shopName = '' }: Props) {
+export function Preview({ config, data, selected = null, onSelect, title, onBlocksChange, shopName = '' }: Props) {
+  const t = useTranslations('builder.preview');
+  const locale = useLocale();
   const pageName = useTranslations('content.page');
   const scroll = useRef<HTMLDivElement>(null);
   const selectedSelector = `.phone__scroll [data-block-id="${selected?.replace(/[^a-zA-Z0-9_-]/g, '')}"]`;
@@ -70,9 +72,11 @@ export function Preview({ config, data, selected = null, onSelect, title = 'Xem 
 
   return (
     <div className="phone">
-      {title && <strong>{title}</strong>}
+      {title !== null && <strong>{title ?? t('title')}</strong>}
+      {/* Portal đổi tiếng thì khách của shop vẫn thấy tiếng Việt (ADR-006). */}
+      {locale !== 'vi' && <small className="muted">{t('vietnamese')}</small>}
       {!config ? (
-        <div className="phone__frame phone__empty">Sửa lỗi ở phần giao diện chung hoặc điều hướng để xem trước.</div>
+        <div className="phone__frame phone__empty">{t('broken')}</div>
       ) : (
         <DeviceFrame status={page === 'home' ? statusTone(config) : undefined}>
         <div className="phone__frame blk-root" style={themeVars(config.theme)}>
@@ -120,7 +124,7 @@ export function Preview({ config, data, selected = null, onSelect, title = 'Xem 
         </DeviceFrame>
       )}
       {config && (
-        <div className="tabs phone__pages" role="group" aria-label="Chọn trang để xem trước">
+        <div className="tabs phone__pages" role="group" aria-label={t('pages')}>
           {previewPages(config.navigation).map((p) => (
             <button key={p} type="button" aria-pressed={page === p} onClick={() => setPage(p)}>
               {pageName(p)}

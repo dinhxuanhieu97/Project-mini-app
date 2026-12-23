@@ -1,0 +1,661 @@
+{
+  "title": "店铺装修",
+  "tab": {
+    "blocks": "首页模块",
+    "theme": "颜色",
+    "nav": "菜单栏",
+    "history": "版本记录"
+  },
+  "bar": {
+    "undo": "撤销",
+    "undoTip": "撤销 (Ctrl/Cmd+Z)",
+    "redo": "重做",
+    "redoTip": "重做 (Ctrl/Cmd+Shift+Z)",
+    "discard": "放弃更改",
+    "switch": "更换模板",
+    "save": "保存草稿",
+    "publish": "发布",
+    "savePublish": "保存并发布"
+  },
+  "status": {
+    "saving": "自动保存中…",
+    "saved": "已保存",
+    "dirty": "有未保存的更改",
+    "invalid": "有未保存的更改（存在错误，未自动保存）",
+    "failed": "自动保存失败，您继续编辑时会重试。点击“保存草稿”可立即重试",
+    "soon": "有更改，几秒后自动保存"
+  },
+  "notice": {
+    "draftSaved": "草稿已保存。点击“发布”更新网页版。",
+    "published": "已发布版本 {version}。",
+    "restored": "已恢复版本 {version}。草稿保持不变。",
+    "templateRestored": "已恢复原来的装修。网页版保持不变。",
+    "draftLoaded": "已载入最新草稿。"
+  },
+  "gate": {
+    "colorPending": "有颜色尚未点击“确定”。请先点击“确定”应用颜色，再保存或发布。",
+    "verifyEmail": "发布前请先验证邮箱。"
+  },
+  "release": {
+    "changed": "网页版刚在别处被修改。请核对版本号后重新确认。",
+    "draftConflict": "未发布：草稿刚在别处被修改。请载入最新草稿，检查后再确认发布。",
+    "loadLatest": "载入最新草稿",
+    "loadLatestDiscard": "载入最新草稿（放弃您的更改）"
+  },
+  "errors": {
+    "notSaved": "存在错误，无法保存。",
+    "blocks": "{n} 个模块需要修改。"
+  },
+  "history": {
+    "empty": "尚未发布过。",
+    "help": "您可以重新使用旧版本。正在编辑的草稿保持不变。",
+    "version": "版本 {version}",
+    "current": "使用中",
+    "restore": "恢复版本 {version}"
+  },
+  "publish": {
+    "title": "发布新的装修？",
+    "restoreTitle": "恢复此版本？",
+    "shop": "店铺 <b>{shop}</b>",
+    "version": "版本 {version}",
+    "noVersion": "暂无版本",
+    "newVersion": "新版本",
+    "effect": "客户打开网页链接时会看到新的装修。链接和二维码保持不变。",
+    "restoreEffect": "客户打开网页链接时会看到版本 {version}。链接和二维码保持不变。",
+    "draftKept": "正在编辑的草稿保持不变。",
+    "back": "返回",
+    "publishing": "发布中…",
+    "anyway": "仍然发布",
+    "confirm": "发布",
+    "restoring": "恢复中…",
+    "restoreAnyway": "仍然恢复",
+    "restore": "恢复版本",
+    "comparing": "正在与线上版本比较…",
+    "compareFailed": "无法加载线上版本，请重试。",
+    "changes": "与线上版本相比的更改",
+    "first": "发布内容",
+    "same": "装修与线上版本相同。此操作会再创建一个版本。",
+    "done": "已发布。网页版已更新。",
+    "using": "正在使用版本 {version}。",
+    "openWeb": "打开网页版",
+    "copy": "复制链接",
+    "copied": "链接已复制。",
+    "copyFailed": "无法复制。请打开网页版后复制地址。"
+  },
+  "diff": {
+    "first": "首次发布：当前的全部装修将上线到网页版。",
+    "theme": {
+      "primaryColor": "品牌色",
+      "textColor": "文字颜色",
+      "backgroundColor": "背景颜色",
+      "radius": "圆角大小"
+    },
+    "logo": "Logo：已更换",
+    "change": "{label}：{from} → {to}",
+    "none": "无",
+    "nav": "导航栏：{from} → {to}",
+    "navStyle": "菜单栏：样式或颜色已更改",
+    "navShow": "导航栏：{from} → {to}（显示图标下方文字）",
+    "navHide": "导航栏：{from} → {to}（隐藏图标下方文字）",
+    "feature": {
+      "miniChat": "与店铺聊天",
+      "miniGame": "小游戏"
+    },
+    "on": "{name}：开启",
+    "off": "{name}：关闭",
+    "removed": "删除模块：{name}",
+    "added": "添加模块：{name}（第 {n} 位）",
+    "hidden": "隐藏模块：{name}（第 {n} 位）",
+    "shown": "显示模块：{name}（第 {n} 位）",
+    "variant": "更改模块样式：{name}（第 {n} 位）",
+    "edited": "修改模块内容：{name}（第 {n} 位）",
+    "order": "调整首页模块顺序"
+  },
+  "phone": {
+    "qr": "预览草稿的二维码",
+    "open": "打开预览",
+    "touchNote": "以客户的视角查看草稿。客户目前看不到此草稿。链接将于 {time} 失效。",
+    "note": "打开 Zalo，点击屏幕顶部的二维码图标并扫码。客户目前看不到此草稿。二维码将于 {time} 失效。",
+    "copy": "复制预览链接",
+    "copied": "预览链接已复制。",
+    "copyFailed": "无法复制。您可以打开预览，然后从浏览器复制地址。",
+    "download": "下载二维码 (PNG)",
+    "downloaded": "二维码图片已保存到下载内容。",
+    "downloadFailed": "无法下载二维码图片。请重试或复制预览链接。",
+    "local": "此链接只能在运行测试版的电脑上打开。",
+    "expired": "二维码已失效。请生成新码继续预览。",
+    "creating": "正在生成…",
+    "createNew": "生成新码",
+    "create": "生成预览码"
+  },
+  "preview": {
+    "title": "草稿预览",
+    "vietnamese": "您的客户看到的仍是越南语。",
+    "broken": "请先修正整体外观或导航中的错误，再查看预览。",
+    "pages": "选择要预览的页面",
+    "device": "此页面取决于每位客户的订单，因此无法预览。",
+    "feedback": "用户选择主题、填写内容、可添加图片，然后点击“Gửi phản ánh”（提交反馈）。请在“意见反馈”页面开启接收并编辑主题。",
+    "lookup": "用户输入回执编号和手机号后 4 位，即可查看办件是否完成以及领取日期。请在“办件”页面添加办件。"
+  },
+  "block": {
+    "header": "页头",
+    "banner": "横幅",
+    "quick_actions": "快捷操作",
+    "category_grid": "分类",
+    "product_grid": "商品",
+    "service_grid": "服务",
+    "promotion": "优惠",
+    "cta_oa": "引导关注 OA",
+    "news": "资讯",
+    "benefits": "服务承诺",
+    "partners": "合作伙伴",
+    "membership": "会员卡",
+    "cta": "行动引导"
+  },
+  "picker": {
+    "open": "+ 添加模块",
+    "full": "模块数量已达上限。",
+    "label": "选择要添加的模块",
+    "search": "搜索模块",
+    "placeholder": "搜索模块：商品、优惠、zalo…",
+    "empty": "没有与“{query}”匹配的模块。",
+    "add": "添加{block}，{variant}",
+    "addSample": "添加{block}，{variant}（示例）",
+    "group": {
+      "start": "页面顶部",
+      "sell": "销售",
+      "content": "内容",
+      "connect": "联系客户"
+    },
+    "description": {
+      "cta": "标题、描述和一个大按钮，方便客户立即操作。",
+      "header": "页面顶部的店铺名称、标语和搜索框。",
+      "banner": "横向滑动的大图，用于展示优惠和活动。",
+      "quick_actions": "一排圆形按钮，快速前往预约、商品或联系方式。",
+      "category_grid": "分类网格，方便客户选择商品类别。",
+      "product_grid": "最新、推荐或指定分类的商品网格。",
+      "service_grid": "服务列表，包含时长、价格和预约按钮。",
+      "promotion": "优惠、代金券和折扣卡片（仅展示）。",
+      "news": "店铺的最新资讯和文章。",
+      "partners": "与店铺合作的品牌和伙伴 Logo。",
+      "benefits": "店铺的承诺以及选择您的理由。",
+      "membership": "会员卡，方便客户登录并查看积分。",
+      "cta_oa": "引导客户关注店铺的 Zalo OA 或与其聊天。"
+    },
+    "keywords": {
+      "cta": "号召 按钮 立即预约 联系",
+      "header": "名称 logo 搜索 顶部",
+      "banner": "图片 轮播 广告 banner",
+      "quick_actions": "按钮 快捷方式 图标",
+      "category_grid": "类别 分组 目录",
+      "product_grid": "产品 货品 价格 购买",
+      "service_grid": "预约 疗程 spa",
+      "promotion": "促销 代金券 折扣",
+      "news": "文章 博客 新闻",
+      "partners": "品牌 logo 厂商",
+      "benefits": "承诺 优势 信誉",
+      "membership": "会员 积分 卡",
+      "cta_oa": "zalo oa 聊天 关注"
+    }
+  },
+  "variant": {
+    "feature": "突出首项",
+    "image-cards": "图片叠加分类名称",
+    "grid-3": "每行三个商品",
+    "ticket": "优惠券样式",
+    "compact": "单行紧凑卡片",
+    "h1": "样式 1（浅色背景）",
+    "h2": "样式 2（彩色背景）",
+    "h3": "样式 3",
+    "h4": "样式 4（彩色背景）",
+    "h5": "样式 5",
+    "16:9": "16:9 比例",
+    "2:3": "2:3 比例",
+    "1:1": "方形",
+    "3:1": "3:1 横条",
+    "16:9-peek": "16:9，露出下一张",
+    "icon-square": "方形图标",
+    "icon-circle": "圆形图标",
+    "icon-plain": "无背景图标",
+    "image-labeled": "图片加文字",
+    "card-horizontal": "横向卡片",
+    "grid": "网格",
+    "scroll": "横向滚动",
+    "chips": "标签",
+    "grid-2": "两列网格",
+    "list": "列表",
+    "cards": "卡片",
+    "vouchers": "折扣券",
+    "banner": "彩色横条",
+    "card": "卡片",
+    "follow": "关注按钮",
+    "chat": "聊天按钮",
+    "row": "单行"
+  },
+  "icon": {
+    "home": "房子",
+    "grid": "网格",
+    "chat": "聊天气泡",
+    "cart": "购物车",
+    "user": "用户",
+    "sparkle": "闪光",
+    "drop": "水滴",
+    "hand": "手",
+    "leaf": "叶子",
+    "zap": "闪电",
+    "message": "消息",
+    "calendar": "日历",
+    "clipboard": "单据",
+    "gift": "礼物",
+    "tag": "价签",
+    "star": "星星",
+    "shield": "盾牌",
+    "award": "奖章",
+    "headset": "耳机",
+    "pin": "地图标记",
+    "news": "报纸",
+    "percent": "百分号",
+    "bag": "购物袋",
+    "crown": "皇冠",
+    "clock": "时钟",
+    "heart": "爱心",
+    "search": "放大镜"
+  },
+  "prop": {
+    "title": "栏目标题",
+    "hideTitle": "隐藏标题",
+    "hideSeeAll": "隐藏“Xem tất cả”（查看全部）",
+    "limit": "最多显示数量",
+    "source": {
+      "limit": "最多显示数量",
+      "kind": "显示哪些商品",
+      "categoryId": "分类"
+    },
+    "subtitle": "副标题",
+    "description": "描述",
+    "icon": "图标",
+    "link": "点击后打开",
+    "hidden": "隐藏此项",
+    "label": "文字",
+    "autoplay": "自动切换图片",
+    "intervalMs": "每张图片停留时间（毫秒）",
+    "columns": "列数",
+    "verified": "认证标识",
+    "showSearch": "显示搜索框",
+    "searchPlaceholder": "搜索框中的提示文字",
+    "buttonLabel": "按钮文字",
+    "action": "点击按钮后",
+    "showSold": "显示已售数量",
+    "showRating": "显示评分",
+    "iconUrl": "图标图片"
+  },
+  "option": {
+    "source": {
+      "kind": {
+        "latest": "最新",
+        "featured": "推荐",
+        "category": "按分类"
+      }
+    },
+    "action": {
+      "follow": "关注 OA",
+      "chat": "与 OA 聊天"
+    }
+  },
+  "form": {
+    "header": {
+      "fields": {
+        "title": "显示名称",
+        "subtitle": "标语",
+        "verified": "认证标识"
+      }
+    },
+    "quick_actions": {
+      "item": "按钮",
+      "add": "添加按钮",
+      "items": {
+        "hidden": "隐藏此按钮",
+        "iconUrl": "按钮图片"
+      }
+    },
+    "cta_oa": {
+      "fields": {
+        "title": "OA 名称"
+      }
+    },
+    "benefits": {
+      "item": "承诺",
+      "add": "添加承诺",
+      "items": {
+        "title": "标题",
+        "description": "描述",
+        "iconUrl": "图标图片"
+      }
+    },
+    "partners": {
+      "item": "合作伙伴",
+      "add": "添加合作伙伴",
+      "items": {
+        "name": "名称",
+        "imageUrl": "Logo"
+      }
+    },
+    "membership": {
+      "fields": {
+        "title": "标题"
+      }
+    },
+    "cta": {
+      "fields": {
+        "title": "标题",
+        "subtitle": "描述",
+        "buttonLabel": "按钮文字",
+        "link": "点击后打开",
+        "imageUrl": "图片"
+      }
+    }
+  },
+  "field": {
+    "default": "默认",
+    "custom": "自定义",
+    "call": "致电店铺",
+    "categoryGone": "分类已删除",
+    "categoryPick": "选择分类…",
+    "linkCurrent": "当前链接",
+    "noPhone": "还没有电话号码。<link>在“店铺信息”中填写</link>",
+    "toDefault": "恢复默认",
+    "isDefault": "当前为默认"
+  },
+  "level": {
+    "shadow": {
+      "none": "无",
+      "sm": "浅",
+      "md": "中",
+      "lg": "深"
+    },
+    "radius": {
+      "none": "直角",
+      "sm": "小圆角",
+      "md": "中圆角",
+      "lg": "大圆角"
+    },
+    "space": {
+      "none": "无间距",
+      "sm": "窄",
+      "md": "中",
+      "lg": "宽"
+    },
+    "size": {
+      "sm": "小",
+      "md": "中",
+      "lg": "大"
+    },
+    "border": {
+      "on": "有",
+      "off": "无"
+    }
+  },
+  "move": {
+    "up": "上移",
+    "down": "下移",
+    "delete": "删除",
+    "upItem": "上移 {name}",
+    "downItem": "下移 {name}",
+    "deleteItem": "删除 {name}"
+  },
+  "list": {
+    "empty": "首页还没有模块。",
+    "named": "{block}（第 {n} 位）",
+    "drag": "拖动调整位置",
+    "dragItem": "拖动调整 {name} 的位置",
+    "edit": "编辑 {name}",
+    "hidden": "已隐藏",
+    "shown": "显示中",
+    "errors": "{n} 个错误",
+    "show": "显示模块",
+    "hide": "隐藏模块",
+    "showItem": "显示 {name}",
+    "hideItem": "隐藏 {name}",
+    "copy": "复制",
+    "copyItem": "复制 {name}",
+    "delete": "删除模块",
+    "keep": "保留"
+  },
+  "tools": {
+    "label": "模块 {name} 的操作",
+    "up": "在预览中上移模块 {name}",
+    "down": "在预览中下移模块 {name}",
+    "hide": "在预览中隐藏模块 {name}",
+    "delete": "在预览中删除模块 {name}"
+  },
+  "editor": {
+    "unsupported": "此类模块已不再支持，请删除。",
+    "variant": "显示样式",
+    "itemNth": "{item} {n}",
+    "look": "模块边框与颜色",
+    "reset": "恢复默认",
+    "titleColor": "标题颜色",
+    "accentColor": "强调色",
+    "background": "模块背景颜色",
+    "backgroundTo": "背景渐变至",
+    "backgroundImage": "模块背景图片",
+    "radius": "模块圆角",
+    "margin": "与其他模块的间距",
+    "padding": "内边距",
+    "shadow": "阴影"
+  },
+  "source": {
+    "hint": "此模块的图片和内容在“{menu}”中添加。如已发布，内容会立即在网页版上更新。",
+    "banner": {
+      "menu": "横幅",
+      "shown": "正在显示：{n} 个横幅。",
+      "none": "还没有显示中的横幅。",
+      "add": "添加横幅",
+      "manage": "管理横幅"
+    },
+    "category": {
+      "menu": "分类",
+      "shown": "正在显示：{n} 个分类。",
+      "none": "还没有显示中的分类。",
+      "add": "添加分类",
+      "manage": "管理分类"
+    },
+    "product": {
+      "menu": "商品",
+      "shown": "正在显示：{n} 个商品。",
+      "none": "还没有显示中的商品。",
+      "add": "添加商品",
+      "manage": "管理商品"
+    },
+    "service": {
+      "menu": "服务",
+      "shown": "正在显示：{n} 个服务。",
+      "none": "还没有显示中的服务。",
+      "add": "添加服务",
+      "manage": "管理服务"
+    },
+    "promotion": {
+      "menu": "优惠",
+      "shown": "正在显示：{n} 个优惠。",
+      "none": "还没有显示中的优惠。",
+      "add": "添加优惠",
+      "manage": "管理优惠"
+    },
+    "post": {
+      "menu": "资讯",
+      "shown": "正在显示：{n} 篇资讯。",
+      "none": "还没有显示中的资讯。",
+      "add": "添加资讯",
+      "manage": "管理资讯"
+    }
+  },
+  "theme": {
+    "primary": "品牌色",
+    "text": "文字颜色",
+    "card": "卡片背景颜色",
+    "radius": "圆角：{radius}px",
+    "page": "首页背景",
+    "pageKind": {
+      "none": "默认",
+      "color": "纯色",
+      "gradient": "渐变",
+      "image": "图片（保持不变）"
+    },
+    "pageColor": "背景颜色",
+    "pageFrom": "上方颜色",
+    "pageTo": "下方颜色",
+    "features": "附加功能",
+    "unsupported": "当前 Mini App 版本暂不支持（需要 Zalo OA 和经 Zalo 审核的版本）。",
+    "feature": {
+      "miniChat": {
+        "label": "与店铺聊天",
+        "hint": "菜单栏上方的悬浮聊天按钮。需在“店铺信息”中填写 Zalo OA ID。"
+      },
+      "miniGame": {
+        "label": "小游戏",
+        "hint": "向客户赠送优惠的小游戏。"
+      }
+    }
+  },
+  "nav": {
+    "title": "菜单栏",
+    "edit": "编辑菜单栏",
+    "bottom": "始终位于底部",
+    "summary": "{n} 项：{items}",
+    "shapes": "菜单栏样式",
+    "shapesHint": "点击样式，即可在手机预览中查看效果。",
+    "shape": {
+      "default": {
+        "name": "默认",
+        "hint": "当前项带浅色背景。"
+      },
+      "underline": {
+        "name": "下划线",
+        "hint": "简洁轻巧。"
+      },
+      "solid": {
+        "name": "实心图标",
+        "hint": "当前项的图标为实心。"
+      },
+      "pill": {
+        "name": "胶囊",
+        "hint": "仅当前项显示文字，适合 3 至 4 项。"
+      },
+      "raised": {
+        "name": "中间凸起按钮",
+        "hint": "突出一个重要菜单项。"
+      },
+      "notch": {
+        "name": "中间弧形按钮",
+        "hint": "中间按钮嵌在弧形凹口中。"
+      },
+      "floating": {
+        "name": "悬浮圆角",
+        "hint": "圆角菜单栏，与边缘留有间距。"
+      }
+    },
+    "centerIs": "中间项目前是“{label}”。如需更换，请使用下方列表中的上移、下移按钮。",
+    "centerNeeds": "此样式需要 3 或 5 项才能显示中间按钮。您现在有 {n} 项。",
+    "centerAdd": "添加一项",
+    "tones": "菜单栏颜色",
+    "tone": {
+      "light": "浅色",
+      "brand": "店铺颜色",
+      "dark": "深色"
+    },
+    "look": "调整颜色、大小和边框",
+    "background": "菜单栏背景颜色",
+    "color": "普通项颜色",
+    "activeColor": "选中项颜色",
+    "activeBackground": "选中项背景",
+    "activeRadius": "选中项圆角",
+    "labelSize": "文字大小",
+    "iconSize": "图标大小",
+    "radius": "菜单栏圆角",
+    "margin": "与边缘的间距",
+    "shadow": "阴影",
+    "border": "边框",
+    "help": "2 至 5 项，必须包含首页。",
+    "labels": "显示图标下方文字",
+    "labelsPill": "在当前项显示文字",
+    "item": "第 {n} 项",
+    "upItem": "上移第 {n} 项",
+    "downItem": "下移第 {n} 项",
+    "deleteItem": "删除第 {n} 项",
+    "page": "打开页面",
+    "label": "显示文字 *",
+    "add": "添加菜单项"
+  },
+  "logo": {
+    "legacy": "此模块使用单独的图片，而不是店铺 Logo（在统一 Logo 之前设置）。",
+    "useShop": "使用店铺 Logo",
+    "locked": "套餐已锁定，暂时无法更换店铺 Logo。",
+    "managerOnly": "只有店主或管理员可以更换店铺 Logo。",
+    "label": "店铺 Logo",
+    "hint": "用于页头、“关于我们”页面和 OA 模块。如已发布，网页版的 Logo 会立即更新。建议使用方形图片。",
+    "loading": "正在加载 Logo…",
+    "saved": "店铺 Logo 已保存。"
+  },
+  "switch": {
+    "managerOnly": "只有店主或管理员可以更换模板。",
+    "done": "已更换为模板“{name}”。发布后新模板将在网页版上线。",
+    "doneImported": "已更换为模板“{name}”。示例内容已添加到您的内容中，状态为隐藏。发布后新模板将在网页版上线。",
+    "another": "← 选择其他模板",
+    "tryTitle": "使用模板“{name}”的店铺效果",
+    "compare": "对比装修",
+    "next": "新模板",
+    "current": "使用中",
+    "building": "正在用您的商品生成预览…",
+    "changes": "将会更改",
+    "changesText": "颜色、背景、首页模块的顺序和样式，以及菜单栏样式。您为单个模块设置的颜色将跟随新模板。",
+    "keeps": "保持不变",
+    "keepsText": "商品、服务、订单、预约、客户、图片、横幅、文字以及您设置的按钮。",
+    "import": "导入模板内容",
+    "importText": "将模板的商品、服务、分类、横幅和优惠添加到您的内容中，状态为隐藏。现有内容保持不变，您可自行开启需要的项目。“恢复原来的装修”不会移除这些内容。",
+    "help": "发布后新模板将在网页版上线。如不满意，可以恢复原来的装修。",
+    "using": "更换中…",
+    "use": "使用此装修",
+    "back": "← 返回店铺装修",
+    "title": "选择新模板",
+    "lead": "点击模板即可用您的商品预览。商品、订单、预约和客户保持不变。",
+    "try": "预览"
+  },
+  "switched": {
+    "title": "草稿中的模板已更换。",
+    "ask": "恢复到更换模板之前的装修？更换模板后您在“店铺装修”页面所做的修改将会丢失。商品和订单不受影响。",
+    "keep": "保留新模板",
+    "restore": "恢复原来的装修"
+  },
+  "check": {
+    "at": "{where}：{message}",
+    "itemField": "{item} {n} › {field}",
+    "item": "项目",
+    "block": "模块",
+    "nav": "导航栏",
+    "navItem": "导航，第 {n} 项",
+    "theme": "整体外观",
+    "config": "配置",
+    "issue": {
+      "required": "请填写",
+      "number": "必须是数字",
+      "min": "不能小于 {n, number}",
+      "max": "不能大于 {n, number}",
+      "maxChars": "最多 {n, number} 个字符",
+      "minItems": "至少需要 {n, number} 项",
+      "maxItems": "最多 {n, number} 项",
+      "invalid": "无效，请重新选择",
+      "unknown": "Mini App 无法读取其中一部分，请删除后重新添加"
+    },
+    "schema": {
+      "category": "请选择分类",
+      "pageOnce": "有重复的页面，每个页面只能添加一次",
+      "navHome": "必须包含首页",
+      "color": "颜色代码不正确，正确示例：#FF6600",
+      "image": "请从图片库重新选择图片",
+      "blockType": "此类模块已不可用，请删除",
+      "blockVariant": "此模块没有所选样式，请选择其他样式",
+      "feature": "当前 Mini App 版本暂不支持"
+    },
+    "homeBlocks": "首页模块"
+  }
+}

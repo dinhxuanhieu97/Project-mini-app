@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { isLocalUrl, previewLink, qrModel } from '../lib/qr';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
 import { ScanPanel } from '../../../components/ui/ScanPanel';
-import { viFormat } from '../../../lib/i18n/format';
+import { useFormat } from '../../../lib/i18n/provider';
 
 interface PreviewToken {
   token: string;
@@ -18,6 +19,8 @@ const PNG_SCALE = 8;
 
 export function PhonePreview({ runtimeUrl }: { runtimeUrl: string }) {
   const { shop, canEdit } = useShop();
+  const t = useTranslations('builder.phone');
+  const format = useFormat();
   const [preview, setPreview] = useState<PreviewToken>();
   const [expired, setExpired] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -60,9 +63,9 @@ export function PhonePreview({ runtimeUrl }: { runtimeUrl: string }) {
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(link);
-      setFeedback('Đã sao chép link xem thử.');
+      setFeedback(t('copied'));
     } catch {
-      setFeedback('Không sao chép được. Bạn có thể mở bản xem thử rồi sao chép địa chỉ trên trình duyệt.');
+      setFeedback(t('copyFailed'));
     }
   }
 
@@ -72,7 +75,7 @@ export function PhonePreview({ runtimeUrl }: { runtimeUrl: string }) {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = (qr.size + QUIET_ZONE * 2) * PNG_SCALE;
       const context = canvas.getContext('2d');
-      if (!context) throw new Error('Không tạo được ảnh QR.');
+      if (!context) throw new Error('canvas');
       context.fillStyle = '#fff';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.scale(PNG_SCALE, PNG_SCALE);
@@ -84,13 +87,13 @@ export function PhonePreview({ runtimeUrl }: { runtimeUrl: string }) {
       download.href = canvas.toDataURL('image/png');
       download.download = 'ma-qr-xem-thu.png';
       download.click();
-      setFeedback('Đã gửi ảnh QR đến mục tải xuống.');
+      setFeedback(t('downloaded'));
     } catch {
-      setFeedback('Không tải được ảnh QR. Hãy thử lại hoặc sao chép link xem thử.');
+      setFeedback(t('downloadFailed'));
     }
   }
 
-  const until = preview ? viFormat.clock(preview.expiresAt) : '';
+  const time = preview ? format.clock(preview.expiresAt) : '';
   return (
     <div className="overview-qr">
       <ErrorBox error={error} />
@@ -98,26 +101,26 @@ export function PhonePreview({ runtimeUrl }: { runtimeUrl: string }) {
         <>
           <ScanPanel
             url={link}
-            label="Mã QR xem thử bản nháp"
-            openLabel="Mở bản xem thử"
-            touchNote={`Xem bản nháp như khách sẽ thấy. Khách chưa thấy bản nháp này. Link hết hạn lúc ${until}.`}
-            note={`Mở Zalo, bấm biểu tượng QR ở đầu màn hình rồi quét mã. Khách chưa thấy bản nháp này. Mã hết hạn lúc ${until}.`}
+            label={t('qr')}
+            openLabel={t('open')}
+            touchNote={t('touchNote', { time })}
+            note={t('note', { time })}
           />
           <div className="overview-qr__actions">
             <button type="button" className="btn btn--ghost" onClick={copyLink}>
-              Sao chép link xem thử
+              {t('copy')}
             </button>
             <button type="button" className="btn btn--ghost" onClick={downloadQr}>
-              Tải QR PNG
+              {t('download')}
             </button>
           </div>
-          {isLocalUrl(runtimeUrl) && <p className="muted">Link này chỉ mở được trên máy đang chạy bản thử.</p>}
+          {isLocalUrl(runtimeUrl) && <p className="muted">{t('local')}</p>}
         </>
       ) : (
         <>
-          {expired && <p role="status">Mã đã hết hạn. Tạo mã mới để tiếp tục xem thử.</p>}
+          {expired && <p role="status">{t('expired')}</p>}
           <button type="button" className="btn" onClick={create} disabled={busy}>
-            {busy ? 'Đang tạo mã…' : expired ? 'Tạo mã mới' : 'Tạo mã xem thử'}
+            {t(busy ? 'creating' : expired ? 'createNew' : 'create')}
           </button>
         </>
       )}

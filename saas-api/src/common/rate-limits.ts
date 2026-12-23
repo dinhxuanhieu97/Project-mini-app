@@ -10,6 +10,8 @@ import { IpLimiter } from './ip-limiter';
 export interface RateLimits {
   /** Mọi request `v1/public/*` (trừ webhook) của một IP trong 1 phút. Khách Mini App sau NAT nhà mạng dùng chung IP (CGNAT) nên để rộng (S88). */
   publicPerMinute: number;
+  /** Ảnh của Kho mẫu trong 1 phút, đếm riêng: một trang có hàng chục ảnh, đếm chung thì vài người cùng mạng xem Kho mẫu là chặn luôn Mini App (S412). */
+  templateImagesPerMinute: number;
   /** Số lần gọi đăng nhập của một IP trong 15 phút. */
   loginPerIp: number;
   /** Số lần đăng nhập sai của một cặp IP + email trong 15 phút; vượt thì cặp đó phải chờ, nơi khác vẫn vào được. */
@@ -28,6 +30,7 @@ export interface RateLimits {
 export const DEFAULT_RATE_LIMITS: RateLimits = {
   // S88: Nâng lên 1200 (từ 600) vì CGNAT nhiều người dùng chung một IP 4G.
   publicPerMinute: 1200,
+  templateImagesPerMinute: 6000,
   loginPerIp: 30,
   loginFailsPerIpEmail: 5,
   registerPerIp: 5,
@@ -43,13 +46,16 @@ export function limiter(max: number, windowSeconds: number, limits: RateLimits, 
   return new IpLimiter(max, windowSeconds, reject, limits.now ? () => limits.now!().getTime() : Date.now);
 }
 
+const TEMPLATE_IMAGE = /^\/v1\/public\/templates\/[^/]+\/images\//;
+
 /** Middleware Express cho `v1/public/*`. Webhook ngân hàng không tính (đến từ máy chủ đối tác, đã có khóa riêng). */
 export function publicRateLimit(limits: RateLimits) {
-  const l = limiter(limits.publicPerMinute, 60, limits);
+  const general = limiter(limits.publicPerMinute, 60, limits);
+  const templateImages = limiter(limits.templateImagesPerMinute, 60, limits);
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.path.startsWith('/v1/public/') || req.path.startsWith('/v1/public/webhooks/')) return next();
     try {
-      l.hit(req.ip ?? 'unknown');
+      (TEMPLATE_IMAGE.test(req.path) ? templateImages : general).hit(req.ip ?? 'unknown');
       next();
     } catch (e) {
       res.status(429).set('Retry-After', '60').json((e as ApiError).getResponse());

@@ -10,6 +10,7 @@ import { api } from '../../../lib/client';
 import { useFormat } from '../../../lib/i18n/provider';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { readShippingForm, shippingExample, shippingToForm, tidyMoney, type ShippingErrors, type ShippingForm } from '../lib/shipping';
+import { Loading } from '../../../components/ui/Loading';
 
 const URL = '/api/proxy/manage/shipping';
 
@@ -101,7 +102,7 @@ export function ShippingSettings() {
         loadError ? (
           <LoadError error={loadError} onRetry={load} />
         ) : (
-          <p>{common('loading')}</p>
+          <Loading shape="fields" count={4} />
         )
       ) : (
         <form onSubmit={save} noValidate>
