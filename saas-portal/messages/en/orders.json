@@ -39,8 +39,18 @@
     "unpaid": "Awaiting transfer",
     "partial": "Underpaid",
     "paid": "Paid",
-    "partialReceived": "Underpaid · received {amount}"
+    "partialReceived": "Underpaid · received {amount}",
+    "gatewayUnpaid": "Awaiting ZaloPay payment",
+    "gatewayPartial": "Underpaid · received {amount}"
   },
   "cancelAsk": "Cancel order {code}? This can’t be undone.",
-  "cancelAskPaid": "Cancel order {code}? This can’t be undone. {amount} has been received for it, so you need to refund the customer yourself."
+  "cancelAskPaid": "Cancel order {code}? This can’t be undone. {amount} has been received for it, so you need to refund the customer yourself.",
+  "received": {
+    "action": "Money received",
+    "ask": "Record {amount} received for order {code}? Only do this once you’ve seen the money arrive.",
+    "confirm": "Yes, received {amount}",
+    "back": "Go back",
+    "by": "{by} recorded {amount} received at {at}.",
+    "undo": "Undo"
+  }
 }

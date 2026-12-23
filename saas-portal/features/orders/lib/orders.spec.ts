@@ -1,5 +1,5 @@
 import { ORDER_STATUSES } from '@saas/schema';
-import { STATUS_FILTERS, emptyOrders, orderActions, orderMoney, orderPlace } from './orders';
+import { STATUS_FILTERS, emptyOrders, orderActions, orderMoney, orderPlace, paymentBadge } from './orders';
 import { createFormat } from '../../../lib/i18n/format';
 import { translator } from '../../../lib/i18n/messages';
 
@@ -13,6 +13,12 @@ describe('trang Đơn hàng', () => {
     expect(orderActions('done', t)).toEqual([]);
     expect(orderActions('cancelled', t)).toEqual([]);
     for (const s of ORDER_STATUSES) for (const a of orderActions(s, t)) expect(a.label).toBeTruthy();
+  });
+
+  it('nhãn tiền của đơn trả qua ZaloPay nói rõ đang chờ cổng, thiếu bao nhiêu, đủ thì như mọi đơn', () => {
+    expect(paymentBadge({ paymentMethod: 'zalopay', paymentStatus: 'unpaid', paidAmount: 0 }, t, f)).toEqual({ tone: 'unpaid', label: 'Chờ trả qua ZaloPay' });
+    expect(paymentBadge({ paymentMethod: 'zalopay', paymentStatus: 'partial', paidAmount: 50000 }, t, f)).toEqual({ tone: 'partial', label: expect.stringContaining('50.000') });
+    expect(paymentBadge({ paymentMethod: 'zalopay', paymentStatus: 'paid', paidAmount: 90000 }, t, f)).toEqual(paymentBadge({ paymentMethod: 'bank', paymentStatus: 'paid', paidAmount: 90000 }, t, f));
   });
 
   it('bộ lọc đủ trạng thái, chữ lúc trống theo bộ lọc', () => {

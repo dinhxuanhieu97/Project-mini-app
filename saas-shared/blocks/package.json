@@ -9,7 +9,8 @@
     "test": "jest"
   },
   "dependencies": {
-    "@saas/schema": "workspace:*"
+    "@saas/schema": "workspace:*",
+    "qrcode-generator": "^2.0.4"
   },
   "peerDependencies": {
     "react": "^19.0.0"

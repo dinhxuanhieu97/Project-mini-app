@@ -1,5 +1,5 @@
 /** Chữ và nút thao tác của trang Đơn hàng. Mã thuần, có test. */
-import { ORDER_STATUSES, moneyLines, nextStatuses, type Fulfillment, type ManageOrder, type OrderStatus } from '@saas/schema';
+import { ORDER_STATUSES, isGateway, moneyLines, nextStatuses, type Fulfillment, type ManageOrder, type OrderStatus } from '@saas/schema';
 import type { Format } from '../../../lib/i18n/format';
 import type { T } from '../../../lib/i18n/messages';
 
@@ -38,11 +38,18 @@ export const orderPlace = (o: Pick<ManageOrder, 'fulfillment' | 'pickupBranch' |
 /** Nhãn thanh toán trên thẻ đơn. */
 export function paymentBadge(o: Pick<ManageOrder, 'paymentMethod' | 'paymentStatus' | 'paidAmount'>, t: OT, f: Format) {
   if (o.paymentMethod === 'cod' && o.paidAmount === 0) return { tone: 'cod', label: t('payment.cod') };
+  if (isGateway(o.paymentMethod) && o.paymentStatus !== 'paid') {
+    return { tone: o.paymentStatus, label: o.paymentStatus === 'partial' ? t('payment.gatewayPartial', { amount: f.vnd(o.paidAmount) }) : t('payment.gatewayUnpaid') };
+  }
   return {
     tone: o.paymentStatus,
     label: o.paymentStatus === 'partial' ? t('payment.partialReceived', { amount: f.vnd(o.paidAmount) }) : t(`payment.${o.paymentStatus}`),
   };
 }
+
+/** Đơn trả trước mà còn thiếu tiền thì shop tự ghi nhận được. Đơn trả khi nhận đã có nút Hoàn thành. */
+export const canReceive = (o: Pick<ManageOrder, 'status' | 'paymentMethod' | 'paymentStatus'>) =>
+  o.status !== 'cancelled' && o.paymentMethod !== 'cod' && o.paymentStatus !== 'paid';
 
 /** Câu hỏi trước khi hủy. Đơn đã có tiền thì nhắc shop tự hoàn. */
 export const cancelQuestion = (o: Pick<ManageOrder, 'code' | 'paidAmount'>, t: OT, f: Format) =>

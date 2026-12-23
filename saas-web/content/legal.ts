@@ -110,8 +110,8 @@ export const TERMS: LegalDoc = {
 
 export const PRIVACY: LegalDoc = {
   title: 'Chính sách dữ liệu cá nhân',
-  version: '0.3',
-  updated: '21/12/2026',
+  version: '0.4',
+  updated: '23/12/2026',
   draft: true,
   intro:
     'Chính sách này giải thích dữ liệu cá nhân nào được thu khi bạn mua hàng, đặt lịch, gửi phản ánh hoặc tra cứu hồ sơ trong Mini App của một cửa hàng hay cơ quan, dữ liệu đó được dùng và lưu thế nào, và quyền của bạn theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Chính sách cũng áp dụng cho dữ liệu tài khoản của chủ cửa hàng và nhân viên trên Portal.',
@@ -143,7 +143,7 @@ export const PRIVACY: LegalDoc = {
         '- Để cửa hàng xác nhận, giao hàng, thực hiện lịch hẹn và liên hệ lại với bạn về đơn hoặc lịch đó.',
         '- Để cơ quan hoặc cửa hàng xem, xử lý, trả lời phản ánh của bạn và liên hệ lại khi cần làm rõ.',
         '- Để người nộp hồ sơ tự tra trạng thái và ngày hẹn trả bằng mã biên nhận và 4 số cuối điện thoại.',
-        '- Để đối chiếu tiền chuyển khoản với đơn.',
+        '- Để đối chiếu tiền chuyển khoản hoặc tiền trả qua ZaloPay với đơn.',
         '- Để chống đặt đơn, đặt lịch, gửi phản ánh rác và chống dò mã hồ sơ (giới hạn số lần gửi, số lần tra theo số điện thoại, theo mã và theo địa chỉ IP).',
         'Dữ liệu của bạn không được dùng để quảng cáo, không bán cho bên khác, và không được chia sẻ giữa các cửa hàng trên nền tảng.',
       ],
@@ -156,6 +156,7 @@ export const PRIVACY: LegalDoc = {
         '- Hồ sơ: thành viên của cơ quan xem được; chỉ chủ và quản lý thêm, sửa, xóa. Người tra phải nhập đúng mã biên nhận và 4 số cuối điện thoại, và chỉ thấy tên thủ tục, trạng thái, ngày nhận, ngày hẹn trả và lời nhắn; không thấy tên người nộp. Sai nhiều lần thì mã đó bị khóa tra 1 giờ.',
         '- Cửa hàng có thể bật thư báo đơn mới, lịch mới, phản ánh mới qua email của cửa hàng; thư có họ tên, sản phẩm và số điện thoại đã che bớt (thư báo phản ánh chỉ có mã phản ánh và số điện thoại đã che bớt).',
         '- Mã QR chuyển khoản được tạo bởi dịch vụ SePay (qr.sepay.vn) từ số tài khoản của cửa hàng, số tiền và mã đơn; không gửi họ tên hay số điện thoại của bạn.',
+        '- Nếu bạn chọn trả qua ZaloPay: nền tảng gửi cho ZaloPay mã đơn và số tiền bằng tài khoản ZaloPay của cửa hàng; không gửi họ tên, số điện thoại, địa chỉ hay món bạn mua. ZaloPay xử lý khoản tiền theo chính sách của ZaloPay.',
         '- Kỹ thuật viên của nền tảng chỉ truy cập khi cần sửa lỗi hoặc theo yêu cầu của bạn, của cửa hàng, hay của cơ quan nhà nước có thẩm quyền.',
       ],
     },

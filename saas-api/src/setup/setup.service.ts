@@ -23,7 +23,7 @@ export class SetupService {
                AND i.created_at = m.created_at AND i.updated_at = i.created_at) AS "sampleLeft",
            a.published_release_id IS NOT NULL AS "published",
            EXISTS (SELECT 1 FROM booking_settings WHERE enabled) AS "bookingEnabled",
-           EXISTS (SELECT 1 FROM payment_accounts) AS "bankAccount",
+           (EXISTS (SELECT 1 FROM payment_accounts) OR EXISTS (SELECT 1 FROM payment_gateways WHERE retired_at IS NULL)) AS "bankAccount",
            EXISTS (SELECT 1 FROM alert_settings WHERE enabled) AS "emailEnabled",
            COALESCE(p.hidden, false) AS "hidden"
          FROM merchants m JOIN apps a ON a.merchant_id = m.id AND a.kind = 'miniapp'

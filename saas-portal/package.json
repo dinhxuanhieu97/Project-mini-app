@@ -18,7 +18,6 @@
     "@saas/schema": "workspace:*",
     "@saas/ui": "workspace:*",
     "next": "^15.5.0",
-    "qrcode-generator": "^2.0.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "use-intl": "4.16.2",

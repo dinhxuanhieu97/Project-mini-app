@@ -2,6 +2,8 @@
  * Kiểm cấu hình lúc khởi động (T3). Production: lỗi thì dừng ngay, không chạy với cấu hình nửa vời.
  * Hàm thuần để kiểm thử được; config.ts gọi với giá trị đọc từ biến môi trường.
  */
+import type { ZaloPayEnv } from './payments/zalopay';
+
 export interface ConfigForCheck {
   isProd: boolean;
   port: number;
@@ -16,8 +18,15 @@ export interface ConfigForCheck {
   platformSmtp: unknown;
   platformBank: unknown;
   rawMailLog?: string;
+  rawZaloPay?: string;
   /** Biến môi trường gốc, để bắt lỗi đặt thiếu một nửa cặp khóa Google/Facebook. */
   rawOauth?: Record<string, string | undefined>;
+}
+
+/** Giá trị lạ coi như tắt; `checkConfig` báo lỗi riêng. */
+export function parseZaloPayEnv(raw: string | undefined, isProd: boolean): ZaloPayEnv | null {
+  const v = raw || (isProd ? 'off' : 'sandbox');
+  return v === 'sandbox' || v === 'production' ? v : null;
 }
 
 /** Giá trị mặc định chỉ dành cho local (trùng .env.example); thấy ở production là quên đặt. */
@@ -61,6 +70,7 @@ export function checkConfig(c: ConfigForCheck): { errors: string[]; warnings: st
   for (const [id, secret] of [['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], ['FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET']] as const) {
     if (!!c.rawOauth?.[id] !== !!c.rawOauth?.[secret]) errors.push(`${id} và ${secret} phải đặt cùng nhau (hoặc bỏ trống cả hai)`);
   }
+  if (c.rawZaloPay && !['off', 'sandbox', 'production'].includes(c.rawZaloPay)) errors.push('ZALOPAY_ENV phải là off, sandbox hoặc production');
   if (!c.isProd) return { errors, warnings };
 
   if (LOCAL_ONLY_SECRETS.includes(c.jwtSecret)) errors.push('JWT_SECRET đang là giá trị mẫu local');
@@ -81,6 +91,7 @@ export function checkConfig(c: ConfigForCheck): { errors: string[]; warnings: st
   }
   if (!c.platformSmtp) warnings.push('Chưa đặt PLATFORM_SMTP_*: không gửi được thư quên mật khẩu, xác minh email, nhắc gia hạn');
   if (!c.platformBank) warnings.push('Chưa đặt PLATFORM_BANK_*: tắt nạp Credit');
+  if (c.rawZaloPay === 'sandbox') warnings.push('ZALOPAY_ENV=sandbox: khách trả qua ZaloPay bằng tiền thử, cửa hàng không nhận được tiền thật');
   if (c.rawMailLog === '1') warnings.push('MAIL_LOG=1 bị bỏ qua ở production');
   return { errors, warnings };
 }

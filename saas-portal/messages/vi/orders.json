@@ -39,8 +39,18 @@
     "unpaid": "Chờ chuyển khoản",
     "partial": "Chuyển thiếu",
     "paid": "Đã thanh toán",
-    "partialReceived": "Chuyển thiếu · đã nhận {amount}"
+    "partialReceived": "Chuyển thiếu · đã nhận {amount}",
+    "gatewayUnpaid": "Chờ trả qua ZaloPay",
+    "gatewayPartial": "Trả thiếu · đã nhận {amount}"
   },
   "cancelAsk": "Hủy đơn {code}? Không khôi phục được.",
-  "cancelAskPaid": "Hủy đơn {code}? Không khôi phục được. Đơn đã nhận {amount}, bạn cần tự hoàn tiền cho khách."
+  "cancelAskPaid": "Hủy đơn {code}? Không khôi phục được. Đơn đã nhận {amount}, bạn cần tự hoàn tiền cho khách.",
+  "received": {
+    "action": "Đã nhận tiền",
+    "ask": "Ghi nhận đơn {code} đã nhận {amount}? Chỉ bấm khi bạn đã thấy tiền về.",
+    "confirm": "Đúng, đã nhận {amount}",
+    "back": "Quay lại",
+    "by": "{by} ghi đã nhận {amount} lúc {at}.",
+    "undo": "Hoàn tác"
+  }
 }

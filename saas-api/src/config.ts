@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { parseTrustProxy } from './common/rate-limits';
-import { checkConfig } from './config-check';
+import { checkConfig, parseZaloPayEnv } from './config-check';
 
 /**
  * Cấu hình từ biến môi trường. Giá trị mặc định chỉ dành cho local (giống .env.example);
@@ -61,12 +61,15 @@ export const config = {
     ? {
         bankCode: env('PLATFORM_BANK_CODE', ''),
         accountNumber: process.env.PLATFORM_BANK_ACCOUNT,
+        ...(process.env.PLATFORM_BANK_VA ? { vaNumber: process.env.PLATFORM_BANK_VA } : {}),
         accountName: env('PLATFORM_BANK_NAME', ''),
         webhookKey: env('PLATFORM_SEPAY_KEY', ''),
       }
     : isProd
       ? null
       : { bankCode: 'MBBank', accountNumber: '0000000000', accountName: 'NEN TANG MINI APP DEMO', webhookKey: 'local-dev-platform-sepay-key' },
+  // Môi trường ZaloPay cho mọi cửa hàng: production, sandbox hoặc off. Production không đặt = off, để không lỡ mở khi chưa thử.
+  zalopayEnv: parseZaloPayEnv(process.env.ZALOPAY_ENV, isProd),
   // Nơi lưu ảnh tải lên và địa chỉ công khai của API (dùng để dựng URL ảnh).
   mediaDir: env('MEDIA_DIR', join(__dirname, '..', '.data', 'media')),
   publicBaseUrl: env('PUBLIC_BASE_URL', 'http://localhost:4100'),
@@ -79,7 +82,7 @@ export const config = {
     .filter(Boolean),
 };
 
-const checked = checkConfig({ ...config, rawMailLog: process.env.MAIL_LOG, rawOauth: process.env });
+const checked = checkConfig({ ...config, rawMailLog: process.env.MAIL_LOG, rawZaloPay: process.env.ZALOPAY_ENV, rawOauth: process.env });
 for (const w of checked.warnings) console.warn(`Cấu hình: ${w}`);
 // Thiếu biến thì các lỗi suy ra từ giá trị rỗng của chính biến đó chỉ là nhiễu: báo phần thiếu trước.
 if (missing.length) checked.errors.unshift(...missing.map((n) => `Thiếu biến môi trường ${n}`));

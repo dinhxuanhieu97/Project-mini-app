@@ -2,6 +2,7 @@
  * Chữ của thư gửi người dùng Portal (ADR-006). Thư đi theo ngôn ngữ đã lưu ở tài khoản, không theo header:
  * phần lớn thư do tác vụ nền gửi. Tên cửa hàng, sản phẩm, khách giữ nguyên như dữ liệu.
  */
+import type { PaymentReview } from '@saas/schema';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import { apiLocale } from './i18n';
@@ -75,6 +76,8 @@ export interface MailText {
     cod: string;
     bankPart: string;
     bankWaiting: string;
+    gatewayPart: (gateway: string) => string;
+    gatewayWaiting: (gateway: string) => string;
     see: string;
   };
   booking: {
@@ -90,6 +93,7 @@ export interface MailText {
     see: string;
   };
   feedback: { subject: string; head: string; code: string; phone: string; see: string };
+  payment: { subject(amount: string): string; head: string; amount: string; time: string; order: string; reason: string; reasons: Record<PaymentReview, string>; see: string };
   colon: string;
 }
 
@@ -172,7 +176,7 @@ export const MAIL: Record<UserLocale, MailText> = {
     test: { subject: 'Thư thử từ Mini App Portal', text: 'Cấu hình gửi email hoạt động. Cửa hàng sẽ nhận thư theo các lựa chọn trong trang Thông báo.' },
     noReply: 'Thư tự động, không cần trả lời.',
     order: {
-      paidHead: 'Đơn đã nhận đủ tiền chuyển khoản.',
+      paidHead: 'Đơn đã nhận đủ tiền.',
       newHead: 'Có đơn hàng mới từ Mini App.',
       paidSubject: (code, total) => `Đã nhận đủ tiền đơn ${code}: ${total}`,
       newSubject: (code, total) => `Đơn mới ${code}: ${total}`,
@@ -188,6 +192,8 @@ export const MAIL: Record<UserLocale, MailText> = {
       cod: 'Trả khi nhận hàng',
       bankPart: 'Chuyển khoản, chưa đủ tiền',
       bankWaiting: 'Chuyển khoản, chờ tiền về',
+      gatewayPart: (g) => `${g}, chưa đủ tiền`,
+      gatewayWaiting: (g) => `${g}, chờ tiền về`,
       see: 'Xem đơn',
     },
     booking: {
@@ -208,6 +214,24 @@ export const MAIL: Record<UserLocale, MailText> = {
       code: 'Mã phản ánh',
       phone: 'Số điện thoại người gửi',
       see: 'Xem phản ánh',
+    },
+    payment: {
+      subject: (amount) => `Khoản ${amount} cần kiểm tra`,
+      head: 'Có một khoản tiền vừa về mà hệ thống chưa chắc là của đơn nào.',
+      amount: 'Số tiền',
+      time: 'Lúc',
+      order: 'Đơn hàng',
+      reason: 'Lý do',
+      reasons: {
+        UNMATCHED: 'Không tìm thấy mã đơn trong nội dung',
+        AMBIGUOUS: 'Nội dung có nhiều mã đơn',
+        OVERPAID: 'Nhiều hơn số tiền của đơn',
+        ORDER_CLOSED: 'Đơn đã hủy',
+        OTHER_ACCOUNT: 'Vào tài khoản khác tài khoản đang cài',
+        AMOUNT_MISMATCH: 'Số tiền nhận khác số tiền của mã',
+        ALREADY_MARKED: 'Đơn đã được bấm "Đã nhận tiền" trước đó, có thể là cùng một khoản',
+      },
+      see: 'Xem và xử lý',
     },
   },
   en: {
@@ -286,7 +310,7 @@ export const MAIL: Record<UserLocale, MailText> = {
     test: { subject: 'Test email from Mini App Portal', text: 'Your email settings work. Your shop will get emails according to the choices on the Notifications page.' },
     noReply: 'Automatic email. No reply needed.',
     order: {
-      paidHead: 'The bank transfer for this order has been received in full.',
+      paidHead: 'This order has been paid in full.',
       newHead: 'You have a new order from the Mini App.',
       paidSubject: (code, total) => `Order ${code} fully paid: ${total}`,
       newSubject: (code, total) => `New order ${code}: ${total}`,
@@ -302,6 +326,8 @@ export const MAIL: Record<UserLocale, MailText> = {
       cod: 'Pay on delivery',
       bankPart: 'Bank transfer, partly paid',
       bankWaiting: 'Bank transfer, waiting for the money',
+      gatewayPart: (g) => `${g}, partly paid`,
+      gatewayWaiting: (g) => `${g}, waiting for the money`,
       see: 'See orders',
     },
     booking: {
@@ -322,6 +348,24 @@ export const MAIL: Record<UserLocale, MailText> = {
       code: 'Feedback code',
       phone: 'Sender’s phone number',
       see: 'See feedback',
+    },
+    payment: {
+      subject: (amount) => `A payment of ${amount} needs checking`,
+      head: 'Money has arrived, but the system isn’t sure which order it belongs to.',
+      amount: 'Amount',
+      time: 'Time',
+      order: 'Order',
+      reason: 'Reason',
+      reasons: {
+        UNMATCHED: 'No order code found in the transfer note',
+        AMBIGUOUS: 'The transfer note has several order codes',
+        OVERPAID: 'More than the order amount',
+        ORDER_CLOSED: 'The order was canceled',
+        OTHER_ACCOUNT: 'Paid into a different account from the one set up',
+        AMOUNT_MISMATCH: 'The amount received differs from the payment code',
+        ALREADY_MARKED: 'The order was already marked “Money received”, so this may be the same payment',
+      },
+      see: 'See and resolve',
     },
   },
   'zh-CN': {
@@ -390,7 +434,7 @@ export const MAIL: Record<UserLocale, MailText> = {
     test: { subject: '来自 Mini App Portal 的测试邮件', text: '邮件发送设置正常。店铺将按照“通知”页面中的选择接收邮件。' },
     noReply: '本邮件为自动发送，无需回复。',
     order: {
-      paidHead: '该订单的转账款项已全部到账。',
+      paidHead: '该订单款项已全部到账。',
       newHead: 'Mini App 有新订单。',
       paidSubject: (code, total) => `订单 ${code} 已全额到账：${total}`,
       newSubject: (code, total) => `新订单 ${code}：${total}`,
@@ -406,6 +450,8 @@ export const MAIL: Record<UserLocale, MailText> = {
       cod: '货到付款',
       bankPart: '银行转账，尚未付清',
       bankWaiting: '银行转账，等待到账',
+      gatewayPart: (g) => `${g}，尚未付清`,
+      gatewayWaiting: (g) => `${g}，等待到账`,
       see: '查看订单',
     },
     booking: {
@@ -421,5 +467,23 @@ export const MAIL: Record<UserLocale, MailText> = {
       see: '查看预约',
     },
     feedback: { subject: '新的意见反馈', head: 'Mini App 有新的意见反馈。', code: '反馈编号', phone: '反馈人电话', see: '查看反馈' },
+    payment: {
+      subject: (amount) => `有一笔 ${amount} 的款项需要核对`,
+      head: '有一笔款项到账，但系统无法确定属于哪个订单。',
+      amount: '金额',
+      time: '时间',
+      order: '订单',
+      reason: '原因',
+      reasons: {
+        UNMATCHED: '转账备注中没有订单编号',
+        AMBIGUOUS: '转账备注中有多个订单编号',
+        OVERPAID: '超过订单金额',
+        ORDER_CLOSED: '订单已取消',
+        OTHER_ACCOUNT: '转入的账户与当前设置的账户不同',
+        AMOUNT_MISMATCH: '收到的金额与付款码金额不同',
+        ALREADY_MARKED: '该订单此前已标记为“已收款”，可能是同一笔款项',
+      },
+      see: '查看并处理',
+    },
   },
 };

@@ -223,6 +223,24 @@ describe('Xóa và khôi phục cửa hàng', () => {
       // S194: tồn kho cũng phải bị xóa khi xóa hẳn cửa hàng.
       await http.put(`/v1/manage/products/${product.id}/stock`).set(shop.h).send({ track: true, levels: [{ variantId: null, quantity: 5, seen: null }] }).expect(200);
       await admin(async (c) => {
+        // S397: cổng thanh toán và khoản đang chờ cũng phải bị xóa khi xóa hẳn cửa hàng.
+        await c.query(`INSERT INTO payment_gateways (id, merchant_id, provider, public_id, secrets_enc) VALUES (gen_random_uuid(), $1, 'zalopay', '2554', 'x')`, [shop.merchantId]);
+        await c.query(
+          `INSERT INTO payment_intents (id, merchant_id, order_id, gateway_id, provider_ref, amount, created_at, expires_at)
+           SELECT gen_random_uuid(), o.merchant_id, o.id, g.id, 'x', 1, now(), now() FROM orders o JOIN payment_gateways g ON g.merchant_id = o.merchant_id WHERE o.merchant_id = $1`,
+          [shop.merchantId],
+        );
+        // S45, S429: việc ghi nhận tay và tình trạng SePay cũng phải bị xóa.
+        await c.query(`INSERT INTO sepay_status (merchant_id, last_ok_at) VALUES ($1, now())`, [shop.merchantId]);
+        await c.query(
+          `INSERT INTO bank_transactions (id, merchant_id, provider_txn_id, account_number, amount, content, transaction_at, review) VALUES (gen_random_uuid(), $1, 't1', 'x', 1, '', now(), 'UNMATCHED')`,
+          [shop.merchantId],
+        );
+        await c.query(
+          `INSERT INTO payment_actions (id, merchant_id, kind, bank_transaction_id, order_id, amount, created_by)
+           SELECT gen_random_uuid(), o.merchant_id, 'ASSIGN', t.id, o.id, 1, $2 FROM orders o JOIN bank_transactions t ON t.merchant_id = o.merchant_id WHERE o.merchant_id = $1`,
+          [shop.merchantId, s.userId],
+        );
         await c.query(`INSERT INTO wallets (merchant_id, topup_code, balance) VALUES ($1, $2, 5000) ON CONFLICT (merchant_id) DO NOTHING`, [
           shop.merchantId,
           `NAP${randomBytes(5).toString('hex').toUpperCase()}`,

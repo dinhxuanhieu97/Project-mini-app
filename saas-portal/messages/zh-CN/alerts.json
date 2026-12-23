@@ -30,7 +30,7 @@
     "recipientsHint": "每行一个地址，最多 5 个。",
     "events": "何时发送邮件",
     "onNewOrder": "有新订单时",
-    "onPaid": "订单转账全部到账时",
+    "onPaid": "订单款项收齐时，或有款项需要核对时",
     "onBooking": "有新预约时，以及预约前提醒",
     "onFeedback": "有新意见反馈时",
     "confirm": "确认修改",

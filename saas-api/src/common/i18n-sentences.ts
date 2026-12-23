@@ -237,7 +237,15 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Nhập phí giao trước, rồi mới đặt mức miễn phí', 'Enter a delivery fee first, then set the free delivery amount', '请先输入配送费，再设置免配送费金额'],
   ['Thông tin tài khoản chưa đúng', 'Some account details are incorrect', '账户信息有误'],
   ['Chưa cài tài khoản nhận tiền', 'No receiving account has been set up', '尚未设置收款账户'],
-  ['Mã ngân hàng gồm 2–20 chữ hoặc số, ví dụ MBBank', 'The bank code has 2–20 letters or numbers, for example MBBank', '银行代码为 2–20 个字母或数字，例如 MBBank'],
+  ['Chọn ngân hàng trong danh sách', 'Choose a bank from the list', '请从列表中选择银行'],
+  ['Chọn đơn hàng', 'Choose an order', '请选择订单'],
+  ['Không tìm thấy khoản tiền', 'Payment not found', '未找到该笔款项'],
+  ['Khoản này vừa được người khác xử lý. Tải lại để xem.', 'Someone else has just handled this payment. Reload to see it.', '该笔款项刚被其他人处理。请刷新查看。'],
+  ['Khoản này đã được cộng vào đơn.', 'This payment has already been added to an order.', '该笔款项已计入订单。'],
+  ['Đơn vừa có thêm tiền về. Xem lại số còn thiếu rồi bấm lại.', 'More money has just arrived for this order. Check the amount still due, then try again.', '该订单刚有新的款项到账。请核对未付金额后重试。'],
+  ['Việc này đã được hoàn tác trước đó. Tải lại để xem.', 'This has already been undone. Reload to see it.', '该操作此前已撤销。请刷新查看。'],
+  ['Đơn này đã hủy nên không ghi nhận tiền được. Chọn đơn khác hoặc hoàn tiền cho khách.', 'This order was canceled, so money can’t be recorded for it. Choose another order or refund the customer.', '该订单已取消，无法记录收款。请选择其他订单或给客户退款。'],
+  ['Đơn này đã đủ tiền.', 'This order is already fully paid.', '该订单款项已收齐。'],
   ['Số tài khoản gồm 4–30 chữ số hoặc chữ cái, không dấu cách', 'The account number has 4–30 digits or letters, without spaces', '账号为 4–30 个数字或字母，不含空格'],
   ['Nhập tên chủ tài khoản', 'Enter the account holder’s name', '请输入户名'],
   ['Nhập tên trên tài khoản ngân hàng, không phải email', 'Enter the name on the bank account, not an email', '请输入银行账户的户名，不是邮箱'],
@@ -319,6 +327,16 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Tên người nộp tối đa 80 ký tự', 'The applicant’s name can have at most 80 characters', '申请人姓名最多 80 个字符'],
   ['Ghi rõ người dân cần bổ sung giấy tờ gì', 'State which documents the applicant needs to add', '请写明申请人需补充哪些材料'],
   ['Ghi rõ lý do không giải quyết', 'State why the application was rejected', '请写明不予办理的原因'],
+
+  // Cổng thanh toán
+  ['Cổng thanh toán này chưa mở', 'This payment gateway is not available yet', '该支付渠道尚未开放'],
+  ['Thông tin kết nối chưa đúng', 'Some connection details are not right', '连接信息有误'],
+  ['Cửa hàng chưa kết nối cổng thanh toán này', 'This shop is not connected to this payment gateway', '店铺尚未连接该支付渠道'],
+  ['Chưa kết nối được tới ZaloPay nên chưa lưu. Thử lại sau vài phút.', 'Couldn’t reach ZaloPay, so nothing was saved. Try again in a few minutes.', '无法连接 ZaloPay，信息未保存。请几分钟后重试。'],
+  ['ZaloPay không nhận App ID hoặc Key 1 này. Sao chép lại từ trang ZaloPay rồi lưu.', 'ZaloPay refused this App ID or Key 1. Copy them again from the ZaloPay page, then save.', 'ZaloPay 不接受该 App ID 或 Key 1。请从 ZaloPay 页面重新复制后保存。'],
+  ['App ID chỉ gồm chữ số, ví dụ 2554', 'The App ID has digits only, for example 2554', 'App ID 只能包含数字，例如 2554'],
+  ['{name} gồm 8–128 ký tự, không dấu cách. Sao chép lại từ trang ZaloPay.', '{name} has 8–128 characters and no spaces. Copy it again from the ZaloPay page.', '{name} 为 8–128 个字符，不含空格。请从 ZaloPay 页面重新复制。'],
+  ['Key 2 đang giống Key 1. Sao chép lại hai khóa.', 'Key 2 is the same as Key 1. Copy both keys again.', 'Key 2 与 Key 1 相同。请重新复制两个密钥。'],
 
   // Thông báo qua email
   ['Cấu hình email chưa đúng', 'Some email settings are incorrect', '邮件设置有误'],

@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { ORDER_STATUSES, ORDER_STATUS_LABELS, OrderInput, OrderStatus, QuoteInput, nextStatuses, type ManageOrder, type OrderQuote, type OrderReceipt, type PickupBranch, type OrderSummary, type PaymentStatus, type TransferInfo } from '@saas/schema';
+import { GATEWAY_LABELS, ORDER_STATUSES, ORDER_STATUS_LABELS, OrderInput, OrderStatus, QuoteInput, isGateway, nextStatuses, type ManageOrder, type OrderQuote, type OrderReceipt, type PickupBranch, type OrderSummary, type PaymentStatus, type TransferInfo } from '@saas/schema';
 import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import type { ZodError } from 'zod';
@@ -10,6 +10,7 @@ import { limitOffset, pageAt, readPaging } from '../common/paging';
 import { SHOWN, assertLive } from '../content/content.service';
 import { customerFor } from '../customers/link';
 import { DbService } from '../db/db.service';
+import { GatewaysService, openPayment } from '../payments/gateways.service';
 import { sepayQrUrl } from '../payments/sepay';
 import { returnStock, takeStock } from '../stock/stock';
 import { ORDER_OPTIONS } from '../tokens';
@@ -32,7 +33,9 @@ const ORDER_SELECT = `
   SELECT o.id, o.code, o.status, o.subtotal, o.discount, o.shipping_fee, o.total, o.fulfillment, o.pickup_branch, o.payment_method, o.paid_amount, o.created_at, o.customer_name, o.customer_phone, o.customer_address, o.note,
          (SELECT json_agg(json_build_object('productId', i.product_id, 'name', i.name, 'variant', i.variant, 'unit', i.unit, 'price', i.price, 'quantity', i.quantity) ORDER BY i.position)
           FROM order_items i WHERE i.order_id = o.id) AS items,
-         p.bank_code, p.account_number, p.account_name
+         p.bank_code, COALESCE(p.va_number, p.account_number) AS account_number, p.account_name,
+         (SELECT json_build_object('id', a.id, 'amount', a.amount, 'by', u.name, 'at', a.created_at)
+          FROM payment_actions a JOIN users u ON u.id = a.created_by WHERE a.order_id = o.id AND a.kind = 'RECEIVE' AND a.undone_at IS NULL) AS received
   FROM orders o LEFT JOIN payment_accounts p ON p.merchant_id = o.merchant_id`;
 
 function paymentStatus(total: number, paid: number): PaymentStatus {
@@ -44,7 +47,7 @@ function paymentStatus(total: number, paid: number): PaymentStatus {
 function transfer(r: any): TransferInfo | undefined {
   const amount = Number(r.total) - Number(r.paid_amount);
   if (r.payment_method !== 'bank' || r.status === 'cancelled' || amount <= 0 || !r.account_number) return undefined;
-  const content = transferContent(r.code);
+  const content = transferContent(r.code, r.bank_code);
   return {
     bankCode: r.bank_code,
     accountNumber: r.account_number,
@@ -79,6 +82,7 @@ function manageView(r: any): ManageOrder {
     ...receipt(r),
     customer: { name: r.customer_name, phone: r.customer_phone, ...(r.customer_address ? { address: r.customer_address } : {}) },
     ...(r.note ? { note: r.note } : {}),
+    ...(r.received ? { received: { ...r.received, at: new Date(r.received.at).toISOString() } } : {}),
   };
 }
 
@@ -89,6 +93,11 @@ async function pickupBranch(c: PoolClient, branchId: string | undefined): Promis
   const b = rows.find((r) => r.id === branchId);
   if (!b) throw new ApiError(HttpStatus.CONFLICT, 'BRANCH_UNAVAILABLE', 'Chọn lại chi nhánh bạn sẽ tới lấy rồi đặt lại.');
   return { name: b.title, address: b.data.address };
+}
+
+/** Đơn theo mã, cho lời đáp của các thao tác tiền. */
+export async function manageOrder(c: PoolClient, id: string): Promise<ManageOrder> {
+  return manageView((await c.query(`${ORDER_SELECT} WHERE o.id = $1`, [id])).rows[0]);
 }
 
 /** Đơn mới nhất của một khách, cho trang chi tiết khách hàng. */
@@ -103,6 +112,7 @@ export class OrdersService {
 
   constructor(
     private readonly db: DbService,
+    private readonly gateways: GatewaysService,
     @Inject(ORDER_OPTIONS) private readonly opts: OrderOptions,
   ) {
     this.limiter = new IpLimiter(opts.perIp, opts.ipWindowSeconds, tooMany);
@@ -113,7 +123,8 @@ export class OrdersService {
     const row = r.rows[0];
     if (!row) return undefined;
     const info = transfer(row);
-    return { ...receipt(row), ...(info ? { transfer: info } : {}) };
+    const open = await openPayment(c, row, this.gateways.now());
+    return { ...receipt(row), ...(info ? { transfer: info } : {}), ...(open ? { gatewayPayment: open } : {}) };
   }
 
   /** Tính tiền giỏ hàng cho khách xem trước khi đặt, cùng hàm với `place`. */
@@ -172,6 +183,9 @@ export class OrdersService {
         if (!ready) {
           throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_UNAVAILABLE', 'Cửa hàng chưa nhận chuyển khoản cho đơn này. Chọn trả tiền khi nhận hàng rồi đặt lại.');
         }
+      }
+      if (isGateway(order.paymentMethod) && !(total > 0 && (await this.gateways.ready(c, order.paymentMethod)))) {
+        throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_UNAVAILABLE', `Cửa hàng không nhận ${GATEWAY_LABELS[order.paymentMethod]} cho đơn này. Chọn cách trả tiền khác rồi đặt lại.`);
       }
 
       const customerId = await customerFor(c, merchantId, order.customer);
@@ -257,8 +271,7 @@ export class OrdersService {
       }
       await c.query('UPDATE orders SET status = $2, updated_at = now() WHERE id = $1', [id, next.data]);
       if (next.data === 'cancelled') await returnStock(c, id);
-      const out = await c.query(`${ORDER_SELECT} WHERE o.id = $1`, [id]);
-      return manageView(out.rows[0]);
+      return manageOrder(c, id);
     });
   }
 }

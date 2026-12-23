@@ -35,11 +35,11 @@
       "todo": "Publish to get your first web version."
     },
     "bank": {
-      "title": "Add a bank account for transfers",
-      "done": "Customers can pay by bank transfer when ordering.",
+      "title": "Add a way to get paid in advance",
+      "done": "Customers can pay as soon as they order.",
       "todo": "Until this is set up, customers can only pay on delivery.",
       "ownerOnly": "Until this is set up, customers can only pay on delivery. Only the shop owner can set it up.",
-      "action": "Add account"
+      "action": "Set up payments"
     },
     "email": {
       "title": "Turn on emails for new orders and bookings",

@@ -35,11 +35,11 @@
       "todo": "Xuất bản để có bản web đầu tiên."
     },
     "bank": {
-      "title": "Thêm tài khoản nhận chuyển khoản",
-      "done": "Khách chuyển khoản được khi đặt hàng.",
+      "title": "Thêm cách nhận tiền trước",
+      "done": "Khách trả tiền được ngay khi đặt hàng.",
       "todo": "Chưa cài thì khách chỉ trả tiền khi nhận hàng.",
       "ownerOnly": "Chưa cài thì khách chỉ trả tiền khi nhận hàng. Chỉ chủ cửa hàng cài được.",
-      "action": "Thêm tài khoản"
+      "action": "Cài cách nhận tiền"
     },
     "email": {
       "title": "Bật email báo đơn và lịch mới",

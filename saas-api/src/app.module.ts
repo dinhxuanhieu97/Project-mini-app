@@ -40,7 +40,11 @@ import { CustomersService } from './customers/customers.service';
 import { OrdersController, PublicOrdersController } from './orders/orders.controller';
 import { OrderOptions, OrdersService } from './orders/orders.service';
 import { PaymentsController, PublicPaymentsController } from './payments/payments.controller';
+import { HandlingService } from './payments/handling.service';
 import { PaymentsService } from './payments/payments.service';
+import { GatewaysController, PublicGatewaysController } from './payments/gateways.controller';
+import { GatewaysService, type GatewayOptions } from './payments/gateways.service';
+import { PaymentChecker } from './payments/payment-checker';
 import { PublicController } from './public/public.controller';
 import { ShippingController } from './shipping/shipping.controller';
 import { ShippingService } from './shipping/shipping.service';
@@ -64,7 +68,7 @@ import { BillingController, WalletController, PublicWalletController } from './w
 import { BillingService } from './wallet/billing.service';
 import { WalletOptions, WalletService } from './wallet/wallet.service';
 import { DEFAULT_RATE_LIMITS, type RateLimits } from './common/rate-limits';
-import { OAUTH_OPTIONS, RATE_LIMITS, ALERT_OPTIONS, WALLET_OPTIONS, AUTH_OPTIONS, BOOKING_LIMITS, MEDIA_OPTIONS, ORDER_OPTIONS, FEEDBACK_OPTIONS, DOSSIER_OPTIONS, RUNTIME_VERSION } from './tokens';
+import { OAUTH_OPTIONS, RATE_LIMITS, ALERT_OPTIONS, GATEWAY_OPTIONS, WALLET_OPTIONS, AUTH_OPTIONS, BOOKING_LIMITS, MEDIA_OPTIONS, ORDER_OPTIONS, FEEDBACK_OPTIONS, DOSSIER_OPTIONS, RUNTIME_VERSION } from './tokens';
 
 @Controller('health')
 class HealthController {
@@ -93,6 +97,8 @@ export interface AppOptions {
   bookings?: Partial<BookingLimits>;
   /** `secretKey` mã hóa mật khẩu SMTP trước khi lưu. Tác vụ gửi thư tắt nếu không đặt `intervalMs`. */
   alerts: Partial<AlertOptions> & { secretKey: string };
+  /** Cổng thanh toán của shop (ADR-007); không đặt `zalopay` = chưa mở. */
+  gateways?: Partial<GatewayOptions>;
   /** Đăng nhập Google, Facebook; nhà cung cấp không có khóa thì tắt. Redirect URI dựng từ `alerts.portalUrl`. */
   oauth?: Omit<OAuthOptions, 'portalUrl'>;
   /** Tài khoản nền tảng nhận nạp ví; không đặt = tắt nạp. */
@@ -127,7 +133,7 @@ export class AppModule {
   static forRoot(opts: AppOptions): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, FeedbackController, PublicFeedbackController, DossiersController, PublicDossiersController, CustomersController, PaymentsController, PublicPaymentsController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, ShippingController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
+      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, FeedbackController, PublicFeedbackController, DossiersController, PublicDossiersController, CustomersController, PaymentsController, PublicPaymentsController, GatewaysController, PublicGatewaysController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, ShippingController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
       providers: [
         { provide: DbService, useFactory: () => new DbService(opts.databaseUrl) },
         { provide: RUNTIME_VERSION, useValue: opts.runtimeVersion },
@@ -144,6 +150,10 @@ export class AppModule {
         CustomersService,
         { provide: BOOKING_LIMITS, useValue: { ...DEFAULT_BOOKING_LIMITS, ...opts.bookings } },
         BookingsService,
+        { provide: GATEWAY_OPTIONS, useValue: { zalopay: null, intervalMs: 0, perIp: 100, ...opts.gateways } satisfies GatewayOptions },
+        GatewaysService,
+        PaymentChecker,
+        HandlingService,
         PaymentsService,
         { provide: ALERT_OPTIONS, useFactory: () => ({ intervalMs: 0, portalUrl: null, mailer: new SmtpMailSender(), ...opts.alerts }) },
         AlertsService,

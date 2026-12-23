@@ -1,4 +1,4 @@
-import { checkConfig, type ConfigForCheck } from './config-check';
+import { checkConfig, parseZaloPayEnv, type ConfigForCheck } from './config-check';
 
 const prod: ConfigForCheck = {
   isProd: true,
@@ -67,5 +67,13 @@ describe('checkConfig', () => {
     expect(checkConfig({ ...prod, platformSmtp: brevo }).errors.join()).toContain('PLATFORM_SMTP_FROM');
     expect(checkConfig({ ...prod, platformSmtp: { ...brevo, fromAddress: 'no-reply@example.com' } }).errors).toEqual([]);
     expect(checkConfig({ ...prod, platformSmtp: { host: 'smtp', user: 'apikey' } }).errors.join()).toContain('PLATFORM_SMTP_FROM');
+  });
+
+  it('ZaloPay: production không đặt thì tắt; giá trị lạ là lỗi; sandbox ở production có cảnh báo', () => {
+    expect([undefined, '', 'off', 'sandbox', 'production', 'live'].map((v) => parseZaloPayEnv(v, true))).toEqual([null, null, null, 'sandbox', 'production', null]);
+    expect(parseZaloPayEnv(undefined, false)).toBe('sandbox');
+    expect(checkConfig({ ...prod, rawZaloPay: 'live' }).errors).toEqual(['ZALOPAY_ENV phải là off, sandbox hoặc production']);
+    expect(checkConfig({ ...prod, rawZaloPay: 'production' })).toEqual({ errors: [], warnings: [] });
+    expect(checkConfig({ ...prod, rawZaloPay: 'sandbox' }).warnings.join()).toContain('tiền thử');
   });
 });

@@ -53,7 +53,7 @@ describe('Chuyển khoản tự đối soát', () => {
   it('chỉ mời chuyển khoản khi shop đã cài tài khoản; khóa webhook chỉ trả một lần', async () => {
     const s = await openShop();
     const options = () => http.get('/v1/public/payment-options').query({ merchantId: s.merchantId }).expect(200);
-    expect((await options()).body).toEqual({ bankTransfer: false });
+    expect((await options()).body).toEqual({ bankTransfer: false, gateways: [] });
     expect((await order(s, 1000)).res.body.code).toBe('PAYMENT_UNAVAILABLE');
     const first = (await save(s).expect(200)).body;
     expect(first.webhookKey).toHaveLength(32);
@@ -61,7 +61,7 @@ describe('Chuyển khoản tự đối soát', () => {
     expect((await save(s, { accountName: 'SHOP MOI' }).expect(200)).body.webhookKey).toBeUndefined();
     const read = await http.get('/v1/manage/payments/account').set(s.h).expect(200);
     expect(JSON.stringify(read.body)).not.toContain(first.webhookKey);
-    expect((await options()).body).toEqual({ bankTransfer: true });
+    expect((await options()).body).toEqual({ bankTransfer: true, gateways: [] });
   });
 
   it('đổi tài khoản nhận tiền cần đúng mật khẩu và vai trò chủ shop', async () => {

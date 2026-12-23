@@ -49,7 +49,8 @@
     "bookings": "{n} 个预约待确认",
     "feedback": "{n} 条新反馈",
     "invoices": "{n} 张发票待开具",
-    "invoicesOverdue": "{n} 张发票待开具，{overdue} 张超过 1 天"
+    "invoicesOverdue": "{n} 张发票待开具，{overdue} 张超过 1 天",
+    "payments": "{n} 笔款项需要核对"
   },
   "menu": "菜单",
   "menuNav": "主导航",
