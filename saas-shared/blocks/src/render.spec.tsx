@@ -1,4 +1,4 @@
-import { BLOCK_DEFINITIONS, BLOCK_TYPES, RUNTIME_CAPABILITIES, defaultAppConfig, validateAppConfig, type AppConfig, type Link } from '@saas/schema';
+import { SYSTEM_PAGES, BLOCK_DEFINITIONS, BLOCK_TYPES, RUNTIME_CAPABILITIES, defaultAppConfig, validateAppConfig, type AppConfig, type Link } from '@saas/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ProductCard, nextSlideLeft, type BlockContext } from './blocks';
 import { CatalogPage, ProductDetail } from './catalog';
@@ -233,6 +233,25 @@ describe('kiểu thanh menu và khung khối (S183)', () => {
     const navigation = { showLabels: true, items: config.navigation.items.slice(0, 3), style: { shape: 'notch' as const, background: '#0f172a', radius: 16, margin: 8, shadow: 'md' as const, border: true } };
     const html = renderToStaticMarkup(<BottomNav navigation={navigation} current="home" onSelect={() => undefined} />);
     expect(html).toContain('style="--nav-radius:16px;--nav-margin:8px;--nav-bg:#0f172a"');
+  });
+
+  it('biểu tượng đậm: trang nào cũng có hình tô đặc, và chỉ mục đang mở được tô (S402)', () => {
+    for (const page of SYSTEM_PAGES) {
+      const other = page === 'home' ? ('cart' as const) : ('home' as const);
+      const items = [page, other].map((p) => ({ page: p, label: p }));
+      const [on, off] = renderToStaticMarkup(<BottomNav navigation={{ showLabels: true, items, style: { shape: 'solid' } }} current={page} onSelect={() => undefined} />).split('<button').slice(1);
+      expect(on).toContain('fill="currentColor"');
+      expect(off).not.toContain('fill="currentColor"');
+    }
+  });
+
+  it('viên thuốc: vẽ với số mục bất kỳ, mục không hiện chữ vẫn có tên cho trình đọc màn hình (S402)', () => {
+    for (const n of [2, 3, 4, 5]) {
+      const items = SYSTEM_PAGES.slice(0, n).map((p) => ({ page: p, label: `Tên ${p}` }));
+      const html = renderToStaticMarkup(<BottomNav navigation={{ showLabels: true, items, style: { shape: 'pill' } }} current="home" onSelect={() => undefined} />);
+      expect(html).toContain('blk-nav--pill');
+      for (const i of items) expect(html).toContain(`aria-label="${i.label}"`);
+    }
   });
 
   it('khung khối áp bo góc, lề và ảnh nền', () => {

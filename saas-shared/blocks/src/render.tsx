@@ -1,4 +1,4 @@
-import { navCenter, type AppConfig, type BlockProps, type BlockType, type BuiltinIcon, type RawBlock, type SystemPage } from '@saas/schema';
+import { hasNavCenter, navCenter, type AppConfig, type BlockProps, type BlockType, type BuiltinIcon, type RawBlock, type SystemPage } from '@saas/schema';
 import type { CSSProperties, ReactElement } from 'react';
 import {
   BannerBlock,
@@ -19,7 +19,7 @@ import {
 } from './blocks';
 import { BlockBoundary } from './boundary';
 import { pickProducts } from './data';
-import { Icon } from './icons';
+import { Icon, type SolidIcon } from './icons';
 
 type Renderer = (variant: string, props: Record<string, unknown>, ctx: BlockContext) => ReactElement;
 const as = <K extends BlockType>(p: Record<string, unknown>) => p as unknown as BlockProps<K>;
@@ -132,7 +132,7 @@ export function HomePage({ config, ctx }: { config: AppConfig; ctx: BlockContext
   );
 }
 
-const NAV_ICON: Record<SystemPage, BuiltinIcon> = {
+const NAV_ICON: Record<SystemPage, SolidIcon> = {
   home: 'home',
   products: 'bag',
   services: 'sparkle',
@@ -199,7 +199,7 @@ export function BottomNav({
   const look = navigation.style;
   const center = navCenter(navigation);
   // Số mục chẵn thì không có mục ở giữa: vẽ như thanh thường, không bỏ trống chỗ khoét.
-  const shape = look?.shape === 'underline' || center !== null ? look?.shape : undefined;
+  const shape = hasNavCenter(look) && center === null ? undefined : look?.shape;
   return (
     <nav className={shape ? `blk-nav blk-nav--${shape}` : 'blk-nav'} aria-label="Điều hướng chính" style={navStyle(look, shape === 'notch')}>
       {navigation.items.map((item, i) => (
@@ -212,7 +212,7 @@ export function BottomNav({
           onClick={() => onSelect(item.page)}
         >
           <span className="blk-nav__icon-wrap">
-            <Icon name={NAV_ICON[item.page]} size={look?.iconSize ?? 20} className="blk-nav__icon" />
+            <Icon name={NAV_ICON[item.page]} size={look?.iconSize ?? 20} className="blk-nav__icon" solid={shape === 'solid' && item.page === current} />
             {!!badges?.[item.page] && <span className="blk-count" aria-hidden="true">{badges[item.page]}</span>}
           </span>
           {navigation.showLabels && <span className="blk-nav__label">{item.label}</span>}

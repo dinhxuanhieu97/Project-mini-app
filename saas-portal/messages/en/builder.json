@@ -533,6 +533,14 @@
         "name": "Underline",
         "hint": "Clean and light."
       },
+      "solid": {
+        "name": "Filled icon",
+        "hint": "The open item is filled in."
+      },
+      "pill": {
+        "name": "Pill",
+        "hint": "Only the open item shows text. Best with 3 to 4 items."
+      },
       "raised": {
         "name": "Raised center button",
         "hint": "Highlights one important item."
@@ -569,6 +577,7 @@
     "border": "Border",
     "help": "2 to 5 items. Home is always included.",
     "labels": "Show text under icons",
+    "labelsPill": "Show text on the open item",
     "item": "Item {n}",
     "upItem": "Move item {n} up",
     "downItem": "Move item {n} down",

@@ -126,7 +126,7 @@ export function NavEditor({ config, disabled, onChange }: Edit) {
       </details>
       <p className="muted">{t('help')}</p>
       <label className="check">
-        <input type="checkbox" checked={nav.showLabels} onChange={(e) => set({ showLabels: e.target.checked })} /> {t('labels')}
+        <input type="checkbox" checked={nav.showLabels} onChange={(e) => set({ showLabels: e.target.checked })} /> {t(look?.shape === 'pill' ? 'labelsPill' : 'labels')}
       </label>
       {nav.items.map((item, i) => {
         const put = (patch: Partial<typeof item>) => set({ items: nav.items.map((x, n) => (n === i ? { ...x, ...patch } : x)) });
