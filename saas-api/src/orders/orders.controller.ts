@@ -1,5 +1,6 @@
-import { Body, Controller, Get, HttpCode, Ip, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Ip, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ALL_ROLES, Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
+import { channelOf } from '../common/channel';
 import { assertUuid } from '../common/errors';
 import { OrdersService } from './orders.service';
 
@@ -34,8 +35,8 @@ export class PublicOrdersController {
 
   @Post()
   @HttpCode(201)
-  place(@Query('merchantId') merchantId: unknown, @Ip() ip: string, @Body() body: unknown) {
-    return this.orders.place(assertUuid(merchantId, 'merchantId'), ip, body);
+  place(@Query('merchantId') merchantId: unknown, @Ip() ip: string, @Body() body: unknown, @Headers('user-agent') agent?: string) {
+    return this.orders.place(assertUuid(merchantId, 'merchantId'), ip, body, channelOf(agent));
   }
 
   /** Xem trước tiền, không ghi gì. Chỉ tính vào giới hạn chung của `v1/public/*`, không tính vào lượt đặt đơn. */
@@ -46,7 +47,7 @@ export class PublicOrdersController {
   }
 
   @Get(':clientRef')
-  receipt(@Query('merchantId') merchantId: unknown, @Param('clientRef') clientRef: string) {
-    return this.orders.receiptByRef(assertUuid(merchantId, 'merchantId'), assertUuid(clientRef, 'clientRef'));
+  receipt(@Query('merchantId') merchantId: unknown, @Param('clientRef') clientRef: string, @Headers('user-agent') agent?: string) {
+    return this.orders.receiptByRef(assertUuid(merchantId, 'merchantId'), assertUuid(clientRef, 'clientRef'), channelOf(agent));
   }
 }

@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import type { ZodError } from 'zod';
 import { enqueueAlert } from '../alerts/enqueue';
+import type { Channel } from '../common/channel';
 import { ApiError, badRequest, notFound } from '../common/errors';
 import { IpLimiter } from '../common/ip-limiter';
 import { limitOffset, pageAt, readPaging } from '../common/paging';
@@ -43,10 +44,17 @@ function paymentStatus(total: number, paid: number): PaymentStatus {
   return paid > 0 ? 'partial' : 'unpaid';
 }
 
-/** Hướng dẫn chuyển khoản cho đơn còn thiếu tiền, theo tài khoản shop đang cài. */
-function transfer(r: any): TransferInfo | undefined {
+/** Đơn chọn trả qua cổng, còn thiếu tiền mà khách đang mở trong Zalo: ở đó không đưa mã của cổng (ADR-009). */
+const gatewayBlocked = (r: any, channel: Channel) =>
+  channel === 'zalo' && isGateway(r.payment_method) && r.status !== 'cancelled' && r.status !== 'done' && Number(r.total) > Number(r.paid_amount);
+
+/**
+ * Hướng dẫn chuyển khoản cho đơn còn thiếu tiền, theo tài khoản shop đang cài.
+ * `instead`: đơn chọn cách khác nhưng cách đó đang không dùng được; tiền về vẫn khớp theo mã đơn.
+ */
+function transfer(r: any, instead: boolean): TransferInfo | undefined {
   const amount = Number(r.total) - Number(r.paid_amount);
-  if (r.payment_method !== 'bank' || r.status === 'cancelled' || amount <= 0 || !r.account_number) return undefined;
+  if ((r.payment_method !== 'bank' && !instead) || r.status === 'cancelled' || amount <= 0 || !r.account_number) return undefined;
   const content = transferContent(r.code, r.bank_code);
   return {
     bankCode: r.bank_code,
@@ -118,13 +126,14 @@ export class OrdersService {
     this.limiter = new IpLimiter(opts.perIp, opts.ipWindowSeconds, tooMany);
   }
 
-  private async byRef(c: PoolClient, clientRef: string): Promise<OrderReceipt | undefined> {
+  private async byRef(c: PoolClient, clientRef: string, channel: Channel): Promise<OrderReceipt | undefined> {
     const r = await c.query(`${ORDER_SELECT} WHERE o.client_ref = $1`, [clientRef]);
     const row = r.rows[0];
     if (!row) return undefined;
-    const info = transfer(row);
-    const open = await openPayment(c, row, this.gateways.now());
-    return { ...receipt(row), ...(info ? { transfer: info } : {}), ...(open ? { gatewayPayment: open } : {}) };
+    const blocked = gatewayBlocked(row, channel);
+    const info = transfer(row, blocked);
+    const open = blocked ? undefined : await openPayment(c, row, this.gateways.now());
+    return { ...receipt(row), ...(blocked ? { gatewayBlocked: true } : {}), ...(info ? { transfer: info } : {}), ...(open ? { gatewayPayment: open } : {}) };
   }
 
   /** Tính tiền giỏ hàng cho khách xem trước khi đặt, cùng hàm với `place`. */
@@ -137,7 +146,7 @@ export class OrdersService {
     });
   }
 
-  place(merchantId: string, ip: string, body: unknown): Promise<OrderReceipt> {
+  place(merchantId: string, ip: string, body: unknown, channel: Channel): Promise<OrderReceipt> {
     this.limiter.hit(ip);
     const parsed = OrderInput.safeParse(body);
     if (!parsed.success) {
@@ -149,7 +158,7 @@ export class OrdersService {
       // Khóa theo mã thiết bị và theo số điện thoại: gửi song song không tạo trùng đơn, không vượt hạn mức.
       await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`order:${merchantId}:${order.customer.phone}`]);
       await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`order-ref:${merchantId}:${order.clientRef}`]);
-      const existing = await this.byRef(c, order.clientRef);
+      const existing = await this.byRef(c, order.clientRef, channel);
       if (existing) return existing;
 
       const recent = await c.query("SELECT count(*)::int AS n FROM orders WHERE customer_phone = $1 AND created_at > now() - interval '1 hour'", [
@@ -184,6 +193,9 @@ export class OrdersService {
           throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_UNAVAILABLE', 'Cửa hàng chưa nhận chuyển khoản cho đơn này. Chọn trả tiền khi nhận hàng rồi đặt lại.');
         }
       }
+      if (isGateway(order.paymentMethod) && channel === 'zalo') {
+        throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_UNAVAILABLE', `Trong Zalo chưa trả được bằng ${GATEWAY_LABELS[order.paymentMethod]}. Chọn cách trả tiền khác rồi đặt lại.`);
+      }
       if (isGateway(order.paymentMethod) && !(total > 0 && (await this.gateways.ready(c, order.paymentMethod)))) {
         throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_UNAVAILABLE', `Cửa hàng không nhận ${GATEWAY_LABELS[order.paymentMethod]} cho đơn này. Chọn cách trả tiền khác rồi đặt lại.`);
       }
@@ -207,15 +219,15 @@ export class OrdersService {
       }
       await takeStock(c, id);
       await enqueueAlert(c, merchantId, 'order_new', id);
-      return (await this.byRef(c, order.clientRef))!;
+      return (await this.byRef(c, order.clientRef, channel))!;
     });
   }
 
   /** Thiết bị đã đặt xem lại đơn bằng mã ngẫu nhiên của chính nó. */
-  receiptByRef(merchantId: string, clientRef: string): Promise<OrderReceipt> {
+  receiptByRef(merchantId: string, clientRef: string, channel: Channel): Promise<OrderReceipt> {
     return this.db.withMerchant(merchantId, async (c) => {
       await assertLive(c, merchantId);
-      const found = await this.byRef(c, clientRef);
+      const found = await this.byRef(c, clientRef, channel);
       if (!found) throw notFound('Không tìm thấy đơn hàng');
       return found;
     });

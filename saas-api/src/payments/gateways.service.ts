@@ -6,6 +6,7 @@ import { v7 as uuidv7 } from 'uuid';
 import type { AlertOptions } from '../alerts/alerts.service';
 import { SecretBox } from '../alerts/secret-box';
 import { AuthService } from '../auth/auth.service';
+import type { Channel } from '../common/channel';
 import { ApiError, badRequest, notFound } from '../common/errors';
 import { IpLimiter } from '../common/ip-limiter';
 import { tooManyRequests } from '../common/rate-limits';
@@ -105,9 +106,9 @@ export class GatewaysService {
     return this.opts.now?.() ?? new Date();
   }
 
-  /** Cổng khách chọn được lúc đặt đơn. */
-  async offered(c: PoolClient): Promise<GatewayProvider[]> {
-    if (!this.client) return [];
+  /** Cổng khách chọn được lúc đặt đơn. Trong Zalo thì không có cổng nào: Zalo đòi trả tiền qua Checkout SDK (ADR-009). */
+  async offered(c: PoolClient, channel: Channel): Promise<GatewayProvider[]> {
+    if (channel === 'zalo' || !this.client) return [];
     return (await c.query(`${ACTIVE} ORDER BY provider`)).rows.map((r) => r.provider);
   }
 
@@ -175,7 +176,7 @@ export class GatewaysService {
    * Mã trả tiền cho phần còn thiếu của đơn. Gọi lại khi mã còn hạn thì trả đúng mã đó.
    * Không giữ transaction lúc gọi ZaloPay: cổng chậm không được làm cạn kết nối DB.
    */
-  async pay(merchantId: string, ip: string, clientRef: string): Promise<GatewayPayment> {
+  async pay(merchantId: string, ip: string, clientRef: string, channel: Channel): Promise<GatewayPayment> {
     const client = this.client;
     this.limiter.check(ip);
     const plan = await this.db.withMerchant(merchantId, async (c) => {
@@ -184,7 +185,11 @@ export class GatewaysService {
       if (!order) throw notFound('Không tìm thấy đơn hàng');
       const amount = Number(order.total) - Number(order.paid_amount);
       if (order.status === 'cancelled' || order.status === 'done' || amount <= 0) throw new ApiError(HttpStatus.CONFLICT, 'ORDER_CLOSED', 'Đơn này không cần trả thêm tiền.');
-      const g = client && isGateway(order.payment_method) ? (await c.query(`${ACTIVE} AND provider = $1 FOR SHARE`, [order.payment_method])).rows[0] : undefined;
+      const method = order.payment_method as PaymentMethod;
+      if (channel === 'zalo' && isGateway(method)) {
+        throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_UNAVAILABLE', `Trong Zalo chưa trả được bằng ${GATEWAY_LABELS[method]}. Đơn đã được lưu, mở lại đơn để xem cách trả khác.`);
+      }
+      const g = client && isGateway(method) ? (await c.query(`${ACTIVE} AND provider = $1 FOR SHARE`, [method])).rows[0] : undefined;
       const keys = g && this.keysOf(g);
       if (!client || !keys) throw unavailable();
 

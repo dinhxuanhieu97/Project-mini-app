@@ -49,6 +49,8 @@ export const CART_COPY = {
   gatewayCreating: 'Đang tạo mã trả tiền…',
   gatewayShow: 'Hiện mã trả tiền',
   gatewayRenew: 'Tạo mã mới',
+  gatewayBlocked: (name: string, transfer: boolean) =>
+    `Trong Zalo chưa trả được bằng ${name}. Nếu bạn đã trả rồi thì chờ vài phút, không cần trả lại. Nếu chưa, ${transfer ? 'chuyển khoản theo thông tin bên dưới, tiền vẫn vào đúng đơn này.' : 'đơn vẫn được giữ, cửa hàng sẽ gọi bạn để thống nhất cách trả tiền.'}`,
   transferTitle: 'Chuyển khoản để thanh toán',
   transferHint: 'Quét mã bằng app ngân hàng, hoặc nhập đúng thông tin bên dưới.',
   transferWait: 'Trạng thái tự cập nhật sau khi tiền về. Giữ đúng nội dung chuyển khoản.',
