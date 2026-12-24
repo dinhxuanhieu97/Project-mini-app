@@ -84,6 +84,24 @@ export const CART_COPY = {
   refresh: 'Cập nhật trạng thái',
 } as const;
 
+/** Chữ giao diện của mã giảm giá. */
+export const VOUCHER_COPY = {
+  row: 'Mã giảm giá',
+  choose: 'Chọn hoặc nhập mã',
+  title: 'Chọn mã giảm giá',
+  close: 'Đóng',
+  enter: 'Nhập mã',
+  placeholder: 'Ví dụ: LAN20',
+  empty: 'Nhập mã trước khi áp dụng.',
+  apply: 'Áp dụng',
+  checking: 'Đang kiểm tra…',
+  usable: 'Dùng được',
+  later: 'Chưa dùng được',
+  none: 'Không dùng mã',
+  kept: (code: string) => `Mã ${code} sẽ được dùng ở bước đặt hàng.`,
+  drop: 'Bỏ mã',
+} as const;
+
 /** Chữ giao diện của đặt lịch dịch vụ. */
 export const BOOKING_COPY = {
   book: 'Đặt lịch',

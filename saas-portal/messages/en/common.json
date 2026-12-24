@@ -61,6 +61,7 @@
       "bookings": "<range>{first, number} to {last, number} of </range>{total, plural, one {# booking} other {# bookings}}",
       "feedback": "<range>{first, number} to {last, number} of </range>{total, plural, one {# feedback item} other {# feedback items}}",
       "dossiers": "<range>{first, number} to {last, number} of </range>{total, plural, one {# application} other {# applications}}",
+      "vouchers": "<range>{first, number} to {last, number} of </range>{total, plural, one {# voucher} other {# vouchers}}",
       "orders": "<range>{first, number} to {last, number} of </range>{total, plural, one {# order} other {# orders}}"
     }
   },

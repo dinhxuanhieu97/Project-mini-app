@@ -328,6 +328,25 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Ghi rõ người dân cần bổ sung giấy tờ gì', 'State which documents the applicant needs to add', '请写明申请人需补充哪些材料'],
   ['Ghi rõ lý do không giải quyết', 'State why the application was rejected', '请写明不予办理的原因'],
 
+  // Mã giảm giá
+  ['Kiểm tra lại thông tin mã giảm giá', 'Check the voucher details', '请检查优惠码信息'],
+  ['Bộ lọc mã giảm giá không hợp lệ', 'Invalid voucher filter', '优惠码筛选条件无效'],
+  ['Không tìm thấy mã giảm giá', 'Voucher not found', '未找到该优惠码'],
+  ['Mã giảm giá này đã có', 'This voucher code already exists', '该优惠码已存在'],
+  ['Cửa hàng đã có mã này. Đặt mã khác.', 'Your shop already has this code. Choose another one.', '店铺已有该优惠码，请换一个。'],
+  ['Mã này đã dừng nên không sửa được nữa. Tạo mã mới nếu cần.', 'This voucher has been stopped, so it can’t be edited. Create a new one if you need it.', '该优惠码已停用，无法修改。如有需要，请新建优惠码。'],
+  ['Đã có khách dùng mã này nên chỉ sửa được tên, thời gian kết thúc và tổng số lượt. Muốn đổi mức giảm thì dừng mã này rồi tạo mã mới.', 'Customers have used this voucher, so you can only edit its name, end time and total uses. To change the discount, stop it and create a new one.', '已有客户使用该优惠码，只能修改名称、结束时间和总次数。如需调整优惠，请停用后新建。'],
+  ['Đã có {#n} lượt dùng. Nhập số bằng hoặc lớn hơn.', 'Already used {n} times. Enter that number or more.', '已使用 {n} 次，请输入不小于该数的数字。'],
+  ['Mã gồm 4–20 chữ cái không dấu và số', 'A code has 4–20 unaccented letters and digits', '优惠码为 4–20 位不带声调的字母和数字'],
+  ['Tên tối đa 60 ký tự', 'The name can have at most 60 characters', '名称最多 60 个字符'],
+  ['Số tiền tối đa 1.000.000.000đ', 'The amount can be at most 1,000,000,000đ', '金额最多 1,000,000,000đ'],
+  ['Nhập phần trăm từ 1 tới 100', 'Enter a percentage from 1 to 100', '请输入 1 到 100 的百分比'],
+  ['Nhập số tiền giảm lớn hơn 0', 'Enter a discount greater than 0', '请输入大于 0 的优惠金额'],
+  ['Nhập số lớn hơn 0', 'Enter a number greater than 0', '请输入大于 0 的数字'],
+  ['Nhập số từ 1 tới 99', 'Enter a number from 1 to 99', '请输入 1 到 99 的数字'],
+  ['Tổng số lượt tối đa 1.000.000', 'Total uses can be at most 1,000,000', '总次数最多 1,000,000'],
+  ['Giờ kết thúc phải sau giờ bắt đầu', 'The end time must be after the start time', '结束时间必须晚于开始时间'],
+
   // Cổng thanh toán
   ['Cổng thanh toán này chưa mở', 'This payment gateway is not available yet', '该支付渠道尚未开放'],
   ['Thông tin kết nối chưa đúng', 'Some connection details are not right', '连接信息有误'],

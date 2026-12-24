@@ -4,9 +4,12 @@ import type { ReactNode } from 'react';
 import { Media, NewsItem, PromoCard } from './blocks';
 import { formatVnd, type BlockData } from './data';
 import { Icon } from './icons';
+import { VoucherTicket } from './voucher';
 
 export const PAGE_COPY = {
   noNews: 'Cửa hàng chưa có tin tức. Bạn quay lại sau nhé.',
+  vouchers: 'Mã giảm giá',
+  promotions: 'Ưu đãi khác',
   noPromotions: 'Hiện chưa có ưu đãi. Bạn quay lại sau nhé.',
   noBody: 'Bài viết chưa có nội dung.',
   serviceInfo: 'Thông tin dịch vụ',
@@ -60,14 +63,40 @@ export function PostDetail({ post }: { post: { title: string; tag?: string; date
   );
 }
 
-export function PromotionsPage({ promotions, onNavigate }: { promotions: Promotion[]; onNavigate: (link: Link) => void }) {
-  if (!promotions.length) return <p className="blk-note blk-page-empty">{PAGE_COPY.noPromotions}</p>;
-  return (
+/** Mã còn hạn: nội dung có thể đã tải từ lâu nên lọc lại theo giờ của máy. */
+export const openVouchers = (vouchers: BlockData['vouchers'], now = Date.now()) => (vouchers ?? []).filter((v) => Date.parse(v.endsAt) > now);
+
+interface PromotionsProps {
+  promotions: Promotion[];
+  vouchers?: BlockData['vouchers'];
+  onNavigate: (link: Link) => void;
+  onUseVoucher?: (code: string) => void;
+}
+
+export function PromotionsPage({ promotions, vouchers, onNavigate, onUseVoucher }: PromotionsProps) {
+  const open = openVouchers(vouchers);
+  if (!promotions.length && !open.length) return <p className="blk-note blk-page-empty">{PAGE_COPY.noPromotions}</p>;
+  const cards = promotions.length > 0 && (
     <div className="blk-list blk-promos__track blk-promos__track--page">
       {promotions.map((p) => (
         <PromoCard key={p.id} promo={p} withImage onNavigate={onNavigate} />
       ))}
     </div>
+  );
+  if (!open.length) return cards;
+  return (
+    <>
+      <section className="blk-vouchers" aria-labelledby="vouchers-title">
+        <h2 id="vouchers-title" className="blk-heading__title">
+          {PAGE_COPY.vouchers}
+        </h2>
+        {open.map((v) => (
+          <VoucherTicket key={v.code} voucher={v} onUse={onUseVoucher} />
+        ))}
+      </section>
+      {cards && <h2 className="blk-heading__title blk-promos__title">{PAGE_COPY.promotions}</h2>}
+      {cards}
+    </>
   );
 }
 

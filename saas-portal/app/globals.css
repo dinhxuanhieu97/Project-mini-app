@@ -1346,3 +1346,50 @@ button.pager__cell:hover:not(:disabled) { background: var(--primary-soft); color
 .shipping__hint { color: var(--muted); }
 .shipping__example { margin: 0; }
 .shipping .alert { margin: 4px 0 0; }
+
+/* Mã giảm giá (S195) */
+.badge--vc-running { background: #dcfce7; color: #166534; }
+.badge--vc-upcoming { background: #dbeafe; color: #1e40af; }
+.badge--vc-used_up { background: #fef3c7; color: #92400e; }
+.badge--vc-ended, .badge--vc-stopped, .badge--vc-hidden { background: #f1f5f9; color: #334155; }
+.voucher-page .badge, .voucher__table :is(th, .num) { white-space: nowrap; }
+.voucher__code { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; overflow-wrap: anywhere; }
+.voucher__code strong { white-space: nowrap; }
+.voucher__name { display: block; font-size: 13px; overflow-wrap: anywhere; }
+.voucher__table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.voucher__time { min-width: 150px; }
+.voucher__card { display: grid; gap: 6px; }
+.voucher__card p { margin: 0; overflow-wrap: anywhere; }
+.voucher-edit { display: grid; gap: 14px; align-items: start; }
+.voucher-edit > * { min-width: 0; }
+.voucher-form h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.voucher-form :is(p, .alert) { margin: 0; }
+.voucher-form .field { gap: 6px; }
+.voucher-form .field > label:not(.check) { font-size: 13px; font-weight: 600; }
+.voucher-form .field > input { min-height: 44px; width: 100%; min-width: 0; }
+.voucher-form__grid { display: grid; gap: 14px 20px; align-items: start; }
+.voucher-form__grid--time { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.voucher-form__code { display: grid; gap: 8px; align-items: start; }
+.voucher-form__code:has(.btn) { grid-template-columns: minmax(0, 1fr) auto; }
+.voucher-form__code .btn { margin-top: 25px; min-height: 44px; }
+.voucher-form__types { border: 0; margin: 0; padding: 0; min-width: 0; }
+.voucher-form__types legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.voucher-form__types > div { display: grid; gap: 8px; }
+.voucher-form__types:disabled .dossier-choice { cursor: default; opacity: .75; }
+.voucher-form__check { min-height: 44px; }
+.voucher-form__summary { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 12px; border-radius: 10px; background: var(--primary-soft); }
+.voucher-form__summary small { flex-basis: 100%; }
+.voucher-form__stop { margin-left: auto; }
+.voucher-preview { display: grid; gap: 10px; }
+.voucher-preview :is(h2, p) { margin: 0; }
+.voucher-preview__ticket { box-sizing: border-box; width: 100%; max-width: 375px; padding: 16px; border-radius: 12px; background: var(--blk-surface); }
+@media (max-width: 1023px) { .voucher-preview { order: -1; } }
+@media (min-width: 640px) {
+  .voucher-form__types > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .voucher-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .voucher-form__grid--time { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .voucher-edit { grid-template-columns: minmax(0, 1fr) minmax(320px, 380px); }
+  .voucher-preview { position: sticky; top: var(--sticky-top); }
+}

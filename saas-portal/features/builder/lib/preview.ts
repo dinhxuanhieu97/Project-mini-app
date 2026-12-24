@@ -1,6 +1,6 @@
 /** Dựng dữ liệu cho khung xem trước từ API quản lý, giống cách Public API trả cho khách. */
 import { withStock, type BlockData } from '@saas/blocks';
-import { PublicContent, type ContentKind, type ManageProfile, type StockLevel } from '@saas/schema';
+import { PublicContent, type ContentKind, type ManageProfile, type ManageVoucher, type StockLevel } from '@saas/schema';
 
 export interface ManageItem {
   id: string;
@@ -24,7 +24,7 @@ function publicStock(stock: StockLevel[] | null | undefined) {
 
 const LIMIT = 50;
 
-export function toBlockData(lists: Record<ContentKind, ManageItem[]>, { logoId: _logo, ...profile }: ManageProfile = {}): BlockData | undefined {
+export function toBlockData(lists: Record<ContentKind, ManageItem[]>, { logoId: _logo, ...profile }: ManageProfile = {}, vouchers: ManageVoucher[] = []): BlockData | undefined {
   // API quản lý đã xếp theo sortOrder rồi thời điểm tạo; sort của JS giữ nguyên thứ tự khi bằng nhau.
   const shown = (kind: ContentKind) => lists[kind].filter((i) => i.visible).slice(0, LIMIT);
   const base = (i: ManageItem) => ({ id: i.id, title: i.title, ...(i.imageUrl ? { imageUrl: i.imageUrl } : {}) });
@@ -44,6 +44,8 @@ export function toBlockData(lists: Record<ContentKind, ManageItem[]>, { logoId: 
   const products = lists.product.filter((i) => i.visible && open(i.parentId));
   const parsed = PublicContent.safeParse({
     profile,
+    // Mã ẩn và mã không còn chạy thì khách không thấy.
+    vouchers: vouchers.filter((v) => v.listed && v.status === 'running').map(({ maxDiscount, ...v }) => ({ ...v, ...(maxDiscount ? { maxDiscount } : {}) })),
     branches: shown('branch').map((i) => {
       const { title, ...x } = base(i);
       return { ...x, name: title, ...i.data };
