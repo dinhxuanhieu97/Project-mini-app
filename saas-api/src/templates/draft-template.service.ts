@@ -112,9 +112,8 @@ export class DraftTemplateService {
     }
   }
 
-  /** Lần đổi trước chọn bỏ dữ liệu cũ mà lần này giữ lại: ghép từ giao diện gốc của shop, vì bản nháp lúc đó không còn khối của shop. */
+  /** Giao diện của shop trước lần đổi mẫu đầu tiên. Ghép lên bản nháp thì khối của mẫu vừa thử bị coi là của shop (S464). */
   private async ownConfig(c: PoolClient, draft: DraftView): Promise<AppConfig> {
-    if (!draft.staged.remove) return draft.config;
     return (await c.query('SELECT coalesce(undo_config, config) AS config FROM app_drafts WHERE app_id = $1', [draft.appId])).rows[0].config;
   }
 

@@ -62,6 +62,7 @@
     "newDemoHelp": "Comes with the template’s products, categories, banners and offers for you to edit.",
     "askTitle": "Change template to {name}?",
     "askClear": "{n, plural, one {# current item} other {# current items}} (products, services, categories, banners, offers, news, branches) will be removed when you publish. Products go to the trash and can be restored. Everything else is permanently deleted.",
+    "askEdited": "You changed the template but haven’t published yet. Any edits you’ve made on the Design page since then will be lost.",
     "askDemo": "{n, plural, one {# demo item} other {# demo items}} from your last template change will be deleted now, including any you edited.",
     "askLive": "What customers see doesn’t change until you publish.",
     "askBack": "Go back"

@@ -19,6 +19,7 @@ type Goal = 'switch' | 'create';
 interface Draft {
   revision: number;
   templateId: string | null;
+  restorable: boolean;
   staged: { add: number; remove: number };
 }
 
@@ -91,8 +92,8 @@ function Choose({ slug, name }: Props) {
     void run(async () => {
       if (goal === 'create') return openNewShop({ shopName, templateSlug: slug, importSample: newDemo }, templates('create.done'));
       const draft = await api<Draft>(base, { merchantId: m });
-      // Chỉ hỏi lại khi có thứ sẽ mất: dữ liệu cũ, hoặc dữ liệu demo của lần đổi trước (có thể đã sửa).
-      if (!clearOld && !draft.staged.add) return change(draft);
+      // Chỉ hỏi lại khi có thứ sẽ mất: dữ liệu cũ, hoặc phần đã sửa sau lần đổi trước (giao diện, dữ liệu demo).
+      if (!clearOld && !draft.staged.add && !draft.restorable) return change(draft);
       const lists = clearOld ? await Promise.all(CONTENT_KINDS.map((k) => api<{ staged: string | null }[]>(`/api/proxy/manage/content/${k}`, { merchantId: m }))) : [];
       setAsking({ draft, old: lists.flat().filter((i) => i.staged !== 'add').length });
       return true;
@@ -166,6 +167,7 @@ function Choose({ slug, name }: Props) {
           summary={
             <>
               {clearOld && <p>{t('askClear', { n: asking.old })}</p>}
+              {asking.draft.restorable && <p>{t('askEdited')}</p>}
               {asking.draft.staged.add > 0 && <p>{t('askDemo', { n: asking.draft.staged.add })}</p>}
               <p>{t('askLive')}</p>
             </>
