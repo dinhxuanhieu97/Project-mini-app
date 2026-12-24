@@ -216,6 +216,10 @@
       "name": "Cloud Road Coaches",
       "summary": "Show routes and departure times, take seat reservations and give advice through Zalo."
     },
+    "goc-tu-hoc": {
+      "name": "Study Corner",
+      "summary": "Show your center’s courses and fees, take trial class bookings and answer questions on Zalo."
+    },
     "gio-nha": {
       "name": "Home Basket",
       "summary": "Sell fruit, cakes, drinks and kitchen items by group, with offers on the home page."
