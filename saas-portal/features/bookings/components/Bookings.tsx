@@ -306,6 +306,7 @@ function BookingTimeFields({ name, label, initial, disabled, error }: { name: 'o
 }
 
 function Settings({ merchantId, canEdit, saved, turnOn, onSaved }: { merchantId: string; canEdit: boolean; saved: BookingSettings | null; turnOn: boolean; onSaved: (s: BookingSettings) => void }) {
+  const ex = useTranslations('common.example');
   const initial = saved ?? DEFAULT_BOOKING_SETTINGS;
   const [staff, setStaff] = useState(() => rows(initial));
   const [error, setError] = useState<unknown>();
@@ -389,7 +390,7 @@ function Settings({ merchantId, canEdit, saved, turnOn, onSaved }: { merchantId:
     <label className="field">
       <span>{label}</span>
       <span className="booking-settings__quantity">
-        <input type="number" name={name} disabled={locked} required min={1} max={max} defaultValue={value} {...fieldProps(name)} />
+        <input type="number" name={name} placeholder={ex('number', { n: name === 'capacity' ? 3 : 30 })} disabled={locked} required min={1} max={max} defaultValue={value} {...fieldProps(name)} />
         <span>{unit}</span>
       </span>
       {fieldError(name)}
@@ -461,7 +462,7 @@ function Settings({ merchantId, canEdit, saved, turnOn, onSaved }: { merchantId:
           <div key={s.key} className="staff-row">
             <label className="field">
               <span>{t('form.staffName')}</span>
-              <input name={`staff.${submittedStaff.findIndex(item => item.key === s.key)}.name`} value={s.name} maxLength={60} required={!!s.id} disabled={locked} onChange={(e) => patch(s.key, { name: e.target.value })} {...fieldProps(`staff.${submittedStaff.findIndex(item => item.key === s.key)}.name`)} />
+              <input name={`staff.${submittedStaff.findIndex(item => item.key === s.key)}.name`} value={s.name} placeholder={ex('personName')} maxLength={60} required={!!s.id} disabled={locked} onChange={(e) => patch(s.key, { name: e.target.value })} {...fieldProps(`staff.${submittedStaff.findIndex(item => item.key === s.key)}.name`)} />
               {fieldError(`staff.${submittedStaff.findIndex(item => item.key === s.key)}.name`)}
             </label>
             <label className="check">

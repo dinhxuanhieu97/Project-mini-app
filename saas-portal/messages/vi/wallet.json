@@ -73,7 +73,9 @@
       "personName": "Nhập họ tên người mua.",
       "address": "Nhập địa chỉ.",
       "email": "Email nhận hóa đơn chưa đúng."
-    }
+    },
+    "companyExample": "Ví dụ: Công ty TNHH Hoa Mộc",
+    "addressExample": "Ví dụ: 12 Lê Lợi, phường Bến Thành, TP. Hồ Chí Minh"
   },
   "waiting": "{name} đang chờ tiền: khoản nạp tới đủ giá thì sẽ tự mua món này. Muốn nạp để dùng việc khác thì hủy đơn ở <addons>Kho tiện ích</addons> trước."
 }

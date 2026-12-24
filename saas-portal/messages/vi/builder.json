@@ -592,8 +592,9 @@
     "downItem": "Đưa mục {n} xuống",
     "deleteItem": "Xóa mục {n}",
     "page": "Mở trang",
-    "label": "Chữ hiển thị *",
-    "add": "Thêm mục"
+    "label": "Chữ hiển thị",
+    "add": "Thêm mục",
+    "labelExample": "Ví dụ: Trang chủ"
   },
   "logo": {
     "legacy": "Khối này đang dùng một ảnh riêng thay cho logo cửa hàng (cài trước khi gộp logo).",
@@ -666,5 +667,34 @@
       "feature": "Phiên bản Mini App hiện tại chưa hỗ trợ"
     },
     "homeBlocks": "Các khối ở trang chủ"
+  },
+  "example": {
+    "prop": {
+      "title": "Ví dụ: Sản phẩm nổi bật",
+      "subtitle": "Ví dụ: Chọn món bạn thích",
+      "searchPlaceholder": "Ví dụ: Bạn đang tìm gì?",
+      "label": "Ví dụ: Đặt lịch",
+      "name": "Ví dụ: Công ty Hoa Mộc",
+      "description": "Ví dụ: Nhận ưu đãi và tin mới của cửa hàng",
+      "buttonLabel": "Ví dụ: Xem ngay"
+    },
+    "header": {
+      "title": "Ví dụ: Tiệm Hoa Mộc",
+      "subtitle": "Ví dụ: Hoa tươi giao trong ngày"
+    },
+    "cta_oa": {
+      "title": "Ví dụ: Tiệm Hoa Mộc"
+    },
+    "benefits": {
+      "items": {
+        "title": "Ví dụ: Giao nhanh 2 giờ"
+      }
+    },
+    "cta": {
+      "title": "Ví dụ: Đặt lịch hôm nay"
+    },
+    "membership": {
+      "title": "Ví dụ: Thành viên thân thiết"
+    }
   }
 }

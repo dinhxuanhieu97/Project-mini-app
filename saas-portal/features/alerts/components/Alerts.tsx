@@ -74,11 +74,13 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
   const [preset, setPreset] = useState<SmtpPresetId>('gmail');
   const [error, setError] = useState<unknown>();
   const [notice, setNotice] = useState<string>();
+  const [verified, setVerified] = useState(false);
   const [pending, setPending] = useState<'save' | 'test'>();
   const busy = pending !== undefined;
   const fieldId = useId();
   const unsaved = useFormUnsaved();
   const t = useTranslations('alerts.email');
+  const ex = useTranslations('common.example');
   const format = useFormat();
 
   const load = useCallback((mode: 'settings' | 'delivery') => {
@@ -124,6 +126,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
     setPending('save');
     setError(undefined);
     setNotice(undefined);
+    setVerified(false);
     try {
       const r = await api<{ settings: AlertSettings }>(BASE, {
         method: 'PUT',
@@ -147,6 +150,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
       unsaved.clear();
       (form.elements.namedItem('smtpPassword') as HTMLInputElement).value = '';
       setNotice(t('saved'));
+      setVerified(true);
     } catch (err) {
       setError(err);
     } finally {
@@ -161,7 +165,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
     <div className="field">
       <label htmlFor={`${fieldId}-${name}`}>{label}</label>
       {props.type === 'password'
-        ? <PasswordInput id={`${fieldId}-${name}`} name={name} disabled={!isOwner || busy} {...props} />
+        ? <PasswordInput id={`${fieldId}-${name}`} name={name} disabled={!isOwner || busy} verified={name === 'password' && verified} {...props} />
         : <input id={`${fieldId}-${name}`} name={name} disabled={!isOwner || busy} {...props} />}
     </div>
   );
@@ -183,7 +187,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
         className="stack alert-email"
         aria-busy={busy}
         onSubmit={save}
-        onChange={(e) => { setNotice(undefined); unsaved.onChange(e); }}
+        onChange={(e) => { setNotice(undefined); setVerified(false); unsaved.onChange(e); }}
       >
         <fieldset className="alert-email__group">
           <legend>{t('config')}</legend>
@@ -193,24 +197,24 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
               options={[...SMTP_PRESETS.map((p) => ({ value: p.id, label: p.label })), { value: 'custom', label: t('other') }]} />
             {preset === 'custom' && (
               <div className="alert-email__smtp">
-                {input('smtpHost', t('host'), { defaultValue: s?.smtpHost, required: true, placeholder: 'smtp.tenmien.vn' })}
+                {input('smtpHost', t('host'), { defaultValue: s?.smtpHost, required: true, placeholder: ex('smtpHost') })}
                 <SelectMenu name="smtpPort" label={t('port')} defaultValue={String(s?.smtpPort ?? 465)} disabled={!isOwner || busy}
                   options={[{ value: '465', label: '465 (SSL)' }, { value: '587', label: '587 (STARTTLS)' }]} />
               </div>
             )}
-            {input('smtpUser', t('from'), { type: 'email', autoComplete: 'section-smtp username', defaultValue: s?.smtpUser, required: true })}
+            {input('smtpUser', t('from'), { type: 'email', autoComplete: 'section-smtp username', defaultValue: s?.smtpUser, required: true, placeholder: ex('email') })}
             {input('smtpPassword', t(preset === 'gmail' ? 'gmailPassword' : 'password'), {
               type: 'password',
               autoComplete: 'section-smtp new-password',
               required: !s,
-              placeholder: s ? t('passwordKept') : undefined,
+              placeholder: s ? t('passwordKept') : ex('mailPassword'),
               maxLength: 200,
             })}
-            {input('fromName', t('sender'), { defaultValue: s?.fromName, maxLength: 80 })}
+            {input('fromName', t('sender'), { defaultValue: s?.fromName, maxLength: 80, placeholder: ex('shopName') })}
             <div className="field">
               <label htmlFor={`${fieldId}-recipients`}>{t('recipients')}</label>
               <p className="alert-email__hint" id={`${fieldId}-recipients-hint`}>{t('recipientsHint')}</p>
-              <textarea id={`${fieldId}-recipients`} name="recipients" aria-describedby={`${fieldId}-recipients-hint`} rows={3} required disabled={!isOwner || busy} defaultValue={s?.recipients.join('\n')} />
+              <textarea id={`${fieldId}-recipients`} name="recipients" placeholder={ex('recipients')} aria-describedby={`${fieldId}-recipients-hint`} rows={3} required disabled={!isOwner || busy} defaultValue={s?.recipients.join('\n')} />
             </div>
           </div>
         </fieldset>
@@ -227,7 +231,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
           <fieldset className="alert-email__group">
             <legend>{t('confirm')}</legend>
             <div className="alert-email__fields">
-              {input('password', t('loginPassword'), { type: 'password', autoComplete: 'current-password', required: true, maxLength: 128 })}
+              {input('password', t('loginPassword'), { type: 'password', autoComplete: 'current-password', required: true, maxLength: 128, placeholder: ex('password') })}
             </div>
           </fieldset>
         )}

@@ -73,6 +73,10 @@ body { background: #e2e8f0; }
 .rt-field { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 13px; }
 .rt-field input { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--blk-border); border-radius: 8px; background: var(--blk-bg); color: var(--blk-text); width: 100%; box-sizing: border-box; }
 .rt-field input[aria-invalid='true'] { border-color: var(--blk-sale); }
+/* Dấu * sau nhãn của ô bắt buộc: tự hiện theo `required`, không viết tay dấu * vào nhãn. */
+.rt-field:has(:required) > :is(span, label):first-child::after,
+.rt-fieldset:has(:required) > legend::after,
+.rt-fb__consent .rt-choice:has(:required) > span::after { content: ' *'; content: ' *' / ''; color: var(--blk-sale); }
 
 .rt-done { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 24px 20px; text-align: center; color: var(--blk-muted); }
 .rt-done__tick { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--blk-primary); color: #fff; font-size: 28px; }

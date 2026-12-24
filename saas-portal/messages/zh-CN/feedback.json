@@ -17,12 +17,14 @@
     "answered": {
       "label": "给反馈人的回复",
       "hint": "反馈人会在 Mini App 中看到此回复。",
-      "submit": "发送回复"
+      "submit": "发送回复",
+      "example": "例如：周一上午会派人维修。"
     },
     "rejected": {
       "label": "不予处理的原因",
       "hint": "必填。反馈人会在 Mini App 中看到此原因。",
-      "submit": "保存原因"
+      "submit": "保存原因",
+      "example": "例如：此事不属于本坊管辖。"
     },
     "missing": "请输入回复内容",
     "missingReason": "请输入不予处理的原因",
