@@ -13,6 +13,15 @@ export interface LedgerEntry {
   createdAt: string;
 }
 
+/** Cách chuyển khoản vào tài khoản của nền tảng. */
+export interface TopupInfo {
+  bankCode: string;
+  accountNumber: string;
+  accountName: string;
+  content: string;
+  qrUrl: string;
+}
+
 export interface WalletView {
   balance: number;
   creditVnd: number;
@@ -20,7 +29,7 @@ export interface WalletView {
   topupCode: string | null;
   /** Chưa xác minh email thì không có thông tin chuyển khoản (S87). */
   emailVerified: boolean;
-  topup: { bankCode: string; accountNumber: string; accountName: string; content: string; qrUrl: string } | null;
+  topup: TopupInfo | null;
   ledger: LedgerEntry[];
 }
 
@@ -40,9 +49,6 @@ export function parseAmount(input: string): number | null {
   const n = Number(t);
   return n > 0 && n <= TOPUP_MAX && n % CREDIT_VND === 0 ? n : Number.NaN;
 }
-
-/** Còn thiếu bao nhiêu để mua; 0 nếu đủ. */
-export const shortfall = (balance: number, price: number) => Math.max(0, price - balance);
 
 /** Số Credit nhận được khi chuyển `vnd` đồng. */
 export const creditsFor = (vnd: number) => Math.floor(vnd / CREDIT_VND);

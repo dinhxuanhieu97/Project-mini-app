@@ -47,7 +47,7 @@ function sentencesIn(root: string) {
 /** Câu chỉ khách của Mini App gặp (luôn là tiếng Việt), webhook và lỗi trong nhật ký máy chủ: không ai đọc trong Portal. */
 const NOT_IN_PORTAL = [
   /^orders\/(pricing|orders\.service)\.ts:\d+ (Bạn đặt quá|Chọn lại chi nhánh|Giỏ hàng|Thông tin đặt hàng|Cửa hàng (không|chưa)|Xem lại nơi|Đóng rồi mở|Giá vừa|Có sản phẩm|Trong Zalo chưa trả)/,
-  /^payments\/gateways\.service\.ts:\d+ (Cửa hàng đang tạm ngưng nhận tiền|Đơn này không cần trả thêm|Đang tạo mã|Chưa tạo được mã trả tiền|Trong Zalo chưa trả)/,
+  /^payments\/gateways\.service\.ts:\d+ (Cửa hàng đang tạm ngưng nhận tiền|Đơn này không cần trả thêm|Đang tạo mã|Chưa tạo được mã trả tiền|\{\} không nhận số tiền của đơn này|Trong Zalo chưa trả)/,
   /^orders\/orders\.service\.ts:\d+ \{\} Tổng mới/,
   /^vouchers\/rule\.ts:\d+ (Không dùng được mã này|Bạn đã nhập sai mã|Mã \{\} \{\})/,
   /^stock\/stock\.ts:\d+ (\{\}\. \{\} rồi đặt lại|Chỉ còn \{\}|Hết hàng)/,

@@ -1,5 +1,5 @@
 'use client';
-import { type AssignableOrder, type BankTransaction } from '@saas/schema';
+import { GATEWAY_LABELS, type AssignableOrder, type BankTransaction } from '@saas/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { Icon } from '../../../components/ui/IconButton';
@@ -121,7 +121,7 @@ export function Transactions({ merchantId }: { merchantId: string }) {
                 <span className="muted txns__content">
                   {t.source === 'bank'
                     ? `${t.content || tr('txns.noContent')} · ${t.vaNumber ? tr('txns.va', { number: t.vaNumber }) : tr('txns.account', { number: t.accountNumber })}`
-                    : tr('txns.gateway', { id: t.content })}
+                    : tr('txns.gateway', { name: GATEWAY_LABELS[t.source], id: t.content })}
                 </span>
                 {t.handled && (
                   <div className="actions txns__content">
@@ -137,7 +137,7 @@ export function Transactions({ merchantId }: { merchantId: string }) {
                 )}
                 {action && t.review && picking !== t.id && (
                   <>
-                    {t.needsCheck && <span className="txns__content">{tr(`advice.${t.review}`)}</span>}
+                    {t.needsCheck && <span className="txns__content">{tr(`advice.${t.review}`, { name: t.source === 'bank' ? 'SePay' : GATEWAY_LABELS[t.source] })}</span>}
                     <div className="actions txns__content">
                       {action === 'assign' && (
                         <button type="button" className={t.needsCheck ? 'btn' : 'btn btn--ghost'} disabled={busy} onClick={() => setPicking(t.id)}>

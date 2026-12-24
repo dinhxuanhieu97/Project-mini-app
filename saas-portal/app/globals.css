@@ -707,8 +707,10 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .topup__presets [aria-pressed='true'] { border-color: var(--brand, #2242e2); color: var(--brand, #2242e2); }
 .topup__info { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
 .topup__info dt { color: var(--muted, #6b7280); }
-.topup__info dd { margin: 0; }
-.topup__code { font-family: ui-monospace, monospace; letter-spacing: 0.5px; }
+.topup__info { align-items: center; max-width: 380px; }
+.topup__info dd { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; margin: 0; }
+.topup__info .btn { flex: none; min-height: 44px; margin-block: -8px; }
+.topup__code { font-family: ui-monospace, monospace; letter-spacing: 0.5px; overflow-wrap: normal; }
 .topup__qr { border: 1px solid var(--border); border-radius: 12px; background: #fff; }
 .field-error { color: var(--danger); }
 .field input[aria-invalid='true'] { border-color: var(--danger); }
@@ -718,7 +720,20 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .table th { font-weight: 600; font-size: 13px; color: var(--muted, #6b7280); }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wallet-in { color: #047857; }
-.addon__short { display: grid; gap: 2px; justify-items: end; }
+.addon__price { display: grid; font-variant-numeric: tabular-nums; }
+.addon-wait { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.addon-wait > span:first-child { flex: 1 1 260px; }
+.addon-wait .btn { min-height: 44px; }
+/* Hộp mua tiện ích: bảng tiền và mã QR (S431). */
+.release-confirm.buy { width: min(600px, calc(100% - 32px)); max-width: none; }
+.buy h2:focus { outline: none; }
+.buy :is(h2, p) { margin: 0; }
+.buy-sum { display: grid; grid-template-columns: 1fr auto; row-gap: 8px; margin: 0; }
+.buy-sum dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.buy-sum__total { padding-top: 8px; border-top: 1px solid var(--border); font-weight: 700; font-size: 18px; }
+.topup--pay { justify-content: center; }
+.topup--pay .topup__qr { width: min(220px, 60vw); height: auto; }
+.topup--pay .topup__info { flex: 1 1 270px; }
 
 /* Quản trị nền tảng: nạp tiền cần xử lý (S83) */
 .ptx-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(380px, 40%)), 1fr)); gap: 12px; }

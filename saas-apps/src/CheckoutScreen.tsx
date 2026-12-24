@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { lineKey, priceCart, type Cart } from './cart';
 import { MoneyRows } from './MoneyRows';
 import { checkCustomer, loadPaymentMethods, loadQuote, submitOrder, type CustomerErrors, type CustomerForm, type PickupChoice } from './order';
-import { ACCOUNT_COPY, CART_COPY, VOUCHER_COPY } from './shop-copy';
+import { ACCOUNT_COPY, CART_COPY, GATEWAY_APPS, VOUCHER_COPY } from './shop-copy';
 import { VoucherSheet } from './VoucherSheet';
 
 interface Props {
@@ -118,7 +118,7 @@ export function CheckoutScreen(props: Props) {
   const method: PaymentMethod = quote.total > 0 && methods.includes(chosen) ? chosen : 'cod';
   const cod = isPickup ? CART_COPY.paymentPickup : CART_COPY.payment;
   const methodLabel = (m: PaymentMethod) => (m === 'cod' ? cod : isGateway(m) ? CART_COPY.gateway(GATEWAY_LABELS[m]) : CART_COPY.bank);
-  const methodNote = method === 'bank' ? CART_COPY.bankNote : isGateway(method) ? CART_COPY.gatewayNote(GATEWAY_LABELS[method]) : !isPickup && quote.shippingFee === undefined ? CART_COPY.paymentNoteFee : CART_COPY.paymentNote;
+  const methodNote = method === 'bank' ? CART_COPY.bankNote : isGateway(method) ? CART_COPY.gatewayNote(GATEWAY_APPS[method]) : !isPickup && quote.shippingFee === undefined ? CART_COPY.paymentNoteFee : CART_COPY.paymentNote;
 
   async function submit(e: FormEvent) {
     e.preventDefault();

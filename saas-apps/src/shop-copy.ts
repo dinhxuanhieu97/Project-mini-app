@@ -1,3 +1,8 @@
+import type { GatewayProvider } from '@saas/schema';
+
+/** App quét được mã của từng cổng. MoMo chưa xác nhận app ngân hàng quét được mã này nên chỉ nói MoMo. */
+export const GATEWAY_APPS: Record<GatewayProvider, string> = { zalopay: 'ZaloPay hoặc app ngân hàng', momo: 'MoMo' };
+
 /** Chữ giao diện của giỏ hàng và đặt hàng. Một chỗ để dễ sửa và giữ cách gọi thống nhất. */
 export const CART_COPY = {
   added: 'Đã thêm vào giỏ',
@@ -39,10 +44,10 @@ export const CART_COPY = {
   bank: 'Chuyển khoản ngân hàng',
   bankNote: 'Đặt hàng xong sẽ hiện mã QR. Tiền vào thẳng tài khoản của cửa hàng.',
   gateway: (name: string) => `Quét mã ${name}`,
-  gatewayNote: (name: string) => `Đặt hàng xong sẽ hiện mã QR, quét bằng ${name} hoặc app ngân hàng. Tiền vào thẳng tài khoản của cửa hàng.`,
+  gatewayNote: (apps: string) => `Đặt hàng xong sẽ hiện mã QR, quét bằng ${apps}. Tiền vào thẳng tài khoản của cửa hàng.`,
   gatewayTitle: 'Quét mã để trả tiền',
   gatewayQr: (name: string) => `Mã QR trả tiền qua ${name}`,
-  gatewayHint: (name: string) => `Mở ${name} hoặc app ngân hàng, quét mã này. Đang dùng chính điện thoại này thì chụp màn hình rồi chọn quét từ ảnh.`,
+  gatewayHint: (apps: string) => `Mở ${apps}, quét mã này. Đang dùng chính điện thoại này thì chụp màn hình rồi chọn quét từ ảnh.`,
   gatewayLeft: (time: string) => `Mã còn hiệu lực ${time}`,
   gatewayWait: 'Trả xong, trạng thái tự cập nhật sau ít phút.',
   gatewayExpired: 'Mã đã hết hạn. Bạn đã trả rồi thì không cần tạo mã mới, chờ vài phút để cửa hàng nhận được.',

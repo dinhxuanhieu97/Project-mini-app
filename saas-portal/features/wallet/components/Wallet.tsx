@@ -4,6 +4,9 @@ import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { TOPUP_PRESETS, creditsFor, formatCredit, formatDelta, parseAmount, type WalletView } from '../lib/wallet';
 import { BillingSection } from './BillingSection';
+import { TransferDetails } from './TransferDetails';
+import { useAddonOrder } from '../../entitlements/lib/useAddonOrder';
+import { addonName } from '../../entitlements/lib/usage';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError } from '../../../components/ui/ui';
 import { useFormat } from '../../../lib/i18n/provider';
@@ -13,7 +16,9 @@ import { Loading } from '../../../components/ui/Loading';
 export function Wallet() {
   const { shop, isManager } = useShop();
   const t = useTranslations('wallet');
+  const addons = useTranslations('entitlements');
   const format = useFormat();
+  const { order } = useAddonOrder(shop.id, isManager, 15_000);
   const [data, setData] = useState<WalletView>();
   const [error, setError] = useState<unknown>();
   const [input, setInput] = useState(() => format.number(500_000));
@@ -54,6 +59,11 @@ export function Wallet() {
         <span className="muted">{t('rate')}</span>
       </div>
       {error ? <ErrorBox error={error} /> : null}
+      {order?.status === 'pending' && (
+        <div className="alert alert--warn">
+          {t.rich('waiting', { name: addonName({ key: order.addonKey, name: order.name }, addons), addons: (c) => <a href="/addons">{c}</a> })}
+        </div>
+      )}
       <div className="page-cols">
         <div className="stack">
           <section className="card wallet-balance">
@@ -87,23 +97,7 @@ export function Wallet() {
                       </button>
                     ))}
                   </div>
-                  <dl className="topup__info">
-                    <dt>{t('topup.bank')}</dt>
-                    <dd>{data.topup.bankCode}</dd>
-                    <dt>{t('topup.account')}</dt>
-                    <dd>
-                      <strong>{data.topup.accountNumber}</strong>
-                    </dd>
-                    <dt>{t('topup.holder')}</dt>
-                    <dd>{data.topup.accountName}</dd>
-                    <dt>{t('topup.content')}</dt>
-                    <dd>
-                      <strong className="topup__code">{data.topup.content}</strong>{' '}
-                      <button type="button" className="btn btn--ghost" onClick={() => navigator.clipboard?.writeText(data.topup!.content)}>
-                        {t('topup.copy')}
-                      </button>
-                    </dd>
-                  </dl>
+                  <TransferDetails info={data.topup} />
                   <p className="muted">
                     {t('topup.contentHelp')}
                   </p>

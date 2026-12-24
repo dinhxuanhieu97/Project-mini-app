@@ -34,6 +34,7 @@ x-api-env: &api-env
   PLATFORM_SEPAY_KEY: ${PLATFORM_SEPAY_KEY:-}
   PLATFORM_VAT_RATE: ${PLATFORM_VAT_RATE:-}
   ZALOPAY_ENV: ${ZALOPAY_ENV:-}
+  MOMO_ENV: ${MOMO_ENV:-}
 
 services:
   db:
