@@ -42,6 +42,15 @@ describe('applyTemplate', () => {
     expect(find(after, 'quick_actions').props).toEqual(find(before, 'quick_actions').props);
   });
 
+  it('đổi sang mẫu có nút chat giữa thanh menu thì bật chat; mẫu khác không tắt chat của shop (S459)', () => {
+    const toTuDo = applyTemplate(tpl('fnb'), tpl('tu-do'), GOODS, 'X');
+    expect(toTuDo.features.miniChat).toBe(true);
+    expect(toTuDo.navigation.style).toEqual({ shape: 'raised' });
+    expect(applyTemplate(toTuDo, tpl('spa'), GOODS, 'X').features.miniChat).toBe(true);
+    const five = tpl('pho-dien');
+    expect(applyTemplate(five, tpl('tu-do'), GOODS, 'X').features.miniChat).toBe(false);
+  });
+
   it('giữ tỉ lệ banner, logo, khối đã ẩn, ảnh nền khối; bỏ màu riêng của khối và kiểu thanh menu', () => {
     const before = tpl('fnb');
     before.theme.logoUrl = 'https://cdn.test/logo.png';

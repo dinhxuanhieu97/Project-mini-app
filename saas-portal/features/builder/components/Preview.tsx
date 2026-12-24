@@ -10,7 +10,7 @@ import '@fontsource/be-vietnam-pro/latin-600.css';
 import '@fontsource/be-vietnam-pro/latin-700.css';
 import '@saas/blocks/src/blocks.css';
 import { BottomNav, ChatBubble, HomePage, themeVars, type BlockData } from '@saas/blocks';
-import type { AppConfig, RawBlock, SystemPage } from '@saas/schema';
+import { chatInNavCenter, type AppConfig, type RawBlock, type SystemPage } from '@saas/schema';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'use-intl';
 import { BlockTools } from './BlockTools';
@@ -105,20 +105,20 @@ export function Preview({ config, data, selected = null, onSelect, title, onBloc
             {onBlocksChange && selected && toolsTop !== null && <BlockTools blocks={config.pages.home.blocks} id={selected} top={toolsTop} onChange={onBlocksChange} />}
           </div>
           )}
-          {config.features.miniChat && page !== 'cart' && <ChatBubble onClick={() => undefined} />}
+          {config.features.miniChat && page !== 'cart' && !chatInNavCenter(config.navigation, true) && <ChatBubble onClick={() => undefined} />}
           {/* Bấm thanh menu cũng mở phần sửa, như bấm vào một khối. */}
           <div
             className={selected === NAV_BLOCK_ID ? 'phone__nav phone__nav--selected' : 'phone__nav'}
             onClickCapture={(e) => {
               e.stopPropagation();
               // Bấm mục nào thì xem trang đó, đồng thời mở phần sửa thanh menu.
-              const at = [...e.currentTarget.querySelectorAll('button')].indexOf((e.target as HTMLElement).closest('button')!);
+              const at = [...e.currentTarget.querySelectorAll('button:not(.blk-nav__item--chat)')].indexOf((e.target as HTMLElement).closest('button')!);
               const item = config.navigation.items[at];
               if (item) setPage(item.page);
               onSelect?.(NAV_BLOCK_ID);
             }}
           >
-            <BottomNav navigation={config.navigation} current={page} onSelect={() => undefined} />
+            <BottomNav navigation={config.navigation} current={page} onSelect={() => undefined} onChat={config.features.miniChat ? () => undefined : undefined} />
           </div>
         </div>
         </DeviceFrame>

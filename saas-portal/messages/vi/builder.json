@@ -565,6 +565,7 @@
     },
     "centerIs": "Mục ở giữa đang là {label}. Muốn đổi, dùng nút lên, xuống ở danh sách mục bên dưới.",
     "centerNeeds": "Kiểu này cần 3 hoặc 5 mục để có nút ở giữa. Bạn đang có {n} mục.",
+    "centerChat": "Nút ở giữa là Chat với shop. Nút hiện với khách khi đã nhập mã Zalo OA trong Thông tin cửa hàng.",
     "centerAdd": "Thêm một mục",
     "tones": "Màu thanh menu",
     "tone": {

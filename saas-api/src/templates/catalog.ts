@@ -7,7 +7,7 @@ import { banLeA } from './ban-le-a';
 import { banLeB } from './ban-le-b';
 import { banLeC } from './ban-le-c';
 import { cauVong } from './giao-duc-cau-vong';
-import type { AppConfigInput, BlockProps, BuiltinIcon, ContentKind, Link, SystemPage } from '@saas/schema';
+import type { AppConfigInput, BlockProps, BuiltinIcon, ContentKind, Link, NavStyle, SystemPage } from '@saas/schema';
 
 /** Đích bắt buộc khai: nhãn hứa gì thì nút mở đúng thứ đó (S159). `chat_oa` là chat với Zalo OA của shop. */
 type Action = [label: string, icon: BuiltinIcon, to: SystemPage | 'chat_oa'];
@@ -45,7 +45,9 @@ export interface TemplateDef {
   oa?: { title: string; description?: string; buttonLabel: string; variant?: 'card' | 'follow' | 'chat' };
   /** Thanh dưới, tối đa 5 mục. Bỏ trống thì dùng bốn mục mặc định. */
   navigation?: { page: SystemPage; label: string }[];
-  /** Nút chat Zalo nổi ở góc màn hình. */
+  /** Kiểu thanh dưới. Bỏ trống thì dùng thanh mặc định. */
+  navShape?: NonNullable<NavStyle['shape']>;
+  /** Nút chat Zalo: nổi ở góc, hoặc ở giữa thanh dưới khi `navShape` có nút giữa và số mục chẵn (S459). */
   miniChat?: boolean;
   cta?: BlockProps<'cta'> & { variant?: 'card' | 'banner' };
   homeOrder?: readonly HomeBlockId[];
@@ -654,6 +656,7 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
         services ? { page: 'orders', label: 'Lịch hẹn' } : { page: 'cart', label: 'Giỏ hàng' },
         { page: 'account', label: 'Cá nhân' },
       ],
+      ...(t.navShape ? { style: { shape: t.navShape } } : {}),
     },
     pages: {
       home: {

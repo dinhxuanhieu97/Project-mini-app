@@ -229,6 +229,18 @@ describe('kiểu thanh menu và khung khối (S183)', () => {
     for (const n of [2, 4]) expect(draw(n)).not.toMatch(/blk-nav--|--center/);
   });
 
+  it.each(['raised', 'notch'] as const)('kiểu %s, số mục chẵn, có chat: nút chat đứng giữa; số mục lẻ thì giữ mục ở giữa (S459)', (shape) => {
+    const pages = ['home', 'products', 'cart', 'promotions', 'account'] as const;
+    const draw = (n: number) =>
+      renderToStaticMarkup(<BottomNav navigation={{ showLabels: true, items: pages.slice(0, n).map((p) => ({ page: p, label: p })), style: { shape } }} current="home" onSelect={() => undefined} onChat={() => undefined} />);
+    for (const n of [2, 4]) {
+      const buttons = draw(n).split('<button').slice(1);
+      expect(draw(n)).toContain(`blk-nav--${shape}`);
+      expect(buttons.map((b) => b.includes('aria-label="Chat với cửa hàng"'))).toEqual(Array.from({ length: n + 1 }, (_, i) => i === n / 2));
+    }
+    expect(draw(5)).not.toContain('blk-nav__item--chat');
+  });
+
   it('thanh lõm vẽ nền ở lớp riêng nên không gắn nền, viền, bóng lên khung (S401)', () => {
     const config = validConfig(defaultAppConfig('x'));
     const navigation = { showLabels: true, items: config.navigation.items.slice(0, 3), style: { shape: 'notch' as const, background: '#0f172a', radius: 16, margin: 8, shadow: 'md' as const, border: true } };

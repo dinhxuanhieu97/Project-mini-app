@@ -1,5 +1,5 @@
 import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, openVouchers, SEARCH_COPY, SearchPage, ServiceDetail, accountMenu, stockLeft, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
-import type { Link, OrderReceipt, SystemPage } from '@saas/schema';
+import { chatInNavCenter, type Link, type OrderReceipt, type SystemPage } from '@saas/schema';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { announceOpened } from './embed';
 import { BookingPlaced, BookingScreen, MyBookings, ServicesScreen } from './BookingScreens';
@@ -340,6 +340,9 @@ export function App() {
   const openFeedback = () => setNav((n) => go(n, { page: 'feedback' }));
   const showsFeedback = feedbackRefs.length > 0 || feedbackTab;
   const showsLookup = lookupTab || savedLookups.length > 0 || JSON.stringify(config.pages.home).includes('"page":"lookup"');
+  const openChat = () => void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg));
+  // Bản xem mẫu chưa nối OA vẫn cho thấy nút chat ở giữa thanh menu; cửa hàng thật phải nối OA mới hiện.
+  const navChat = config.features.miniChat && (!!oaId || !!result.launch.demo);
   const openPrivacy = () => setNav((n) => go(n, { page: 'privacy' }));
   const services = () => setNav(tab('services'));
   const searchHint = String(config.pages.home.blocks.find((b) => b.type === 'header')?.props.searchPlaceholder ?? '');
@@ -585,11 +588,11 @@ export function App() {
           )}
         </div>
       )}
-      {!noNav && view.page !== 'cart' && config.features.miniChat && oaId && (
-        <ChatBubble onClick={() => void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg))} />
+      {!noNav && view.page !== 'cart' && config.features.miniChat && oaId && !chatInNavCenter(config.navigation, true) && (
+        <ChatBubble onClick={openChat} />
       )}
       {!noNav && (
-        <BottomNav navigation={config.navigation} current={view.page as SystemPage} badges={{ cart: count }} onSelect={(p) => setNav(tab(p))} />
+        <BottomNav navigation={config.navigation} current={view.page as SystemPage} badges={{ cart: count }} onSelect={(p) => setNav(tab(p))} onChat={navChat ? openChat : undefined} />
       )}
       {toast && (
         <div className="rt-toast" role="status">
