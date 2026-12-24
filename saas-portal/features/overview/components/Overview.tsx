@@ -1,6 +1,6 @@
 'use client';
 import { ZaloPreviewCard } from './ZaloPreviewCard';
-import type { AppConfig, SetupStatus } from '@saas/schema';
+import type { AppConfig, SetupStatus, StagedCounts } from '@saas/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -25,6 +25,7 @@ import { Icon } from '../../../components/ui/IconButton';
 interface Draft {
   revision: number;
   config: AppConfig;
+  staged: StagedCounts;
 }
 export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
   const { shop, canEdit } = useShop();
@@ -89,6 +90,8 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
       throw e;
     });
     setReleases([r, ...latest.map((release) => ({ ...release, published: false }))]);
+    setDraft((d) => d && { ...d, staged: { add: 0, remove: 0 } });
+    setContentVersion((n) => n + 1);
     setPreview((n) => n + 1);
     setView('live');
     setConfirming(false);
@@ -142,7 +145,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
         {published && <PublishedDialog appUrl={appUrl} onClose={() => setPublished(false)} />}
         {showQr && live && <PublishedDialog appUrl={appUrl} version={live.version} onClose={() => setShowQr(false)} />}
         {confirming && (
-          <PublishConfirm base={base} merchantId={m} draft={draft.config} shopName={shop.name} liveVersion={live?.version} busy={busy} onConfirm={publish} warning={replaceWarning} onCancel={() => { setConfirming(false); setReplaceWarning(undefined); }} />
+          <PublishConfirm base={base} merchantId={m} draft={draft.config} staged={draft.staged} shopName={shop.name} liveVersion={live?.version} busy={busy} onConfirm={publish} warning={replaceWarning} onCancel={() => { setConfirming(false); setReplaceWarning(undefined); }} />
         )}
         <section className="card">
           <h2>{t('web.title')}</h2>

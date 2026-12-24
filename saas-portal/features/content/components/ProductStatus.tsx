@@ -25,11 +25,11 @@ export function StatusTabs({ view, counts, onChange }: { view: StatusView; count
 }
 
 /** Công tắc bán / bản nháp ngay trên dòng sản phẩm. Người chỉ xem thì thấy chữ. */
-export function StatusSwitch({ title, on, canEdit, disabled, onChange }: { title: string; on: boolean; canEdit: boolean; disabled: boolean; onChange: (on: boolean) => void }) {
+export function StatusSwitch({ title, on, pending = false, canEdit, disabled, onChange }: { title: string; on: boolean; /** Hàng demo chờ xuất bản: đã có nhãn riêng, chưa phải đang bán. */ pending?: boolean; canEdit: boolean; disabled: boolean; onChange: (on: boolean) => void }) {
   const t = useTranslations('content.status');
   return (
     <div className="sell">
-      <span className={on ? 'badge badge--done' : 'badge'}>{t(on ? 'published' : 'draft')}</span>
+      {!(pending && on) && <span className={on ? 'badge badge--done' : 'badge'}>{t(on ? 'published' : 'draft')}</span>}
       {canEdit && <button type="button" role="switch" className="switch" aria-checked={on} aria-label={t('sell', { name: title })} disabled={disabled} onClick={() => onChange(!on)} />}
     </div>
   );

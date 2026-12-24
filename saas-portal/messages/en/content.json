@@ -171,7 +171,8 @@
     "nowTrashed": "Moved “{name}” to the trash.",
     "restored": "Restored “{name}” as a draft. Turn on the switch to sell it again.",
     "undone": "Change to “{name}” undone.",
-    "purged": "Permanently deleted “{name}”."
+    "purged": "Permanently deleted “{name}”.",
+    "nowPending": "“{name}” will be on sale when you publish."
   },
   "page": {
     "home": "Home",
@@ -276,5 +277,11 @@
     "nothing": "There are no products to import.",
     "willCreateCategories": "Will create categories: {names}.",
     "createdCategories": "Created categories: {names}."
+  },
+  "staged": {
+    "add": "Waiting to publish",
+    "remove": "Removed when you publish",
+    "help": "You changed the template. Customers can’t see “Waiting to publish” items yet, and still see “Removed when you publish” items.",
+    "open": "Open Design to publish"
   }
 }

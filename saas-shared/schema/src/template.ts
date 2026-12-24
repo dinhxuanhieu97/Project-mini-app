@@ -26,13 +26,25 @@ export const TemplateDetails = z.object({ products: DetailText.default({}), post
 export type TemplateDetails = z.infer<typeof TemplateDetails>;
 
 /** Chủ tài khoản đã đăng nhập tạo thêm cửa hàng từ mẫu. */
-export const NewShopInput = z.object({ shopName: ShortText.min(1, 'Nhập tên cửa hàng'), templateSlug: TemplateSlug }).strict();
+/** `importSample`: chép nội dung mẫu vào cửa hàng mới; không gửi thì có chép. */
+export const NewShopInput = z.object({ shopName: ShortText.min(1, 'Nhập tên cửa hàng'), templateSlug: TemplateSlug, importSample: z.boolean().optional() }).strict();
 export type NewShopInput = z.infer<typeof NewShopInput>;
 
-/** Đổi mẫu cho cửa hàng đang có (S169). `revision` là bản nháp người dùng đang nhìn thấy. */
-/** `importSample`: thêm hàng mẫu (ảnh, sản phẩm, danh mục…) vào kho ở trạng thái ẩn; không xóa hay ghi đè hàng đang có. */
-export const SwitchTemplateInput = z.object({ revision: z.number().int(), templateSlug: TemplateSlug, importSample: z.boolean().optional() }).strict();
+/**
+ * Đổi mẫu cho cửa hàng đang có (S169). `revision` là bản nháp người dùng đang nhìn thấy.
+ * `clearOld`: gỡ nội dung đang có. `importSample`: thêm dữ liệu demo của mẫu.
+ * Cả hai chỉ đổi bản xem trước; khách thấy khi xuất bản.
+ */
+export const SwitchTemplateInput = z.object({ revision: z.number().int(), templateSlug: TemplateSlug, clearOld: z.boolean().optional(), importSample: z.boolean().optional() }).strict();
 export type SwitchTemplateInput = z.infer<typeof SwitchTemplateInput>;
+
+/** Nội dung chờ xuất bản sau khi đổi mẫu. */
+export interface StagedCounts {
+  /** Mục demo sẽ có khi xuất bản. */
+  add: number;
+  /** Mục cũ sẽ gỡ khi xuất bản. */
+  remove: number;
+}
 
 /** Số mục nội dung còn dùng ảnh mẫu cũ, và số mục vừa được đổi ảnh. */
 export interface SampleImagesStatus {

@@ -6,6 +6,7 @@ import { isLocalUrl } from '../../../features/builder/lib/qr';
 import { PhonePreview } from '../../../features/templates/components/TemplatePhone';
 import { LoadError } from '../../../features/templates/components/Retry';
 import { TemplateCard } from '../../../features/templates/components/TemplateCard';
+import { UseTemplate } from '../../../features/templates/components/UseTemplate';
 import { relatedTemplates, templateDemoLink, templateFacts, templateScene, templateText } from '../../../features/templates/lib/templates';
 import { translator } from '../../../lib/i18n/messages';
 import { getLocale } from '../../../lib/i18n/server';
@@ -39,9 +40,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           <h1>{text.name}</h1>
           <p className="g-price">{t('detail.free')}</p>
           <p className="g-lead">{text.summary}</p>
-          <Link className="btn btn--big g-show__use" href={`/kho-mau/${template.slug}/tao`}>
-            {t.rich('detail.use', { arrow: (arrow) => <span key="arrow" aria-hidden="true">{arrow}</span> })}
-          </Link>
+          <UseTemplate slug={template.slug} name={text.name} />
           <ScanPanel
             url={demo}
             label={t('detail.qr', { name: text.name })}
