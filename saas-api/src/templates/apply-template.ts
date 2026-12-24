@@ -2,7 +2,7 @@
  * Đổi mẫu cho cửa hàng đang có (S169): lấy màu, nền, thứ tự và kiểu khối của mẫu; giữ chữ, ảnh, nút, menu của shop.
  * Mã thuần. `postsImported`: bài viết của mẫu được chép vào shop cùng lúc, nên lối tắt tới bài đó dùng được (S440).
  */
-import { BLOCK_DEFINITIONS, isBlockType, type AppConfig, type BuiltinIcon, type Link, type RawBlock } from '@saas/schema';
+import { BLOCK_DEFINITIONS, chatInNavCenter, isBlockType, type AppConfig, type BuiltinIcon, type Link, type RawBlock } from '@saas/schema';
 
 export type ContentCounts = Record<'product' | 'service' | 'category' | 'banner' | 'promotion' | 'post', { total: number; visible: number }>;
 
@@ -82,10 +82,14 @@ export function applyTemplate(current: AppConfig, template: AppConfig, counts: C
   });
 
   const { style: _style, ...menu } = empty ? template.navigation : current.navigation;
+  const navigation = { ...menu, ...(template.navigation.style ? { style: template.navigation.style } : {}) };
+  // Mẫu có nút chat đứng giữa thanh menu: bật chat để kiểu thanh đó còn nút giữa. Không tắt chat của shop (S459).
+  const chat = template.features.miniChat && chatInNavCenter(navigation, true);
   return {
     ...current,
+    ...(chat ? { features: { ...current.features, miniChat: true } } : {}),
     theme: { ...template.theme, ...(current.theme.logoUrl ? { logoUrl: current.theme.logoUrl } : {}) },
-    navigation: { ...menu, ...(template.navigation.style ? { style: template.navigation.style } : {}) },
+    navigation,
     pages: { home: { background: template.pages.home.background, blocks: result } },
   };
 

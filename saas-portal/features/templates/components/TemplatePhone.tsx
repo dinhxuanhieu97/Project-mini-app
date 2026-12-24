@@ -94,7 +94,7 @@ export function PhonePreview({ template, width, fit = 'fixed', scrollable = fals
           </div>
         </div>
         <div inert>
-          <BottomNav navigation={template.config.navigation} current="home" onSelect={() => undefined} />
+          <BottomNav navigation={template.config.navigation} current="home" onSelect={() => undefined} onChat={template.config.features.miniChat ? () => undefined : undefined} />
         </div>
       </div>
     </div>

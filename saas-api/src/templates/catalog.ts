@@ -52,7 +52,7 @@ export interface TemplateDef {
   oa?: { title: string; description?: string; buttonLabel: string; variant?: 'card' | 'follow' | 'chat' };
   /** Thanh dưới, tối đa 5 mục. Bỏ trống thì dùng bốn mục mặc định. */
   navigation?: { page: SystemPage; label: string }[];
-  /** Nút chat Zalo nổi ở góc màn hình. */
+  /** Nút chat Zalo: nổi ở góc, hoặc ở giữa thanh dưới khi `NAV_SHAPES` ghi kiểu có nút giữa và số mục chẵn (S459). */
   miniChat?: boolean;
   cta?: BlockProps<'cta'> & { variant?: 'card' | 'banner' };
   homeOrder?: readonly HomeBlockId[];

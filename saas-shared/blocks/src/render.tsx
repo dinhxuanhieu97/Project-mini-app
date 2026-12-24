@@ -1,5 +1,5 @@
-import { hasNavCenter, navCenter, type AppConfig, type BlockProps, type BlockType, type BuiltinIcon, type RawBlock, type SystemPage } from '@saas/schema';
-import type { CSSProperties, ReactElement } from 'react';
+import { chatInNavCenter, hasNavCenter, navCenter, type AppConfig, type BlockProps, type BlockType, type BuiltinIcon, type RawBlock, type SystemPage } from '@saas/schema';
+import { Fragment, type CSSProperties, type ReactElement } from 'react';
 import {
   BannerBlock,
   BenefitsBlock,
@@ -189,22 +189,33 @@ export function BottomNav({
   current,
   onSelect,
   badges,
+  onChat,
 }: {
   navigation: AppConfig['navigation'];
   current: SystemPage;
   onSelect: (page: SystemPage) => void;
   /** Số hiện trên biểu tượng, ví dụ số món trong giỏ. */
   badges?: Partial<Record<SystemPage, number>>;
+  /** Có thì thanh kiểu nút giữa với số mục chẵn đặt nút chat vào giữa (S459). */
+  onChat?: () => void;
 }) {
   const look = navigation.style;
   const center = navCenter(navigation);
-  // Số mục chẵn thì không có mục ở giữa: vẽ như thanh thường, không bỏ trống chỗ khoét.
-  const shape = hasNavCenter(look) && center === null ? undefined : look?.shape;
+  const chatAt = chatInNavCenter(navigation, !!onChat) ? navigation.items.length / 2 : null;
+  // Số mục chẵn mà không có nút chat thì không có gì ở giữa: vẽ như thanh thường, không bỏ trống chỗ khoét.
+  const shape = hasNavCenter(look) && center === null && chatAt === null ? undefined : look?.shape;
   return (
     <nav className={shape ? `blk-nav blk-nav--${shape}` : 'blk-nav'} aria-label="Điều hướng chính" style={navStyle(look, shape === 'notch')}>
       {navigation.items.map((item, i) => (
+        <Fragment key={item.page}>
+        {i === chatAt && (
+          <button type="button" className="blk-nav__item blk-nav__item--center blk-nav__item--chat" aria-label="Chat với cửa hàng" onClick={onChat}>
+            <span className="blk-nav__icon-wrap">
+              <Icon name="chat" size={24} className="blk-nav__icon" />
+            </span>
+          </button>
+        )}
         <button
-          key={item.page}
           type="button"
           className={`blk-nav__item${item.page === current ? ' blk-nav__item--active' : ''}${i === center ? ' blk-nav__item--center' : ''}`}
           aria-current={item.page === current ? 'page' : undefined}
@@ -217,6 +228,7 @@ export function BottomNav({
           </span>
           {navigation.showLabels && <span className="blk-nav__label">{item.label}</span>}
         </button>
+        </Fragment>
       ))}
     </nav>
   );

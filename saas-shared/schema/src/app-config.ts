@@ -15,7 +15,7 @@ export const Theme = z
 /** Kiểu thanh menu. Không có mặc định: cấu hình cũ giữ nguyên, để trống thì theo CSS của runtime. */
 export const NavStyle = z
   .object({
-    /** Gạch chân, nút giữa nổi, nút giữa lõm, biểu tượng đậm, viên thuốc (S401, S402). Nút giữa chỉ vẽ khi số mục lẻ. */
+    /** Gạch chân, nút giữa nổi, nút giữa lõm, biểu tượng đậm, viên thuốc (S401, S402). Nút giữa chỉ vẽ khi số mục lẻ, hoặc số mục chẵn có nút chat đứng giữa (S459). */
     shape: z.enum(['underline', 'raised', 'notch', 'solid', 'pill']).optional(),
     background: HexColor.optional(),
     color: HexColor.optional(),
@@ -39,6 +39,10 @@ export const hasNavCenter = (style: NavStyle | undefined) => style?.shape === 'r
 export function navCenter(nav: { items: readonly unknown[]; style?: NavStyle }): number | null {
   return hasNavCenter(nav.style) && nav.items.length >= 3 && nav.items.length % 2 === 1 ? (nav.items.length - 1) / 2 : null;
 }
+
+/** Bật chat và số mục chẵn thì nút chat đứng giữa thanh menu, thay cho nút nổi ở góc (S459). */
+export const chatInNavCenter = (nav: { items: readonly unknown[]; style?: NavStyle }, miniChat: boolean) =>
+  miniChat && hasNavCenter(nav.style) && nav.items.length % 2 === 0;
 
 export const Navigation = z
   .object({

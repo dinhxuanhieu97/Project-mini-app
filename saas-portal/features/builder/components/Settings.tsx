@@ -97,7 +97,7 @@ export function NavEditor({ config, disabled, onChange }: Edit) {
 
   return (
     <fieldset disabled={disabled} className="card">
-      <NavStylePicker nav={nav} theme={config.theme} onChange={(navigation) => onChange({ ...config, navigation })} />
+      <NavStylePicker nav={nav} miniChat={config.features.miniChat} theme={config.theme} onChange={(navigation) => onChange({ ...config, navigation })} />
       <div className="field" role="group" aria-label={t('tones')}>
         <span>{t('tones')}</span>
         <div className="tabs">

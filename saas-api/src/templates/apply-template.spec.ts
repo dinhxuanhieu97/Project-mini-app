@@ -42,6 +42,15 @@ describe('applyTemplate', () => {
     expect(find(after, 'quick_actions').props).toEqual(find(before, 'quick_actions').props);
   });
 
+  it('đổi sang mẫu có nút chat giữa thanh menu thì bật chat; mẫu khác không tắt chat của shop (S459)', () => {
+    const toTuDo = applyTemplate(tpl('fnb'), tpl('tu-do'), GOODS, 'X');
+    expect(toTuDo.features.miniChat).toBe(true);
+    expect(toTuDo.navigation.style).toEqual({ shape: 'raised' });
+    expect(applyTemplate(toTuDo, tpl('spa'), GOODS, 'X').features.miniChat).toBe(true);
+    const five = tpl('pho-dien');
+    expect(applyTemplate(five, tpl('tu-do'), GOODS, 'X').features.miniChat).toBe(false);
+  });
+
   it('giữ tỉ lệ banner, logo, khối đã ẩn, ảnh nền khối; bỏ màu riêng của khối; thanh menu theo kiểu của mẫu', () => {
     const before = tpl('fnb');
     before.theme.logoUrl = 'https://cdn.test/logo.png';
@@ -52,7 +61,7 @@ describe('applyTemplate', () => {
     const after = applyTemplate(valid(before), tpl('spa'), GOODS, 'X');
     expect(after.theme.logoUrl).toBe('https://cdn.test/logo.png');
     expect(after.navigation.style).toEqual({ shape: 'pill' });
-    expect(applyTemplate(valid(before), tpl('tu-do'), GOODS, 'X').navigation.style).toBeUndefined();
+    expect(applyTemplate(valid(before), tpl('vai-va-pho'), GOODS, 'X').navigation.style).toBeUndefined();
     expect(find(after, 'banner')).toMatchObject({ variant: '3:1', hidden: true });
     expect(find(after, 'header').props.style).toEqual({ radius: 8 });
     expect(find(after, 'product_grid').props.style).toEqual({ titleColor: '#ffffff', backgroundImage: 'https://cdn.test/nen.png' });

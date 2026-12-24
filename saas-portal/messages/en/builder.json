@@ -567,6 +567,7 @@
     },
     "centerIs": "The center item is {label}. To change it, use the up and down buttons in the item list below.",
     "centerNeeds": "This style needs 3 or 5 items to have a center button. You have {n}.",
+    "centerChat": "The center button is Chat with the shop. Customers see it once you enter your Zalo OA ID in Shop details.",
     "centerAdd": "Add one item",
     "tones": "Menu bar color",
     "tone": {

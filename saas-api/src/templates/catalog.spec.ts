@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { validateAppConfig, type Link } from '@saas/schema';
+import { AppConfig, chatInNavCenter, validateAppConfig, type Link } from '@saas/schema';
 import { expectedBanLeA } from './ban-le-a.expected';
 import { expectedBanLeB } from './ban-le-b.expected';
 import { expectedBanLeC } from './ban-le-c.expected';
@@ -247,4 +247,9 @@ describe.each(TEMPLATES.map((t) => [t.slug, t] as const))('ảnh mẫu %s', (slu
     const credits = JSON.parse(readFileSync(join(dir, 'credits.json'), 'utf8')) as { images: { file: string }[] };
     expect(credits.images.map(({ file }) => file).sort()).toEqual(images.map((n) => `${n}.jpg`).sort());
   });
+});
+
+it('Tủ Đồ có nút chat đứng giữa thanh dưới (S459)', () => {
+  const config = AppConfig.parse(templateConfig(findTemplate('tu-do')!, 'Shop'));
+  expect(chatInNavCenter(config.navigation, config.features.miniChat)).toBe(true);
 });

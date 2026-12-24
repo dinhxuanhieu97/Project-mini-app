@@ -352,6 +352,8 @@
   width: 48px; height: 48px; margin: -28px 0 calc(var(--nav-icon, 20px) - 20px); box-shadow: 0 0 0 4px var(--nav-bg, #fff);
 }
 .blk-nav--notch .blk-nav__item--center .blk-nav__icon-wrap { width: 44px; height: 44px; margin: -34px 0 calc(var(--nav-icon, 20px) - 10px); box-shadow: 0 0 0 2px var(--nav-bg, #fff); }
+/* Nút chat không có chữ nên hạ xuống, gần như nằm gọn trong thanh (S459). */
+.blk-nav--raised .blk-nav__item--chat .blk-nav__icon-wrap { margin: -14px 0 0; }
 /* Thanh lõm chồng lên cuối trang 30px để chỗ khoét nhìn xuyên thấy nội dung, không phải một mảng trống. */
 .blk-nav--notch {
   margin: calc(var(--nav-margin, 0px) - 30px) var(--nav-margin, 0px) var(--nav-margin, 0px);
