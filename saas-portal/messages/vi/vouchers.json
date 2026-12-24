@@ -100,7 +100,16 @@
     "submit": "Tạo mã",
     "save": "Lưu thay đổi",
     "stop": "Dừng mã",
-    "used": "Đã dùng {uses}, đã giảm cho khách {amount}."
+    "used": "Đã dùng {uses}, đã giảm cho khách {amount}.",
+    "style": "Mẫu vé",
+    "styles": {
+      "stub": "Cuống màu",
+      "header": "Dải đầu",
+      "solid": "Nền đặc",
+      "perforated": "Răng cưa",
+      "framed": "Khung lõm góc",
+      "striped": "Sọc chéo"
+    }
   },
   "confirm": {
     "title": "Kiểm tra lại mức giảm",

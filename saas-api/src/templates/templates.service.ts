@@ -92,9 +92,9 @@ export class TemplatesService {
   /**
    * Chép ảnh và nội dung mẫu vào cửa hàng, trong transaction đang mở của chính cửa hàng đó.
    * Trả về mã các ảnh đã ghi: transaction thất bại thì nơi gọi phải xóa chúng (cửa hàng mới thì MediaService.discard cả thư mục).
-   * `hidden`: thêm ở trạng thái ẩn, cho cửa hàng đang có (khách không thấy cho đến khi chủ shop bật). `checkRoom`: kiểm hạn mức dung lượng trước.
+   * `staged`: chờ xuất bản, cho cửa hàng đang có (chỉ bản xem trước thấy). `checkRoom`: kiểm hạn mức dung lượng trước.
    */
-  async copyInto(c: PoolClient, merchantId: string, slug: string, opts: { hidden?: boolean; checkRoom?: boolean } = {}): Promise<string[]> {
+  async copyInto(c: PoolClient, merchantId: string, slug: string, opts: { staged?: boolean; checkRoom?: boolean } = {}): Promise<string[]> {
     const t = this.get(slug);
     const entries = templateContent(t);
     if (opts.checkRoom) await this.media.assertRoom(c, entries.reduce((n, e) => n + this.image(slug, e.image).length, 0));
@@ -105,9 +105,9 @@ export class TemplatesService {
       written.push(imageId);
       const id = uuidv7();
       await c.query(
-        `INSERT INTO content_items (id, merchant_id, kind, title, data, image_id, sort_order, parent_id, visible)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [id, merchantId, e.kind, e.title, CONTENT_DATA[e.kind].parse(e.data), imageId, e.sortOrder, e.category ? categoryIds.get(e.category) : null, !opts.hidden],
+        `INSERT INTO content_items (id, merchant_id, kind, title, data, image_id, sort_order, parent_id, visible, staged)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [id, merchantId, e.kind, e.title, CONTENT_DATA[e.kind].parse(e.data), imageId, e.sortOrder, e.category ? categoryIds.get(e.category) : null, !opts.staged, opts.staged ? 'add' : null],
       );
       if (e.kind === 'category') categoryIds.set(e.title, id);
     }
@@ -119,10 +119,5 @@ export class TemplatesService {
     const n: Record<string, number> = {};
     for (const e of templateContent(this.get(slug))) n[e.kind] = (n[e.kind] ?? 0) + 1;
     return n;
-  }
-
-  /** Xóa file ảnh đã ghi khi transaction hủy. */
-  async discardImages(merchantId: string, ids: string[]): Promise<void> {
-    await Promise.all(ids.map((id) => this.media.removeFile(merchantId, id)));
   }
 }

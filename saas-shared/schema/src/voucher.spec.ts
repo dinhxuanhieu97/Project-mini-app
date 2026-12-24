@@ -7,7 +7,7 @@ const messages = (over: object) => VoucherInput.safeParse({ ...base, ...over }).
 describe('biểu mẫu mã giảm giá', () => {
   it('điền tối thiểu là đủ; mã đưa về chữ hoa, bỏ dấu cách', () => {
     expect(VoucherInput.parse({ ...base, code: ' lan 20 ' })).toEqual({
-      ...base, code: 'LAN20', name: '', maxDiscount: null, minSubtotal: 0, totalLimit: null, perCustomerLimit: 1, listed: true,
+      ...base, code: 'LAN20', name: '', maxDiscount: null, minSubtotal: 0, totalLimit: null, perCustomerLimit: 1, listed: true, style: 'stub',
     });
   });
 

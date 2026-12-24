@@ -1,0 +1,72 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-24",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner 1",
+      "source": "https://www.pexels.com/photo/5905458/"
+    },
+    {
+      "file": "1.jpg",
+      "use": "Banner 2",
+      "source": "https://www.pexels.com/photo/36650154/"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Banner 3",
+      "source": "https://www.pexels.com/photo/5412111/"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Khóa Toán 9",
+      "source": "https://www.pexels.com/photo/5905611/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Khóa Tiếng Anh",
+      "source": "https://www.pexels.com/photo/6502823/"
+    },
+    {
+      "file": "5.jpg",
+      "use": "Khóa Ngữ văn 9",
+      "source": "https://www.pexels.com/photo/8447303/"
+    },
+    {
+      "file": "6.jpg",
+      "use": "Khóa Hóa học 10",
+      "source": "https://www.pexels.com/photo/9628800/"
+    },
+    {
+      "file": "7.jpg",
+      "use": "Khóa Lập trình",
+      "source": "https://www.pexels.com/photo/34804001/"
+    },
+    {
+      "file": "8.jpg",
+      "use": "Khóa Vẽ màu nước",
+      "source": "https://www.pexels.com/photo/34334765/"
+    },
+    {
+      "file": "9.jpg",
+      "use": "Bài lập lịch tự học",
+      "source": "https://www.pexels.com/photo/5124873/"
+    },
+    {
+      "file": "10.jpg",
+      "use": "Bài ghi nhớ bằng thẻ màu",
+      "source": "https://www.pexels.com/photo/5554657/"
+    },
+    {
+      "file": "11.jpg",
+      "use": "Ưu đãi buổi học thử",
+      "source": "https://www.pexels.com/photo/5538581/"
+    },
+    {
+      "file": "12.jpg",
+      "use": "Ưu đãi rủ bạn cùng học",
+      "source": "https://www.pexels.com/photo/5553053/"
+    }
+  ]
+}

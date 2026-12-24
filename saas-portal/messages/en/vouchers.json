@@ -100,7 +100,16 @@
     "submit": "Create voucher",
     "save": "Save changes",
     "stop": "Stop voucher",
-    "used": "Used: {uses}. Discount given: {amount}."
+    "used": "Used: {uses}. Discount given: {amount}.",
+    "style": "Voucher design",
+    "styles": {
+      "stub": "Color stub",
+      "header": "Top band",
+      "solid": "Solid",
+      "perforated": "Serrated",
+      "framed": "Notched frame",
+      "striped": "Striped"
+    }
   },
   "confirm": {
     "title": "Check the discount",

@@ -80,7 +80,9 @@
     "openWeb": "Mở bản web",
     "copy": "Sao chép link",
     "copied": "Đã sao chép link.",
-    "copyFailed": "Không sao chép được. Bạn mở bản web rồi sao chép địa chỉ nhé."
+    "copyFailed": "Không sao chép được. Bạn mở bản web rồi sao chép địa chỉ nhé.",
+    "stagedAdd": "{n} mục demo sẽ hiện cho khách. Hãy kiểm tra tên, giá và ảnh trước khi xuất bản.",
+    "stagedRemove": "{n} mục cũ sẽ được gỡ: sản phẩm vào thùng rác, các mục khác bị xóa hẳn. Khôi phục phiên bản cũ không lấy lại các mục này."
   },
   "diff": {
     "first": "Lần xuất bản đầu tiên: toàn bộ giao diện hiện tại sẽ lên bản web.",
@@ -606,35 +608,16 @@
     "loading": "Đang tải logo…",
     "saved": "Đã lưu logo cửa hàng."
   },
-  "switch": {
-    "managerOnly": "Chỉ chủ cửa hàng hoặc quản lý mới đổi được mẫu.",
-    "done": "Đã đổi sang mẫu {name}. Mẫu mới sẽ lên bản web khi bạn xuất bản.",
-    "doneImported": "Đã đổi sang mẫu {name}. Hàng mẫu đã thêm vào kho ở trạng thái ẩn. Mẫu mới sẽ lên bản web khi bạn xuất bản.",
-    "another": "← Chọn mẫu khác",
-    "tryTitle": "Cửa hàng của bạn với mẫu {name}",
-    "compare": "So giao diện",
-    "next": "Mẫu mới",
-    "current": "Đang dùng",
-    "building": "Đang dựng thử với hàng của bạn…",
-    "changes": "Sẽ đổi",
-    "changesText": "Màu sắc, nền, thứ tự và kiểu các khối ở trang chủ, kiểu thanh menu. Màu bạn chọn riêng cho từng khối sẽ theo mẫu mới.",
-    "keeps": "Giữ nguyên",
-    "keepsText": "Sản phẩm, dịch vụ, đơn hàng, lịch hẹn, khách, ảnh, banner, chữ và các nút bạn đã đặt.",
-    "import": "Nhập dữ liệu từ mẫu",
-    "importText": "Thêm sản phẩm, dịch vụ, danh mục, banner và ưu đãi của mẫu vào kho, ở trạng thái ẩn. Hàng đang có giữ nguyên. Bạn tự bật những mục muốn dùng. “Quay lại giao diện cũ” không gỡ các mục này.",
-    "help": "Mẫu mới sẽ lên bản web khi bạn xuất bản. Không ưng thì quay lại giao diện cũ được.",
-    "using": "Đang đổi…",
-    "use": "Dùng giao diện này",
-    "back": "← Quay lại trang Giao diện",
-    "title": "Chọn mẫu mới",
-    "lead": "Bấm một mẫu để xem thử với hàng của bạn. Hàng, đơn, lịch và khách giữ nguyên.",
-    "try": "Xem thử"
-  },
   "switched": {
     "title": "Đã đổi mẫu trong bản nháp.",
     "ask": "Quay lại giao diện trước khi đổi mẫu? Những chỗ bạn sửa trong trang Giao diện sau khi đổi mẫu sẽ mất. Hàng và đơn không ảnh hưởng.",
     "keep": "Giữ mẫu mới",
-    "restore": "Quay lại giao diện cũ"
+    "restore": "Quay lại giao diện cũ",
+    "add": "Thêm {n} mục demo.",
+    "remove": "Gỡ {n} mục cũ.",
+    "unseen": "Khách chỉ thấy khi bạn bấm Xuất bản.",
+    "askDemo": "Dữ liệu demo đang chờ sẽ bị xóa, kể cả mục bạn đã sửa.",
+    "askOld": "Dữ liệu cũ được giữ lại."
   },
   "check": {
     "at": "{where}: {message}",
