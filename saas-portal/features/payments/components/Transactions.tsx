@@ -191,7 +191,7 @@ function OrderPicker({ merchantId, txn, busy, onPick, onClose }: { merchantId: s
   }, [merchantId, txn.id, q]);
 
   return (
-    <div className="txns__content stack picker" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <div className="txns__content stack txn-pick" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <strong>{tr('pick', { amount: format.vnd(txn.amount) })}</strong>
       <label className="field">
         <span>{tr('search')}</span>
@@ -203,7 +203,7 @@ function OrderPicker({ merchantId, txn, busy, onPick, onClose }: { merchantId: s
       ) : !items.length ? (
         <p className="muted">{tr(q ? 'noMatch' : 'noOrders')}</p>
       ) : (
-        <ul className="picker__list">
+        <ul className="txn-pick__list">
           {items.map((o) => (
             <li key={o.code}>
               <div>
