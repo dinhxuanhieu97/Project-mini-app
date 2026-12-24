@@ -1,7 +1,7 @@
 /** Biểu mẫu và chữ của trang Mã giảm giá (S195). Mã thuần, có test. */
 import {
   MAX_VOUCHER_MONEY, MAX_VOUCHER_PER_CUSTOMER, MAX_VOUCHER_USES, VOUCHER_CODE, VOUCHER_FILTERS, tidyVoucherCode, voucherDiscount,
-  type ManageVoucher, type PublicVoucher, type VoucherFilter, type VoucherTerms, type VoucherType,
+  type ManageVoucher, type PublicVoucher, type VoucherFilter, type VoucherStyle, type VoucherTerms, type VoucherType,
 } from '@saas/schema';
 import type { Format } from '../../../lib/i18n/format';
 import { vnToday } from '../../../lib/i18n/format';
@@ -27,14 +27,15 @@ export interface VoucherForm {
   totalLimit: string;
   perCustomerLimit: string;
   hidden: boolean;
+  style: VoucherStyle;
 }
 export type VoucherField = keyof VoucherForm;
 export type VoucherErrors = Partial<Record<VoucherField, string>>;
 /** Thứ tự trên màn, để đưa con trỏ tới ô sai đầu tiên. */
-export const FIELD_ORDER: VoucherField[] = ['type', 'value', 'maxDiscount', 'minSubtotal', 'code', 'name', 'startDate', 'startTime', 'endDate', 'endTime', 'totalLimit', 'perCustomerLimit', 'hidden'];
+export const FIELD_ORDER: VoucherField[] = ['type', 'value', 'maxDiscount', 'minSubtotal', 'code', 'name', 'startDate', 'startTime', 'endDate', 'endTime', 'totalLimit', 'perCustomerLimit', 'hidden', 'style'];
 export const ADVANCED: VoucherField[] = ['totalLimit', 'perCustomerLimit', 'hidden'];
 /** Ô còn sửa được khi mã đã có khách dùng. */
-export const OPEN_WHEN_USED: VoucherField[] = ['name', 'endDate', 'endTime', 'totalLimit'];
+export const OPEN_WHEN_USED: VoucherField[] = ['name', 'endDate', 'endTime', 'totalLimit', 'style'];
 
 const DAY_MS = 86_400_000;
 const RUN_DAYS = 30;
@@ -52,7 +53,7 @@ export function emptyForm(now = Date.now()): VoucherForm {
   return {
     type: 'percent', value: '', maxDiscount: '', minSubtotal: '', code: '', name: '',
     startDate: start.date, startTime: start.time, endDate: vnToday(now + RUN_DAYS * DAY_MS), endTime: '23:59',
-    totalLimit: '', perCustomerLimit: '1', hidden: false,
+    totalLimit: '', perCustomerLimit: '1', hidden: false, style: 'stub',
   };
 }
 
@@ -63,7 +64,7 @@ export function formOf(v: ManageVoucher, f: Format): VoucherForm {
   return {
     type: v.type, value: number(v.value), maxDiscount: number(v.maxDiscount), minSubtotal: number(v.minSubtotal), code: v.code, name: v.name,
     startDate: start.date, startTime: start.time, endDate: end.date, endTime: end.time,
-    totalLimit: number(v.totalLimit), perCustomerLimit: String(v.perCustomerLimit), hidden: !v.listed,
+    totalLimit: number(v.totalLimit), perCustomerLimit: String(v.perCustomerLimit), hidden: !v.listed, style: v.style,
   };
 }
 
@@ -77,6 +78,7 @@ export interface VoucherBody extends VoucherTerms {
   totalLimit: number | null;
   perCustomerLimit: number;
   listed: boolean;
+  style: VoucherStyle;
 }
 
 /** `saved`: mã đang sửa. Giờ không đổi thì gửi lại đúng giờ cũ, kể cả phần giây mà ô nhập không hiện. */
@@ -131,7 +133,7 @@ export function readForm(form: VoucherForm, t: Text, f: Format, saved?: ManageVo
   const perCustomerLimit = count('perCustomerLimit', MAX_VOUCHER_PER_CUSTOMER);
   if (perCustomerLimit === null) errors.perCustomerLimit = t('error.count', { max: MAX_VOUCHER_PER_CUSTOMER });
 
-  return { body: { type: form.type, value, maxDiscount, minSubtotal, code, name: form.name.trim(), startsAt, endsAt, totalLimit, perCustomerLimit: perCustomerLimit ?? 1, listed: !form.hidden }, errors };
+  return { body: { type: form.type, value, maxDiscount, minSubtotal, code, name: form.name.trim(), startsAt, endsAt, totalLimit, perCustomerLimit: perCustomerLimit ?? 1, listed: !form.hidden, style: form.style }, errors };
 }
 
 /** "Giảm 20%", viết theo ngôn ngữ của Portal. */
@@ -186,6 +188,7 @@ export function previewVoucher({ body }: ReturnType<typeof readForm>): PublicVou
     ...(cap ? { maxDiscount: cap } : {}),
     minSubtotal: safe(body.minSubtotal),
     endsAt: Number.isNaN(Date.parse(body.endsAt)) ? new Date().toISOString() : body.endsAt,
+    style: body.style,
   };
 }
 

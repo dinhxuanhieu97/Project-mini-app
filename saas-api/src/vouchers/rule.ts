@@ -2,7 +2,7 @@
  * Mã giảm giá (S195, BR-029): đọc mã, xét hạn dùng và số lượt. Bớt bao nhiêu tiền tính ở `orders/pricing`.
  * Thứ tự khóa khi đặt đơn: tồn kho, rồi dòng mã, rồi khách. Lượt dùng chỉ được đếm khi đang giữ khóa dòng mã.
  */
-import { VOUCHER_CODE, tidyVoucherCode, type PublicVoucher, type VoucherStatus, type VoucherTerms } from '@saas/schema';
+import { VOUCHER_CODE, tidyVoucherCode, type PublicVoucher, type VoucherStatus, type VoucherStyle, type VoucherTerms } from '@saas/schema';
 import type { PoolClient } from 'pg';
 
 /** Tình trạng của mã, dùng chung cho danh sách quản trị, trang Ưu đãi và lúc đặt đơn. `u` là phần đếm lượt. */
@@ -26,6 +26,7 @@ export interface VoucherRow extends VoucherTerms {
   totalLimit: number | null;
   perCustomerLimit: number;
   listed: boolean;
+  style: VoucherStyle;
   status: VoucherStatus;
   used: number;
   saved: number;
@@ -45,6 +46,7 @@ export const voucherRow = (r: any): VoucherRow => ({
   totalLimit: r.total_limit,
   perCustomerLimit: r.per_customer_limit,
   listed: r.listed,
+  style: r.style,
   status: r.status,
   used: r.used,
   saved: Number(r.saved),
@@ -76,6 +78,7 @@ export const publicVoucher = (v: VoucherRow): PublicVoucher => ({
   ...(v.maxDiscount !== null ? { maxDiscount: v.maxDiscount } : {}),
   minSubtotal: v.minSubtotal,
   endsAt: v.endsAt,
+  style: v.style,
 });
 
 export interface VoucherAsk {

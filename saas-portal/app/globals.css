@@ -1405,6 +1405,16 @@ button.pager__cell:hover:not(:disabled) { background: var(--primary-soft); color
 .voucher-form__summary { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 12px; border-radius: 10px; background: var(--primary-soft); }
 .voucher-form__summary small { flex-basis: 100%; }
 .voucher-form__stop { margin-left: auto; }
+.voucher-style { border: 0; margin: 0; padding: 0; min-width: 0; }
+.voucher-style legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.voucher-style__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.voucher-style label { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: center; padding: 10px 6px 8px; border: 1px solid var(--line-strong); border-radius: 12px; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: center; cursor: pointer; }
+.voucher-style label:has(input:checked) { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-soft); color: var(--primary); }
+.voucher-style label:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.voucher-style:disabled label { cursor: default; opacity: .75; }
+/* Vé 343px thu còn 120px bằng transform, không dùng zoom (S416). */
+.voucher-style__shot { display: flex; align-items: center; width: 120px; height: 62px; overflow: hidden; background: transparent; pointer-events: none; }
+.voucher-style__ticket { flex: none; width: 343px; margin-right: -223px; transform: scale(0.35); transform-origin: left center; background: transparent; text-align: left; }
 .voucher-preview { display: grid; gap: 10px; }
 .voucher-preview :is(h2, p) { margin: 0; }
 .voucher-preview__ticket { box-sizing: border-box; width: 100%; max-width: 375px; padding: 16px; border-radius: 12px; background: var(--blk-surface); }
