@@ -105,6 +105,7 @@ export const VOUCHER_COPY = {
   checking: 'Đang kiểm tra…',
   usable: 'Dùng được',
   later: 'Chưa dùng được',
+  usedUp: 'Bạn đã dùng mã này',
   none: 'Không dùng mã',
   kept: (code: string) => `Mã ${code} sẽ được dùng ở bước đặt hàng.`,
   drop: 'Bỏ mã',

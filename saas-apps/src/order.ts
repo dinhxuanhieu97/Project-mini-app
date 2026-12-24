@@ -28,12 +28,13 @@ export function checkCustomer({ note: _note, address, ...customer }: CustomerFor
 export type SubmitResult =
   | { ok: true; receipt: OrderReceipt }
   /** `stale`: giá hoặc hàng đã đổi, cần tải lại nội dung. */
-  | { ok: false; message: string; stale: boolean; code?: string };
+  | Failure;
 
 const base = (apiUrl: string) => `${apiUrl.replace(/\/$/, '')}/v1/public/orders`;
 const OFFLINE = 'Chưa gửi được đơn. Kiểm tra mạng rồi bấm Đặt hàng lại, đơn sẽ không bị tạo trùng.';
 
-type Failure = { ok: false; message: string; stale: boolean; code?: string };
+/** `usedUp`: máy chủ từ chối mã vì số điện thoại này đã dùng hết lượt. */
+type Failure = { ok: false; message: string; stale: boolean; code?: string; usedUp?: boolean };
 
 /** Gửi lên và đọc câu trả lời. `offline` là câu hiện khi mất mạng, máy chủ lỗi hoặc trả lời lạ. */
 async function post<T>(url: string, input: unknown, read: (body: unknown) => T | undefined, offline: string, fetchFn: typeof fetch): Promise<{ ok: true; value: T } | Failure> {
@@ -51,7 +52,7 @@ async function post<T>(url: string, input: unknown, read: (body: unknown) => T |
     }
     if (res.status === 404) return { ok: false, message: 'Cửa hàng đang tạm ngưng nhận đơn.', stale: false };
     // 400, 409, 429: máy chủ đã viết thông báo cho khách.
-    if (res.status < 500 && typeof body.message === 'string') return { ok: false, message: body.message, stale: res.status === 409, ...(typeof body.code === 'string' ? { code: body.code } : {}) };
+    if (res.status < 500 && typeof body.message === 'string') return { ok: false, message: body.message, stale: res.status === 409, ...(typeof body.code === 'string' ? { code: body.code } : {}), ...(body.issues?.some?.((i: { message?: unknown }) => i.message === 'CUSTOMER_LIMIT') ? { usedUp: true } : {}) };
     return failed;
   } catch {
     return failed;

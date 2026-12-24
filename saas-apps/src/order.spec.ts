@@ -60,6 +60,7 @@ describe('cách nhận và tính tiền', () => {
 
   it('đọc số tiền máy chủ tính; món hết bán thì báo tải lại; mất mạng hay trả lời lạ thì mời thử lại, không tự bịa số', async () => {
     expect(await loadQuote('http://x', 'm', { items: [] }, reply(409, { code: 'VOUCHER_INVALID', message: 'Mã LAN20 vừa hết lượt.' }))).toEqual({ ok: false, message: 'Mã LAN20 vừa hết lượt.', stale: true, code: 'VOUCHER_INVALID' });
+    expect(await loadQuote('http://x', 'm', { items: [] }, reply(409, { code: 'VOUCHER_INVALID', message: 'Hết lượt.', issues: [{ path: ['voucherCode'], message: 'CUSTOMER_LIMIT' }] }))).toMatchObject({ usedUp: true });
     expect(await loadQuote('http://x', 'm', { items: [] }, reply(200, quote))).toEqual({ ok: true, quote });
     expect(await loadQuote('http://x', 'm', { items: [] }, reply(409, { message: 'Có sản phẩm không còn bán' }))).toEqual({ ok: false, message: 'Có sản phẩm không còn bán', stale: true });
     for (const f of [reply(500, { message: 'stack' }), reply(200, { total: 1 }), (async () => Promise.reject(new Error('net'))) as unknown as typeof fetch]) {

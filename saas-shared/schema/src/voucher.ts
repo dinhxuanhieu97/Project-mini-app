@@ -111,6 +111,8 @@ export type PublicVoucher = z.infer<typeof PublicVoucher>;
 /** Mã đối chiếu với giỏ đang đặt. */
 export const VoucherOffer = PublicVoucher.extend({
   usable: z.boolean(),
+  /** Mỗi khách dùng được mấy lần; vắng khi API cũ hơn Mini App. */
+  perCustomerLimit: z.number().int().min(1).optional(),
   /** Tổng phải trả bớt đi bao nhiêu khi dùng. */
   saving: z.number().int().min(0).optional(),
   /** Vì sao chưa dùng được. */
