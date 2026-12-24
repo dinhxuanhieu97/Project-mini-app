@@ -9,7 +9,7 @@ import { DbService } from '../db/db.service';
 import { ApiError, badRequest, notFound } from '../common/errors';
 import { MediaService } from '../content/media.service';
 import { applyStaged, stagedCounts } from '../content/staged';
-import { templateConfig, type TemplateDef } from '../templates/catalog';
+import { templateConfig, type PostIds, type TemplateDef } from '../templates/catalog';
 import { takePublishSlot } from './publish-slot';
 
 export interface DraftView {
@@ -52,11 +52,11 @@ export class AppsService {
    * Tạo merchant + Mini App + bản nháp (mặc định, hoặc theo mẫu) trong transaction đang mở
    * (transaction phải đặt app.merchant_id = merchantId để qua RLS).
    */
-  async createMerchantInTx(c: PoolClient, merchantId: string, name: string, template?: TemplateDef): Promise<{ appId: string }> {
+  async createMerchantInTx(c: PoolClient, merchantId: string, name: string, template?: TemplateDef, postIds?: PostIds): Promise<{ appId: string }> {
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > 120) throw badRequest('Tên cửa hàng 1–120 ký tự');
     const appId = uuidv7();
-    const parsed = validateAppConfig(template ? templateConfig(template, trimmed) : defaultAppConfig(trimmed));
+    const parsed = validateAppConfig(template ? templateConfig(template, trimmed, postIds) : defaultAppConfig(trimmed));
     if (!parsed.ok) throw new Error('Cấu hình khởi tạo không hợp lệ');
     await c.query('INSERT INTO merchants (id, name) VALUES ($1, $2)', [merchantId, trimmed]);
     await c.query(`INSERT INTO apps (id, merchant_id, kind, name, template_id) VALUES ($1, $2, 'miniapp', $3, $4)`, [appId, merchantId, trimmed, template?.slug ?? null]);

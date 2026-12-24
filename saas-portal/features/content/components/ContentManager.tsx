@@ -76,6 +76,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
 
   const [categories, setCategories] = useState<Item[]>([]);
   const [products, setProducts] = useState<Item[]>([]);
+  const [posts, setPosts] = useState<Item[]>([]);
   const hasParent = !!def.parent;
   const hasLink = def.fields.some((f) => f.type === 'link');
 
@@ -93,20 +94,21 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
     setItems(list);
     setTrash(trashed);
   }, [base, isProduct, m]);
-  // Thử lại phải tải cả danh mục và sản phẩm để chọn trong biểu mẫu, không chỉ danh sách.
+  // Thử lại phải tải cả danh mục, sản phẩm và bài viết để chọn trong biểu mẫu, không chỉ danh sách.
   const reload = useCallback(() => {
     setLoadError(undefined);
     const list = (k: ContentKind) => api<Item[]>(`/api/proxy/manage/content/${k}`, { merchantId: m });
     load().catch(setLoadError);
     if (hasParent || hasLink) list('category').then(setCategories).catch(setLoadError);
     if (hasLink) list('product').then(setProducts).catch(setLoadError);
+    if (hasLink) list('post').then(setPosts).catch(setLoadError);
   }, [load, hasParent, hasLink, m]);
   useEffect(() => reload(), [reload]);
 
   // Danh mục vừa sửa thì cây phải mới theo.
   const tree = categoryOptions(kind === 'category' ? (items ?? []) : categories);
   const parentLabel = (id: string | null) => tree.find((c) => c.id === id)?.label;
-  const linkOptions = [...pageLinkOptions(t), ...contentLinkOptions(categories, products, t)];
+  const linkOptions = [...pageLinkOptions(t), ...contentLinkOptions({ categories, products, posts }, t)];
   // Danh mục chỉ 2 cấp: chỉ chọn được danh mục chính, và mục đang có con thì phải ở cấp chính.
   const hasChildren = kind === 'category' && !!editing?.id && (items ?? []).some((i) => i.parentId === editing.id);
   const parentChoices = kind === 'category' ? (hasChildren ? [] : tree.filter((c) => c.root && c.id !== editing?.id)) : tree;

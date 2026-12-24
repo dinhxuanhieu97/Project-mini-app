@@ -1,6 +1,6 @@
 /**
  * Đổi mẫu cho cửa hàng đang có (S169): lấy màu, nền, thứ tự và kiểu khối của mẫu; giữ chữ, ảnh, nút, menu của shop.
- * Mã thuần. Xem thử và đổi thật cùng dùng hàm này nên luôn ra một kết quả.
+ * Mã thuần. `postsImported`: bài viết của mẫu được chép vào shop cùng lúc, nên lối tắt tới bài đó dùng được (S440).
  */
 import { BLOCK_DEFINITIONS, isBlockType, type AppConfig, type BuiltinIcon, type Link, type RawBlock } from '@saas/schema';
 
@@ -41,7 +41,7 @@ const PLAIN_ACTION: Record<string, [label: string, icon: BuiltinIcon]> = {
 /** Hàng lối tắt có ít nhất 3 cột; ít nút hơn thì lệch một bên. */
 const MIN_ACTIONS = 3;
 
-export function applyTemplate(current: AppConfig, template: AppConfig, counts: ContentCounts, shopName: string): AppConfig {
+export function applyTemplate(current: AppConfig, template: AppConfig, counts: ContentCounts, shopName: string, postsImported = false): AppConfig {
   const empty = !counts.product.total && !counts.service.total;
   const templateGoods: Goods = template.pages.home.blocks.some((b) => b.type === 'service_grid') ? 'service_grid' : 'product_grid';
   const goods: Goods =
@@ -103,6 +103,20 @@ export function applyTemplate(current: AppConfig, template: AppConfig, counts: C
     });
   }
 
+  /** Không nhập nội dung demo thì shop không có bài viết của mẫu, lối tắt tới bài đó sẽ mở trang trống: bỏ, và bù Lịch hẹn hoặc Đơn hàng nếu còn quá ít nút (S440). */
+  function withoutPosts(props: Record<string, unknown>): Record<string, unknown> {
+    const all = props.items as { link: Link }[];
+    const items = all.filter(({ link }) => link.kind !== 'post');
+    if (items.length === all.length) return props;
+    if (items.length < MIN_ACTIONS && !items.some(({ link }) => link.kind === 'page' && link.page === 'orders')) items.push(orders());
+    return { ...props, items, columns: Math.max(MIN_ACTIONS, Math.min(props.columns as number, items.length)) };
+  }
+
+  function orders() {
+    const [label, icon] = PLAIN_ACTION.orders!;
+    return { label: goods === 'service_grid' ? 'Lịch hẹn' : label, icon, link: { kind: 'page' as const, page: 'orders' as const }, hidden: false };
+  }
+
   function newBlock(slot: RawBlock, type: string): RawBlock | null {
     const need = NEEDS[type];
     if (!empty && need && !counts[need].visible) return null;
@@ -115,12 +129,24 @@ export function applyTemplate(current: AppConfig, template: AppConfig, counts: C
     else if (PLAIN_TITLE[type] && !empty) props.title = PLAIN_TITLE[type];
     if (type === 'cta' && !empty) props = { ...PLAIN_CTA, ...(props.style ? { style: props.style } : {}) };
     if (type === 'cta_oa' && !empty) props = { ...plainOa(shopName, slot.variant === 'chat' || props.action === 'chat'), ...(props.style ? { style: props.style } : {}) };
-    if (type === 'quick_actions' && !empty) props.items = plainActions(props.items as { link: Link }[]);
+    if (type === 'quick_actions') props = empty ? (postsImported ? props : withoutPosts(props)) : { ...props, items: plainActions(props.items as { link: Link }[]) };
     // Lưới sản phẩm và lưới dịch vụ dùng chung `title`, `source`; phần riêng của loại kia phải bỏ.
     if (type !== slot.type) props = { title: props.title, source: props.source };
     const variant = hasVariant(type, slot.variant) ? slot.variant : 'grid-2';
     return { id: freeId(slot.id, ids), type, variant, hidden: false, props };
   }
+}
+
+/** Bài demo của lần đổi mẫu trước bị xóa: liên kết tới bài đó theo sang bài mới (`to`), không có bài mới thì mở trang Tin tức. */
+export function relinkPosts<T>(value: T, to: ReadonlyMap<string, string | undefined>): T {
+  if (Array.isArray(value)) return value.map((v) => relinkPosts(v, to)) as T;
+  if (!value || typeof value !== 'object') return value;
+  const { kind, id } = value as { kind?: unknown; id?: unknown };
+  if (kind === 'post' && typeof id === 'string' && to.has(id)) {
+    const next = to.get(id);
+    return (next ? { kind, id: next } : { kind: 'page', page: 'news' }) as T;
+  }
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, relinkPosts(v, to)])) as T;
 }
 
 const hasVariant = (type: string, variant: string) => isBlockType(type) && (BLOCK_DEFINITIONS[type].variants as readonly string[]).includes(variant);

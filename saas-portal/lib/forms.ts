@@ -160,9 +160,12 @@ export function categoryOptions(categories: CategoryRef[]): { id: string; label:
     ]);
 }
 
-export function contentLinkOptions(categories: CategoryRef[], products: { id: string; title: string }[], t: Text): { value: string; label: string }[] {
+type LinkTarget = { id: string; title: string };
+
+export function contentLinkOptions({ categories, products, posts }: { categories: CategoryRef[]; products: LinkTarget[]; posts: LinkTarget[] }, t: Text): { value: string; label: string }[] {
   return [
     ...categoryOptions(categories).map((c) => ({ value: `category:${c.id}`, label: t('link.category', { name: c.label }) })),
     ...products.map((p) => ({ value: `product:${p.id}`, label: t('link.product', { name: p.title }) })),
+    ...posts.map((p) => ({ value: `post:${p.id}`, label: t('link.post', { name: p.title }) })),
   ];
 }

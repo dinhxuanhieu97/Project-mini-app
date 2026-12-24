@@ -9,7 +9,7 @@ import { ColorField } from '../../../components/ui/ColorField';
 import { ImagePickerField } from './ImagePickerField';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 
-/** Danh mục và sản phẩm của shop, cho ô chọn nguồn dữ liệu và ô chọn liên kết. */
+/** Danh mục, sản phẩm và bài viết của shop, cho ô chọn nguồn dữ liệu và ô chọn liên kết. */
 export const CatalogOptions = createContext<{ categories: { id: string; label: string }[]; links: { value: string; label: string }[]; phone?: string; profileLoaded?: boolean }>({ categories: [], links: [] });
 
 export function FieldInput({ field, props, onChange }: { field: Field; props: Props; onChange: (next: Props) => void }) {

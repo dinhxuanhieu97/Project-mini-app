@@ -193,7 +193,8 @@
     "followOa": "Quan tâm Zalo OA",
     "chatOa": "Chat với Zalo OA",
     "category": "Danh mục: {name}",
-    "product": "Sản phẩm: {name}"
+    "product": "Sản phẩm: {name}",
+    "post": "Bài viết: {name}"
   },
   "form": {
     "hasChildren": "Danh mục này đang có danh mục con nên ở cấp chính.",

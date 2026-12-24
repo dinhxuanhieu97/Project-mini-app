@@ -1,0 +1,54 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-24",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner: Cùng con đến trường",
+      "source": "https://www.pexels.com/photo/33852220/",
+      "edit": "Cắt lấy các hàng học sinh, phủ màu và thêm chữ; không còn tên trường trong ảnh."
+    },
+    {
+      "file": "1.jpg",
+      "use": "Vẽ và tô màu",
+      "source": "https://www.pexels.com/photo/8466792/"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Cờ vua",
+      "source": "https://www.pexels.com/photo/7799554/"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Làm quen đàn piano",
+      "source": "https://www.pexels.com/photo/10566482/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Bóng rổ",
+      "source": "https://www.pexels.com/photo/8336955/",
+      "edit": "Đã xóa nhãn hiệu trên quả bóng."
+    },
+    {
+      "file": "5.jpg",
+      "use": "Họp phụ huynh đầu học kỳ",
+      "source": "https://www.pexels.com/photo/12168815/"
+    },
+    {
+      "file": "6.jpg",
+      "use": "Đồ dùng con cần chuẩn bị",
+      "source": "https://www.pexels.com/photo/8099487/"
+    },
+    {
+      "file": "7.jpg",
+      "use": "Thời khóa biểu",
+      "source": "https://www.pexels.com/photo/5412095/"
+    },
+    {
+      "file": "8.jpg",
+      "use": "Thực đơn tuần",
+      "source": "https://www.pexels.com/photo/35211811/"
+    }
+  ]
+}

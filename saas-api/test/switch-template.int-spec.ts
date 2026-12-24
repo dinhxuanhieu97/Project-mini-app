@@ -78,6 +78,42 @@ describe('Đổi mẫu cho cửa hàng đang có', () => {
   const upload = async (s: Shop) => (await http.post('/v1/manage/media').set(s.h).set('content-type', 'image/png').send(png).expect(201)).body;
   const media = async (s: Shop) => ((await http.get('/v1/manage/media').set(s.h).expect(200)).body.items as { id: string }[]).map((x) => x.id);
 
+  type Action = { label: string; link: { kind: string; page?: string; id?: string } };
+  const actions = (d: { config: { pages: { home: { blocks: { type: string; props: { items: Action[] } }[] } } } }) => d.config.pages.home.blocks.find((b) => b.type === 'quick_actions')!.props.items;
+  const linkOf = (d: Parameters<typeof actions>[0], label: string) => actions(d).find((i) => i.label === label)!.link;
+
+  it('mẫu có lối tắt tới bài viết (S440): không nhập demo thì shop trống không nhận lối tắt tới bài chưa có', async () => {
+    const s = await registerShop(http, 'Trường mới');
+    const after = await change(s, 'truong-ban-mai', {});
+    expect(actions(after).map((i) => i.label)).toEqual(['Thông báo', 'Xin nghỉ', 'Lịch hẹn']);
+    expect(JSON.stringify(after.config)).not.toContain('"post"');
+    // Bỏ dữ liệu cũ mà không nhập demo: giao diện như cửa hàng mới, lối tắt mở trang Tin tức.
+    const s2 = await registerShop(http, 'Trường mới');
+    expect(linkOf(await change(s2, 'truong-ban-mai', { clearOld: true }), 'Thực đơn tuần')).toEqual({ kind: 'page', page: 'news' });
+  });
+
+  it.each([true, false])('nhập demo (S440), bỏ dữ liệu cũ = %s: lối tắt mở đúng bài vừa nhập, khách mở được sau khi xuất bản', async (clearOld) => {
+    const s = await registerShop(http, 'Trường mới');
+    const after = await change(s, 'truong-ban-mai', { clearOld, importSample: true });
+    const menu = (await items(s, 'post')).find((p) => p.title === 'Thực đơn tuần')!;
+    expect(linkOf(after, 'Thực đơn tuần')).toEqual({ kind: 'post', id: menu.id });
+    const open = (preview?: string) => http.get(`/v1/public/posts/${menu.id}`).query({ merchantId: s.merchantId, ...(preview ? { preview } : {}) });
+    await open(await previewToken(s)).expect(200);
+    await publishDraft(http, s.appId, s.h);
+    expect((await open().expect(200)).body.title).toBe('Thực đơn tuần');
+  });
+
+  it('đổi mẫu lần nữa (S440): lối tắt tới bài demo cũ theo sang bài mới cùng tên, không còn bài thì mở trang Tin tức', async () => {
+    const s = await registerShop(http, 'Trường mới');
+    const first = linkOf(await change(s, 'truong-ban-mai', { importSample: true }), 'Thực đơn tuần');
+    const again = linkOf(await change(s, 'truong-ban-mai', { importSample: true }), 'Thực đơn tuần');
+    expect(again).toEqual({ kind: 'post', id: (await items(s, 'post')).find((p) => p.title === 'Thực đơn tuần')!.id });
+    expect(again).not.toEqual(first);
+    const last = await change(s, 'fnb', {});
+    expect(await items(s, 'post')).toEqual([]);
+    expect(JSON.stringify(last.config)).not.toContain('"post"');
+  });
+
   it('thêm demo: chỉ bản xem trước thấy; xuất bản thì khách thấy, hàng cũ giữ nguyên', async () => {
     const s = await registerShop(http, 'Quán Cô Ba');
     await product(s);

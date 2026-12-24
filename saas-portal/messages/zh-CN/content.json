@@ -193,7 +193,8 @@
     "followOa": "关注 Zalo OA",
     "chatOa": "与 Zalo OA 聊天",
     "category": "分类：{name}",
-    "product": "商品：{name}"
+    "product": "商品：{name}",
+    "post": "文章：{name}"
   },
   "form": {
     "hasChildren": "该分类下有子分类，因此只能作为一级分类。",

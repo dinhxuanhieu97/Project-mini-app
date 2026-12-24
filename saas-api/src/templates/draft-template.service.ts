@@ -7,8 +7,8 @@ import { MediaService } from '../content/media.service';
 import { discardStaged, stageRemoval } from '../content/staged';
 import { DbService } from '../db/db.service';
 import { EntitlementsService, type LimitKey } from '../entitlements/entitlements.service';
-import { applyTemplate, type ContentCounts } from './apply-template';
-import { templateConfig } from './catalog';
+import { applyTemplate, relinkPosts, type ContentCounts } from './apply-template';
+import { templateConfig, type PostIds } from './catalog';
 import { TemplatesService } from './templates.service';
 
 const KINDS = ['product', 'service', 'category', 'banner', 'promotion', 'post'] as const;
@@ -38,14 +38,18 @@ export class DraftTemplateService {
       result = await this.db.withMerchant(merchantId, async (c) => {
         const draft = await this.lock(c, merchantId, appId, revision);
         // Lựa chọn của lần đổi này thay cho lần trước, để hàng demo của nhiều mẫu không chồng lên nhau.
+        const oldPosts = (await c.query("SELECT id, title FROM content_items WHERE kind = 'post' AND staged IN ('add', 'add_hidden')")).rows as { id: string; title: string }[];
         const dropped = await discardStaged(c);
         const own = await this.counts(c);
         if (clearOld) await stageRemoval(c);
+        const postIds = importSample ? this.templates.newPostIds(templateSlug) : undefined;
         if (importSample) {
           await this.assertRoom(c, templateSlug, clearOld);
-          written.push(...(await this.templates.copyInto(c, merchantId, templateSlug, { staged: true, checkRoom: true })));
+          written.push(...(await this.templates.copyInto(c, merchantId, templateSlug, { staged: true, checkRoom: true, postIds })));
         }
-        const config = clearOld ? await this.fresh(c, draft.config, templateSlug) : await this.merge(c, await this.ownConfig(c, draft), templateSlug, own);
+        const config = clearOld
+          ? await this.fresh(c, draft.config, templateSlug, postIds)
+          : await this.merge(c, relinkPosts(await this.ownConfig(c, draft), new Map(oldPosts.map((p) => [p.id, postIds?.get(p.title)]))), templateSlug, own, postIds);
         // Đổi nhiều mẫu liên tiếp vẫn quay về giao diện trước lần đổi đầu.
         await c.query(
           `UPDATE app_drafts SET
@@ -115,9 +119,9 @@ export class DraftTemplateService {
   }
 
   /** Bỏ dữ liệu cũ: giao diện như cửa hàng mới tạo từ mẫu, chỉ giữ logo. Khối cũ có thể trỏ tới hàng sắp gỡ. */
-  private async fresh(c: PoolClient, current: AppConfig, slug: string): Promise<AppConfig> {
+  private async fresh(c: PoolClient, current: AppConfig, slug: string, postIds?: PostIds): Promise<AppConfig> {
     const { name } = (await c.query('SELECT name FROM merchants')).rows[0];
-    const config = templateConfig(this.templates.get(slug), name);
+    const config = templateConfig(this.templates.get(slug), name, postIds);
     const logoUrl = current.theme?.logoUrl;
     const made = validateAppConfig(logoUrl ? { ...config, theme: { ...config.theme, logoUrl } } : config);
     if (!made.ok) throw new Error(`Mẫu ${slug} sai cấu hình: ${JSON.stringify(made.issues)}`);
@@ -138,12 +142,16 @@ export class DraftTemplateService {
   }
 
   /** `own`: hàng của shop trước khi thêm demo. Shop chưa có hàng thì nhận trọn mẫu, dù vừa thêm hàng demo. */
-  private async merge(c: PoolClient, config: AppConfig, slug: string, own: ContentCounts): Promise<AppConfig> {
+  private async merge(c: PoolClient, config: AppConfig, slug: string, own: ContentCounts, postIds?: PostIds): Promise<AppConfig> {
     const current = validateAppConfig(config);
     if (!current.ok) throw badRequest('Giao diện đang sửa còn lỗi, hãy sửa trước khi đổi mẫu', current.issues);
     const counts = own.product.total || own.service.total ? await this.counts(c) : own;
     const { name } = (await c.query('SELECT name FROM merchants')).rows[0];
-    const merged = validateAppConfig(applyTemplate(current.config, this.templates.view(slug).config, counts, name));
+    const t = this.templates.get(slug);
+    // Không nhập demo: vẫn đánh dấu lối tắt nào tới bài viết để applyTemplate bỏ đi.
+    const template = validateAppConfig(templateConfig(t, t.name, postIds ?? this.templates.newPostIds(slug)));
+    if (!template.ok) throw new Error(`Mẫu ${slug} sai cấu hình: ${JSON.stringify(template.issues)}`);
+    const merged = validateAppConfig(applyTemplate(current.config, template.config, counts, name, !!postIds));
     if (!merged.ok) throw new Error(`Ghép mẫu ${slug} ra cấu hình sai: ${JSON.stringify(merged.issues)}`);
     return merged.config;
   }
