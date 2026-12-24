@@ -42,8 +42,8 @@ export class PublicOrdersController {
   /** Xem trước tiền, không ghi gì. Chỉ tính vào giới hạn chung của `v1/public/*`, không tính vào lượt đặt đơn. */
   @Post('quote')
   @HttpCode(200)
-  quote(@Query('merchantId') merchantId: unknown, @Body() body: unknown) {
-    return this.orders.quote(assertUuid(merchantId, 'merchantId'), body);
+  quote(@Query('merchantId') merchantId: unknown, @Ip() ip: string, @Body() body: unknown) {
+    return this.orders.quote(assertUuid(merchantId, 'merchantId'), ip, body);
   }
 
   @Get(':clientRef')

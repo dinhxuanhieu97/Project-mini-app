@@ -65,7 +65,7 @@ export function alertMessage(type: OrderAlertType, o: AlertOrder, portalUrl: str
     `${t.code}${colon}${o.code}`,
     `${t.customer}${colon}${o.customerName} · ${maskPhone(o.customerPhone)}`,
     ...o.items.map((i) => `- ${i.quantity} × ${i.name}${i.variant ? ` (${i.variant})` : ''}`),
-    ...moneyLines(o).map((l) => `${t.money[l.key]}${colon}${l.amount === null ? t.shippingLater : l.key === 'shipping' && l.amount === 0 ? t.shippingFree : vnd(l.amount)}`),
+    ...moneyLines(o).map((l) => `${t.money[l.key]}${l.code ? ` (${l.code})` : ''}${colon}${l.amount === null ? t.shippingLater : l.key === 'shipping' && l.amount === 0 ? t.shippingFree : vnd(l.amount)}`),
     `${t.total}${colon}${vnd(o.total)}`,
     ...(o.fulfillment === 'pickup' ? [`${t.pickup}${o.pickupBranch ? `${colon}${o.pickupBranch.name} · ${o.pickupBranch.address}` : ''}`] : []),
     `${t.payment}${colon}${payment}`,
@@ -376,7 +376,7 @@ export class AlertsService {
 
   private async alertOrder(c: PoolClient, merchantId: string, orderId: string): Promise<AlertOrder | null> {
     const r = await c.query(
-      `SELECT m.name AS shop_name, o.code, o.customer_name, o.customer_phone, o.subtotal, o.discount, o.shipping_fee, o.total, o.fulfillment, o.pickup_branch, o.paid_amount, o.payment_method,
+      `SELECT m.name AS shop_name, o.code, o.customer_name, o.customer_phone, o.subtotal, o.discount, o.shipping_fee, o.total, o.voucher_code, o.fulfillment, o.pickup_branch, o.paid_amount, o.payment_method,
               (SELECT json_agg(json_build_object('name', i.name, 'variant', i.variant, 'quantity', i.quantity) ORDER BY i.position) FROM order_items i WHERE i.order_id = o.id) AS items
        FROM orders o JOIN merchants m ON m.id = o.merchant_id WHERE o.id = $1 AND o.merchant_id = $2`,
       [orderId, merchantId],
@@ -392,6 +392,7 @@ export class AlertsService {
       discount: Number(o.discount),
       ...(o.shipping_fee !== null ? { shippingFee: Number(o.shipping_fee) } : {}),
       total: Number(o.total),
+      ...(o.voucher_code ? { voucherCode: o.voucher_code } : {}),
       fulfillment: o.fulfillment,
       ...(o.pickup_branch ? { pickupBranch: o.pickup_branch } : {}),
       paidAmount: Number(o.paid_amount),

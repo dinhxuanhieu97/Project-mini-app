@@ -61,6 +61,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/orders', label: 'nav.orders' },
       { href: '/bookings', label: 'nav.bookings' },
       { href: '/customers', label: 'nav.customers' },
+      { href: '/vouchers', label: 'nav.vouchers' },
       { href: '/feedback', label: 'nav.feedback' },
       { href: '/dossiers', label: 'nav.dossiers' },
       { href: '/payments', label: 'nav.payments' },

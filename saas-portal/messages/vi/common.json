@@ -61,6 +61,7 @@
       "bookings": "<range>{first, number} tới {last, number} trong </range>{total, number} lịch",
       "feedback": "<range>{first, number} tới {last, number} trong </range>{total, number} phản ánh",
       "dossiers": "<range>{first, number} tới {last, number} trong </range>{total, number} hồ sơ",
+      "vouchers": "<range>{first, number} tới {last, number} trong </range>{total, number} mã",
       "orders": "<range>{first, number} tới {last, number} trong </range>{total, number} đơn"
     }
   },

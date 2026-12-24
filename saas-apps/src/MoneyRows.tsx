@@ -10,7 +10,10 @@ export function MoneyRows({ money, closed }: { money: OrderMoney; closed?: boole
         .filter((l) => l.amount !== null || !closed)
         .map((l) => (
           <div key={l.key} className="rt-total rt-total--row">
-            <span>{l.label}</span>
+            <span>
+              {l.label}
+              {l.code ? ` (${l.code})` : ''}
+            </span>
             <span>{l.amount === null ? CART_COPY.feeLater : l.key === 'shipping' && l.amount === 0 ? CART_COPY.feeFree : formatVnd(l.amount)}</span>
           </div>
         ))}

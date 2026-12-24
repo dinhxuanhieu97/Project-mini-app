@@ -1,5 +1,5 @@
 'use client';
-import { AboutPage, AccountPage, BranchesPage, CatalogPage, MenuList, NewsPage, PromotionsPage, ServiceList, accountMenu, type BlockData } from '@saas/blocks';
+import { AboutPage, AccountPage, BranchesPage, CatalogPage, MenuList, NewsPage, PromotionsPage, ServiceList, accountMenu, openVouchers, type BlockData } from '@saas/blocks';
 import type { SystemPage } from '@saas/schema';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -41,7 +41,7 @@ export function PreviewPage({ page, data, shopName }: { page: SystemPage; data: 
           ) : page === 'news' ? (
             <NewsPage news={d.news ?? []} onOpen={nothing} />
           ) : page === 'promotions' ? (
-            <PromotionsPage promotions={d.promotions ?? []} onNavigate={nothing} />
+            <PromotionsPage promotions={d.promotions ?? []} vouchers={d.vouchers} onNavigate={nothing} />
           ) : page === 'branches' ? (
             <BranchesPage branches={d.branches ?? []} />
           ) : page === 'about' ? (
@@ -51,7 +51,7 @@ export function PreviewPage({ page, data, shopName }: { page: SystemPage; data: 
           ) : (
             <AccountPage
               shopName={shopName}
-              groups={accountMenu({ news: !!d.news?.length, promotions: !!d.promotions?.length, branches: d.branches?.length ?? 0, orders: 0, cart: 0, open: nothing })}
+              groups={accountMenu({ news: !!d.news?.length, promotions: !!d.promotions?.length || openVouchers(d.vouchers).length > 0, branches: d.branches?.length ?? 0, orders: 0, cart: 0, open: nothing })}
             />
           )}
         </div>

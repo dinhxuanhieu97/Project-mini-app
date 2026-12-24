@@ -22,10 +22,10 @@ export const filterLabel = (status: OrderStatus | '', t: OT) => (status ? t(`sta
 export const emptyOrders = (status: OrderStatus | '', t: OT) => (status ? t('emptyFiltered', { status: t(`status.${status}`) }) : t('empty'));
 
 /** Các dòng tiền dưới danh sách món. Đơn đã xong hoặc hủy thì không nhắc phí chưa tính nữa. */
-export const orderMoney = (o: Pick<ManageOrder, 'status' | 'subtotal' | 'discount' | 'shippingFee' | 'total' | 'fulfillment'>, t: OT, f: Format) =>
+export const orderMoney = (o: Pick<ManageOrder, 'status' | 'subtotal' | 'discount' | 'shippingFee' | 'total' | 'fulfillment' | 'voucherCode'>, t: OT, f: Format) =>
   moneyLines(o)
     .filter((l) => l.amount !== null || (o.status !== 'done' && o.status !== 'cancelled'))
-    .map((l) => ({ key: l.key, label: t(`money.${l.key}`), value: l.amount === null ? t('money.unknown') : l.key === 'shipping' && l.amount === 0 ? t('money.free') : f.vnd(l.amount) }));
+    .map((l) => ({ key: l.key, label: `${t(`money.${l.key}`)}${l.code ? ` (${l.code})` : ''}`, value: l.amount === null ? t('money.unknown') : l.key === 'shipping' && l.amount === 0 ? t('money.free') : f.vnd(l.amount) }));
 
 /** Nơi nhận hàng, viết một dòng. */
 export const orderPlace = (o: Pick<ManageOrder, 'fulfillment' | 'pickupBranch' | 'customer'>, t: OT) =>

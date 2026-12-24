@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { GatewayPayment, PaymentMethod, PaymentStatus, TransferInfo } from './payment';
 import { Fulfillment } from './shipping';
+import { VoucherOffer } from './voucher';
 
 export const MAX_ORDER_LINES = 50;
 export const MAX_QUANTITY = 99;
@@ -55,6 +56,9 @@ const OrderItems = z
   .max(MAX_ORDER_LINES)
   .refine((items) => new Set(items.map((i) => `${i.productId}:${i.variantId ?? ''}`)).size === items.length, 'Mỗi sản phẩm (cùng biến thể) chỉ một dòng');
 
+/** Khách gõ gì cũng nhận: sai dạng thì trả cùng câu với mã không có, không phải lỗi 400. */
+const VoucherCodeTyped = z.string().max(60);
+
 export const OrderInput = z
   .object({
     /** Mã do thiết bị tạo: gửi lại cùng mã thì không sinh đơn thứ hai, và dùng để xem lại đơn. */
@@ -67,6 +71,8 @@ export const OrderInput = z
     fulfillment: Fulfillment.optional(),
     /** Chi nhánh khách tới lấy, khi `fulfillment` là `pickup`. */
     branchId: z.uuid().optional(),
+    /** Mã giảm giá khách đang dùng; máy chủ đưa về chữ hoa rồi mới so. */
+    voucherCode: VoucherCodeTyped.optional(),
     /** Tổng tiền khách đang thấy. Khác giá hiện tại thì từ chối để khách xem lại. */
     expectedTotal: z.number().int().min(0),
   })
@@ -94,6 +100,8 @@ const money = {
   shippingFee: z.number().int().min(0).optional(),
   /** Số tiền khách phải trả. */
   total: z.number().int().min(0),
+  /** Mã giảm giá đã dùng. Mã miễn phí giao thì `discount` là 0 và `shippingFee` là 0. */
+  voucherCode: z.string().optional(),
 };
 export interface OrderMoney {
   subtotal: number;
@@ -101,10 +109,11 @@ export interface OrderMoney {
   shippingFee?: number;
   total: number;
   fulfillment: Fulfillment;
+  voucherCode?: string;
 }
 
 /** Xem trước tiền của giỏ. Cách nhận để trống hoặc shop không mở thì máy chủ chọn cách đang mở. */
-export const QuoteInput = z.object({ items: OrderItems, fulfillment: Fulfillment.optional() }).strict();
+export const QuoteInput = z.object({ items: OrderItems, fulfillment: Fulfillment.optional(), voucherCode: VoucherCodeTyped.optional() }).strict();
 export type QuoteInput = z.input<typeof QuoteInput>;
 
 export const OrderQuote = z.object({
@@ -116,19 +125,26 @@ export const OrderQuote = z.object({
   ...money,
   /** Câu báo cho khách, máy chủ đã viết sẵn. */
   notices: z.array(z.string()),
+  /** Vì sao mã khách gửi lên chưa dùng được; số tiền ở trên khi đó chưa trừ mã. */
+  voucherError: z.string().optional(),
+  /** Các mã công khai của cửa hàng, mã bớt nhiều nhất đứng đầu. Rỗng khi chỉ có mã ẩn; vắng khi không có mã nào đang chạy. */
+  vouchers: z.array(VoucherOffer).optional(),
 });
 export type OrderQuote = z.infer<typeof OrderQuote>;
 
 /**
  * Các dòng tiền hiện trên dòng Tổng cộng, chung cho Mini App và Portal. `amount` null = phí giao chưa tính.
+ * `code` là mã giảm giá tạo ra dòng đó.
  * Không có khoản cộng trừ nào thì không lặp lại "Tiền hàng", vì nó bằng đúng Tổng cộng.
  */
-export function moneyLines(o: OrderMoney): { key: 'subtotal' | 'discount' | 'shipping'; label: string; amount: number | null }[] {
+export function moneyLines(o: OrderMoney): { key: 'subtotal' | 'discount' | 'shipping'; label: string; amount: number | null; code?: string }[] {
   const delivery = o.fulfillment === 'delivery';
+  const code = o.voucherCode ? { code: o.voucherCode } : {};
   return [
     ...(o.discount > 0 || (delivery && o.shippingFee !== undefined) ? [{ key: 'subtotal' as const, label: 'Tiền hàng', amount: o.subtotal }] : []),
-    ...(o.discount > 0 ? [{ key: 'discount' as const, label: 'Giảm giá', amount: -o.discount }] : []),
-    ...(delivery ? [{ key: 'shipping' as const, label: 'Phí giao', amount: o.shippingFee ?? null }] : []),
+    ...(o.discount > 0 ? [{ key: 'discount' as const, label: 'Giảm giá', amount: -o.discount, ...code }] : []),
+    // Không bớt tiền hàng mà vẫn có mã: đó là mã miễn phí giao.
+    ...(delivery ? [{ key: 'shipping' as const, label: 'Phí giao', amount: o.shippingFee ?? null, ...(o.discount > 0 ? {} : code) }] : []),
   ];
 }
 

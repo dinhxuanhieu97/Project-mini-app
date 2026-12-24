@@ -11,7 +11,7 @@ interface Props {
   size: number;
   total: number;
   /** Thứ đang đếm; mỗi thứ một câu riêng vì số nhiều và lượng từ khác nhau theo ngôn ngữ. */
-  noun: 'customers' | 'orders' | 'bookings' | 'feedback' | 'dossiers';
+  noun: 'customers' | 'orders' | 'bookings' | 'feedback' | 'dossiers' | 'vouchers';
   disabled?: boolean;
   onPage: (page: number) => void;
   onSize: (size: number) => void;

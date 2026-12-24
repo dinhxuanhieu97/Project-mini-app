@@ -44,5 +44,6 @@ describe('trang Đơn hàng', () => {
     expect(values({ ...base, status: 'new', shippingFee: 0, total: 200000 })).toEqual(['Tiền hàng 200.000đ', 'Phí giao Miễn phí']);
     expect(values({ ...base, status: 'new', total: 200000 })).toEqual(['Phí giao chưa tính']);
     expect(values({ ...base, status: 'done', total: 200000 })).toEqual([]);
+    expect(values({ ...base, status: 'new', shippingFee: 0, discount: 20000, voucherCode: 'LAN20', total: 180000 })).toContain('Giảm giá (LAN20) -20.000đ');
   });
 });
