@@ -5,6 +5,7 @@ import {
   BenefitsBlock,
   BlockContext,
   CategoryGridBlock,
+  ContentFailed,
   CtaBlock,
   CtaOaBlock,
   HeaderBlock,
@@ -117,17 +118,27 @@ function backgroundStyle(bg: AppConfig['pages']['home']['background']): CSSPrope
   }
 }
 
+/** Khối lấy nội dung của shop; các khối còn lại vẽ được chỉ từ cấu hình. */
+const CONTENT_BLOCKS: readonly string[] = ['banner', 'category_grid', 'product_grid', 'service_grid', 'promotion', 'news'] satisfies BlockType[];
+
 export function HomePage({ config, ctx }: { config: AppConfig; ctx: BlockContext }) {
+  const failed = ctx.contentState === 'failed' && !ctx.data;
+  const needsContent = (b: RawBlock) => !b.hidden && CONTENT_BLOCKS.includes(b.type);
+  const firstLost = failed ? config.pages.home.blocks.find(needsContent) : undefined;
   // Không lưới hàng nào có món thì giữ lưới đầu tiên để nói với khách, thay vì một trang trắng (S391).
   const goods = config.pages.home.blocks.filter((b) => !b.hidden && (b.type === 'product_grid' || b.type === 'service_grid'));
   // Shop có hàng mà lưới chỉ lọc ra rỗng (chưa đánh dấu món nổi bật) thì không báo "đang cập nhật".
   const none = (b: RawBlock) => (b.type === 'service_grid' ? ctx.data?.services : ctx.data?.products)?.length === 0;
   const soon = goods.every((b) => nothingToShow(b, ctx.data)) ? goods.find(none) : undefined;
   return (
-    <main className="blk-page" style={backgroundStyle(config.pages.home.background)}>
-      {config.pages.home.blocks.map((b) => (
-        <Block key={b.id} block={b} ctx={ctx} keepEmpty={b === soon} />
-      ))}
+    <main className="blk-page" aria-busy={ctx.contentState === 'loading' || undefined} style={backgroundStyle(config.pages.home.background)}>
+      {config.pages.home.blocks.map((b) =>
+        b === firstLost ? (
+          <ContentFailed key={b.id} onRetry={ctx.onRetry} />
+        ) : failed && needsContent(b) ? null : (
+          <Block key={b.id} block={b} ctx={ctx} keepEmpty={b === soon} />
+        ),
+      )}
     </main>
   );
 }

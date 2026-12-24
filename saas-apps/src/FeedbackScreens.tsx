@@ -1,6 +1,6 @@
 /** Phản ánh, kiến nghị (S337): gửi phản ánh, gửi xong, và "Phản ánh của tôi". */
-import { FEEDBACK_MAX_IMAGES, FEEDBACK_STATUS_LABELS, type FeedbackReceipt, type FeedbackSettings } from '@saas/schema';
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { DEFAULT_FEEDBACK_TOPICS, FEEDBACK_MAX_IMAGES, FEEDBACK_STATUS_LABELS, type FeedbackReceipt, type FeedbackSettings } from '@saas/schema';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import {
   COMPRESS_OVER, UNAVAILABLE, checkFeedback, checkImage, feedbackImageUrl, loadFeedback, loadFeedbackSettings, scaledSize, submitFeedback, uploadFeedbackImage,
   type FeedbackDraft, type FeedbackErrors, type FeedbackField,
@@ -10,10 +10,10 @@ import { ACCOUNT_COPY } from './shop-copy';
 export const FEEDBACK_COPY = {
   title: 'Gửi phản ánh',
   mine: 'Phản ánh của tôi',
-  intro: 'Gửi góp ý, phản ánh hoặc kiến nghị tới đơn vị. Đơn vị trả lời ngay trong ứng dụng.',
+  intro: 'Gửi góp ý, phản ánh hoặc kiến nghị. Bạn xem câu trả lời ngay trong ứng dụng.',
   topic: 'Chủ đề',
   content: 'Nội dung',
-  contentHint: 'Ví dụ: Đèn đường trước số 12 Lê Lợi hỏng từ tối thứ Hai.',
+  contentHint: 'Ví dụ: Tối thứ Hai tôi chờ 30 phút mà chưa có ai hướng dẫn.',
   images: `Ảnh (không bắt buộc, tối đa ${FEEDBACK_MAX_IMAGES} ảnh)`,
   addImage: 'Thêm ảnh',
   removeImage: 'Xóa ảnh',
@@ -34,7 +34,11 @@ export const FEEDBACK_COPY = {
   loadError: 'Không tải được. Kiểm tra mạng rồi thử lại.',
   retry: 'Thử lại',
   home: 'Về trang chủ',
-  previewBlocked: 'Đang xem thử nên chưa gửi được. Xuất bản để người dân gửi phản ánh.',
+  ask: 'Nhắn qua Zalo',
+  blocked: {
+    preview: 'Đang xem thử nên chưa gửi được. Xuất bản để nhận phản ánh.',
+    demo: 'Đây là mẫu xem thử nên chưa gửi được. Dùng mẫu này để mở ứng dụng của bạn.',
+  },
   empty: 'Bạn chưa gửi phản ánh nào trên máy này.',
   mineNote: 'Danh sách lưu trên máy này. Xóa dữ liệu Zalo hoặc đổi máy thì không xem lại được.',
   mineError: 'Có phản ánh chưa tải được. Bấm Tải lại để thử lần nữa.',
@@ -71,18 +75,41 @@ async function shrink(file: File): Promise<Blob> {
 interface FormProps {
   apiUrl: string;
   merchantId: string;
-  preview: boolean;
+  /** Bản xem thử và bản xem mẫu không gửi gì; xem mẫu không có cửa hàng nên cũng không hỏi máy chủ (S444). */
+  blocked?: 'preview' | 'demo';
   draft: FeedbackDraft;
   onDraft: (update: (d: FeedbackDraft) => FeedbackDraft) => void;
   mineCount: number;
   onMine: () => void;
   onHome: () => void;
+  /** Có thì màn "chưa nhận góp ý" mời nhắn Zalo; chỉ truyền khi đã nối Zalo OA. */
+  onAsk?: () => void;
   onPrivacy: () => void;
   onSent: (ref: string, receipt: FeedbackReceipt) => void;
 }
 
-export function FeedbackScreen({ apiUrl, merchantId, preview, draft, onDraft, mineCount, onMine, onHome, onPrivacy, onSent }: FormProps) {
-  const [settings, setSettings] = useState<FeedbackSettings | 'closed' | 'error'>();
+const DEMO_SETTINGS: FeedbackSettings = { enabled: true, topics: [...DEFAULT_FEEDBACK_TOPICS] };
+
+/** Chưa bật nhận phản ánh. Không gọi "cửa hàng" hay "đơn vị" vì app không biết đây là tiệm, trường hay cơ quan. */
+export function FeedbackClosed({ onAsk, onHome, children }: { onAsk?: () => void; onHome: () => void; children?: ReactNode }) {
+  return (
+    <div className="rt-center" role="status">
+      <p className="rt-error__body">{UNAVAILABLE}</p>
+      {onAsk && (
+        <button type="button" className="blk-button" onClick={onAsk}>
+          {FEEDBACK_COPY.ask}
+        </button>
+      )}
+      <button type="button" className={onAsk ? 'blk-button rt-button--ghost' : 'blk-button'} onClick={onHome}>
+        {FEEDBACK_COPY.home}
+      </button>
+      {children}
+    </div>
+  );
+}
+
+export function FeedbackScreen({ apiUrl, merchantId, blocked, draft, onDraft, mineCount, onMine, onHome, onAsk, onPrivacy, onSent }: FormProps) {
+  const [settings, setSettings] = useState<FeedbackSettings | 'closed' | 'error' | undefined>(blocked === 'demo' ? DEMO_SETTINGS : undefined);
   const [attempt, setAttempt] = useState(0);
   const [errors, setErrors] = useState<FeedbackErrors>({});
   const [failure, setFailure] = useState<string>();
@@ -91,6 +118,7 @@ export function FeedbackScreen({ apiUrl, merchantId, preview, draft, onDraft, mi
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (blocked === 'demo') return;
     let cancelled = false;
     setSettings(undefined);
     void loadFeedbackSettings(apiUrl, merchantId).then((r) => {
@@ -100,7 +128,7 @@ export function FeedbackScreen({ apiUrl, merchantId, preview, draft, onDraft, mi
     return () => {
       cancelled = true;
     };
-  }, [apiUrl, merchantId, attempt]);
+  }, [apiUrl, merchantId, blocked, attempt]);
 
   if (!settings) {
     return (
@@ -110,18 +138,20 @@ export function FeedbackScreen({ apiUrl, merchantId, preview, draft, onDraft, mi
       </div>
     );
   }
-  if (settings === 'error' || settings === 'closed') {
+  const mine = mineCount > 0 && (
+    <button type="button" className="rt-link" onClick={onMine}>
+      {FEEDBACK_COPY.mine} ({mineCount})
+    </button>
+  );
+  if (settings === 'closed') return <FeedbackClosed onAsk={onAsk} onHome={onHome}>{mine}</FeedbackClosed>;
+  if (settings === 'error') {
     return (
-      <div className="rt-center" role={settings === 'error' ? 'alert' : 'status'}>
-        <p className="rt-error__body">{settings === 'error' ? FEEDBACK_COPY.loadError : UNAVAILABLE}</p>
-        <button type="button" className="blk-button" onClick={settings === 'error' ? () => setAttempt((n) => n + 1) : onHome}>
-          {settings === 'error' ? FEEDBACK_COPY.retry : FEEDBACK_COPY.home}
+      <div className="rt-center" role="alert">
+        <p className="rt-error__body">{FEEDBACK_COPY.loadError}</p>
+        <button type="button" className="blk-button" onClick={() => setAttempt((n) => n + 1)}>
+          {FEEDBACK_COPY.retry}
         </button>
-        {mineCount > 0 && (
-          <button type="button" className="rt-link" onClick={onMine}>
-            {FEEDBACK_COPY.mine} ({mineCount})
-          </button>
-        )}
+        {mine}
       </div>
     );
   }
@@ -133,14 +163,15 @@ export function FeedbackScreen({ apiUrl, merchantId, preview, draft, onDraft, mi
     setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
   };
 
+  function pickImages() {
+    // Bản xem thử không ghi gì vào cửa hàng thật, kể cả ảnh: báo ngay, không để chọn ảnh xong mới biết.
+    if (blocked) setErrors((x) => ({ ...x, images: FEEDBACK_COPY.blocked[blocked] }));
+    else fileInput.current?.click();
+  }
+
   async function addImages(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])];
     e.target.value = '';
-    // Bản xem thử không ghi gì vào cửa hàng thật, kể cả ảnh.
-    if (preview) {
-      setErrors((x) => ({ ...x, images: FEEDBACK_COPY.previewBlocked }));
-      return;
-    }
     setErrors((x) => ({ ...x, images: undefined }));
     let count = draft.images.length;
     for (const file of files) {
@@ -173,8 +204,8 @@ export function FeedbackScreen({ apiUrl, merchantId, preview, draft, onDraft, mi
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy || uploading) return;
-    if (preview) {
-      setFailure(FEEDBACK_COPY.previewBlocked);
+    if (blocked) {
+      setFailure(FEEDBACK_COPY.blocked[blocked]);
       return;
     }
     const found = checkFeedback(draft, topics);
@@ -252,7 +283,7 @@ export function FeedbackScreen({ apiUrl, merchantId, preview, draft, onDraft, mi
             )}
             {uploading > 0 && <small role="status">{FEEDBACK_COPY.uploading}</small>}
             {draft.images.length + uploading < FEEDBACK_MAX_IMAGES && (
-              <button type="button" className="blk-button rt-button--ghost rt-fb__add" disabled={uploading > 0 || busy} onClick={() => fileInput.current?.click()}>
+              <button type="button" className="blk-button rt-button--ghost rt-fb__add" disabled={uploading > 0 || busy} onClick={pickImages}>
                 {FEEDBACK_COPY.addImage}
               </button>
             )}

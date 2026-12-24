@@ -590,6 +590,36 @@ describe('khối rỗng với khách (S374)', () => {
   });
 });
 
+describe('nội dung tải chậm hoặc lỗi (S445)', () => {
+  const blocks = (['banner', 'category_grid', 'product_grid', 'service_grid', 'promotion', 'news', 'quick_actions'] as const).map((type) => ({
+    id: type, type, variant: { banner: '16:9', category_grid: 'grid', promotion: 'cards', news: 'list', quick_actions: 'icon-circle' }[type as string] ?? 'grid-2', props: SAMPLE_PROPS[type],
+  }));
+  const home = (extra: Partial<BlockContext>) =>
+    renderToStaticMarkup(<HomePage config={validConfig({ ...defaultAppConfig('Tiệm'), pages: { home: { blocks } } })} ctx={{ ...noop, ...extra }} />);
+
+  it('đang tải: chỉ có khung chờ, không nói là chưa có gì', () => {
+    const html = home({ contentState: 'loading' });
+    expect(html).toContain('blk-skeleton');
+    expect(html).toContain('aria-busy="true"');
+    expect(html).not.toMatch(/Chưa có|>Banner</);
+  });
+
+  it('tải lỗi: báo một lần kèm Thử lại, ẩn khối cần nội dung, giữ lối tắt', () => {
+    const html = home({ contentState: 'failed', onRetry: () => undefined });
+    expect(html.match(/Không tải được nội dung/g)).toHaveLength(1);
+    expect(html).toContain('Thử lại');
+    expect(html).not.toMatch(/blk-skeleton|Chưa có/);
+    expect(html).toContain('data-block-id="quick_actions"');
+    expect(html).not.toContain('data-block-id="news"');
+  });
+
+  it('đã có nội dung thì lần tải sau lỗi cũng không che mất', () => {
+    const html = home({ contentState: 'failed', data: { products: [{ id: 'p', name: 'Áo', price: 1 }] } });
+    expect(html).toContain('Áo');
+    expect(html).not.toContain('Không tải được');
+  });
+});
+
 describe('tìm hàng (S373)', () => {
   const data: BlockData = {
     categories: [{ id: 'c', name: 'Thời trang nữ' }],

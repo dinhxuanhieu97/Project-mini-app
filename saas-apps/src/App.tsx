@@ -221,6 +221,17 @@ export function App() {
     });
   };
 
+  /** Lần tải đầu bị lỗi: tải lại nội dung, giữ nguyên màn đang mở và khung chờ trong lúc đợi (S445). */
+  const retryContent = () => {
+    if (!result?.ok || contentLoading) return;
+    setContentLoading(true);
+    void loadContent(API_URL, result.launch.merchant.id, fetch, preview).then((d) => {
+      if (d === 'preview_expired') onPreviewExpired();
+      else setData(d);
+      setContentLoading(false);
+    });
+  };
+
   const placed = (ref: string, receipt: OrderReceipt) => {
     setOrderRefs((r) => rememberOrder(r, ref));
     setCart(emptyCart());
@@ -249,6 +260,8 @@ export function App() {
 
   const ctx: BlockContext = {
     data,
+    contentState: contentLoading ? 'loading' : data ? undefined : 'failed',
+    onRetry: retryContent,
     onAddToCart: (id) => addProduct(id),
     onBook: book,
     onSearch: () => setNav((n) => go(n, { page: 'search', query: '' })),
@@ -393,11 +406,14 @@ export function App() {
       {(needsProducts || needsServices || needsList) && !data ? (
         <div className="rt-center" role="status">
           {contentLoading ? (
-            'Đang tải…'
+            <>
+              <div className="rt-spinner" aria-hidden="true" />
+              Đang tải…
+            </>
           ) : (
             <>
               Không tải được {needed}. Kiểm tra mạng rồi thử lại.
-              <button type="button" className="blk-button" onClick={() => setAttempt((n) => n + 1)}>
+              <button type="button" className="blk-button" onClick={retryContent}>
                 Thử lại
               </button>
             </>
@@ -472,12 +488,13 @@ export function App() {
         <FeedbackScreen
           apiUrl={API_URL}
           merchantId={merchant.id}
-          preview={!!result.launch.preview}
+          blocked={result.launch.demo ? 'demo' : result.launch.preview ? 'preview' : undefined}
           draft={feedbackDraft}
           onDraft={setFeedbackDraft}
           mineCount={feedbackRefs.length}
           onMine={openMyFeedback}
           onHome={() => setNav(INITIAL_NAV)}
+          onAsk={ctx.onAsk}
           onPrivacy={openPrivacy}
           onSent={(ref, receipt) => {
             setFeedbackRefs((r) => rememberOrder(r, ref));
