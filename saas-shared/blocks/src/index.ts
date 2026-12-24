@@ -7,3 +7,4 @@ export * from './pages';
 export * from './qr';
 export * from './render';
 export * from './search';
+export * from './voucher';

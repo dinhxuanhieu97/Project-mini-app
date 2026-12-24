@@ -191,20 +191,20 @@ function IssueForm({ inv, onCancel, onDone }: { inv: PlatformInvoice; onCancel: 
     <form className="stack ptx__form" onSubmit={submit}>
       <label className="field">
         <span>Ký hiệu hóa đơn</span>
-        <input value={series} onChange={(e) => setSeries(e.target.value)} placeholder="Ví dụ: 1C26TAA" maxLength={20} autoComplete="off" disabled={busy} />
+        <input required value={series} onChange={(e) => setSeries(e.target.value)} placeholder="Ví dụ: 1C26TAA" maxLength={20} autoComplete="off" disabled={busy} />
       </label>
       <label className="field">
         <span>Số hóa đơn</span>
-        <input value={no} onChange={(e) => setNo(e.target.value)} inputMode="numeric" maxLength={8} autoComplete="off" disabled={busy} />
+        <input required placeholder="Ví dụ: 00000012" value={no} onChange={(e) => setNo(e.target.value)} inputMode="numeric" maxLength={8} autoComplete="off" disabled={busy} />
         {no.trim() !== '' && !/^[0-9]{1,8}$/.test(no.trim()) && <small className="field-error">Số hóa đơn gồm tối đa 8 chữ số.</small>}
       </label>
       <label className="field">
         <span>Ngày xuất</span>
-        <input type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value)} disabled={busy} />
+        <input required type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value)} disabled={busy} />
       </label>
       <label className="field">
         <span>Mật khẩu của bạn</span>
-        <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" disabled={busy} />
+        <PasswordInput required placeholder="Nhập mật khẩu đăng nhập" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" disabled={busy} />
       </label>
       {error ? <ErrorBox error={error} /> : null}
       <div className="row">
@@ -271,24 +271,24 @@ function ReviseForm({ inv, onCancel, onDone }: { inv: PlatformInvoice; onCancel:
       </small>
       <label className="field">
         <span>Ký hiệu {action === 'REPLACED' ? 'hóa đơn thay thế' : 'đúng'}</span>
-        <input value={series} onChange={(e) => setSeries(e.target.value)} maxLength={20} autoComplete="off" disabled={busy} />
+        <input required value={series} onChange={(e) => setSeries(e.target.value)} placeholder="Ví dụ: 1C26TAA" maxLength={20} autoComplete="off" disabled={busy} />
       </label>
       <label className="field">
         <span>Số {action === 'REPLACED' ? 'hóa đơn thay thế' : 'đúng'}</span>
-        <input value={no} onChange={(e) => setNo(e.target.value)} inputMode="numeric" maxLength={8} autoComplete="off" disabled={busy} />
+        <input required placeholder="Ví dụ: 00000012" value={no} onChange={(e) => setNo(e.target.value)} inputMode="numeric" maxLength={8} autoComplete="off" disabled={busy} />
         {no.trim() !== '' && !/^[0-9]{1,8}$/.test(no.trim()) && <small className="field-error">Số hóa đơn gồm tối đa 8 chữ số.</small>}
       </label>
       <label className="field">
         <span>Ngày xuất</span>
-        <input type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value)} disabled={busy} />
+        <input required type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value)} disabled={busy} />
       </label>
       <label className="field">
-        <span>Lý do (bắt buộc)</span>
-        <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder={action === 'REPLACED' ? 'Ví dụ: sai mã số thuế người mua' : 'Ví dụ: gõ nhầm 12 thành 21'} disabled={busy} />
+        <span>Lý do</span>
+        <input required value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder={action === 'REPLACED' ? 'Ví dụ: sai mã số thuế người mua' : 'Ví dụ: gõ nhầm 12 thành 21'} disabled={busy} />
       </label>
       <label className="field">
         <span>Mật khẩu của bạn</span>
-        <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" disabled={busy} />
+        <PasswordInput required placeholder="Nhập mật khẩu đăng nhập" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" disabled={busy} />
       </label>
       {error ? <ErrorBox error={error} /> : null}
       <div className="row">

@@ -1,3 +1,8 @@
+import type { GatewayProvider } from '@saas/schema';
+
+/** App quét được mã của từng cổng. MoMo chưa xác nhận app ngân hàng quét được mã này nên chỉ nói MoMo. */
+export const GATEWAY_APPS: Record<GatewayProvider, string> = { zalopay: 'ZaloPay hoặc app ngân hàng', momo: 'MoMo' };
+
 /** Chữ giao diện của giỏ hàng và đặt hàng. Một chỗ để dễ sửa và giữ cách gọi thống nhất. */
 export const CART_COPY = {
   added: 'Đã thêm vào giỏ',
@@ -31,7 +36,10 @@ export const CART_COPY = {
   feeLater: 'Cửa hàng báo riêng',
   pricing: 'Đang tính tiền…',
   address: 'Địa chỉ nhận hàng',
-  addressHint: 'Số nhà, đường, phường/xã, tỉnh/thành',
+  addressHint: 'Ví dụ: 12 Lê Lợi, phường Bến Thành',
+  nameHint: 'Ví dụ: Nguyễn Văn A',
+  phoneHint: 'Ví dụ: 0912345678',
+  noteHint: 'Ví dụ: gọi tôi trước khi giao',
   note: 'Ghi chú cho cửa hàng (không bắt buộc)',
   paymentTitle: 'Cách thanh toán',
   payment: 'Trả tiền khi nhận hàng',
@@ -39,10 +47,10 @@ export const CART_COPY = {
   bank: 'Chuyển khoản ngân hàng',
   bankNote: 'Đặt hàng xong sẽ hiện mã QR. Tiền vào thẳng tài khoản của cửa hàng.',
   gateway: (name: string) => `Quét mã ${name}`,
-  gatewayNote: (name: string) => `Đặt hàng xong sẽ hiện mã QR, quét bằng ${name} hoặc app ngân hàng. Tiền vào thẳng tài khoản của cửa hàng.`,
+  gatewayNote: (apps: string) => `Đặt hàng xong sẽ hiện mã QR, quét bằng ${apps}. Tiền vào thẳng tài khoản của cửa hàng.`,
   gatewayTitle: 'Quét mã để trả tiền',
   gatewayQr: (name: string) => `Mã QR trả tiền qua ${name}`,
-  gatewayHint: (name: string) => `Mở ${name} hoặc app ngân hàng, quét mã này. Đang dùng chính điện thoại này thì chụp màn hình rồi chọn quét từ ảnh.`,
+  gatewayHint: (apps: string) => `Mở ${apps}, quét mã này. Đang dùng chính điện thoại này thì chụp màn hình rồi chọn quét từ ảnh.`,
   gatewayLeft: (time: string) => `Mã còn hiệu lực ${time}`,
   gatewayWait: 'Trả xong, trạng thái tự cập nhật sau ít phút.',
   gatewayExpired: 'Mã đã hết hạn. Bạn đã trả rồi thì không cần tạo mã mới, chờ vài phút để cửa hàng nhận được.',
@@ -84,6 +92,24 @@ export const CART_COPY = {
   refresh: 'Cập nhật trạng thái',
 } as const;
 
+/** Chữ giao diện của mã giảm giá. */
+export const VOUCHER_COPY = {
+  row: 'Mã giảm giá',
+  choose: 'Chọn hoặc nhập mã',
+  title: 'Chọn mã giảm giá',
+  close: 'Đóng',
+  enter: 'Nhập mã',
+  placeholder: 'Ví dụ: LAN20',
+  empty: 'Nhập mã trước khi áp dụng.',
+  apply: 'Áp dụng',
+  checking: 'Đang kiểm tra…',
+  usable: 'Dùng được',
+  later: 'Chưa dùng được',
+  none: 'Không dùng mã',
+  kept: (code: string) => `Mã ${code} sẽ được dùng ở bước đặt hàng.`,
+  drop: 'Bỏ mã',
+} as const;
+
 /** Chữ giao diện của đặt lịch dịch vụ. */
 export const BOOKING_COPY = {
   book: 'Đặt lịch',
@@ -100,6 +126,9 @@ export const BOOKING_COPY = {
   name: 'Họ và tên',
   phone: 'Số điện thoại',
   note: 'Ghi chú cho cửa hàng (không bắt buộc)',
+  nameHint: 'Ví dụ: Nguyễn Văn A',
+  phoneHint: 'Ví dụ: 0912345678',
+  noteHint: 'Ví dụ: tôi đến muộn khoảng 10 phút',
   privacy: 'Họ tên và số điện thoại được gửi cho cửa hàng để xác nhận lịch hẹn.',
   pickTime: 'Chọn giờ hẹn trước khi đặt.',
   sending: 'Đang gửi lịch…',

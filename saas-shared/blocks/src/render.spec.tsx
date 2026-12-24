@@ -7,6 +7,7 @@ import { pickProducts, searchContent, stockLeft, withStock, type BlockData, type
 import { AboutPage, AccountPage, BranchesPage, NewsPage, PAGE_COPY, PostDetail, PromotionsPage, ServiceDetail, ServiceList, accountMenu } from './pages';
 import { BLOCK_RENDERERS, Block, BottomNav, ChatBubble, HomePage } from './render';
 import { SearchPage } from './search';
+import { voucherOffer, voucherTerms, voucherUntil } from './voucher';
 
 const noop = { onNavigate: (_: Link) => undefined };
 
@@ -650,5 +651,30 @@ describe('thẻ ưu đãi có ảnh', () => {
   });
   it('chỉ mức giảm ngắn dùng màu giảm giá; chữ mô tả dùng màu cửa hàng', () => {
     expect([tag('30%')[1], tag('Khám định kỳ')[1]]).toEqual(['blk-promo__tag', 'blk-promo__tag blk-promo__tag--text']);
+  });
+});
+
+describe('vé mã giảm giá (S195)', () => {
+  const lan = { code: 'LAN20', name: '', type: 'percent' as const, value: 20, maxDiscount: 50000, minSubtotal: 199000, endsAt: '2026-12-31T16:59:00.000Z' };
+  it('hạn dùng: trong năm, sang năm, hết trong hôm nay, kết thúc đúng 0 giờ', () => {
+    const now = Date.parse('2026-12-20T05:00:00Z');
+    expect(voucherUntil(lan.endsAt, now)).toBe('HSD 31/12');
+    expect(voucherUntil('2027-01-05T10:00:00Z', now)).toBe('HSD 05/01/2027');
+    expect(voucherUntil('2026-12-20T12:30:00Z', now)).toBe('Hết hạn 19:30 hôm nay');
+    expect(voucherUntil('2026-12-20T17:00:00Z', now)).toBe('Hết hạn 24:00 hôm nay');
+    expect(voucherUntil('2026-12-31T17:00:00Z', now)).toBe('HSD 31/12');
+  });
+
+  it('điều kiện ghi rõ, không có điều kiện thì nói mọi đơn hàng', () => {
+    expect([voucherOffer(lan), voucherTerms(lan)]).toEqual(['Giảm 20%', 'Tối đa 50.000đ · Đơn từ 199.000đ']);
+    expect([voucherOffer({ type: 'freeship', value: 0 }), voucherTerms({ type: 'freeship', value: 0, minSubtotal: 0 })]).toEqual(['Miễn phí giao', 'Mọi đơn hàng']);
+  });
+
+  it('trang Ưu đãi: có mã hoặc có ưu đãi đều vẽ được; mã đã hết hạn thì bỏ, tên được escape', () => {
+    const page = (vouchers: BlockData['vouchers']) => renderToStaticMarkup(<PromotionsPage promotions={[]} vouchers={vouchers} onNavigate={() => undefined} />);
+    const open = { ...lan, name: '<b>Tri ân</b>', endsAt: '2099-01-01T00:00:00.000Z' };
+    expect(page([open])).toContain('&lt;b&gt;Tri ân');
+    expect(page([open])).toContain('Dùng ngay');
+    expect(page([{ ...lan, endsAt: '2020-01-01T00:00:00.000Z' }])).toContain(PAGE_COPY.noPromotions);
   });
 });

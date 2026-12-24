@@ -8,7 +8,7 @@
   "field": {
     "intro": {
       "label": "店铺介绍",
-      "placeholder": "用几句话介绍店铺，客户可在“关于我们”页面看到"
+      "placeholder": "例如：第一郡鲜花店，2 小时内送达"
     },
     "phone": {
       "label": "联系电话",
@@ -20,7 +20,7 @@
     },
     "zaloOaId": {
       "label": "Zalo OA ID",
-      "placeholder": "一串数字，可在 OA 管理页面获取",
+      "placeholder": "例如：1234567890123456789",
       "link": "打开 Zalo OA 管理页面获取 ID"
     }
   },

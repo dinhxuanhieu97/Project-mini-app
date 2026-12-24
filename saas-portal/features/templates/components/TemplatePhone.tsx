@@ -77,8 +77,8 @@ export function PhonePreview({ template, width, fit = 'fixed', scrollable = fals
   }, [fit, width, reserveHeight, framed]);
 
   const screen = (
-    <div ref={ref} className={scrollable ? 'g-phone g-phone--scroll' : 'g-phone'} style={{ width: w }} inert={!scrollable}>
-      <div className="phone__frame blk-root" style={{ ...themeVars(template.config.theme), zoom: w / DESIGN_WIDTH }}>
+    <div ref={ref} className={scrollable ? 'g-phone g-phone--scroll' : 'g-phone'} style={{ width: w, height: (DESIGN_HEIGHT * w) / DESIGN_WIDTH }} inert={!scrollable}>
+      <div className="phone__frame blk-root" style={{ ...themeVars(template.config.theme), transform: `scale(${w / DESIGN_WIDTH})` }}>
         <div
           ref={scroller}
           className="phone__scroll"

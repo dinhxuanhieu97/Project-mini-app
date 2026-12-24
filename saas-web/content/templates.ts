@@ -32,6 +32,7 @@ export const templates: readonly TemplateCard[] = [
   { slug: 'phong-kham-nang-am', name: 'Nắng Ấm Clinic', industry: 'Y tế', summary: 'Giới thiệu dịch vụ khám và gói khám, nhận lịch hẹn và tư vấn qua Zalo.', color: '#9c2f4f' },
   { slug: 'da-khoa-la-non', name: 'Lá Non Care', industry: 'Y tế', summary: 'Giới thiệu dịch vụ khám, nhận lịch hẹn và hướng dẫn khách chuẩn bị trước khi đến.', color: '#0f766e', solidHeader: true },
   { slug: 'nha-xe-duong-may', name: 'Xe Đường Mây', industry: 'Vận tải', summary: 'Giới thiệu tuyến và giờ chạy, nhận đặt giữ chỗ và tư vấn qua Zalo.', color: '#b4530f' },
+  { slug: 'truong-cau-vong', name: 'Trường Cầu Vồng', industry: 'Giáo dục', summary: 'Giới thiệu trường, nhận lịch tham quan theo cấp học, đăng thông báo và tra hồ sơ nhập học.', color: '#1d4ed8', solidHeader: true },
   { slug: 'truong-ban-mai', name: 'Trường Ban Mai', industry: 'Giáo dục', summary: 'Đăng thông báo, thời khóa biểu, thực đơn cho phụ huynh và nhận đăng ký hoạt động sau giờ học.', color: '#0e7490' },
 ];
 

@@ -30,6 +30,7 @@ async function currentEmail(): Promise<string | null> {
 export function InviteAccept() {
   const t = useTranslations('members.join');
   const shell = useTranslations('shell');
+  const ex = useTranslations('common.example');
   const [token, setToken] = useState<string>();
   const [preview, setPreview] = useState<Preview>();
   const [signedIn, setSignedIn] = useState<string | null>();
@@ -141,14 +142,14 @@ export function InviteAccept() {
             <label className="field">
               <span>{t('passwordOf', { email: preview.email })}</span>
               <InputIcon icon="password">
-                <PasswordInput name="password" required autoComplete="current-password" />
+                <PasswordInput name="password" placeholder={ex('password')} required autoComplete="current-password" />
               </InputIcon>
             </label>
             {needOtp && (
               <label className="field">
                 <span>{t('otp')}</span>
                 <InputIcon icon="otp">
-                  <input name="otp" autoComplete="one-time-code" maxLength={9} required autoFocus />
+                  <input name="otp" placeholder={ex('otp')} autoComplete="one-time-code" maxLength={9} required autoFocus />
                 </InputIcon>
               </label>
             )}
@@ -169,13 +170,13 @@ export function InviteAccept() {
             <label className="field">
               <span>{t('yourName')}</span>
               <InputIcon icon="user">
-                <input name="name" required maxLength={120} autoComplete="name" />
+                <input name="name" placeholder={ex('personName')} required maxLength={120} autoComplete="name" />
               </InputIcon>
             </label>
             <label className="field">
               <span>{t('newPassword')}</span>
               <InputIcon icon="password">
-                <PasswordInput name="password" required minLength={10} autoComplete="new-password" />
+                <PasswordInput name="password" placeholder={ex('newPassword')} required minLength={10} autoComplete="new-password" />
               </InputIcon>
             </label>
             <button className="btn" disabled={busy}>

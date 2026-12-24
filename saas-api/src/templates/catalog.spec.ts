@@ -4,6 +4,7 @@ import { validateAppConfig, type Link } from '@saas/schema';
 import { expectedBanLeA } from './ban-le-a.expected';
 import { expectedBanLeB } from './ban-le-b.expected';
 import { expectedBanLeC } from './ban-le-c.expected';
+import { expectedCauVong } from './giao-duc-cau-vong.expected';
 import { TEMPLATES, findTemplate, templateConfig, templateContent, type PostIds } from './catalog';
 
 const page = (p: Extract<Link, { kind: 'page' }>['page']): Link => ({ kind: 'page', page: p });
@@ -33,6 +34,7 @@ const EXPECTED: Record<string, [label: string, link: Link][]> = {
   ...expectedBanLeA,
   ...expectedBanLeB,
   ...expectedBanLeC,
+  ...expectedCauVong,
   'an-cu': [],
   'song-xanh': [
     ['Giới thiệu', page('about')], ['Xem căn hộ', page('products')], ['Tin dự án', page('news')],
@@ -148,6 +150,27 @@ it('Lá Non giữ thứ tự khối và gắn hai bài chuẩn bị đi khám v�
     ['service', 'Vật lý trị liệu', 6],
     ['post', 'Giấy tờ cần mang khi đi khám', 7],
     ['post', 'Đến trước giờ hẹn bao lâu?', 8],
+  ]);
+});
+
+it('Trường Cầu Vồng giữ thứ tự khối, thanh dưới và gắn đúng ảnh đã duyệt', () => {
+  const template = findTemplate('truong-cau-vong')!;
+  const config = templateConfig(template, 'Shop');
+  expect(config.pages.home.blocks.map(({ id }) => id)).toEqual(['header', 'banner', 'actions', 'news', 'services', 'promotions', 'benefits', 'cta']);
+  expect(config.navigation?.items?.map(({ page }) => page)).toEqual(['home', 'news', 'orders', 'account']);
+  const content = templateContent(template);
+  expect(content.filter(({ kind }) => kind === 'service').map(({ data }) => [data.price, data.durationMin])).toEqual([[0, 45], [0, 45], [0, 60], [0, 60]]);
+  expect(content.map(({ kind, title, image }) => [kind, title, image])).toEqual([
+    ['banner', 'Mời bạn đến thăm trường', 0],
+    ['banner', 'Tìm lớp hợp với con', 1],
+    ['service', 'Thăm lớp mầm non', 2],
+    ['service', 'Thăm lớp tiểu học', 3],
+    ['service', 'Thăm lớp THCS', 4],
+    ['service', 'Thăm lớp THPT', 5],
+    ['post', 'Đi thăm trường nên hỏi gì?', 6],
+    ['post', 'Một buổi tham quan có gì?', 7],
+    ['promotion', 'Anh chị em cùng trường', 8],
+    ['promotion', 'Bộ đồ dùng học tập', 9],
   ]);
 });
 

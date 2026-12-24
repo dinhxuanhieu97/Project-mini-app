@@ -10,10 +10,10 @@ import { ACCOUNT_COPY } from './shop-copy';
 export const FEEDBACK_COPY = {
   title: 'Gửi phản ánh',
   mine: 'Phản ánh của tôi',
-  intro: 'Gửi góp ý, phản ánh hoặc kiến nghị tới cơ quan. Cơ quan trả lời ngay trong ứng dụng.',
+  intro: 'Gửi góp ý, phản ánh hoặc kiến nghị tới đơn vị. Đơn vị trả lời ngay trong ứng dụng.',
   topic: 'Chủ đề',
   content: 'Nội dung',
-  contentHint: 'Mô tả sự việc, địa điểm, thời gian…',
+  contentHint: 'Ví dụ: Đèn đường trước số 12 Lê Lợi hỏng từ tối thứ Hai.',
   images: `Ảnh (không bắt buộc, tối đa ${FEEDBACK_MAX_IMAGES} ảnh)`,
   addImage: 'Thêm ảnh',
   removeImage: 'Xóa ảnh',
@@ -21,12 +21,14 @@ export const FEEDBACK_COPY = {
   contact: 'Người gửi',
   name: 'Họ và tên',
   phone: 'Số điện thoại',
-  phoneNote: 'Số điện thoại chỉ cơ quan xem được, để liên hệ khi cần làm rõ.',
-  consent: 'Tôi đồng ý để cơ quan dùng họ tên, số điện thoại, nội dung và ảnh này để xử lý phản ánh, theo',
+  nameHint: 'Ví dụ: Nguyễn Văn A',
+  phoneHint: 'Ví dụ: 0912345678',
+  phoneNote: 'Số điện thoại chỉ đơn vị xem được, để liên hệ khi cần làm rõ.',
+  consent: 'Tôi đồng ý để đơn vị dùng họ tên, số điện thoại, nội dung và ảnh này để xử lý phản ánh, theo',
   send: 'Gửi phản ánh',
   sending: 'Đang gửi…',
   sentTitle: 'Đã gửi phản ánh',
-  sentBody: 'Cơ quan sẽ xem và trả lời trong ứng dụng. Bạn xem lại ở mục Phản ánh của tôi.',
+  sentBody: 'Đơn vị sẽ xem và trả lời trong ứng dụng. Bạn xem lại ở mục Phản ánh của tôi.',
   another: 'Gửi phản ánh khác',
   loading: 'Đang tải…',
   loadError: 'Không tải được. Kiểm tra mạng rồi thử lại.',
@@ -37,9 +39,9 @@ export const FEEDBACK_COPY = {
   mineNote: 'Danh sách lưu trên máy này. Xóa dữ liệu Zalo hoặc đổi máy thì không xem lại được.',
   mineError: 'Có phản ánh chưa tải được. Bấm Tải lại để thử lần nữa.',
   refresh: 'Tải lại',
-  reply: 'Cơ quan trả lời',
+  reply: 'Đơn vị trả lời',
   reason: 'Lý do không xử lý',
-  waiting: 'Cơ quan chưa trả lời.',
+  waiting: 'Đơn vị chưa trả lời.',
   sentAt: 'Gửi lúc',
   repliedAt: 'Trả lời lúc',
   fixFields: 'Kiểm tra lại các ô được báo đỏ.',
@@ -210,7 +212,7 @@ export function FeedbackScreen({ apiUrl, merchantId, preview, draft, onDraft, mi
             <legend>{FEEDBACK_COPY.topic}</legend>
             {topics.map((t) => (
               <label key={t} className="rt-choice">
-                <input type="radio" name="topic" value={t} checked={draft.topic === t} onChange={() => set('topic', t)} />
+                <input type="radio" name="topic" value={t} required checked={draft.topic === t} onChange={() => set('topic', t)} />
                 <span>{t}</span>
               </label>
             ))}
@@ -221,6 +223,7 @@ export function FeedbackScreen({ apiUrl, merchantId, preview, draft, onDraft, mi
             <textarea
               id="fb-content"
               name="content"
+              required
               rows={5}
               maxLength={2000}
               placeholder={FEEDBACK_COPY.contentHint}
@@ -261,18 +264,18 @@ export function FeedbackScreen({ apiUrl, merchantId, preview, draft, onDraft, mi
           <h2>{FEEDBACK_COPY.contact}</h2>
           <label className="rt-field">
             <span>{FEEDBACK_COPY.name}</span>
-            <input name="name" autoComplete="name" maxLength={80} value={draft.name} {...invalid('name')} onChange={(e) => set('name', e.target.value)} />
+            <input name="name" required placeholder={FEEDBACK_COPY.nameHint} autoComplete="name" maxLength={80} value={draft.name} {...invalid('name')} onChange={(e) => set('name', e.target.value)} />
             {errorOf('name')}
           </label>
           <label className="rt-field">
             <span>{FEEDBACK_COPY.phone}</span>
-            <input name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={draft.phone} {...invalid('phone')} onChange={(e) => set('phone', e.target.value)} />
+            <input name="phone" required placeholder={FEEDBACK_COPY.phoneHint} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={draft.phone} {...invalid('phone')} onChange={(e) => set('phone', e.target.value)} />
             {errorOf('phone')}
           </label>
           <p className="blk-note">{FEEDBACK_COPY.phoneNote}</p>
           <div className="rt-fb__consent">
             <label className="rt-choice">
-              <input type="checkbox" name="consent" checked={draft.consent} {...invalid('consent')} onChange={(e) => set('consent', e.target.checked)} />
+              <input type="checkbox" name="consent" required checked={draft.consent} {...invalid('consent')} onChange={(e) => set('consent', e.target.checked)} />
               <span>{FEEDBACK_COPY.consent}</span>
             </label>
             <button type="button" className="rt-link rt-link--inline rt-fb__privacy" onClick={onPrivacy}>

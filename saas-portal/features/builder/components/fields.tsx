@@ -72,19 +72,16 @@ export function FieldInput({ field, props, onChange }: { field: Field; props: Pr
 
   let control;
   if (field.type === 'textarea') {
-    control = <textarea rows={3} maxLength={field.max} value={(value as string | undefined) ?? ''} onChange={(e) => type(e.target.value)} />;
+    control = <textarea rows={3} maxLength={field.max} placeholder={field.example} aria-required={field.required} value={(value as string | undefined) ?? ''} onChange={(e) => type(e.target.value)} />;
   } else if (field.type === 'number') {
     control = <input type="number" min={field.min} max={field.max} value={(value as number | undefined) ?? ''} placeholder={String(field.default)} onChange={(e) => type(e.target.value)} />;
   } else {
-    control = <input maxLength={field.max} value={(value as string | undefined) ?? ''} onChange={(e) => type(e.target.value)} />;
+    control = <input maxLength={field.max} placeholder={field.example} aria-required={field.required} value={(value as string | undefined) ?? ''} onChange={(e) => type(e.target.value)} />;
   }
 
   return (
     <label className="field">
-      <span>
-        {field.label}
-        {field.type === 'text' && field.required && ' *'}
-      </span>
+      <span>{field.label}</span>
       {control}
     </label>
   );

@@ -3,6 +3,7 @@ const PATHS: Record<string, string> = {
   '/': 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   '/orders': 'M5 8h14l-1 12H6L5 8Zm4-3a3 3 0 0 1 6 0',
   '/bookings': 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  '/vouchers': 'M3 7h18v3.5a1.5 1.5 0 0 0 0 3V17H3v-3.5a1.5 1.5 0 0 0 0-3V7ZM9.5 14.5l5-5M10 10h.01M14 14h.01',
   '/payments': 'M3 7h18v10H3zM3 11h18M7 15h3',
   '/alerts': 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0',
   '/content/product': 'M4 7l8-4 8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4M12 11v10',

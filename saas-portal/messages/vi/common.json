@@ -61,6 +61,7 @@
       "bookings": "<range>{first, number} tới {last, number} trong </range>{total, number} lịch",
       "feedback": "<range>{first, number} tới {last, number} trong </range>{total, number} phản ánh",
       "dossiers": "<range>{first, number} tới {last, number} trong </range>{total, number} hồ sơ",
+      "vouchers": "<range>{first, number} tới {last, number} trong </range>{total, number} mã",
       "orders": "<range>{first, number} tới {last, number} trong </range>{total, number} đơn"
     }
   },
@@ -120,5 +121,24 @@
   },
   "saveButton": "Lưu",
   "saving": "Đang lưu…",
-  "edit": "Sửa"
+  "edit": "Sửa",
+  "example": {
+    "email": "Ví dụ: ten@gmail.com",
+    "personName": "Ví dụ: Nguyễn Văn A",
+    "shopName": "Ví dụ: Tiệm Hoa Mộc",
+    "phone": "Ví dụ: 0912345678",
+    "password": "Nhập mật khẩu đăng nhập",
+    "newPassword": "Nhập mật khẩu mới, ít nhất 10 ký tự",
+    "passwordAgain": "Nhập lại mật khẩu mới",
+    "otp": "Ví dụ: 123456",
+    "confirmShop": "Gõ đúng tên cửa hàng",
+    "secret": "Dán khóa lấy ở trang quản lý",
+    "smtpHost": "Ví dụ: smtp.tenmien.vn",
+    "mailPassword": "Nhập mật khẩu của hộp thư gửi",
+    "recipients": "Ví dụ: chutiem@gmail.com",
+    "number": "Ví dụ: {n}",
+    "bookingNote": "Ví dụ: khách đến muộn khoảng 10 phút",
+    "topic": "Ví dụ: Thái độ phục vụ",
+    "amount": "Ví dụ: 500.000"
+  }
 }

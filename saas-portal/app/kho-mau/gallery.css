@@ -16,7 +16,8 @@
 .g-chip[aria-pressed='true'] { background: var(--primary); color: #fff; }
 .g-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .g-phone { margin: 0 auto; overflow: hidden; text-align: left; }
-.g-phone .phone__frame { width: 375px; height: 760px; background: #fff; }
+/* Thu bằng `transform`, không dùng `zoom`: WebKit ép chữ thu bằng `zoom` về tối thiểu 9px, chữ nhỏ bị phóng to và cắt (S416). */
+.g-phone .phone__frame { width: 375px; height: 760px; background: #fff; transform-origin: top left; }
 .g-phone .phone__scroll { scrollbar-width: none; }
 /* Khung không cuộn: `clip` không tạo vùng cuộn, nên trình duyệt không tải trước ảnh nằm dưới mép khung (S412). */
 .g-phone:not(.g-phone--scroll) .phone__scroll { overflow: clip; min-height: 0; }

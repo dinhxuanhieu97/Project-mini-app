@@ -25,7 +25,12 @@ export class IpLimiter {
 
   /** Ném lỗi nếu đã hết lượt, không đếm. Dùng cùng `count` khi chỉ đếm lần thất bại. */
   check(key: string): void {
-    if (this.recent(key, this.now()).length >= this.max) throw this.reject();
+    if (this.isFull(key)) throw this.reject();
+  }
+
+  /** Đã hết lượt chưa, cho nơi muốn đổi cách trả lời thay vì báo lỗi. */
+  isFull(key: string): boolean {
+    return this.recent(key, this.now()).length >= this.max;
   }
 
   count(key: string): void {

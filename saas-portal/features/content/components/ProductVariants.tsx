@@ -7,6 +7,7 @@ import { MAX_VARIANTS, lowestPrice, newVariantId, type VariantRow } from '../lib
 /** Danh sách biến thể (cỡ, màu, dung tích...) của một sản phẩm, mỗi biến thể một giá, và số còn khi có `stock`. */
 export function ProductVariants({ rows, onChange, stock, onStock }: { rows: VariantRow[]; onChange: (rows: VariantRow[]) => void; stock?: StockForm; onStock: (stock: StockForm) => void }) {
   const t = useTranslations('content');
+  const ex = useTranslations('common.example');
   const format = useFormat();
   const patch = (id: string, change: Partial<VariantRow>) => onChange(rows.map((r) => (r.id === id ? { ...r, ...change } : r)));
   const low = lowestPrice(rows);
@@ -22,6 +23,7 @@ export function ProductVariants({ rows, onChange, stock, onStock }: { rows: Vari
         <div className={stock ? 'variant-row variant-row--stock' : 'variant-row'} key={r.id}>
           <input
             value={r.name}
+            aria-required
             maxLength={40}
             placeholder={t('variants.namePlaceholder')}
             aria-label={t('variants.name', { n: i + 1 })}
@@ -29,6 +31,7 @@ export function ProductVariants({ rows, onChange, stock, onStock }: { rows: Vari
           />
           <input
             value={r.price}
+            aria-required
             inputMode="numeric"
             placeholder={t('variants.pricePlaceholder')}
             aria-label={t('variants.price', { n: i + 1 })}
@@ -39,6 +42,7 @@ export function ProductVariants({ rows, onChange, stock, onStock }: { rows: Vari
               <span>{t('variants.left')}</span>
               <input
                 value={stock.levels[r.id]?.text ?? ''}
+                placeholder={ex('number', { n: 20 })}
                 inputMode="numeric"
                 required
                 aria-label={t('variants.stock', { n: i + 1 })}

@@ -1,4 +1,4 @@
-import { checkConfig, parseZaloPayEnv, type ConfigForCheck } from './config-check';
+import { checkConfig, parseGatewayEnv, type ConfigForCheck } from './config-check';
 
 const prod: ConfigForCheck = {
   isProd: true,
@@ -8,6 +8,7 @@ const prod: ConfigForCheck = {
   jwtSecret: 'a'.repeat(40),
   secretKey: 'b'.repeat(40),
   alertIntervalMs: 10000,
+  paymentCheckIntervalMs: 10000,
   portalUrl: 'https://portal.example.vn',
   publicBaseUrl: 'https://api.example.vn',
   corsOrigins: ['https://h5.zdn.vn'],
@@ -18,6 +19,13 @@ const prod: ConfigForCheck = {
 describe('checkConfig', () => {
   it('cấu hình production đầy đủ: không lỗi, không cảnh báo', () => {
     expect(checkConfig(prod)).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('tắt việc hỏi lại cổng khi cổng đang mở thì cảnh báo, cổng tắt thì thôi', () => {
+    const off = { ...prod, paymentCheckIntervalMs: 0 };
+    expect(checkConfig(off).warnings).toEqual([]);
+    expect(checkConfig({ ...off, rawZaloPay: 'production' }).warnings).toEqual([expect.stringContaining('PAYMENT_CHECK_INTERVAL_MS')]);
+    expect(checkConfig({ ...prod, paymentCheckIntervalMs: Number('abc') }).errors).toEqual(['PAYMENT_CHECK_INTERVAL_MS không hợp lệ']);
   });
 
   it('bắt các lỗi hay gặp khi triển khai', () => {
@@ -69,9 +77,11 @@ describe('checkConfig', () => {
     expect(checkConfig({ ...prod, platformSmtp: { host: 'smtp', user: 'apikey' } }).errors.join()).toContain('PLATFORM_SMTP_FROM');
   });
 
-  it('ZaloPay: production không đặt thì tắt; giá trị lạ là lỗi; sandbox ở production có cảnh báo', () => {
-    expect([undefined, '', 'off', 'sandbox', 'production', 'live'].map((v) => parseZaloPayEnv(v, true))).toEqual([null, null, null, 'sandbox', 'production', null]);
-    expect(parseZaloPayEnv(undefined, false)).toBe('sandbox');
+  it('ZaloPay, MoMo: production không đặt thì tắt; giá trị lạ là lỗi; sandbox ở production có cảnh báo', () => {
+    expect([undefined, '', 'off', 'sandbox', 'production', 'live'].map((v) => parseGatewayEnv(v, true))).toEqual([null, null, null, 'sandbox', 'production', null]);
+    expect(parseGatewayEnv(undefined, false)).toBe('sandbox');
+    expect(checkConfig({ ...prod, rawMoMo: 'live' }).errors).toEqual(['MOMO_ENV phải là off, sandbox hoặc production']);
+    expect(checkConfig({ ...prod, rawMoMo: 'sandbox' }).warnings).toHaveLength(1);
     expect(checkConfig({ ...prod, rawZaloPay: 'live' }).errors).toEqual(['ZALOPAY_ENV phải là off, sandbox hoặc production']);
     expect(checkConfig({ ...prod, rawZaloPay: 'production' })).toEqual({ errors: [], warnings: [] });
     expect(checkConfig({ ...prod, rawZaloPay: 'sandbox' }).warnings.join()).toContain('tiền thử');

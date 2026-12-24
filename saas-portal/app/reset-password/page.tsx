@@ -14,6 +14,7 @@ export default function ResetPasswordPage() {
   const t = useTranslations('auth.reset');
   const auth = useTranslations('auth');
   const common = useTranslations('common');
+  const ex = useTranslations('common.example');
   const [token, setToken] = useState<string | null>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -75,14 +76,14 @@ export default function ResetPasswordPage() {
             <label className="field">
               <span>{t('password')}</span>
               <InputIcon icon="password">
-                <PasswordInput name="password" required minLength={10} maxLength={200} autoComplete="new-password" disabled={busy} />
+                <PasswordInput name="password" placeholder={ex('newPassword')} required minLength={10} maxLength={200} autoComplete="new-password" disabled={busy} />
               </InputIcon>
               <small className="muted">{t('min')}</small>
             </label>
             <label className="field">
               <span>{t('confirm')}</span>
               <InputIcon icon="password">
-                <PasswordInput name="confirm" required minLength={10} maxLength={200} autoComplete="new-password" disabled={busy} aria-invalid={mismatch} />
+                <PasswordInput name="confirm" placeholder={ex('passwordAgain')} required minLength={10} maxLength={200} autoComplete="new-password" disabled={busy} aria-invalid={mismatch} />
               </InputIcon>
               {mismatch && <small className="field-error">{t('mismatch')}</small>}
             </label>

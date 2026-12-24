@@ -175,9 +175,9 @@ export function BookingScreen({ apiUrl, merchantId, service, form, onForm, onBro
         </section>
         <section className="rt-section">
           <h2>{COPY.contact}</h2>
-          {field('name', COPY.name, { autoComplete: 'name', maxLength: 80 })}
-          {field('phone', COPY.phone, { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 20 })}
-          {field('note', COPY.note, { maxLength: 500 })}
+          {field('name', COPY.name, { autoComplete: 'name', maxLength: 80, required: true, placeholder: COPY.nameHint })}
+          {field('phone', COPY.phone, { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 20, required: true, placeholder: COPY.phoneHint })}
+          {field('note', COPY.note, { maxLength: 500, placeholder: COPY.noteHint })}
           <p className="blk-note">
             {COPY.privacy}{' '}
             {onPrivacy && (

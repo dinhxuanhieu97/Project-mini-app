@@ -40,7 +40,7 @@
     "partial": "Underpaid",
     "paid": "Paid",
     "partialReceived": "Underpaid · received {amount}",
-    "gatewayUnpaid": "Awaiting ZaloPay payment",
+    "gatewayUnpaid": "Awaiting {name} payment",
     "gatewayPartial": "Underpaid · received {amount}"
   },
   "cancelAsk": "Cancel order {code}? This can’t be undone.",

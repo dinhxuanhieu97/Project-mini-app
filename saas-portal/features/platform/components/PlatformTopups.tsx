@@ -164,19 +164,19 @@ function ResolveForm({ tx, onCancel, onDone }: { tx: PlatformTopup; onCancel: ()
       {mode === 'assign' && (
         <label className="field">
           <span>Mã nạp của shop</span>
-          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="NAP…" autoComplete="off" disabled={busy} />
+          <input required value={code} onChange={(e) => setCode(e.target.value)} placeholder="Ví dụ: NAP1A2B3C4D5E" autoComplete="off" disabled={busy} />
           {suggestions.length > 1 && <small className="muted">Nội dung có {suggestions.length} mã: {suggestions.join(', ')}. Hỏi shop để chọn đúng.</small>}
           {shop && <small className="ptx__shop">Cửa hàng: {shop.name}</small>}
           {lookupError && <small className="field-error">{lookupError}</small>}
         </label>
       )}
       <label className="field">
-        <span>Ghi chú (bắt buộc)</span>
-        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={mode === 'assign' ? 'Ví dụ: shop gửi ảnh chụp chuyển khoản' : 'Ví dụ: đã chuyển trả ngày …'} disabled={busy} />
+        <span>Ghi chú</span>
+        <input required value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={mode === 'assign' ? 'Ví dụ: shop gửi ảnh chụp chuyển khoản' : 'Ví dụ: đã chuyển trả ngày …'} disabled={busy} />
       </label>
       <label className="field">
         <span>Mật khẩu của bạn</span>
-        <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" disabled={busy} />
+        <PasswordInput required placeholder="Nhập mật khẩu đăng nhập" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" disabled={busy} />
       </label>
       {error ? <ErrorBox error={error} /> : null}
       <div className="row">

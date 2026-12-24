@@ -18,6 +18,7 @@ interface MemberList {
 export function Members() {
   const t = useTranslations('members');
   const shell = useTranslations('shell');
+  const ex = useTranslations('common.example');
   const dateTime = useFormat().dateTimeShort;
   const roleName = (role: Role) => shell(`role.${role}`);
   const { shop, userId } = useShop();
@@ -132,7 +133,7 @@ export function Members() {
             <h2>{t('invite.title')}</h2>
             <label className="field">
               <span>{t('invite.email')}</span>
-              <input name="email" type="email" required maxLength={254} autoComplete="off" />
+              <input name="email" type="email" placeholder={ex('email')} required maxLength={254} autoComplete="off" />
             </label>
             <SelectMenu name="role" label={t('role')} defaultValue="STAFF" options={roles.map((r) => ({ value: r, label: roleName(r), hint: t(`hint.${r}`) }))} />
             <div className="actions">
