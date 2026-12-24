@@ -35,6 +35,8 @@ export const config = {
   // Khóa mã hóa bí mật lưu trong DB (mật khẩu SMTP của shop). Đổi khóa thì shop phải nhập lại mật khẩu.
   secretKey: env('SECRET_KEY', 'local-dev-only-secret-box-key-not-for-production'),
   alertIntervalMs: Number(env('ALERT_INTERVAL_MS', '10000')),
+  // Tách khỏi chu kỳ gửi thư: tắt thư báo thì vẫn phải hỏi lại tiền (S438). Không bắt buộc đặt ở production.
+  paymentCheckIntervalMs: Number(process.env.PAYMENT_CHECK_INTERVAL_MS || 10000),
   portalUrl: env('PORTAL_URL', 'http://localhost:3200'),
   oauthProviders: {
     google: oauth('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'),

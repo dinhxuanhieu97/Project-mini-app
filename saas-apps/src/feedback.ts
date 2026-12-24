@@ -72,7 +72,7 @@ export function checkFeedback(d: FeedbackDraft, topics: readonly string[]): Feed
 const base = (apiUrl: string) => `${apiUrl.replace(/\/$/, '')}/v1/public/feedback`;
 const q = (merchantId: string) => `merchantId=${encodeURIComponent(merchantId)}`;
 const OFFLINE = 'Chưa gửi được phản ánh. Kiểm tra mạng rồi bấm Gửi phản ánh lại, phản ánh sẽ không bị gửi trùng.';
-export const UNAVAILABLE = 'Cơ quan chưa nhận phản ánh qua ứng dụng.';
+export const UNAVAILABLE = 'Đơn vị chưa nhận phản ánh qua ứng dụng.';
 
 export type SettingsResult = { ok: true; settings: FeedbackSettings } | { ok: false; reason: 'closed' | 'error' };
 
@@ -90,7 +90,7 @@ export async function loadFeedbackSettings(apiUrl: string, merchantId: string, f
 
 export type SendResult =
   | { ok: true; receipt: FeedbackReceipt }
-  /** `closed`: cơ quan vừa tắt nhận phản ánh. `errors`: lỗi theo ô, giữ nguyên chữ đã nhập. */
+  /** `closed`: đơn vị vừa tắt nhận phản ánh. `errors`: lỗi theo ô, giữ nguyên chữ đã nhập. */
   | { ok: false; message: string; errors: FeedbackErrors; closed: boolean };
 
 export async function submitFeedback(apiUrl: string, merchantId: string, d: FeedbackDraft, fetchFn: typeof fetch = fetch): Promise<SendResult> {

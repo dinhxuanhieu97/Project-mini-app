@@ -17,6 +17,7 @@ import { errorText, type Provider } from '../lib/oauth';
 
 export function LoginForm({ providers }: { providers: Provider[] }) {
   const t = useTranslations('auth');
+  const ex = useTranslations('common.example');
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -80,13 +81,13 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
             <label className="field">
               <span>{t('yourName')}</span>
               <InputIcon icon="user">
-                <input name="name" required maxLength={120} autoComplete="name" defaultValue={draft?.name} />
+                <input name="name" placeholder={ex('personName')} required maxLength={120} autoComplete="name" defaultValue={draft?.name} />
               </InputIcon>
             </label>
             <label className="field">
               <span>{t('shopName')}</span>
               <InputIcon icon="shop">
-                <input name="shopName" required maxLength={120} defaultValue={draft?.shopName} />
+                <input name="shopName" placeholder={ex('shopName')} required maxLength={120} defaultValue={draft?.shopName} />
               </InputIcon>
             </label>
           </>
@@ -94,20 +95,20 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
         <label className="field">
           <span>{t('email')}</span>
           <InputIcon icon="email">
-            <input ref={email} name="email" type="email" required autoComplete="username" />
+            <input ref={email} name="email" type="email" placeholder={ex('email')} required autoComplete="username" />
           </InputIcon>
         </label>
         <label className="field">
           <span>{t('password')}</span>
           <InputIcon icon="password">
-            <PasswordInput name="password" required minLength={mode === 'register' ? 10 : 1} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+            <PasswordInput name="password" placeholder={ex(mode === 'login' ? 'password' : 'newPassword')} required minLength={mode === 'register' ? 10 : 1} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
           </InputIcon>
         </label>
         {mode === 'login' && needOtp && (
           <label className="field">
             <span>{t('otp')}</span>
             <InputIcon icon="otp">
-              <input name="otp" autoComplete="one-time-code" maxLength={9} required autoFocus />
+              <input name="otp" placeholder={ex('otp')} autoComplete="one-time-code" maxLength={9} required autoFocus />
             </InputIcon>
             <small className="muted">{t('otpHint')}</small>
           </label>

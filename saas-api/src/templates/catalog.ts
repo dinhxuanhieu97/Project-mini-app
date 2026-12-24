@@ -6,6 +6,7 @@
 import { banLeA } from './ban-le-a';
 import { banLeB } from './ban-le-b';
 import { banLeC } from './ban-le-c';
+import { cauVong } from './giao-duc-cau-vong';
 import type { AppConfigInput, BlockProps, BuiltinIcon, ContentKind, Link, SystemPage } from '@saas/schema';
 
 /** Đích bắt buộc khai: nhãn hứa gì thì nút mở đúng thứ đó (S159). `chat_oa` là chat với Zalo OA của shop. */
@@ -608,6 +609,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
       buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
     },
   },
+  ...cauVong,
 ];
 
 export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === slug);

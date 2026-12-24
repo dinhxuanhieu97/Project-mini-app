@@ -8,7 +8,11 @@
       "subtitle": "副标题",
       "link": "点击后跳转到"
     },
-    "editLabel": "编辑横幅"
+    "editLabel": "编辑横幅",
+    "titleExample": "例如：开业八折",
+    "examples": {
+      "subtitle": "例如：仅限本周"
+    }
   },
   "service": {
     "title": "服务",
@@ -24,7 +28,14 @@
     "hints": {
       "originalPrice": "无折扣时请留空"
     },
-    "editLabel": "编辑服务"
+    "editLabel": "编辑服务",
+    "titleExample": "例如：养生洗头",
+    "examples": {
+      "price": "例如：150,000",
+      "originalPrice": "例如：200,000",
+      "sessions": "例如：10",
+      "durationMin": "例如：60"
+    }
   },
   "promotion": {
     "title": "优惠",
@@ -42,7 +53,14 @@
       "label": "例如：Giảm đến（最高优惠）",
       "highlight": "例如：30%"
     },
-    "editLabel": "编辑优惠"
+    "editLabel": "编辑优惠",
+    "titleExample": "例如：周末优惠",
+    "examples": {
+      "label": "例如：新客户",
+      "highlight": "例如：八折",
+      "note": "例如：截至 12 月 31 日",
+      "ctaLabel": "例如：立即预订"
+    }
   },
   "post": {
     "title": "资讯",
@@ -54,7 +72,12 @@
       "publishedAt": "发布日期",
       "body": "内容"
     },
-    "editLabel": "编辑资讯"
+    "editLabel": "编辑资讯",
+    "titleExample": "例如：店铺节日营业安排",
+    "examples": {
+      "tag": "例如：通知",
+      "body": "例如：本店 1 月 28 日至 31 日休息。"
+    }
   },
   "branch": {
     "title": "分店",
@@ -69,7 +92,13 @@
     "hints": {
       "hours": "例如：9:00–20:00"
     },
-    "editLabel": "编辑分店"
+    "editLabel": "编辑分店",
+    "titleExample": "例如：第一郡分店",
+    "examples": {
+      "address": "例如：胡志明市滨城坊黎利路 12 号",
+      "phone": "例如：0912345678",
+      "hours": "例如：每天 8:00–21:00"
+    }
   },
   "category": {
     "title": "分类",
@@ -78,7 +107,8 @@
     "empty": "还没有分类。创建分类，让客户更快找到商品。",
     "parent": "上级分类",
     "parentNone": "无（一级分类）",
-    "editLabel": "编辑分类"
+    "editLabel": "编辑分类",
+    "titleExample": "例如：饮品"
   },
   "product": {
     "title": "商品",
@@ -99,7 +129,14 @@
       "originalPrice": "无折扣时请留空",
       "unit": "例如：Chai 30ml（30 毫升/瓶）"
     },
-    "editLabel": "编辑商品"
+    "editLabel": "编辑商品",
+    "titleExample": "例如：蜜桃香茅橙茶",
+    "examples": {
+      "price": "例如：35,000",
+      "originalPrice": "例如：45,000",
+      "unit": "例如：杯、盒、个",
+      "description": "例如：酸甜口味，每天用鲜桃现做。"
+    }
   },
   "status": {
     "label": "按状态筛选",
@@ -183,10 +220,10 @@
   },
   "variants": {
     "title": "款式（{n}/{max}）",
-    "help": "商品有多种尺码、颜色或容量时使用。客户需先选择款式再加入购物车。有款式时，不再使用商品本身的售价、原价和规格（每个款式有自己的名称和价格）；列表显示最低价。",
-    "namePlaceholder": "款式名称，例如 M 码",
+    "help": "商品有多种尺码、颜色或容量时使用。客户需先选择款式再加入购物车。有款式时，不再使用商品本身的售价、原价和规格（每个款式必须有自己的名称和价格）；列表显示最低价。",
+    "namePlaceholder": "名称，如 M 码",
     "name": "款式 {n} 的名称",
-    "pricePlaceholder": "价格（đ）",
+    "pricePlaceholder": "价格，如 35,000",
     "price": "款式 {n} 的价格（đ）",
     "left": "库存",
     "stock": "款式 {n} 的库存",

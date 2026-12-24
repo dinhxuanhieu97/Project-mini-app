@@ -45,10 +45,12 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
   const [mode, setMode] = useState<'view' | 'edit' | 'stop'>('view');
   const [error, setError] = useState<unknown>();
   const [done, setDone] = useState<string>();
+  const [verified, setVerified] = useState(false);
   const [busy, setBusy] = useState(false);
   const unsaved = useFormUnsaved();
   const t = useTranslations('payments.gateway');
   const own = useTranslations('payments');
+  const ex = useTranslations('common.example');
   const name = GATEWAY_LABELS[provider];
   const form = FORMS[provider];
   const text = (key: string) => own(`${provider}.${key}` as Parameters<typeof own>[0]);
@@ -71,9 +73,11 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
     try {
       onData(await api<GatewayList>(`${URL}/${provider}`, { method, json, merchantId }));
       open('view');
+      setVerified(true);
       setDone(t(method === 'PUT' ? 'saved' : 'stopped', { name }));
     } catch (err) {
       setError(err);
+      setVerified(false);
       // Giữ các ô khác để sửa tiếp; không giữ mật khẩu trên màn hình.
       const password = el.elements.namedItem('password');
       if (password instanceof HTMLInputElement) password.value = '';
@@ -88,7 +92,7 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
   const password = (
     <label className="field">
       <span>{t('password')}</span>
-      <PasswordInput name="password" required disabled={busy} autoComplete="current-password" maxLength={128} />
+      <PasswordInput name="password" verified={verified} placeholder={ex('password')} required disabled={busy} autoComplete="current-password" maxLength={128} />
     </label>
   );
 
@@ -111,12 +115,17 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
               {text('rejected')}
             </div>
           )}
+          {linked.callbackRejected && (
+            <div className="alert alert--error" role="alert">
+              {text('callbackRejected')}
+            </div>
+          )}
         </>
       )}
       {!linked && !isOwner && <p>{t('notLinked', { name })}</p>}
 
       {editing && (
-        <form className="stack" onSubmit={(e) => void submit(e, 'PUT')} aria-busy={busy} onChange={unsaved.onChange}>
+        <form className="stack" onSubmit={(e) => void submit(e, 'PUT')} aria-busy={busy} onChange={(e) => { setVerified(false); unsaved.onChange(e); }}>
           <ol className="steps">
             {form.steps.map((s) => (
               <li key={s}>{text(s)}</li>
@@ -129,7 +138,7 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
           {form.secrets.map((key) => (
             <label key={key} className="field">
               <span>{text(key)}</span>
-              <PasswordInput name={key} required disabled={busy} autoComplete="off" maxLength={128} />
+              <PasswordInput name={key} placeholder={ex('secret')} required disabled={busy} autoComplete="off" maxLength={128} />
             </label>
           ))}
           {password}
@@ -146,7 +155,7 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
       )}
 
       {isOwner && linked && mode === 'stop' && (
-        <form className="stack" onSubmit={(e) => void submit(e, 'DELETE')} aria-busy={busy}>
+        <form className="stack" onSubmit={(e) => void submit(e, 'DELETE')} aria-busy={busy} onChange={() => setVerified(false)}>
           <p>{t('stopAsk', { name })}</p>
           {password}
           <ErrorBox error={error} labels={labels} />

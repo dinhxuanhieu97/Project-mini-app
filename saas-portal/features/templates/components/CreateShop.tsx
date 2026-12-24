@@ -15,6 +15,7 @@ import { shopLimitMessage, type ShopQuota } from '../lib/shop-limit';
 
 export function CreateShop({ template }: { template: TemplateView }) {
   const t = useTranslations('templates');
+  const ex = useTranslations('common.example');
   const text = useTemplateText()(template);
   /** undefined = đang kiểm tra đã đăng nhập chưa. */
   const [signedIn, setSignedIn] = useState<boolean>();
@@ -90,19 +91,19 @@ export function CreateShop({ template }: { template: TemplateView }) {
           <label className="field">
             <span>{t('create.yourName')}</span>
             <InputIcon icon="user">
-              <input name="name" required maxLength={120} autoComplete="name" />
+              <input name="name" placeholder={ex('personName')} required maxLength={120} autoComplete="name" />
             </InputIcon>
           </label>
           <label className="field">
             <span>{t('create.email')}</span>
             <InputIcon icon="email">
-              <input name="email" type="email" required autoComplete="email" />
+              <input name="email" type="email" placeholder={ex('email')} required autoComplete="email" />
             </InputIcon>
           </label>
           <label className="field">
             <span>{t('create.password')}</span>
             <InputIcon icon="password">
-              <PasswordInput name="password" required minLength={10} autoComplete="new-password" />
+              <PasswordInput name="password" placeholder={ex('newPassword')} required minLength={10} autoComplete="new-password" />
             </InputIcon>
           </label>
         </>

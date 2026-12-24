@@ -170,15 +170,15 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
           />
 
           <div className="voucher-form__grid">
-            {form.type === 'percent' && field('value', t('form.percent'), { inputMode: 'numeric', maxLength: 4, placeholder: example(20) })}
+            {form.type === 'percent' && field('value', t('form.percent'), { 'aria-required': true, inputMode: 'numeric', maxLength: 4, placeholder: example(20) })}
             {form.type === 'percent' && field('maxDiscount', t('form.cap'), money('maxDiscount', example(50_000)), t('form.capHint'))}
-            {form.type === 'amount' && field('value', t('form.amount'), money('value', example(50_000)))}
+            {form.type === 'amount' && field('value', t('form.amount'), { 'aria-required': true, ...money('value', example(50_000)) })}
             {field('minSubtotal', t('form.min'), money('minSubtotal', example(199_000)), t('form.minHint'))}
           </div>
 
           <div className="voucher-form__grid">
             <div className="voucher-form__code">
-              {field('code', t('form.code'), { maxLength: 40, spellCheck: false, autoCapitalize: 'characters', placeholder: t('form.example', { value: 'LAN20' }) }, t('form.codeHint'))}
+              {field('code', t('form.code'), { 'aria-required': true, maxLength: 40, spellCheck: false, autoCapitalize: 'characters', placeholder: t('form.example', { value: 'LAN20' }) }, t('form.codeHint'))}
               {!closed('code') && (
                 <button type="button" className="btn btn--ghost" onClick={() => set({ code: suggestCode(form) })}>
                   {t('form.suggest')}
@@ -189,10 +189,10 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
           </div>
 
           <div className="voucher-form__grid voucher-form__grid--time">
-            {field('startDate', t('form.startDate'), { type: 'date' })}
-            {field('startTime', t('form.startTime'), { type: 'time' })}
-            {field('endDate', t('form.endDate'), { type: 'date', min: form.startDate || undefined })}
-            {field('endTime', t('form.endTime'), { type: 'time' })}
+            {field('startDate', t('form.startDate'), { 'aria-required': true, type: 'date' })}
+            {field('startTime', t('form.startTime'), { 'aria-required': true, type: 'time' })}
+            {field('endDate', t('form.endDate'), { 'aria-required': true, type: 'date', min: form.startDate || undefined })}
+            {field('endTime', t('form.endTime'), { 'aria-required': true, type: 'time' })}
           </div>
 
           <VoucherStylePicker value={form.style} voucher={previewVoucher(read)} theme={theme} disabled={closed('style')} onChange={(style) => set({ style })} />
@@ -200,8 +200,8 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
           <details className="more" open={advanced} onToggle={(e) => setAdvanced(e.currentTarget.open)}>
             <summary>{t('form.advanced')}</summary>
             <div className="voucher-form__grid">
-              {field('totalLimit', t('form.total'), money('totalLimit', t('form.totalPlaceholder')), t('form.totalHint'))}
-              {field('perCustomerLimit', t('form.perCustomer'), { inputMode: 'numeric', maxLength: 2 }, t('form.perCustomerHint'))}
+              {field('totalLimit', t('form.total'), money('totalLimit', example(100)), t('form.totalHint'))}
+              {field('perCustomerLimit', t('form.perCustomer'), { 'aria-required': true, inputMode: 'numeric', maxLength: 2, placeholder: example(1) }, t('form.perCustomerHint'))}
               <div className="field">
                 <label className="check voucher-form__check">
                   <input id="vc-hidden" type="checkbox" checked={form.hidden} disabled={closed('hidden')} aria-describedby="vc-hidden-hint" onChange={(e) => set({ hidden: e.target.checked })} />

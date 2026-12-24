@@ -11,6 +11,7 @@ import { api } from '../../lib/client';
 export default function ForgotPasswordPage() {
   const t = useTranslations('auth.forgot');
   const auth = useTranslations('auth');
+  const ex = useTranslations('common.example');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [sentTo, setSentTo] = useState<string>();
@@ -70,7 +71,7 @@ export default function ForgotPasswordPage() {
             <label className="field">
               <span>{auth('email')}</span>
               <InputIcon icon="email">
-                <input name="email" type="email" required autoComplete="email" defaultValue={email} disabled={busy} />
+                <input name="email" type="email" required placeholder={ex('email')} autoComplete="email" defaultValue={email} disabled={busy} />
               </InputIcon>
             </label>
             <ErrorBox error={error} />

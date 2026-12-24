@@ -24,11 +24,12 @@ const strong = { b: (text: ReactNode) => <strong className="auth__email">{text}<
 
 function OtpField() {
   const t = useTranslations('auth');
+  const ex = useTranslations('common.example');
   return (
     <label className="field">
       <span>{t('otp')}</span>
       <InputIcon icon="otp">
-        <input name="otp" autoComplete="one-time-code" maxLength={9} required autoFocus />
+        <input name="otp" placeholder={ex('otp')} autoComplete="one-time-code" maxLength={9} required autoFocus />
       </InputIcon>
       <small className="muted">{t('otpHint')}</small>
     </label>
@@ -39,6 +40,7 @@ function OtpField() {
 export function ContinueLogin() {
   const t = useTranslations('auth');
   const common = useTranslations('common');
+  const ex = useTranslations('common.example');
   const [p, setP] = useState<Pending>();
   const [needOtp, setNeedOtp] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -94,14 +96,14 @@ export function ContinueLogin() {
             <label className="field">
               <span>{t('yourName')}</span>
               <InputIcon icon="user">
-                <input name="name" required maxLength={120} autoComplete="name" defaultValue={p.name ?? ''} />
+                <input name="name" placeholder={ex('personName')} required maxLength={120} autoComplete="name" defaultValue={p.name ?? ''} />
               </InputIcon>
             </label>
             {!p.email && (
               <label className="field">
                 <span>{t('email')}</span>
                 <InputIcon icon="email">
-                  <input name="email" type="email" required autoComplete="email" />
+                  <input name="email" type="email" required autoComplete="email" placeholder={ex('email')} />
                 </InputIcon>
                 <small className="muted">{t('continue.noEmail', { provider })}</small>
               </label>
@@ -118,7 +120,7 @@ export function ContinueLogin() {
             <label className="field">
               <span>{t('continue.portalPassword')}</span>
               <InputIcon icon="password">
-                <PasswordInput name="password" required autoComplete="current-password" />
+                <PasswordInput name="password" placeholder={ex('password')} required autoComplete="current-password" />
               </InputIcon>
             </label>
             {needOtp && <OtpField />}

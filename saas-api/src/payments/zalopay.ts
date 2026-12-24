@@ -115,8 +115,8 @@ type Reply = z.infer<typeof Reply>;
 
 /** Sai định dạng hoặc sai mã ứng dụng, chữ ký: lỗi nằm ở khóa shop nhập. */
 const REJECTED = new Set([-401, -402]);
-/** Cổng bận hoặc lỗi tạm: chưa nói gì về khoản tiền, phải hỏi lại. */
-const TRANSIENT = new Set([-401, -402, -429, -500, -999]);
+/** Quá nhiều yêu cầu, lỗi hệ thống, bảo trì: chưa trả lời câu hỏi, phải hỏi lại. */
+const BUSY = new Set([-429, -500, -999]);
 
 export class ZaloPayClient {
   constructor(
@@ -153,14 +153,14 @@ export class ZaloPayClient {
     if (r?.return_code === 1 && r.amount && Number.isInteger(r.amount) && r.amount > 0) {
       return { state: 'paid', notice: { amount: r.amount, txnId: r.zp_trans_id && r.zp_trans_id !== '0' ? r.zp_trans_id : null, paidAt: at(r.server_time) } };
     }
-    return { state: r?.return_code === 2 && !TRANSIENT.has(r.sub_return_code ?? 0) ? 'unpaid' : 'unknown' };
+    return { state: r?.return_code === 2 && !REJECTED.has(r.sub_return_code ?? 0) && !BUSY.has(r.sub_return_code ?? 0) ? 'unpaid' : 'unknown' };
   }
 
-  /** Thử khóa bằng cách hỏi một mã không tồn tại. Chỉ kiểm được App ID và Key 1. */
+  /** Thử khóa bằng cách hỏi một mã không tồn tại: khóa đúng thì ZaloPay trả -101. Chỉ kiểm được App ID và Key 1; Key 2 sai thì lộ ra ở lời báo đầu tiên. */
   async checkKeys(k: ZaloPayKeys, transId: string): Promise<'ok' | 'rejected' | 'unreachable'> {
     const r = await this.post('query', queryBody(k, transId));
-    if (!r) return 'unreachable';
-    return r.sub_return_code === -402 ? 'rejected' : 'ok';
+    if (!r || BUSY.has(r.sub_return_code ?? 0)) return 'unreachable';
+    return REJECTED.has(r.sub_return_code ?? 0) ? 'rejected' : 'ok';
   }
 }
 

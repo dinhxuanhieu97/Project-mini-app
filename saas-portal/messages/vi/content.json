@@ -8,7 +8,11 @@
       "subtitle": "Dòng phụ",
       "link": "Bấm vào thì mở"
     },
-    "editLabel": "Sửa banner"
+    "editLabel": "Sửa banner",
+    "titleExample": "Ví dụ: Khai trương giảm 20%",
+    "examples": {
+      "subtitle": "Ví dụ: Chỉ trong tuần này"
+    }
   },
   "service": {
     "title": "Dịch vụ",
@@ -24,7 +28,14 @@
     "hints": {
       "originalPrice": "Để trống nếu không giảm giá"
     },
-    "editLabel": "Sửa dịch vụ"
+    "editLabel": "Sửa dịch vụ",
+    "titleExample": "Ví dụ: Gội đầu dưỡng sinh",
+    "examples": {
+      "price": "Ví dụ: 150.000",
+      "originalPrice": "Ví dụ: 200.000",
+      "sessions": "Ví dụ: 10",
+      "durationMin": "Ví dụ: 60"
+    }
   },
   "promotion": {
     "title": "Ưu đãi",
@@ -42,7 +53,14 @@
       "label": "Ví dụ: Giảm đến",
       "highlight": "Ví dụ: 30%"
     },
-    "editLabel": "Sửa ưu đãi"
+    "editLabel": "Sửa ưu đãi",
+    "titleExample": "Ví dụ: Ưu đãi cuối tuần",
+    "examples": {
+      "label": "Ví dụ: Khách mới",
+      "highlight": "Ví dụ: Giảm 20%",
+      "note": "Ví dụ: Đến hết ngày 31/12",
+      "ctaLabel": "Ví dụ: Đặt ngay"
+    }
   },
   "post": {
     "title": "Tin tức",
@@ -54,7 +72,12 @@
       "publishedAt": "Ngày đăng",
       "body": "Nội dung"
     },
-    "editLabel": "Sửa tin tức"
+    "editLabel": "Sửa tin tức",
+    "titleExample": "Ví dụ: Lịch nghỉ Tết của cửa hàng",
+    "examples": {
+      "tag": "Ví dụ: Thông báo",
+      "body": "Ví dụ: Cửa hàng nghỉ Tết từ ngày 28 đến ngày mùng 3."
+    }
   },
   "branch": {
     "title": "Chi nhánh",
@@ -69,7 +92,13 @@
     "hints": {
       "hours": "Ví dụ: 9:00–20:00"
     },
-    "editLabel": "Sửa chi nhánh"
+    "editLabel": "Sửa chi nhánh",
+    "titleExample": "Ví dụ: Chi nhánh Quận 1",
+    "examples": {
+      "address": "Ví dụ: 12 Lê Lợi, phường Bến Thành, TP. Hồ Chí Minh",
+      "phone": "Ví dụ: 0912345678",
+      "hours": "Ví dụ: 8:00–21:00 hằng ngày"
+    }
   },
   "category": {
     "title": "Danh mục",
@@ -78,7 +107,8 @@
     "empty": "Chưa có danh mục. Tạo danh mục để khách tìm sản phẩm nhanh hơn.",
     "parent": "Nằm trong danh mục",
     "parentNone": "Không (danh mục chính)",
-    "editLabel": "Sửa danh mục"
+    "editLabel": "Sửa danh mục",
+    "titleExample": "Ví dụ: Đồ uống"
   },
   "product": {
     "title": "Sản phẩm",
@@ -99,7 +129,14 @@
       "originalPrice": "Để trống nếu không giảm giá",
       "unit": "Ví dụ: Chai 30ml"
     },
-    "editLabel": "Sửa sản phẩm"
+    "editLabel": "Sửa sản phẩm",
+    "titleExample": "Ví dụ: Trà đào cam sả",
+    "examples": {
+      "price": "Ví dụ: 35.000",
+      "originalPrice": "Ví dụ: 45.000",
+      "unit": "Ví dụ: ly, hộp, cái",
+      "description": "Ví dụ: Vị chua ngọt, pha mỗi ngày từ đào tươi."
+    }
   },
   "status": {
     "label": "Lọc theo trạng thái",
@@ -183,10 +220,10 @@
   },
   "variants": {
     "title": "Biến thể ({n}/{max})",
-    "help": "Dùng khi sản phẩm có nhiều lựa chọn như cỡ, màu hay dung tích. Khách chọn một biến thể trước khi thêm vào giỏ. Có biến thể thì giá bán, giá gốc và quy cách của sản phẩm không dùng nữa (mỗi biến thể có tên và giá riêng): danh sách hiện “Từ” giá thấp nhất.",
-    "namePlaceholder": "Tên biến thể, ví dụ Size M",
+    "help": "Dùng khi sản phẩm có nhiều lựa chọn như cỡ, màu hay dung tích. Khách chọn một biến thể trước khi thêm vào giỏ. Có biến thể thì giá bán, giá gốc và quy cách của sản phẩm không dùng nữa (mỗi biến thể bắt buộc có tên và giá riêng): danh sách hiện “Từ” giá thấp nhất.",
+    "namePlaceholder": "Tên, vd Size M",
     "name": "Tên biến thể {n}",
-    "pricePlaceholder": "Giá (đ)",
+    "pricePlaceholder": "Giá, vd 35.000",
     "price": "Giá biến thể {n} (đ)",
     "left": "Còn",
     "stock": "Số còn của biến thể {n}",
