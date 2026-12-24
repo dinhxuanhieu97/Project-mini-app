@@ -6,6 +6,7 @@ import { MoneyRows } from './MoneyRows';
 import { checkCustomer, loadPaymentMethods, loadQuote, submitOrder, type CustomerErrors, type CustomerForm, type PickupChoice } from './order';
 import { ACCOUNT_COPY, CART_COPY, GATEWAY_APPS, VOUCHER_COPY } from './shop-copy';
 import { VoucherSheet } from './VoucherSheet';
+import { markUsedUp, readUses, rememberUse } from './voucher-used';
 
 interface Props {
   apiUrl: string;
@@ -141,7 +142,11 @@ export function CheckoutScreen(props: Props) {
       paymentMethod: method,
     });
     setBusy(false);
-    if (r.ok) return onPlaced(cart.ref, r.receipt);
+    if (r.ok) {
+      if (quote.voucherCode) rememberUse(merchantId, quote.voucherCode, 'used');
+      return onPlaced(cart.ref, r.receipt);
+    }
+    if (r.usedUp && quote.voucherCode) rememberUse(merchantId, quote.voucherCode, 'full');
     setFailure(r.message);
     // Bỏ mã để lần tính tiền sau ra đúng tổng mới; chữ khách đã nhập giữ nguyên.
     if (r.code === 'VOUCHER_INVALID') onVoucher(undefined);
@@ -330,7 +335,7 @@ export function CheckoutScreen(props: Props) {
           )}
         </div>
       </form>
-      {picking && <VoucherSheet offers={quote.vouchers ?? []} current={quote.voucherCode} onTry={tryVoucher} onPick={pickVoucher} onClose={() => onPicking(false)} />}
+      {picking && <VoucherSheet offers={markUsedUp(quote.vouchers ?? [], readUses(merchantId), quote.voucherCode)} current={quote.voucherCode} onTry={tryVoucher} onPick={pickVoucher} onClose={() => onPicking(false)} />}
     </>
   );
 }

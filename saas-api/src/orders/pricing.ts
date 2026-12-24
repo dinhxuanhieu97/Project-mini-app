@@ -111,7 +111,7 @@ export async function priceOrder(c: PoolClient, input: { items: OrderInput['item
   // Danh sách mã chỉ để xem trước; lúc đặt thì không đọc.
   const vouchers = hold ? [] : (await runningVouchers(c)).map((v): VoucherOffer => {
     const t = tryVoucher(lines, fulfillment, shipping, v);
-    return { ...publicVoucher(v), ...('sum' in t ? { usable: true, saving: t.saving } : { usable: false, reason: t.reason }) };
+    return { ...publicVoucher(v), perCustomerLimit: v.perCustomerLimit, ...('sum' in t ? { usable: true, saving: t.saving } : { usable: false, reason: t.reason }) };
   });
   vouchers.sort((a, b) => Number(b.usable) - Number(a.usable) || (b.saving ?? 0) - (a.saving ?? 0) || a.minSubtotal - b.minSubtotal);
 

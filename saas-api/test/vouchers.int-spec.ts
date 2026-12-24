@@ -292,7 +292,7 @@ describe('Mã giảm giá (S195)', () => {
       expect((await place(s, 160000, { voucherCode: 'LAN20', clientRef }).expect(201)).body.code).toBe(first.code);
       expect((await one(s, v.id)).used).toBe(1);
       const again = await place(s, 160000, { voucherCode: 'LAN20', customer: { ...LAN, phone: '+84 901 234 567' } }).expect(409);
-      expect(again.body).toMatchObject({ code: 'VOUCHER_INVALID', message: 'Số điện thoại này đã dùng hết lượt của mã LAN20. Tổng mới 200.000đ, xem lại rồi đặt.' });
+      expect(again.body).toMatchObject({ code: 'VOUCHER_INVALID', message: 'Số điện thoại này đã dùng hết lượt của mã LAN20. Tổng mới 200.000đ, xem lại rồi đặt.', issues: [{ path: ['voucherCode'], message: 'CUSTOMER_LIMIT' }] });
       await place(s, 160000, { voucherCode: 'LAN20', customer: { ...LAN, phone: '0909999999' } }).expect(201);
     });
 

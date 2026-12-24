@@ -192,10 +192,13 @@ export class OrdersService {
             : `Cửa hàng không giao tận nơi, chỉ nhận khách tới lấy. ${order.fulfillment ? 'Xem lại nơi lấy hàng rồi đặt lại.' : 'Đóng rồi mở lại ứng dụng để đặt.'}`,
         );
       }
-      const voucherError = money.voucherError ?? (money.voucher && (await overCustomerLimit(c, money.voucher, order.customer.phone)));
+      const overLimit = money.voucher && (await overCustomerLimit(c, money.voucher, order.customer.phone));
+      const voucherError = money.voucherError ?? overLimit;
       if (voucherError) {
         const { total } = money.voucherError ? money : await priceOrder(c, { items: order.items, fulfillment });
-        throw new ApiError(HttpStatus.CONFLICT, 'VOUCHER_INVALID', `${voucherError} Tổng mới ${total.toLocaleString('vi-VN')}đ, xem lại rồi đặt.`);
+        throw new ApiError(HttpStatus.CONFLICT, 'VOUCHER_INVALID', `${voucherError} Tổng mới ${total.toLocaleString('vi-VN')}đ, xem lại rồi đặt.`,
+          // Mini App nhớ mã này trên máy để lần sau không xếp vào "Dùng được".
+          overLimit ? [{ path: ['voucherCode'], message: 'CUSTOMER_LIMIT' }] : undefined);
       }
       // Bản cũ chỉ hiện tiền hàng nên không biết phí giao: nhận đúng số khách thấy, phí để "chưa tính" cho cửa hàng báo như trước.
       const unseenFee = order.fulfillment === undefined && !!money.shippingFee;
