@@ -28,7 +28,6 @@ export const banLeA: readonly TemplateDef[] = [
     itemTitle: 'Đồ mới trong tủ',
     productGrid: 'scroll',
     productLimit: 3,
-    navShape: 'raised',
     miniChat: true,
   },
   {

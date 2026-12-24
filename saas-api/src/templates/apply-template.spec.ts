@@ -61,7 +61,7 @@ describe('applyTemplate', () => {
     const after = applyTemplate(valid(before), tpl('spa'), GOODS, 'X');
     expect(after.theme.logoUrl).toBe('https://cdn.test/logo.png');
     expect(after.navigation.style).toEqual({ shape: 'pill' });
-    expect(applyTemplate(valid(before), tpl('tu-do'), GOODS, 'X').navigation.style).toBeUndefined();
+    expect(applyTemplate(valid(before), tpl('vai-va-pho'), GOODS, 'X').navigation.style).toBeUndefined();
     expect(find(after, 'banner')).toMatchObject({ variant: '3:1', hidden: true });
     expect(find(after, 'header').props.style).toEqual({ radius: 8 });
     expect(find(after, 'product_grid').props.style).toEqual({ titleColor: '#ffffff', backgroundImage: 'https://cdn.test/nen.png' });
