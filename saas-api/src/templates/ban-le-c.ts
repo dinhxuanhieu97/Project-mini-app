@@ -3,7 +3,7 @@ import type { TemplateDef } from './catalog';
 /** Mẫu bán lẻ nhóm C, ghép vào TEMPLATES ở catalog.ts. */
 export const banLeC: readonly TemplateDef[] = [
   {
-    slug: 'gio-nha', name: 'Giỏ Nhà', industry: 'Bán lẻ',
+    slug: 'gio-nha', name: 'Giỏ Nhà', industry: 'Siêu thị',
     summary: 'Bán trái cây, bánh, đồ uống và đồ bếp theo từng nhóm, có ưu đãi ngay trang chủ.',
     color: '#4a7311', background: '#f7f9ec', tagline: 'Đầy giỏ cho cả nhà', search: 'Tìm trái cây, bánh mì, đồ uống',
     sells: 'products',
@@ -47,7 +47,7 @@ export const banLeC: readonly TemplateDef[] = [
     productLimit: 6,
   },
   {
-    slug: 'cho-nha-minh', name: 'Chợ Nhà Mình', industry: 'Bán lẻ',
+    slug: 'cho-nha-minh', name: 'Chợ Nhà Mình', industry: 'Siêu thị',
     summary: 'Bán thịt, cá tôm, rau nêm và gia vị, có lối tắt đi chợ và mẹo chọn đồ tươi.',
     color: '#b42318', background: '#fdf3ee', tagline: 'Thịt cá tươi cho bữa cơm nhà', search: 'Tìm thịt, cá, tôm, gia vị',
     sells: 'products',
