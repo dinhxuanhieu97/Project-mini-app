@@ -22,7 +22,10 @@ export function retryImages(root: Document | HTMLElement, delays: readonly numbe
     const timer = setTimeout(() => {
       timers.delete(timer);
       // Ảnh đã bị gỡ hoặc đổi sang ảnh khác trong lúc chờ thì thôi.
-      if (img.isConnected && img.src === src) img.src = src;
+      if (!img.isConnected || img.src !== src) return;
+      // WebKit (Safari, Zalo trên iPhone) bỏ qua lệnh gán lại đúng địa chỉ vừa lỗi: phải gỡ `src` trước (S460).
+      img.removeAttribute('src');
+      img.src = src;
     }, delay * (1 + Math.random() * 0.25));
     timers.add(timer);
   };

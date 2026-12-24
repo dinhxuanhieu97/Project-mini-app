@@ -6,12 +6,13 @@ function image(src: string, broken = false) {
   const attrs = new Set<string>();
   const loads: string[] = [];
   let current = src;
+  // Giống WebKit: gán lại đúng địa chỉ đang lỗi thì không tải, phải gỡ `src` trước.
   return {
     tagName: 'IMG', isConnected: true, complete: broken, naturalWidth: 0, attrs, loads,
     get src() { return current; },
-    set src(v: string) { current = v; loads.push(v); },
+    set src(v: string) { if (v !== current) loads.push(v); current = v; },
     setAttribute: (k: string) => attrs.add(k),
-    removeAttribute: (k: string) => attrs.delete(k),
+    removeAttribute: (k: string) => { if (k === 'src') current = ''; else attrs.delete(k); },
   };
 }
 
