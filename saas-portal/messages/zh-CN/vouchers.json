@@ -100,7 +100,16 @@
     "submit": "创建",
     "save": "保存更改",
     "stop": "停用优惠码",
-    "used": "已使用 {uses}，已优惠 {amount}。"
+    "used": "已使用 {uses}，已优惠 {amount}。",
+    "style": "优惠券样式",
+    "styles": {
+      "stub": "彩色票根",
+      "header": "顶部色带",
+      "solid": "纯色",
+      "perforated": "锯齿边",
+      "framed": "内凹边框",
+      "striped": "斜纹"
+    }
   },
   "confirm": {
     "title": "请确认优惠",

@@ -29,27 +29,34 @@ export function voucherUntil(endsAt: string, now = Date.now()): string {
   return `HSD ${last.getUTCFullYear() === today.getUTCFullYear() ? day : `${day}/${last.getUTCFullYear()}`}`;
 }
 
+const amountClass = (v: Terms) => (v.type !== 'amount' ? undefined : formatVnd(v.value).length > 8 ? 'blk-voucher__amount blk-voucher__amount--long' : 'blk-voucher__amount');
+
 export function VoucherTicket({ voucher: v, onUse }: { voucher: PublicVoucher; onUse?: (code: string) => void }) {
   return (
-    <article className="blk-voucher">
-      <p className="blk-voucher__stub">
-        {v.type === 'freeship' ? (
-          <strong className="blk-voucher__text">Miễn phí giao</strong>
-        ) : (
-          <>
-            Giảm <strong className={v.type === 'amount' ? 'blk-voucher__text' : undefined}>{v.type === 'percent' ? `${v.value}%` : formatVnd(v.value)}</strong>
-          </>
-        )}
-      </p>
-      <div className="blk-voucher__body">
-        <h3 className="blk-voucher__name">{v.name || voucherOffer(v)}</h3>
-        <p>{voucherTerms(v)}</p>
-        <p>
-          Mã <b>{v.code}</b> · <span className="blk-voucher__until">{voucherUntil(v.endsAt)}</span>
+    <article className={`blk-voucher blk-voucher--${v.style ?? 'stub'}`}>
+      <div className="blk-voucher__card">
+      <span className="blk-voucher__kind" aria-hidden="true">
+        <span>Mã giảm giá</span>
+      </span>
+        <p className="blk-voucher__stub">
+          {v.type === 'freeship' ? (
+            <strong className="blk-voucher__text">Miễn phí giao</strong>
+          ) : (
+            <>
+              Giảm <strong className={amountClass(v)}>{v.type === 'percent' ? `${v.value}%` : formatVnd(v.value)}</strong>
+            </>
+          )}
         </p>
-        <button type="button" className="blk-button blk-button--sm" aria-label={`Dùng mã ${v.code}`} onClick={() => onUse?.(v.code)}>
-          Dùng ngay
-        </button>
+        <div className="blk-voucher__body">
+          <h3 className={v.name ? 'blk-voucher__name' : 'blk-voucher__name blk-voucher__name--auto'}>{v.name || voucherOffer(v)}</h3>
+          <p className="blk-voucher__terms">{voucherTerms(v)}</p>
+          <p className="blk-voucher__meta">
+            Mã <b>{v.code}</b> <span className="blk-voucher__until">{voucherUntil(v.endsAt)}</span>
+          </p>
+          <button type="button" className="blk-button blk-button--sm" aria-label={`Dùng mã ${v.code}`} onClick={() => onUse?.(v.code)}>
+            Dùng ngay
+          </button>
+        </div>
       </div>
     </article>
   );
