@@ -16,6 +16,11 @@ export class ApiFail extends Error {
 export const isPublishReplace = (e: unknown): e is ApiFail => e instanceof ApiFail && e.code === 'PUBLISH_REPLACES_SHOP';
 export const isRevisionConflict = (e: unknown) => e instanceof ApiFail && e.code === 'REVISION_CONFLICT';
 
+/** Câu lỗi để hiện cho chủ tiệm. Lỗi 5xx không có `code` là lỗi ngoài dự kiến, `message` là câu tiếng Anh của máy chủ nên không dùng (S462). */
+export function failMessage(status: number, body: { code?: string; message?: string }): string | undefined {
+  return status >= 500 && !body.code ? browserT('errors')('upstream') : body.message;
+}
+
 export async function api<T>(
   url: string,
   opts: { method?: string; json?: unknown; file?: File; merchantId?: string } = {},
@@ -34,7 +39,7 @@ export async function api<T>(
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && url.startsWith('/api/proxy/')) window.location.replace('/login');
-    throw new ApiFail(res.status, body.code ?? 'ERROR', body.message ?? browserT('errors')('status', { status: res.status }), body.issues);
+    throw new ApiFail(res.status, body.code ?? 'ERROR', failMessage(res.status, body) ?? browserT('errors')('status', { status: res.status }), body.issues);
   }
   return body as T;
 }

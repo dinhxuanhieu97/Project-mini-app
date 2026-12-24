@@ -2,7 +2,7 @@
 import type { ProductImportResult } from '@saas/schema';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { useTranslations } from 'use-intl';
-import { api } from '../../../lib/client';
+import { api, failMessage } from '../../../lib/client';
 import { SAMPLE_CSV, ignoredText, importSummary, shownErrors } from '../lib/product-csv';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
@@ -48,7 +48,7 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
       const res = await fetch(`${ENDPOINT}/export`, { headers: { 'x-merchant-id': shop.id } });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.message ?? errorText('status', { status: res.status }));
+        throw new Error(failMessage(res.status, body) ?? errorText('status', { status: res.status }));
       }
       download(await res.text(), 'san-pham.csv');
     } catch (e) {
