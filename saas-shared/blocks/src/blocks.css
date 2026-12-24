@@ -56,6 +56,8 @@
   color: color-mix(in srgb, var(--blk-primary) 70%, #fff);
 }
 .blk-media img { width: 100%; height: 100%; object-fit: cover; }
+/* Ảnh lỗi đang chờ tải lại: giấu biểu tượng ảnh vỡ, chỉ còn nền của khung (S460). */
+img[data-retrying] { visibility: hidden; }
 
 /* Placeholder khi không có ảnh: gradient subtle + icon mờ */
 .blk-media--empty {

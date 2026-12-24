@@ -231,7 +231,7 @@ export function BannerBlock({ variant, props, ctx }: { variant: string; props: B
                 onClick={() => s.link && ctx.onNavigate(s.link)}
               >
                 {s.imageUrl ? (
-                  <img src={s.imageUrl} alt={s.title} />
+                  <img src={s.imageUrl} alt={s.title} fetchPriority={i === 0 ? 'high' : 'low'} />
                 ) : (
                   <span className="blk-banner__text">
                     <strong>{s.title}</strong>

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CONTENT_DATA, PublicContent, validateAppConfig, type TemplateView } from '@saas/schema';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PoolClient } from 'pg';
@@ -13,13 +14,11 @@ import { TEMPLATES, findTemplate, templateConfig, templateContent, type PostIds,
 const previewId = (template: number, n: number) => `00000000-0000-4000-8000-${String(template * 1000 + n).padStart(12, '0')}`;
 const PREVIEW_DATE = '2026-01-01T00:00:00.000Z';
 const IMAGE_DIR = join(__dirname, 'images');
-/** Đổi bộ ảnh thì đổi giá trị này, để trình duyệt không giữ ảnh cũ trong thời gian cache. */
-const IMAGE_VERSION = '?v=photo3';
-
 
 @Injectable()
 export class TemplatesService {
   private readonly images = new Map<string, Buffer>();
+  private readonly versions = new Map<string, string>();
 
   constructor(
     private readonly media: MediaService,
@@ -52,7 +51,7 @@ export class TemplatesService {
     const of = (kind: string) =>
       entries
         .filter((e) => e.kind === kind)
-        .map((e) => ({ id: previewId(index, e.image), imageUrl: `${base}/v1/public/templates/${slug}/images/${e.image}${IMAGE_VERSION}`, entry: e }));
+        .map((e) => ({ id: previewId(index, e.image), imageUrl: `${base}/v1/public/templates/${slug}/images/${e.image}?v=${this.imageVersion(slug, e.image)}`, entry: e }));
     const named = (kind: string) => of(kind).map(({ entry, ...x }) => ({ ...x, name: entry.title, ...entry.data }));
     const titled = (kind: string) => of(kind).map(({ entry, ...x }) => ({ ...x, title: entry.title, ...entry.data }));
 
@@ -82,14 +81,25 @@ export class TemplatesService {
     return new Map((this.get(slug).news ?? []).map(({ title }) => [title, uuidv7()]));
   }
 
-  /** Ảnh JPEG số n của mẫu. */
-  image(slug: string, n: number): Buffer {
+  /** Dấu nội dung của ảnh trên đường dẫn: thay ảnh thì đường dẫn đổi theo, nên trình duyệt được giữ ảnh rất lâu (S460). */
+  imageVersion(slug: string, n: number): string {
+    const key = `${slug}/${n}`;
+    let version = this.versions.get(key);
+    if (!version) {
+      version = createHash('sha256').update(this.image(slug, n, 'webp')).digest('hex').slice(0, 10);
+      this.versions.set(key, version);
+    }
+    return version;
+  }
+
+  /** Ảnh số n của mẫu. `jpg` là ảnh gốc, chép vào cửa hàng; `webp` là bản nhẹ để xem Kho mẫu. */
+  image(slug: string, n: number, type: 'jpg' | 'webp' = 'jpg'): Buffer {
     const t = this.get(slug);
     if (!Number.isInteger(n) || n < 0 || n >= templateContent(t).length) throw notFound('Không tìm thấy ảnh');
-    const key = `${slug}/${n}`;
+    const key = `${slug}/${n}.${type}`;
     let image = this.images.get(key);
     if (!image) {
-      image = readFileSync(join(IMAGE_DIR, t.slug, `${n}.jpg`));
+      image = readFileSync(join(IMAGE_DIR, t.slug, `${n}.${type}`));
       this.images.set(key, image);
     }
     return image;

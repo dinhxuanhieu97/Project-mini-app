@@ -1,6 +1,7 @@
 'use client';
+import { retryImages } from '@saas/blocks';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 import { ProductBrand } from '../../../components/ui/ProductBrand';
 import { Shell } from '../../../components/layout/Shell';
@@ -17,6 +18,7 @@ export function GalleryFrame({ children, homeUrl }: { children: ReactNode; homeU
   const t = useTranslations('templates');
   /** undefined = đang hỏi. */
   const signedIn = useSignedIn();
+  useEffect(() => retryImages(document), []);
 
   if (signedIn === undefined) return <div className="g-page"><div className="g-wrap"><div className="g-skel" style={{ height: 420 }} aria-label={t('loading')} /></div></div>;
   if (signedIn) {
