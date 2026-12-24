@@ -100,7 +100,8 @@
     "ban-le": "零售",
     "bat-dong-san": "房地产",
     "y-te": "医疗",
-    "van-tai": "交通运输"
+    "van-tai": "交通运输",
+    "giao-duc": "教育"
   },
   "catalog": {
     "nha-to-am": {
@@ -214,6 +215,10 @@
     "nha-xe-duong-may": {
       "name": "云路客运",
       "summary": "展示线路和发车时间，接受订座，并通过 Zalo 提供咨询。"
+    },
+    "goc-tu-hoc": {
+      "name": "自习角",
+      "summary": "展示培训中心的课程和学费，接受试听预约，并通过 Zalo 提供咨询。"
     },
     "gio-nha": {
       "name": "家庭菜篮",

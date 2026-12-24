@@ -72,9 +72,10 @@ describe('xem mẫu trên điện thoại (S336)', () => {
 
 describe('tên mẫu theo ngôn ngữ của Portal', () => {
   /** Danh mục mẫu của API: nguồn của tên, ngành và mô tả tiếng Việt. */
-  const source = ['catalog', 'ban-le-a', 'ban-le-b', 'ban-le-c']
-    .map((f) => readFileSync(join(__dirname, `../../../../saas-api/src/templates/${f}.ts`), 'utf8'))
-    .join('\n');
+  const read = (f: string) => readFileSync(join(__dirname, `../../../../saas-api/src/templates/${f}.ts`), 'utf8');
+  const main = read('catalog');
+  /** Mẫu khai ở file riêng đều được `catalog.ts` import. */
+  const source = [main, ...[...main.matchAll(/^import \{ \w+ \} from '\.\/([\w-]+)';$/gm)].map((m) => read(m[1]!))].join('\n');
   const api = [...source.matchAll(/slug: '([^']+)', name: '([^']+)', industry: '([^']+)'[\s\S]*?summary:\s*'([^']+)'/g)].map(([, slug, name, industry, summary]) => ({ slug, name, industry, summary }) as TemplateView);
 
   it('bộ chữ có đủ mẫu của API; tiếng Việt khớp từng chữ', () => {

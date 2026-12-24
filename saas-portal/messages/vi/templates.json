@@ -100,7 +100,8 @@
     "ban-le": "Bán lẻ",
     "bat-dong-san": "Bất động sản",
     "y-te": "Y tế",
-    "van-tai": "Vận tải"
+    "van-tai": "Vận tải",
+    "giao-duc": "Giáo dục"
   },
   "catalog": {
     "nha-to-am": {
@@ -214,6 +215,10 @@
     "nha-xe-duong-may": {
       "name": "Xe Đường Mây",
       "summary": "Giới thiệu tuyến và giờ chạy, nhận đặt giữ chỗ và tư vấn qua Zalo."
+    },
+    "goc-tu-hoc": {
+      "name": "Góc Tự Học",
+      "summary": "Giới thiệu khóa học và học phí của trung tâm, nhận đặt học thử và tư vấn qua Zalo."
     },
     "gio-nha": {
       "name": "Giỏ Nhà",

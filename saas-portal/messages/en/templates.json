@@ -100,7 +100,8 @@
     "ban-le": "Retail",
     "bat-dong-san": "Real estate",
     "y-te": "Healthcare",
-    "van-tai": "Transport"
+    "van-tai": "Transport",
+    "giao-duc": "Education"
   },
   "catalog": {
     "nha-to-am": {
@@ -214,6 +215,10 @@
     "nha-xe-duong-may": {
       "name": "Cloud Road Coaches",
       "summary": "Show routes and departure times, take seat reservations and give advice through Zalo."
+    },
+    "goc-tu-hoc": {
+      "name": "Study Corner",
+      "summary": "Show your center’s courses and fees, take trial class bookings and answer questions on Zalo."
     },
     "gio-nha": {
       "name": "Home Basket",
