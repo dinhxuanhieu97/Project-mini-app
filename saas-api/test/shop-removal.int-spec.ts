@@ -222,7 +222,14 @@ describe('Xóa và khôi phục cửa hàng', () => {
       await http.put('/v1/manage/shipping').set(shop.h).send({ delivery: true, pickup: true, fee: 15000 }).expect(200);
       // S194: tồn kho cũng phải bị xóa khi xóa hẳn cửa hàng.
       await http.put(`/v1/manage/products/${product.id}/stock`).set(shop.h).send({ track: true, levels: [{ variantId: null, quantity: 5, seen: null }] }).expect(200);
+      // S195: mã giảm giá và lượt dùng cũng phải bị xóa khi xóa hẳn cửa hàng.
+      await http.post('/v1/manage/vouchers').set(shop.h).send({ code: 'LAN20', type: 'percent', value: 20, startsAt: '2026-01-01T00:00:00Z', endsAt: '2099-01-01T00:00:00Z' }).expect(201);
       await admin(async (c) => {
+        await c.query(
+          `INSERT INTO voucher_redemptions (order_id, merchant_id, voucher_id, customer_id, amount)
+           SELECT o.id, o.merchant_id, v.id, o.customer_id, 1 FROM orders o JOIN vouchers v ON v.merchant_id = o.merchant_id WHERE o.merchant_id = $1`,
+          [shop.merchantId],
+        );
         // S397: cổng thanh toán và khoản đang chờ cũng phải bị xóa khi xóa hẳn cửa hàng.
         await c.query(`INSERT INTO payment_gateways (id, merchant_id, provider, public_id, secrets_enc) VALUES (gen_random_uuid(), $1, 'zalopay', '2554', 'x')`, [shop.merchantId]);
         await c.query(

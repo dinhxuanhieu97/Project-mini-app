@@ -53,7 +53,7 @@ describe('tra cứu hồ sơ: gọi máy chủ', () => {
 describe('tra cứu hồ sơ: lưu trên máy', () => {
   const item = (code: string) => ({ code, phoneLast4: '1234', procedureName: 'Thủ tục ' + code });
 
-  it('khóa riêng từng cơ quan, lần tra mới lên đầu, cùng mã thì thay, tối đa 5, xóa được', () => {
+  it('khóa riêng từng đơn vị, lần tra mới lên đầu, cùng mã thì thay, tối đa 5, xóa được', () => {
     expect(lookupKey('m1')).toBe('saas.lookup.m1');
     let list = [1, 2, 3, 4, 5, 6].reduce((acc, n) => remember(acc, item(`A${n}`)), [] as ReturnType<typeof item>[]);
     expect(list.map((x) => x.code)).toEqual(['A6', 'A5', 'A4', 'A3', 'A2']);

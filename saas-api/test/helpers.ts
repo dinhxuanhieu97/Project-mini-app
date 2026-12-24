@@ -52,7 +52,7 @@ export const TEST_PLATFORM_SMTP = { host: 'smtp.platform.test', port: 465 as con
 
 export const TEST_LOOSE_LIMITS: Partial<RateLimits> = { publicPerMinute: 100_000, templateImagesPerMinute: 100_000, loginPerIp: 100_000, loginFailsPerIpEmail: 100_000, registerPerIp: 100_000, mailPerIp: 100_000, mailPerEmail: 100_000, tokenPerIp: 100_000 };
 
-export async function createTestApp(opts: { runtimeVersion?: number; clock?: TestClock; quotaBytes?: number; orders?: { perIp?: number; perPhonePerHour?: number }; mailer?: MailSender; platformSmtp?: boolean; wallet?: boolean; platformBank?: { bankCode?: string; vaNumber?: string }; vatRate?: number | null; alertClock?: TestClock; bookingClock?: TestClock; limits?: Partial<RateLimits>; gateways?: Partial<GatewayOptions>; oauth?: Omit<OAuthOptions, 'portalUrl'> } = {}): Promise<NestExpressApplication> {
+export async function createTestApp(opts: { runtimeVersion?: number; clock?: TestClock; quotaBytes?: number; orders?: { perIp?: number; perPhonePerHour?: number; wrongCodesPerIp?: number }; mailer?: MailSender; platformSmtp?: boolean; wallet?: boolean; platformBank?: { bankCode?: string; vaNumber?: string }; vatRate?: number | null; alertClock?: TestClock; bookingClock?: TestClock; limits?: Partial<RateLimits>; gateways?: Partial<GatewayOptions>; oauth?: Omit<OAuthOptions, 'portalUrl'> } = {}): Promise<NestExpressApplication> {
   await migrate(TEST_DB_ADMIN_URL);
   await syncPlatformSecrets(TEST_DB_ADMIN_URL, TEST_PLATFORM_BANK.webhookKey);
   const mod = await Test.createTestingModule({

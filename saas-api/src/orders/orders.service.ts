@@ -15,8 +15,9 @@ import { GatewaysService, openPayment } from '../payments/gateways.service';
 import { sepayQrUrl } from '../payments/sepay';
 import { returnStock, takeStock } from '../stock/stock';
 import { ORDER_OPTIONS } from '../tokens';
+import { overCustomerLimit, redeemVoucher, releaseVoucher } from '../vouchers/rule';
 import { newOrderCode, transferContent } from './code';
-import { priceOrder, quoteView } from './pricing';
+import { priceOrder, quoteView, type PricedOrder } from './pricing';
 
 export interface OrderOptions {
   /** Số lần gửi đơn tối đa từ một địa chỉ IP trong một cửa sổ (đếm trong bộ nhớ tiến trình). */
@@ -24,6 +25,8 @@ export interface OrderOptions {
   ipWindowSeconds: number;
   /** Số đơn mới tối đa một số điện thoại đặt cho một shop trong 1 giờ (đếm trong DB). */
   perPhonePerHour: number;
+  /** Số lần gõ mã giảm giá sai từ một IP ở một shop trong cùng cửa sổ; quá mức thì chỉ còn dùng được mã công khai. */
+  wrongCodesPerIp: number;
 }
 
 const tooMany = () => new ApiError(HttpStatus.TOO_MANY_REQUESTS, 'TOO_MANY_ORDERS', 'Bạn đặt quá nhiều đơn trong thời gian ngắn. Vui lòng thử lại sau.');
@@ -31,7 +34,7 @@ const tooMany = () => new ApiError(HttpStatus.TOO_MANY_REQUESTS, 'TOO_MANY_ORDER
 const issuesOf = (e: ZodError) => e.issues.map((i) => ({ path: i.path.filter((p): p is string | number => typeof p !== 'symbol'), message: i.message }));
 
 const ORDER_SELECT = `
-  SELECT o.id, o.code, o.status, o.subtotal, o.discount, o.shipping_fee, o.total, o.fulfillment, o.pickup_branch, o.payment_method, o.paid_amount, o.created_at, o.customer_name, o.customer_phone, o.customer_address, o.note,
+  SELECT o.id, o.code, o.status, o.subtotal, o.discount, o.shipping_fee, o.total, o.voucher_code, o.fulfillment, o.pickup_branch, o.payment_method, o.paid_amount, o.created_at, o.customer_name, o.customer_phone, o.customer_address, o.note,
          (SELECT json_agg(json_build_object('productId', i.product_id, 'name', i.name, 'variant', i.variant, 'unit', i.unit, 'price', i.price, 'quantity', i.quantity) ORDER BY i.position)
           FROM order_items i WHERE i.order_id = o.id) AS items,
          p.bank_code, COALESCE(p.va_number, p.account_number) AS account_number, p.account_name,
@@ -74,6 +77,7 @@ function receipt(r: any): OrderReceipt {
     discount: Number(r.discount),
     ...(r.shipping_fee !== null ? { shippingFee: Number(r.shipping_fee) } : {}),
     total: Number(r.total),
+    ...(r.voucher_code ? { voucherCode: r.voucher_code } : {}),
     fulfillment: r.fulfillment,
     ...(r.pickup_branch ? { pickupBranch: { name: r.pickup_branch.name, address: r.pickup_branch.address } } : {}),
     createdAt: new Date(r.created_at).toISOString(),
@@ -117,6 +121,7 @@ export async function ordersOfCustomer(c: PoolClient, customerId: string, limit:
 @Injectable()
 export class OrdersService {
   private readonly limiter: IpLimiter;
+  private readonly wrongCodes: IpLimiter;
 
   constructor(
     private readonly db: DbService,
@@ -124,6 +129,15 @@ export class OrdersService {
     @Inject(ORDER_OPTIONS) private readonly opts: OrderOptions,
   ) {
     this.limiter = new IpLimiter(opts.perIp, opts.ipWindowSeconds, tooMany);
+    this.wrongCodes = new IpLimiter(opts.wrongCodesPerIp, opts.ipWindowSeconds, tooMany);
+  }
+
+  /** `priceOrder` có đếm lần đoán mã: người dò mã ẩn bị chặn mà khách dùng mã công khai không sao. */
+  private async price(c: PoolClient, key: string, input: Pick<OrderInput, 'items' | 'fulfillment' | 'voucherCode'>, hold = false): Promise<PricedOrder> {
+    const { voucherCode, ...rest } = input;
+    const priced: PricedOrder = await priceOrder(c, { ...rest, ...(voucherCode ? { voucher: { code: voucherCode, listedOnly: this.wrongCodes.isFull(key) } } : {}) }, { hold });
+    if (priced.voucherGuess) this.wrongCodes.count(key);
+    return priced;
   }
 
   private async byRef(c: PoolClient, clientRef: string, channel: Channel): Promise<OrderReceipt | undefined> {
@@ -137,12 +151,12 @@ export class OrdersService {
   }
 
   /** Tính tiền giỏ hàng cho khách xem trước khi đặt, cùng hàm với `place`. */
-  async quote(merchantId: string, body: unknown): Promise<OrderQuote> {
+  async quote(merchantId: string, ip: string, body: unknown): Promise<OrderQuote> {
     const parsed = QuoteInput.safeParse(body);
     if (!parsed.success) throw badRequest('Giỏ hàng chưa đúng', issuesOf(parsed.error));
     return this.db.withMerchant(merchantId, async (c) => {
       await assertLive(c, merchantId);
-      return quoteView(await priceOrder(c, parsed.data), parsed.data.fulfillment);
+      return quoteView(await this.price(c, `${merchantId}:${ip}`, parsed.data), parsed.data.fulfillment);
     });
   }
 
@@ -168,7 +182,7 @@ export class OrdersService {
 
       // Mini App bản cũ không gửi cách nhận: coi là giao tận nơi.
       const wanted = order.fulfillment ?? 'delivery';
-      const { lines, fulfillment, ...money } = await priceOrder(c, { items: order.items, fulfillment: wanted }, { hold: true });
+      const { lines, fulfillment, ...money } = await this.price(c, `${merchantId}:${ip}`, { items: order.items, fulfillment: wanted, voucherCode: order.voucherCode }, true);
       if (fulfillment !== wanted) {
         throw new ApiError(
           HttpStatus.CONFLICT,
@@ -177,6 +191,11 @@ export class OrdersService {
             ? 'Cửa hàng không còn nhận khách tới lấy. Kiểm tra địa chỉ giao và tổng tiền rồi đặt lại.'
             : `Cửa hàng không giao tận nơi, chỉ nhận khách tới lấy. ${order.fulfillment ? 'Xem lại nơi lấy hàng rồi đặt lại.' : 'Đóng rồi mở lại ứng dụng để đặt.'}`,
         );
+      }
+      const voucherError = money.voucherError ?? (money.voucher && (await overCustomerLimit(c, money.voucher, order.customer.phone)));
+      if (voucherError) {
+        const { total } = money.voucherError ? money : await priceOrder(c, { items: order.items, fulfillment });
+        throw new ApiError(HttpStatus.CONFLICT, 'VOUCHER_INVALID', `${voucherError} Tổng mới ${total.toLocaleString('vi-VN')}đ, xem lại rồi đặt.`);
       }
       // Bản cũ chỉ hiện tiền hàng nên không biết phí giao: nhận đúng số khách thấy, phí để "chưa tính" cho cửa hàng báo như trước.
       const unseenFee = order.fulfillment === undefined && !!money.shippingFee;
@@ -204,11 +223,11 @@ export class OrdersService {
       const id = uuidv7();
       // clock_timestamp, không dùng now(): now() là lúc mở transaction, có thể trước khi shop đổi tài khoản mà đơn phải chờ khóa.
       await c.query(
-        `INSERT INTO orders (id, merchant_id, code, client_ref, customer_name, customer_phone, customer_address, note, subtotal, discount, shipping_fee, total, fulfillment, pickup_branch, payment_method, customer_id, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, clock_timestamp())`,
+        `INSERT INTO orders (id, merchant_id, code, client_ref, customer_name, customer_phone, customer_address, note, subtotal, discount, shipping_fee, total, fulfillment, pickup_branch, payment_method, customer_id, voucher_code, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, clock_timestamp())`,
         [
           id, merchantId, newOrderCode(), order.clientRef, order.customer.name, order.customer.phone, fulfillment === 'delivery' ? order.customer.address : null, order.note || null,
-          money.subtotal, money.discount, shippingFee, total, fulfillment, branch && JSON.stringify(branch), order.paymentMethod, customerId,
+          money.subtotal, money.discount, shippingFee, total, fulfillment, branch && JSON.stringify(branch), order.paymentMethod, customerId, money.voucher?.code ?? null,
         ],
       );
       for (const [n, l] of lines.entries()) {
@@ -218,6 +237,7 @@ export class OrdersService {
         );
       }
       await takeStock(c, id);
+      if (money.voucher) await redeemVoucher(c, merchantId, { orderId: id, customerId, voucher: money.voucher });
       await enqueueAlert(c, merchantId, 'order_new', id);
       return (await this.byRef(c, order.clientRef, channel))!;
     });
@@ -282,7 +302,10 @@ export class OrdersService {
         );
       }
       await c.query('UPDATE orders SET status = $2, updated_at = now() WHERE id = $1', [id, next.data]);
-      if (next.data === 'cancelled') await returnStock(c, id);
+      if (next.data === 'cancelled') {
+        await returnStock(c, id);
+        await releaseVoucher(c, id);
+      }
       return manageOrder(c, id);
     });
   }
