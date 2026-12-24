@@ -57,7 +57,7 @@
     "title": "通过 {name} 收款",
     "ownerOnly": "仅店主可以修改。",
     "sandbox": "当前为 {name} 测试模式：客户使用测试资金付款，店铺不会收到真实款项。",
-    "webOnly": "在店铺网页上购买的客户可以用 {name} 付款。在 Zalo 内购买的客户暂时还不能使用，但仍可货到付款或银行转账。",
+    "webOnly": "在店铺网页上购买的客户可以用 {name} 付款。在 Zalo 小程序内购买的客户暂时还不能使用，但仍可货到付款或银行转账。",
     "on": "收款中",
     "linked": "{label} {id}，连接时间：{date}。",
     "notLinked": "店铺尚未连接 {name}。",
@@ -78,6 +78,7 @@
   "zalopay": {
     "intro": "客户用 ZaloPay 或银行 App 扫描二维码付款。款项直接进入店铺的 ZaloPay 账户，平台不经手资金。",
     "rejected": "ZaloPay 刚刚拒绝了店铺的密钥，客户无法付款。请点击“修改连接信息”重新填写。",
+    "callbackRejected": "由于填写的 Key 2 不匹配，ZaloPay 付款的订单确认较慢。款项仍会进入店铺账户。请点击“修改连接信息”，重新填写全部三项信息。",
     "step1": "注册 ZaloPay 商户账户并等待审核。个人 ZaloPay 钱包不能在此使用。",
     "step2": "在 ZaloPay 商户页面获取三项信息：App ID、Key 1 和 Key 2。找不到时请咨询负责店铺的 ZaloPay 人员。",
     "step3": "粘贴到这里。这两个密钥用于收款：只在本页填写，不要发给任何人。",
@@ -89,6 +90,7 @@
   "momo": {
     "intro": "客户用 MoMo 扫描二维码付款。款项直接进入店铺的 MoMo 企业账户，平台不经手资金。",
     "rejected": "MoMo 刚刚拒绝了请求，客户无法付款。请向负责店铺的 MoMo 人员确认是否已开通二维码权限（qrCodeUrl）。如已开通，请点击“修改连接信息”重新填写。",
+    "callbackRejected": "由于填写的信息不匹配，MoMo 付款的订单确认较慢。款项仍会进入店铺账户。请点击“修改连接信息”，重新填写全部三项信息。",
     "step1": "注册 MoMo 企业账户并等待审核。个人 MoMo 钱包不能在此使用。",
     "step2": "请负责店铺的 MoMo 人员开通二维码权限，MoMo 称之为“qrCodeUrl”。未开通时客户看不到可扫描的二维码。",
     "step3": "在 MoMo 企业页面获取三项信息：Partner Code、Access Key 和 Secret Key。找不到时请咨询 MoMo 人员。",
