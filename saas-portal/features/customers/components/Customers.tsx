@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import { useTranslations } from 'use-intl';
 import type { Format } from '../../../lib/i18n/format';
 import { useFormat } from '../../../lib/i18n/provider';
-import { api } from '../../../lib/client';
+import { api, failMessage } from '../../../lib/client';
 import { anchorOf, peekSpot, restoreAnchor, saveSpot, settleSpot } from '../../../lib/returnSpot';
 import { useWide } from '../../../lib/useWide';
 import { useShop } from '../../../components/layout/Shell';
@@ -148,7 +148,7 @@ export function Customers() {
     setDone(undefined);
     try {
       const res = await fetch(`${BASE}/export?${apiQuery(filter)}`, { headers: { 'x-merchant-id': m } });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message ?? t('list.exportFailed', { status: res.status }));
+      if (!res.ok) throw new Error(failMessage(res.status, await res.json().catch(() => ({}))) ?? t('list.exportFailed', { status: res.status }));
       // Dùng blob, không dùng text(): text() bỏ mất dấu BOM và Excel sẽ hiện sai dấu tiếng Việt.
       const url = window.URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
