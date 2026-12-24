@@ -1,6 +1,7 @@
 'use client';
 import { MAX_GALLERY, type ContentKind, type ProductStatus, type StockLevel } from '@saas/schema';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'use-intl';
 import { ApiFail, api } from '../../../lib/client';
 import { confirmLeave } from '../../../lib/dirty';
@@ -32,6 +33,8 @@ interface Item {
   gallery: { id: string; url: string }[];
   sortOrder: number;
   visible: boolean;
+  /** Chờ xuất bản sau khi đổi mẫu: `add` sẽ có, `remove` sẽ gỡ. */
+  staged: 'add' | 'remove' | null;
   /** Lúc vào thùng rác; chỉ sản phẩm. */
   trashedAt?: string | null;
   /** Chỉ có ở sản phẩm; null = không theo dõi. */
@@ -203,7 +206,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
     setStatus(
       it,
       on ? 'published' : 'draft',
-      ts(!on ? 'nowDraft' : hiddenByCategory(it.parentId, categories) ? 'nowBlocked' : 'nowPublished', { name: it.title }),
+      ts(!on ? 'nowDraft' : it.staged === 'add' ? 'nowPending' : hiddenByCategory(it.parentId, categories) ? 'nowBlocked' : 'nowPublished', { name: it.title }),
       statusOf(it),
     );
 
@@ -266,6 +269,11 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
         </div>
       )}
 
+      {!editing && items?.some((i) => i.staged) && (
+        <div className="alert alert--warn" role="status">
+          {t('staged.help')} <Link href="/builder">{t('staged.open')}</Link>
+        </div>
+      )}
       {editing && (
         <form className="card" onSubmit={save}>
           <h2>{editing.id ? def.editLabel : def.addLabel}</h2>
@@ -364,12 +372,13 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
               {it.imageUrl ? <img src={it.imageUrl} alt="" /> : <div className="row__noimg" />}
               <div className="row__body">
                 <strong>{it.title}</strong>
+                {it.staged && <span className={`badge ${it.staged === 'add' ? 'badge--new' : 'badge--overdue'} row__staged`}>{t(`staged.${it.staged}`)}</span>}
                 <small className="muted">
                   {detail(it)}
                 </small>
                 {isProduct && it.visible && hiddenByCategory(it.parentId, categories) && <small className="sell__blocked">{ts('categoryHidden')}</small>}
               </div>
-              {isProduct && <StatusSwitch title={it.title} on={it.visible} canEdit={canEdit} disabled={busy || editing?.id === it.id} onChange={(on) => sell(it, on)} />}
+              {isProduct && <StatusSwitch title={it.title} on={it.visible} pending={it.staged === 'add'} canEdit={canEdit} disabled={busy || editing?.id === it.id} onChange={(on) => sell(it, on)} />}
               {canEdit &&
                 (confirmId === it.id ? (
                   <div className="actions">

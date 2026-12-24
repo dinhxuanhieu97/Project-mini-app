@@ -19,7 +19,7 @@ import {
   type ExportRow,
   type ParsedRow,
 } from './product-csv';
-
+import { NOT_DEMO } from './staged';
 
 const ImportInput = z.object({ csv: z.string().max(CSV_MAX_CHARS), apply: z.boolean().default(false) }).strict();
 
@@ -77,7 +77,7 @@ export class ProductCsvService {
         const parent = cats.find((x) => x.id === cat.parentId);
         return parent ? `${parent.title} > ${cat.title}` : cat.title;
       };
-      const r = await c.query("SELECT title, data, parent_id, sort_order, visible FROM content_items WHERE kind = 'product' AND trashed_at IS NULL ORDER BY sort_order, created_at, id");
+      const r = await c.query(`SELECT title, data, parent_id, sort_order, visible FROM content_items WHERE kind = 'product' AND trashed_at IS NULL AND ${NOT_DEMO} ORDER BY sort_order, created_at, id`);
       const rows: ExportRow[] = r.rows.map((x) => ({
         title: x.title,
         category: label(x.parent_id),
@@ -94,7 +94,7 @@ export class ProductCsvService {
   }
 
   private async categories(c: PoolClient): Promise<Cat[]> {
-    const r = await c.query("SELECT id, title, parent_id FROM content_items WHERE kind = 'category' ORDER BY sort_order, created_at, id");
+    const r = await c.query(`SELECT id, title, parent_id FROM content_items WHERE kind = 'category' AND ${NOT_DEMO} ORDER BY sort_order, created_at, id`);
     return r.rows.map((x) => ({ id: x.id, title: x.title, parentId: x.parent_id }));
   }
 
@@ -119,7 +119,7 @@ export class ProductCsvService {
       await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`category:${merchantId}`]);
       const cats = await this.categories(c);
       const existing = (
-        await c.query("SELECT id, title, data, parent_id, sort_order, visible FROM content_items WHERE kind = 'product' AND trashed_at IS NULL ORDER BY sort_order, created_at, id")
+        await c.query(`SELECT id, title, data, parent_id, sort_order, visible FROM content_items WHERE kind = 'product' AND trashed_at IS NULL AND ${NOT_DEMO} ORDER BY sort_order, created_at, id`)
       ).rows.map((x): Existing => ({ id: x.id, title: x.title, data: x.data, parentId: x.parent_id, sortOrder: x.sort_order, visible: x.visible }));
 
       const byTitle = new Map<string, Existing[]>();
@@ -234,8 +234,12 @@ export class ProductCsvService {
       const MAX_PRODUCTS = await this.entitlements.limit(c, 'items.product');
       const MAX_CATEGORIES = await this.entitlements.limit(c, 'items.category');
       const creating = plans.filter((p) => !p.existing).length;
-      if (existing.length + creating > MAX_PRODUCTS) errors.push({ line: null, message: `Sau khi nhập sẽ có ${existing.length + creating} sản phẩm; tối đa ${MAX_PRODUCTS}.` });
-      if (cats.length + newCats.size > MAX_CATEGORIES) errors.push({ line: null, message: `Sau khi nhập sẽ có ${cats.length + newCats.size} danh mục; tối đa ${MAX_CATEGORIES}.` });
+      // Hàng demo chờ xuất bản không tham gia nhập file nhưng vẫn chiếm chỗ trong hạn mức.
+      const demo = (await c.query(`SELECT (count(*) FILTER (WHERE kind = 'product'))::int AS products, (count(*) FILTER (WHERE kind = 'category'))::int AS categories FROM content_items WHERE NOT ${NOT_DEMO}`)).rows[0];
+      const products = existing.length + demo.products + creating;
+      const categories = cats.length + demo.categories + newCats.size;
+      if (products > MAX_PRODUCTS) errors.push({ line: null, message: `Sau khi nhập sẽ có ${products} sản phẩm; tối đa ${MAX_PRODUCTS}.` });
+      if (categories > MAX_CATEGORIES) errors.push({ line: null, message: `Sau khi nhập sẽ có ${categories} danh mục; tối đa ${MAX_CATEGORIES}.` });
 
       const changed = (p: Plan) => {
         const e = p.existing!;

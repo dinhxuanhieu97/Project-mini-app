@@ -33,11 +33,11 @@ export class ShopsService {
   }
 
   /** Merchant + Mini App + bản nháp + OWNER; có mẫu thì chép cả cấu hình và nội dung mẫu. */
-  async setUpInTx(c: PoolClient, userId: string, merchantId: string, shopName: string, templateSlug?: string) {
-    const postIds = templateSlug ? this.templates.newPostIds(templateSlug) : undefined;
+  async setUpInTx(c: PoolClient, userId: string, merchantId: string, shopName: string, templateSlug?: string, importSample = true) {
+    const postIds = templateSlug && importSample ? this.templates.newPostIds(templateSlug) : undefined;
     const { appId } = await this.apps.createMerchantInTx(c, merchantId, shopName, templateSlug ? this.templates.get(templateSlug) : undefined, postIds);
     await c.query(`INSERT INTO merchant_members (merchant_id, user_id, role) VALUES ($1, $2, 'OWNER')`, [merchantId, userId]);
-    if (templateSlug) await this.templates.copyInto(c, merchantId, templateSlug, { postIds });
+    if (templateSlug && importSample) await this.templates.copyInto(c, merchantId, templateSlug, { postIds });
     return { id: merchantId, name: shopName, role: 'OWNER' as const, appId };
   }
 
@@ -52,7 +52,7 @@ export class ShopsService {
       if (limit !== null && owned >= limit) {
         throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'SHOP_LIMIT', `Gói của bạn cho tối đa ${limit} cửa hàng`);
       }
-      return this.setUpInTx(c, userId, merchantId, r.data.shopName, r.data.templateSlug);
+      return this.setUpInTx(c, userId, merchantId, r.data.shopName, r.data.templateSlug, r.data.importSample);
     });
   }
 }

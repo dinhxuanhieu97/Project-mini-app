@@ -50,7 +50,7 @@ describe('nạp chữ theo trang', () => {
     expect(missing('features/overview/components/Overview.tsx', overviewMessages('en'))).toEqual([]);
     expect(missing('features/builder/components/Builder.tsx', builderMessages('en'))).toEqual([]);
     expect(missing('features/templates/components/Gallery.tsx', templateMessages('en'))).toEqual([]);
-    expect(missing('features/builder/components/SwitchTemplate.tsx', { ...templateMessages('en'), ...builderMessages('en') })).toEqual([]);
+    expect(missing('features/templates/components/UseTemplate.tsx', templateMessages('en'))).toEqual([]);
   });
 
   it('các trang còn lại không dùng tới hai nhóm chữ này', () => {

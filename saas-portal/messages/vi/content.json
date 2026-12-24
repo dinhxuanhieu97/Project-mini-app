@@ -171,7 +171,8 @@
     "nowTrashed": "Đã chuyển “{name}” vào Thùng rác.",
     "restored": "Đã khôi phục “{name}” vào Bản nháp. Gạt công tắc để bán lại.",
     "undone": "Đã hoàn tác cho “{name}”.",
-    "purged": "Đã xóa hẳn “{name}”."
+    "purged": "Đã xóa hẳn “{name}”.",
+    "nowPending": "“{name}” sẽ được bán khi bạn xuất bản."
   },
   "page": {
     "home": "Trang chủ",
@@ -277,5 +278,11 @@
     "nothing": "Không có sản phẩm nào để nhập.",
     "willCreateCategories": "Sẽ tạo danh mục: {names}.",
     "createdCategories": "Đã tạo danh mục: {names}."
+  },
+  "staged": {
+    "add": "Chờ xuất bản",
+    "remove": "Sẽ gỡ khi xuất bản",
+    "help": "Bạn vừa đổi mẫu. Mục “Chờ xuất bản” khách chưa thấy; mục “Sẽ gỡ khi xuất bản” khách vẫn đang thấy.",
+    "open": "Mở trang Giao diện để xuất bản"
   }
 }

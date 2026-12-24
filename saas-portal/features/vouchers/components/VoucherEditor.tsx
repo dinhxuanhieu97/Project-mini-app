@@ -11,7 +11,8 @@ import { useUnsaved } from '../../../lib/useUnsaved';
 import { tidyMoney } from '../../profile/lib/shipping';
 import { ADVANCED, FIELD_ORDER, OPEN_WHEN_USED, bigDiscount, emptyForm, formOf, offerText, previewVoucher, readForm, sameForm, suggestCode, summaryText, type VoucherErrors, type VoucherField, type VoucherForm } from '../lib/vouchers';
 import { StatusBadge, usesText } from './VoucherBits';
-import { VoucherPreview } from './VoucherPreview';
+import { VoucherPreview, useShopTheme } from './VoucherPreview';
+import { VoucherStylePicker } from './VoucherStylePicker';
 
 export const BASE = '/api/proxy/manage/vouchers';
 
@@ -30,6 +31,7 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
   const t = useTranslations('vouchers');
   const common = useTranslations('common');
   const format = useFormat();
+  const theme = useShopTheme(merchantId, appId);
   const [initial] = useState<VoucherForm>(() => (voucher ? formOf(voucher, format) : emptyForm()));
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState<VoucherErrors>({});
@@ -104,7 +106,7 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
     }
   }
 
-  const field = (name: Exclude<VoucherField, 'type' | 'hidden'>, label: string, input: InputHTMLAttributes<HTMLInputElement> = {}, hint?: string) => (
+  const field = (name: Exclude<VoucherField, 'type' | 'hidden' | 'style'>, label: string, input: InputHTMLAttributes<HTMLInputElement> = {}, hint?: string) => (
     <div className="field">
       <label htmlFor={`vc-${name}`}>{label}</label>
       <input
@@ -193,6 +195,8 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
             {field('endTime', t('form.endTime'), { 'aria-required': true, type: 'time' })}
           </div>
 
+          <VoucherStylePicker value={form.style} voucher={previewVoucher(read)} theme={theme} disabled={closed('style')} onChange={(style) => set({ style })} />
+
           <details className="more" open={advanced} onToggle={(e) => setAdvanced(e.currentTarget.open)}>
             <summary>{t('form.advanced')}</summary>
             <div className="voucher-form__grid">
@@ -261,7 +265,7 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
             )
           )}
         </form>
-        <VoucherPreview voucher={previewVoucher(read)} note={over ? 'off' : form.hidden ? 'hidden' : 'note'} merchantId={merchantId} appId={appId} />
+        <VoucherPreview voucher={previewVoucher(read)} note={over ? 'off' : form.hidden ? 'hidden' : 'note'} theme={theme} />
       </div>
     </div>
   );

@@ -12,6 +12,11 @@ export type VoucherStatus = z.infer<typeof VoucherStatus>;
 export const VOUCHER_FILTERS = ['running', 'upcoming', 'ended'] as const;
 export type VoucherFilter = (typeof VOUCHER_FILTERS)[number];
 
+/** Mẫu vé khách thấy (S451). Chỉ đổi hình, không đổi mức giảm. */
+export const VOUCHER_STYLES = ['stub', 'header', 'solid', 'perforated', 'framed', 'striped'] as const;
+export const VoucherStyle = z.enum(VOUCHER_STYLES);
+export type VoucherStyle = z.infer<typeof VoucherStyle>;
+
 export const MAX_VOUCHER_MONEY = 1_000_000_000;
 export const MAX_VOUCHER_USES = 1_000_000;
 export const MAX_VOUCHER_PER_CUSTOMER = 99;
@@ -55,6 +60,7 @@ export const VoucherInput = z
     perCustomerLimit: z.number().int().min(1, 'Nhập số từ 1 tới 99').max(MAX_VOUCHER_PER_CUSTOMER, 'Nhập số từ 1 tới 99').default(1),
     /** Tắt thì khách phải tự gõ mã. */
     listed: z.boolean().default(true),
+    style: VoucherStyle.default('stub'),
   })
   .strict()
   .refine((v) => v.type !== 'percent' || (v.value >= 1 && v.value <= 100), { path: ['value'], message: 'Nhập phần trăm từ 1 tới 100' })
@@ -77,6 +83,7 @@ export const ManageVoucher = z.object({
   totalLimit: z.number().int().nullable(),
   perCustomerLimit: z.number().int(),
   listed: z.boolean(),
+  style: VoucherStyle,
   status: VoucherStatus,
   /** Số lượt đang tính (đơn đã hủy không tính). */
   used: z.number().int(),
@@ -96,6 +103,8 @@ export const PublicVoucher = z.object({
   maxDiscount: z.number().int().min(1).optional(),
   minSubtotal: z.number().int().min(0),
   endsAt: z.iso.datetime(),
+  /** Vắng khi API cũ hơn Mini App: vẽ mẫu đầu. */
+  style: VoucherStyle.optional(),
 });
 export type PublicVoucher = z.infer<typeof PublicVoucher>;
 

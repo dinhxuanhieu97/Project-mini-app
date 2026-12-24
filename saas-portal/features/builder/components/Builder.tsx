@@ -1,6 +1,6 @@
 'use client';
 import type { BlockData } from '@saas/blocks';
-import type { AppConfig } from '@saas/schema';
+import type { AppConfig, StagedCounts } from '@saas/schema';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -34,8 +34,9 @@ interface Draft {
   revision: number;
   config: AppConfig;
   templateId: string | null;
-  /** Còn giao diện trước khi đổi mẫu để quay lại. */
+  /** Còn giao diện trước khi đổi mẫu, hoặc nội dung chờ xuất bản, để quay lại. */
   restorable: boolean;
+  staged: StagedCounts;
 }
 
 const TABS = ['blocks', 'theme', 'nav', 'history'] as const;
@@ -172,7 +173,8 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
         if (isRevisionConflict(e)) throw new ApiFail(409, 'REVISION_CONFLICT', t('release.draftConflict'));
         throw e;
       }
-      setSaved((s) => s && { ...s, restorable: false });
+      setSaved((s) => s && { ...s, restorable: false, staged: { add: 0, remove: 0 } });
+      reloadData();
       setReleases([r, ...latest.map((release) => ({ ...release, published: false }))]);
       setConfirming(false);
       setReplaceWarning(undefined);
@@ -197,6 +199,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
     setSaved(d);
     setSelected(null);
     edit(d.config);
+    reloadData();
   }
   /** Lưu bản đang sửa rồi sang Kho mẫu để chọn mẫu mới; trang đó đọc lại bản nháp đã lưu. */
   const openSwitch = () =>
@@ -205,7 +208,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
       if (blocked) throw new Error(t(`gate.${blocked}`));
       await saveDraft();
       setConfirming(false);
-      router.push('/kho-mau?doi=1');
+      router.push('/kho-mau');
       return '';
     });
   const restoreTemplate = () =>
@@ -305,7 +308,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
             {t(`gate.${draftGate}`)}
           </div>
         )}
-        {isManager && saved?.restorable && <SwitchedNotice merchantId={m} disabled={blocked} onRestore={restoreTemplate} />}
+        {isManager && saved?.restorable && <SwitchedNotice merchantId={m} staged={saved.staged} disabled={blocked} onRestore={restoreTemplate} />}
         <PublishWarning version={liveVersion ?? 0} />
         {published && <PublishedDialog appUrl={`${runtimeUrl}/?merchantId=${shop.id}`} onClose={() => setPublished(false)} />}
         {confirming && (
@@ -313,6 +316,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
             base={base}
             merchantId={m}
             draft={config}
+            staged={saved?.staged ?? { add: 0, remove: 0 }}
             shopName={shop.name}
             liveVersion={liveVersion}
             busy={busy}

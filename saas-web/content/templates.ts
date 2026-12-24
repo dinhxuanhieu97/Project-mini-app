@@ -34,6 +34,7 @@ export const templates: readonly TemplateCard[] = [
   { slug: 'nha-xe-duong-may', name: 'Xe Đường Mây', industry: 'Vận tải', summary: 'Giới thiệu tuyến và giờ chạy, nhận đặt giữ chỗ và tư vấn qua Zalo.', color: '#b4530f' },
   { slug: 'truong-cau-vong', name: 'Trường Cầu Vồng', industry: 'Giáo dục', summary: 'Giới thiệu trường, nhận lịch tham quan theo cấp học, đăng thông báo và tra hồ sơ nhập học.', color: '#1d4ed8', solidHeader: true },
   { slug: 'truong-ban-mai', name: 'Trường Ban Mai', industry: 'Giáo dục', summary: 'Đăng thông báo, thời khóa biểu, thực đơn cho phụ huynh và nhận đăng ký hoạt động sau giờ học.', color: '#0e7490' },
+  { slug: 'goc-tu-hoc', name: 'Góc Tự Học', industry: 'Giáo dục', summary: 'Giới thiệu khóa học và học phí của trung tâm, nhận đặt học thử và tư vấn qua Zalo.', color: '#0f7a4f' },
 ];
 
 /** Mẫu có đầu trang tô màu chính (headerVariant h2): thanh trạng thái của khung máy cùng màu. */
