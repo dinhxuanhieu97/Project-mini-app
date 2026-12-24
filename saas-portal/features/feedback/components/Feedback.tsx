@@ -63,6 +63,7 @@ function TicketImage({ merchantId, ticketId, imageId, label }: { merchantId: str
 function Settings({ merchantId, settings, turnOn, onSaved, onClose }: { merchantId: string; settings: FeedbackSettings; turnOn: boolean; onSaved: (s: FeedbackSettings) => void; onClose: () => void }) {
   const t = useTranslations('feedback');
   const common = useTranslations('common');
+  const ex = useTranslations('common.example');
   // Mở từ nút "Bật nhận phản ánh" thì ô đã đánh dấu sẵn, chủ chỉ còn bấm Lưu (S346).
   const [enabled, setEnabled] = useState(settings.enabled || turnOn);
   const [topics, setTopics] = useState<string[]>(settings.topics);
@@ -111,6 +112,8 @@ function Settings({ merchantId, settings, turnOn, onSaved, onClose }: { merchant
                   <input
                     aria-label={t('settings.topic', { n: n + 1 })}
                     value={topic}
+                    aria-required
+                    placeholder={ex('topic')}
                     maxLength={120}
                     aria-invalid={!!rowError}
                     aria-describedby={rowError ? `topic-${n}-error` : undefined}
@@ -176,6 +179,8 @@ function ReplyForm({ next, saved, busy, error, onSubmit, onCancel }: { next: 'an
         </p>
         <textarea
           id="feedback-reply"
+          aria-required
+          placeholder={t(`reply.${next}.example`)}
           rows={5}
           maxLength={REPLY_MAX}
           value={text}

@@ -8,7 +8,7 @@
   "field": {
     "intro": {
       "label": "Giới thiệu",
-      "placeholder": "Vài dòng về cửa hàng, khách đọc ở trang Giới thiệu"
+      "placeholder": "Ví dụ: Tiệm hoa tươi ở Quận 1, giao trong 2 giờ"
     },
     "phone": {
       "label": "Số điện thoại liên hệ",
@@ -20,7 +20,7 @@
     },
     "zaloOaId": {
       "label": "Mã Zalo OA",
-      "placeholder": "Dãy số, lấy ở trang quản lý OA",
+      "placeholder": "Ví dụ: 1234567890123456789",
       "link": "Mở trang quản lý Zalo OA để lấy mã"
     }
   },

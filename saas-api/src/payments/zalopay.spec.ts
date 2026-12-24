@@ -41,6 +41,11 @@ describe('ZaloPay', () => {
     expect((await client(reply).query(keys, 'x')).state).toBe(state);
   });
 
+  // Bảng mã: docs.zalopay.vn/docs/developer-tools/knowledge-base/status-codes
+  it.each([[-101, 'ok'], [-401, 'rejected'], [-402, 'rejected'], [-429, 'unreachable'], [-500, 'unreachable'], [-999, 'unreachable']])('thử khóa: mã %i → %s', async (sub_return_code, result) => {
+    expect(await client({ return_code: 2, sub_return_code }).checkKeys(keys, 'x')).toBe(result);
+  });
+
   it('không nối được hoặc máy chủ lỗi thì không coi là chưa trả', async () => {
     const down = new ZaloPayClient('https://zalopay.test/v2', (async () => Promise.reject(new Error('mất mạng'))) as typeof fetch);
     expect((await down.query(keys, 'x')).state).toBe('unknown');

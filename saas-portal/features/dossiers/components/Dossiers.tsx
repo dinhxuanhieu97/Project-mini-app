@@ -53,6 +53,7 @@ function Editor({ merchantId, dossier, manager, onSaved, onDeleted, onBack }: {
 }) {
   const t = useTranslations('dossiers');
   const common = useTranslations('common');
+  const ex = useTranslations('common.example');
   const [initial] = useState<DossierForm>(() => (dossier ? formOf(dossier) : emptyForm()));
   const [form, setForm] = useState<DossierForm>(initial);
   const [errors, setErrors] = useState<DossierErrors>({});
@@ -139,13 +140,13 @@ function Editor({ merchantId, dossier, manager, onSaved, onDeleted, onBack }: {
           <div className="dossier-form__grid">
             <div className="field">
               <label htmlFor="dos-code"><span>{t('form.code')}</span></label>
-              <input {...control('code')} maxLength={60} autoComplete="off" spellCheck={false} placeholder={t('form.codePlaceholder')} />
+              <input {...control('code')} aria-required maxLength={60} autoComplete="off" spellCheck={false} placeholder={t('form.codePlaceholder')} />
               <p className="muted dossier-form__hint" id="dos-code-hint">{t('form.codeHint')}</p>
               {fieldError('code')}
             </div>
             <div className="field">
               <label htmlFor="dos-phoneLast4"><span>{t('form.phone')}</span></label>
-              <input {...control('phoneLast4')} inputMode="numeric" maxLength={4} autoComplete="off" placeholder={t('form.phonePlaceholder')}
+              <input {...control('phoneLast4')} aria-required inputMode="numeric" maxLength={4} autoComplete="off" placeholder={t('form.phonePlaceholder')}
                 onChange={(e) => set('phoneLast4', e.target.value.replace(/\D/g, '').slice(0, 4))} />
               <p className="muted dossier-form__hint" id="dos-phoneLast4-hint">{t('form.phoneHint')}</p>
               {fieldError('phoneLast4')}
@@ -153,13 +154,13 @@ function Editor({ merchantId, dossier, manager, onSaved, onDeleted, onBack }: {
           </div>
           <div className="field">
             <label htmlFor="dos-procedureName"><span>{t('form.procedure')}</span></label>
-            <input {...control('procedureName')} maxLength={200} placeholder={t('form.procedurePlaceholder')} />
+            <input {...control('procedureName')} aria-required maxLength={200} placeholder={t('form.procedurePlaceholder')} />
             {fieldError('procedureName')}
           </div>
           <div className="dossier-form__grid">
             <div className="field">
               <label htmlFor="dos-receivedOn"><span>{t('form.received')}</span></label>
-              <input {...control('receivedOn')} type="date" />
+              <input {...control('receivedOn')} aria-required type="date" />
               {fieldError('receivedOn')}
             </div>
             <div className="field">
@@ -185,14 +186,14 @@ function Editor({ merchantId, dossier, manager, onSaved, onDeleted, onBack }: {
           </fieldset>
           <div className="field">
             <label htmlFor="dos-note"><span>{noteRequired(form.status) ? t(`note.${noteKind(form.status)}`) : t('note.optional', { label: t(`note.${noteKind(form.status)}`) })}</span></label>
-            <textarea {...control('note')} rows={3} maxLength={500}
+            <textarea {...control('note')} aria-required={noteRequired(form.status)} rows={3} maxLength={500}
               placeholder={t(`note.placeholder.${noteKind(form.status)}`)} />
             <p className="muted dossier-form__hint" id="dos-note-hint">{t('note.hint')}</p>
             {fieldError('note')}
           </div>
           <div className="field">
             <label htmlFor="dos-applicantName"><span>{t('form.applicant')}</span></label>
-            <input {...control('applicantName')} maxLength={80} autoComplete="off" />
+            <input {...control('applicantName')} placeholder={ex('personName')} maxLength={80} autoComplete="off" />
             <p className="muted dossier-form__hint" id="dos-applicantName-hint">{t('form.applicantHint')}</p>
             {fieldError('applicantName')}
           </div>

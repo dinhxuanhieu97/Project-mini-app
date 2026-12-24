@@ -14,11 +14,15 @@
     "noticeVa": "For {bank}, SePay usually only reports money sent to this number.",
     "noticeMaybe": "This depends on your {bank} account: if SePay gave you a VA number, enter it here.",
     "number": "Account number",
+    "numberExample": "e.g. 0123456789",
     "va": "Virtual account number (VA)",
+    "vaExample": "e.g. 9999912345",
     "vaHint": "Find it on SePay: open the linked account and look for VA. Customers will transfer to this number; the money still goes to your account.",
     "name": "Account holder name",
-    "nameIsEmail": "The account holder’s name is an email address, so customers see the wrong recipient. Enter the name on the bank account, then select “Save account”.",
+    "nameExample": "e.g. NGUYEN VAN A",
+    "nameIsEmail": "The account holder’s name is an email address, so customers see the wrong recipient. Enter the name on the bank account (usually CAPITALS without accents, e.g. NGUYEN VAN A), then select “Save account”.",
     "password": "Sign-in password (to confirm the change)",
+    "passwordExample": "Enter your sign-in password",
     "processing": "Processing…",
     "save": "Save account",
     "rotate": "Create a new webhook key",
@@ -53,7 +57,7 @@
     "title": "Get paid with {name}",
     "ownerOnly": "Only the shop owner can change this.",
     "sandbox": "{name} test mode: customers pay with test money and your shop receives no real money.",
-    "webOnly": "Customers who buy on your shop’s website can pay with {name}. Customers in Zalo can’t yet; they can still pay on delivery or by bank transfer.",
+    "webOnly": "Customers who buy on your shop’s website can pay with {name}. Customers in the Zalo Mini App can’t yet; they can still pay on delivery or by bank transfer.",
     "on": "On",
     "linked": "{label} {id}, connected since {date}.",
     "notLinked": "This shop is not connected to {name}.",
@@ -74,6 +78,7 @@
   "zalopay": {
     "intro": "Customers scan a QR code with ZaloPay or a banking app. The money goes straight to your shop’s ZaloPay account; the platform never holds it.",
     "rejected": "ZaloPay has just refused your shop’s keys, so customers can’t pay. Select “Change connection details” and enter them again.",
+    "callbackRejected": "Orders paid with ZaloPay are being confirmed late because the Key 2 you entered doesn’t match. The money still reaches your account. Select “Change connection details” and enter all three details again.",
     "step1": "Sign up for a ZaloPay merchant account and wait for approval. A personal ZaloPay wallet won’t work here.",
     "step2": "On ZaloPay’s merchant page, find three details: App ID, Key 1 and Key 2. If you can’t find them, ask your ZaloPay contact.",
     "step3": "Paste them here. These two keys are for receiving money: enter them only on this page and never send them to anyone.",
@@ -85,6 +90,7 @@
   "momo": {
     "intro": "Customers scan a QR code with MoMo. The money goes straight to your shop’s MoMo business account; the platform never holds it.",
     "rejected": "MoMo has just refused a payment, so customers can’t pay. Ask your MoMo contact whether QR codes (qrCodeUrl) are enabled for your shop. If they are, select “Change connection details” and enter them again.",
+    "callbackRejected": "Orders paid with MoMo are being confirmed late because the details you entered don’t match. The money still reaches your account. Select “Change connection details” and enter all three details again.",
     "step1": "Sign up for a MoMo business account and wait for approval. A personal MoMo wallet won’t work here.",
     "step2": "Ask your MoMo contact to enable QR codes; MoMo calls this “qrCodeUrl”. Without it, customers won’t see a code to scan.",
     "step3": "On MoMo’s business page, find three details: Partner Code, Access Key and Secret Key. If you can’t find them, ask your MoMo contact.",
@@ -125,7 +131,8 @@
     "addShort": "Add to this order",
     "noOrders": "No orders are waiting for payment.",
     "noMatch": "No unpaid order matches this search.",
-    "loadingOrders": "Finding orders…"
+    "loadingOrders": "Finding orders…",
+    "searchExample": "e.g. order code or 0912345678"
   },
   "reason": {
     "UNMATCHED": "No order code found in the description",

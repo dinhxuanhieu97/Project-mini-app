@@ -141,7 +141,7 @@ export function NavEditor({ config, disabled, onChange }: Edit) {
             <SelectMenu label={t('page')} value={item.page} disabled={item.page === 'home'} options={[item.page, ...free].map((p) => ({ value: p, label: pageName(p) }))} onChange={(page) => put({ page: page as SystemPage })} />
             <label className="field">
               <span>{t('label')}</span>
-              <input value={item.label} maxLength={20} onChange={(e) => put({ label: e.target.value })} />
+              <input value={item.label} aria-required placeholder={t('labelExample')} maxLength={20} onChange={(e) => put({ label: e.target.value })} />
             </label>
           </div>
         );

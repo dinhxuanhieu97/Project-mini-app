@@ -121,5 +121,24 @@
   },
   "saveButton": "Save",
   "saving": "Saving…",
-  "edit": "Edit"
+  "edit": "Edit",
+  "example": {
+    "email": "e.g. name@gmail.com",
+    "personName": "e.g. Nguyen Van A",
+    "shopName": "e.g. Moc Flower Shop",
+    "phone": "e.g. 0912345678",
+    "password": "Enter your sign-in password",
+    "newPassword": "Enter a new password, at least 10 characters",
+    "passwordAgain": "Enter the new password again",
+    "otp": "e.g. 123456",
+    "confirmShop": "Type the shop name exactly",
+    "secret": "Paste the key from the dashboard",
+    "smtpHost": "e.g. smtp.yourdomain.com",
+    "mailPassword": "Enter the password of the sending mailbox",
+    "recipients": "e.g. owner@gmail.com",
+    "number": "e.g. {n}",
+    "bookingNote": "e.g. customer will be about 10 minutes late",
+    "topic": "e.g. Staff attitude",
+    "amount": "e.g. 500,000"
+  }
 }

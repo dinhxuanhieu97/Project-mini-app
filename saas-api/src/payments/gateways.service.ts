@@ -49,7 +49,7 @@ const BATCH = 20;
 
 const unavailable = () => new ApiError(HttpStatus.CONFLICT, 'PAYMENT_UNAVAILABLE', 'Cửa hàng đang tạm ngưng nhận tiền qua cổng này. Cửa hàng sẽ gọi bạn để thống nhất cách trả tiền.');
 
-const ACTIVE = 'SELECT id, public_id, secrets_enc, created_at, rejected_at, provider FROM payment_gateways WHERE retired_at IS NULL';
+const ACTIVE = 'SELECT id, public_id, secrets_enc, created_at, rejected_at, callback_rejected_at, provider FROM payment_gateways WHERE retired_at IS NULL';
 
 /** Khách có trả qua cổng này được không. Giữ khóa đọc để shop ngừng nhận phải chờ đơn đang đặt xong. */
 export const gatewayReady = async (c: PoolClient, provider: GatewayProvider): Promise<boolean> =>
@@ -77,7 +77,7 @@ const view = (provider: GatewayProvider, amount: number, qrContent: string, expi
   expiresIn: Math.max(0, Math.floor((expiresAt.getTime() - now.getTime()) / 1000)),
 });
 
-const gatewayView = (r: any): GatewayView => ({ provider: r.provider, publicId: r.public_id, connectedAt: new Date(r.created_at).toISOString(), rejected: !!r.rejected_at });
+const gatewayView = (r: any): GatewayView => ({ provider: r.provider, publicId: r.public_id, connectedAt: new Date(r.created_at).toISOString(), rejected: !!r.rejected_at, callbackRejected: !!r.callback_rejected_at });
 
 interface DueIntent {
   id: string;
@@ -288,13 +288,19 @@ export class GatewaysService {
       return await this.db.withMerchant(merchantId, async (c) => {
         const g = (
           await c.query(
-            `SELECT i.id, g.public_id, g.secrets_enc FROM payment_intents i JOIN payment_gateways g ON g.id = i.gateway_id
+            `SELECT i.id, g.id AS gateway_id, g.callback_rejected_at, g.public_id, g.secrets_enc FROM payment_intents i JOIN payment_gateways g ON g.id = i.gateway_id
              WHERE i.provider_ref = $1 AND g.provider = $2`,
             [cb.ref, provider],
           )
         ).rows[0];
         const keys = g && this.keysOf(g);
-        if (!keys || !cb.verify(keys)) return 'refused';
+        if (!keys) return 'refused';
+        if (!cb.verify(keys)) {
+          // Khóa nhận lời báo có thể sai: hỏi lại cổng ở lượt kế tiếp, mỗi khoản một lần để lời báo giả không bắt hỏi liên tục.
+          await c.query("UPDATE payment_intents SET callback_refused_at = $2, next_check_at = $2 WHERE id = $1 AND status = 'pending' AND callback_refused_at IS NULL", [g.id, this.now()]);
+          return 'refused';
+        }
+        if (g.callback_rejected_at) await c.query('UPDATE payment_gateways SET callback_rejected_at = NULL WHERE id = $1', [g.gateway_id]);
         if (cb.notice) await this.settle(c, merchantId, g.id, cb.notice);
         return 'ok';
       });
@@ -304,10 +310,10 @@ export class GatewaysService {
     }
   }
 
-  /** Ghi nhận đúng một lần, dù lời báo lặp hay trùng lúc với lần hỏi lại. */
-  private async settle(c: PoolClient, merchantId: string, intentId: string, n: PaidNotice): Promise<void> {
+  /** Ghi nhận đúng một lần, dù lời báo lặp hay trùng lúc với lần hỏi lại. Trả `false` khi khoản đã được ghi trước đó. */
+  private async settle(c: PoolClient, merchantId: string, intentId: string, n: PaidNotice): Promise<boolean> {
     const i = (await c.query('SELECT order_id, amount, status FROM payment_intents WHERE id = $1 FOR UPDATE', [intentId])).rows[0];
-    if (!i || i.status === 'paid') return;
+    if (!i || i.status === 'paid') return false;
     const order = (await c.query('SELECT id, status, total, paid_amount FROM orders WHERE id = $1 FOR UPDATE', [i.order_id])).rows[0];
     const now = this.now();
     const paidAt = n.paidAt && n.paidAt < now ? n.paidAt : now;
@@ -317,6 +323,7 @@ export class GatewaysService {
       [intentId, n.txnId, n.amount, paidAt, now, review],
     );
     if (review) await alertReview(c, merchantId, intentId);
+    return true;
   }
 
   /** Hỏi lại các khoản tới giờ, cho trường hợp lời báo không tới. Trả số khoản đã hỏi. */
@@ -348,10 +355,23 @@ export class GatewaysService {
     });
   }
 
+  /**
+   * Tiền có thật mà lời báo của khoản đó đã bị từ chối: khóa nhận lời báo của shop sai, nhắc chủ shop (S438).
+   * Lời báo giả không tới được đây vì cổng phải xác nhận đã trả; lời báo đúng tới sau thì tự hết nhắc.
+   */
+  private async settleChecked(c: PoolClient, merchantId: string, intentId: string, n: PaidNotice): Promise<void> {
+    if (!(await this.settle(c, merchantId, intentId, n))) return;
+    await c.query(
+      `UPDATE payment_gateways SET callback_rejected_at = $2
+       WHERE id = (SELECT gateway_id FROM payment_intents WHERE id = $1 AND callback_refused_at IS NOT NULL)`,
+      [intentId, this.now()],
+    );
+  }
+
   private async check(merchantId: string, i: DueIntent): Promise<void> {
     const adapter = this.adapters[i.provider];
     const r = i.keys && adapter ? await adapter.query(i.keys, i.providerRef) : ({ state: 'unknown' } as const);
-    if (r.state === 'paid') return this.db.withMerchant(merchantId, (c) => this.settle(c, merchantId, i.id, r.notice));
+    if (r.state === 'paid') return this.db.withMerchant(merchantId, (c) => this.settleChecked(c, merchantId, i.id, r.notice));
     const now = this.now().getTime();
     const last = i.expiresAt.getTime() + LAST_CHECK_AFTER_MS;
     const over = now >= (r.state === 'unpaid' ? last : last + GIVE_UP_MS);

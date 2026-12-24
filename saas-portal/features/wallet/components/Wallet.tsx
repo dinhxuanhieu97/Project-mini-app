@@ -17,6 +17,7 @@ export function Wallet() {
   const { shop, isManager } = useShop();
   const t = useTranslations('wallet');
   const addons = useTranslations('entitlements');
+  const ex = useTranslations('common.example');
   const format = useFormat();
   const { order } = useAddonOrder(shop.id, isManager, 15_000);
   const [data, setData] = useState<WalletView>();
@@ -83,7 +84,7 @@ export function Wallet() {
                 <div className="stack">
                   <label className="field">
                     <span>{t('topup.amount')}</span>
-                    <input inputMode="numeric" value={input} onChange={(e) => setInput(e.target.value)} aria-invalid={amount !== null && Number.isNaN(amount)} />
+                    <input inputMode="numeric" placeholder={ex('amount')} value={input} onChange={(e) => setInput(e.target.value)} aria-invalid={amount !== null && Number.isNaN(amount)} />
                   </label>
                   {amount !== null && Number.isNaN(amount) ? (
                     <small className="field-error">{t('topup.invalid', { example: format.number(500_000) })}</small>

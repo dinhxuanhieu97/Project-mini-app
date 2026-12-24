@@ -594,8 +594,9 @@
     "downItem": "下移第 {n} 项",
     "deleteItem": "删除第 {n} 项",
     "page": "打开页面",
-    "label": "显示文字 *",
-    "add": "添加菜单项"
+    "label": "显示文字",
+    "add": "添加菜单项",
+    "labelExample": "例如：Trang chủ"
   },
   "logo": {
     "legacy": "此模块使用单独的图片，而不是店铺 Logo（在统一 Logo 之前设置）。",
@@ -649,5 +650,34 @@
       "feature": "当前 Mini App 版本暂不支持"
     },
     "homeBlocks": "首页模块"
+  },
+  "example": {
+    "prop": {
+      "title": "例如：精选商品",
+      "subtitle": "例如：挑选您喜欢的",
+      "searchPlaceholder": "例如：您在找什么？",
+      "label": "例如：预订",
+      "name": "例如：Moc 花卉公司",
+      "description": "例如：获取本店优惠和资讯",
+      "buttonLabel": "例如：立即查看"
+    },
+    "header": {
+      "title": "例如：Moc 花店",
+      "subtitle": "例如：鲜花当日送达"
+    },
+    "cta_oa": {
+      "title": "例如：Moc 花店"
+    },
+    "benefits": {
+      "items": {
+        "title": "例如：2 小时送达"
+      }
+    },
+    "cta": {
+      "title": "例如：今天就预订"
+    },
+    "membership": {
+      "title": "例如：忠实会员"
+    }
   }
 }

@@ -19,9 +19,11 @@ export function TwoFactorSettings() {
   const t = useTranslations('auth.twoFactor');
   const common = useTranslations('common');
   const auth = useTranslations('auth');
+  const ex = useTranslations('common.example');
   const [me, setMe] = useState<Me>();
   const [setup, setSetup] = useState<{ secret: string; otpauthUri: string }>();
   const [codes, setCodes] = useState<string[]>();
+  const [verified, setVerified] = useState(false);
   const [mode, setMode] = useState<'idle' | 'disable' | 'regenerate'>('idle');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -64,6 +66,7 @@ export function TwoFactorSettings() {
     const json = Object.fromEntries(new FormData(e.currentTarget));
     const path = mode === 'disable' ? 'disable' : 'recovery-codes';
     const r = await call(() => api<{ recoveryCodes?: string[] }>(`/api/proxy/auth/2fa/${path}`, { method: 'POST', json }));
+    setVerified(!!r);
     if (!r) return;
     setMode('idle');
     setCodes(r.recoveryCodes);
@@ -139,7 +142,7 @@ export function TwoFactorSettings() {
           </small>
           <label className="field">
             <span>{t('code')}</span>
-            <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required autoFocus />
+            <input name="code" placeholder={ex('otp')} inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required autoFocus />
           </label>
           <div className="actions">
             <button className="btn" disabled={busy}>
@@ -161,15 +164,15 @@ export function TwoFactorSettings() {
       )}
 
       {on && mode !== 'idle' && (
-        <form className="stack" onSubmit={confirm}>
+        <form className="stack" onSubmit={confirm} onChange={() => setVerified(false)}>
           {mode === 'disable' && <p className="muted">{t('disableHint')}</p>}
           <label className="field">
             <span>{auth('password')}</span>
-            <PasswordInput name="password" required autoComplete="current-password" />
+            <PasswordInput name="password" verified={verified} placeholder={ex('password')} required autoComplete="current-password" />
           </label>
           <label className="field">
             <span>{t('anyCode')}</span>
-            <input name="code" autoComplete="one-time-code" maxLength={9} required />
+            <input name="code" placeholder={ex('otp')} autoComplete="one-time-code" maxLength={9} required />
           </label>
           <div className="actions">
             <button className={mode === 'disable' ? 'btn btn--danger' : 'btn'} disabled={busy}>

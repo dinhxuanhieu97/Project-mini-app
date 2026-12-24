@@ -16,6 +16,7 @@ export function BillingSection() {
   const { shop } = useShop();
   const t = useTranslations('wallet');
   const common = useTranslations('common');
+  const ex = useTranslations('common.example');
   const format = useFormat();
   const [profile, setProfile] = useState<BillingProfile | null>();
   const [invoices, setInvoices] = useState<Invoice[]>();
@@ -87,10 +88,10 @@ export function BillingSection() {
               <input type="radio" name="buyerType" checked={form.buyerType === 'personal'} onChange={() => set('buyerType')('personal')} /> {t('billing.personal')}
             </label>
           </fieldset>
-          {field('taxCode', t(form.buyerType === 'company' ? 'billing.taxCode' : 'billing.taxCodeOptional'), { inputMode: 'numeric', autoComplete: 'off' })}
-          {field('legalName', t(form.buyerType === 'company' ? 'billing.companyName' : 'billing.personName'))}
-          {field('address', t('billing.address'))}
-          {field('email', t('billing.email'), { type: 'email', autoComplete: 'email' })}
+          {field('taxCode', t(form.buyerType === 'company' ? 'billing.taxCode' : 'billing.taxCodeOptional'), { inputMode: 'numeric', autoComplete: 'off', 'aria-required': form.buyerType === 'company', placeholder: ex('number', { n: '0312345678' }) })}
+          {field('legalName', t(form.buyerType === 'company' ? 'billing.companyName' : 'billing.personName'), { 'aria-required': true, placeholder: form.buyerType === 'company' ? t('billing.companyExample') : ex('personName') })}
+          {field('address', t('billing.address'), { 'aria-required': true, placeholder: t('billing.addressExample') })}
+          {field('email', t('billing.email'), { type: 'email', autoComplete: 'email', 'aria-required': true, placeholder: ex('email') })}
           <div className="row">
             <button type="submit" className="btn" disabled={busy}>
               {busy ? common('saving') : t('billing.save')}
