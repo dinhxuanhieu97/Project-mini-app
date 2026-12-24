@@ -3,50 +3,114 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { grantText, groupAddons, type Addon } from '../lib/addons';
 import { addonName } from '../lib/usage';
-import { creditToVnd, formatCredit, shortfall, type WalletView } from '../../wallet/lib/wallet';
-import { api } from '../../../lib/client';
+import { markOrderSeen, seenOrder, type AddonOrder, type AddonOrderOpened } from '../lib/orders';
+import { ORDER_URL, useAddonOrder } from '../lib/useAddonOrder';
+import { creditToVnd, formatCredit, type WalletView } from '../../wallet/lib/wallet';
+import { ApiFail, api } from '../../../lib/client';
 import { useShop } from '../../../components/layout/Shell';
+import { IconButton } from '../../../components/ui/IconButton';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { useFormat } from '../../../lib/i18n/provider';
 import { Loading } from '../../../components/ui/Loading';
+import { BuyAddon, OrderResult, PayAddon } from './BuyAddon';
 
-/** Kho tiện ích: mua thêm dung lượng, chi nhánh có hạn bằng Credit trong ví. */
+/** Đang nhìn mã trả tiền thì hỏi dày hơn. */
+const POLL_OPEN_MS = 4_000;
+const POLL_MS = 15_000;
+
+/** Kho tiện ích: mua thêm dung lượng, chi nhánh có hạn. Thiếu Credit thì chuyển khoản ngay tại đây (ADR-008). */
 export function Addons() {
   const { shop, isManager } = useShop();
   const t = useTranslations('entitlements');
+  const common = useTranslations('common.notice');
   const format = useFormat();
   const [list, setList] = useState<Addon[]>();
   const [error, setError] = useState<unknown>();
-  const [busy, setBusy] = useState<string>();
+  const [wallet, setWallet] = useState<WalletView>();
   const [done, setDone] = useState<string>();
-  const [balance, setBalance] = useState<number>();
+  /** `pay` = đang xem đơn chờ tiền; còn lại là khóa của món đang định mua. */
+  const [dialog, setDialog] = useState<{ pay: true } | { buy: string }>();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<unknown>();
+  const [seen, setSeen] = useState<string | null>(null);
+  const paying = !!dialog && 'pay' in dialog;
+  const { order, put, load } = useAddonOrder(shop.id, isManager, paying ? POLL_OPEN_MS : POLL_MS);
 
-  const loadBalance = () =>
-    isManager
-      ? api<WalletView>('/api/proxy/manage/wallet', { merchantId: shop.id }).then((w) => setBalance(w.balance))
-      : Promise.resolve();
+  const loadList = () => api<Addon[]>('/api/proxy/manage/addons', { merchantId: shop.id }).then(setList);
+  const loadWallet = () => (isManager ? api<WalletView>('/api/proxy/manage/wallet', { merchantId: shop.id }).then(setWallet) : Promise.resolve());
 
   useEffect(() => {
     setList(undefined);
+    setSeen(seenOrder());
     // Chờ cả số dư rồi mới vẽ: số dư nằm trên cùng, hiện sau thì đẩy cả danh sách xuống.
-    Promise.all([api<Addon[]>('/api/proxy/manage/addons', { merchantId: shop.id }), loadBalance().catch(setError)]).then(([addons]) => setList(addons), setError);
+    loadWallet().catch(setError).then(loadList).catch(setError);
   }, [shop.id]);
 
-  async function claim(a: Addon) {
-    if (!window.confirm(t('shop.confirm', { name: addonName(a, t), price: formatCredit(a.priceCredit, format), months: a.months }))) return;
-    setBusy(a.key);
+  // Tiền vừa về, hoặc mới về một phần: số dư đã khác.
+  const paidMark = order && `${order.status}:${order.remainingVnd}`;
+  useEffect(() => {
+    if (paidMark) loadWallet().catch(() => undefined);
+  }, [paidMark]);
+
+  // Đơn bị người khác hủy trong lúc đang mở mã.
+  useEffect(() => {
+    if (paying && !order) setDialog(undefined);
+  }, [paying, order]);
+
+  const nameOf = (o: AddonOrder) => addonName({ key: o.addonKey, name: o.name }, t);
+  const waiting = order?.status === 'pending' ? order : undefined;
+  const buying = dialog && 'buy' in dialog ? list?.find((a) => a.key === dialog.buy) : undefined;
+
+  function open(next: typeof dialog) {
+    setFailure(undefined);
     setDone(undefined);
-    setError(undefined);
+    setDialog(next);
+  }
+  function dismiss(o: AddonOrder) {
+    markOrderSeen(o.id);
+    setSeen(o.id);
+  }
+
+  async function run(work: () => Promise<void>) {
+    setBusy(true);
+    setFailure(undefined);
     try {
-      const r = await api<{ expiresAt: string }>(`/api/proxy/manage/addons/${a.key}/claim`, { method: 'POST', merchantId: shop.id });
-      setDone(t('shop.done', { name: addonName(a, t), date: format.date(r.expiresAt) }));
-      await loadBalance();
+      await work();
     } catch (e) {
-      setError(e);
+      setFailure(e);
+      if (e instanceof ApiFail && (e.code === 'PRICE_CHANGED' || e.code === 'ADDON_NOT_FOUND')) await loadList().catch(() => undefined);
     } finally {
-      setBusy(undefined);
+      setBusy(false);
     }
   }
+
+  const buy = (a: Addon) =>
+    run(async () => {
+      const r = await api<AddonOrderOpened>(`/api/proxy/manage/addons/${a.key}/orders`, { method: 'POST', json: { priceCredit: a.priceCredit }, merchantId: shop.id });
+      if (r.order) {
+        put(r.order);
+        setDialog({ pay: true });
+        return;
+      }
+      // Mua bằng Credit có sẵn: món này đang chờ tiền thì đơn chờ cũng vừa đóng, đã báo ở đây rồi nên không báo lại.
+      if (waiting?.addonKey === a.key) {
+        dismiss(waiting);
+        put(null);
+      }
+      setDialog(undefined);
+      setDone(t('shop.done', { name: addonName(a, t), date: format.date(r.grantedUntil!) }));
+      // Món khác vừa dùng tiền trong ví: đơn đang chờ có thể phải trả thêm.
+      await Promise.all([loadWallet(), load()]);
+    });
+
+  const cancel = (o: AddonOrder) =>
+    run(async () => {
+      const r = await api<{ order: AddonOrder | null }>(`${ORDER_URL}?id=${o.id}`, { method: 'DELETE', merchantId: shop.id });
+      put(r.order);
+      if (r.order) return;
+      setDialog(undefined);
+      setDone(t('buy.cancelled', { name: nameOf(o) }));
+    });
 
   if (!list) return error ? <LoadError error={error} /> : <Loading shape="page" count={3} size="l" />;
 
@@ -56,16 +120,38 @@ export function Addons() {
         <h1>{t('shop.title')}</h1>
         <span className="muted">{t('shop.subtitle')}</span>
       </div>
-      {balance !== undefined && (
+      {wallet && (
         <div className="alert">
-          {t.rich('shop.balance', { balance: formatCredit(balance, format), b: (c) => <strong>{c}</strong>, wallet: (c) => <a href="/wallet">{c}</a> })}
+          {t.rich('shop.balance', { amount: creditToVnd(wallet.balance, format), credit: formatCredit(wallet.balance, format), b: (c) => <strong>{c}</strong>, wallet: (c) => <a href="/wallet">{c}</a> })}
         </div>
       )}
       {error ? <ErrorBox error={error} /> : null}
-      {done && (
-        <StatusNotice>
-          {done}
-        </StatusNotice>
+      {failure && !dialog ? <ErrorBox error={failure} /> : null}
+      <StatusNotice onDismiss={() => setDone(undefined)}>{done}</StatusNotice>
+      {waiting && (
+        <div className="alert alert--warn addon-wait">
+          <span>{t.rich('buy.waiting', { name: nameOf(waiting), amount: format.vnd(waiting.remainingVnd), b: (c) => <strong>{c}</strong> })}</span>
+          <span className="actions">
+            <button type="button" className="btn" onClick={() => open({ pay: true })}>
+              {t('buy.viewCode')}
+            </button>
+            <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => { setDone(undefined); void cancel(waiting); }}>
+              {t('buy.cancelShort')}
+            </button>
+          </span>
+        </div>
+      )}
+      {order && !waiting && !paying && order.id !== seen && (
+        order.status === 'done' ? (
+          <StatusNotice onDismiss={() => dismiss(order)}>
+            <OrderResult order={order} />
+          </StatusNotice>
+        ) : (
+          <div className="alert alert--warn addon-wait" role="status">
+            <span><OrderResult order={order} /></span>
+            <IconButton icon="close" tip={common('close')} aria-label={common('closeLabel')} onClick={() => dismiss(order)} />
+          </div>
+        )
       )}
       {!isManager && <div className="alert">{t('shop.managersOnly')}</div>}
       <div className="page-cols">
@@ -83,19 +169,16 @@ export function Addons() {
                   </div>
                   <div className="addon__buy">
                     <span className="addon__price">
-                      <strong>{formatCredit(a.priceCredit, format)}</strong>
-                      <small className="muted">{t('shop.vatIncluded', { amount: creditToVnd(a.priceCredit, format) })}</small>
+                      <strong>{creditToVnd(a.priceCredit, format)}</strong>
+                      <small className="muted">{t('shop.creditPrice', { credit: formatCredit(a.priceCredit, format) })}</small>
                     </span>
-                    {balance !== undefined && shortfall(balance, a.priceCredit) > 0 ? (
-                      <span className="addon__short">
-                        <a className="btn btn--ghost" href="/wallet">
-                          {t('shop.topupToBuy')}
-                        </a>
-                        <small className="muted">{t('shop.short', { amount: formatCredit(shortfall(balance, a.priceCredit), format) })}</small>
-                      </span>
+                    {waiting?.addonKey === a.key ? (
+                      <button type="button" className="btn btn--ghost" onClick={() => open({ pay: true })}>
+                        {t('buy.viewCode')}
+                      </button>
                     ) : (
-                      <button type="button" className="btn" disabled={!isManager || balance === undefined || busy !== undefined} onClick={() => claim(a)}>
-                        {busy === a.key ? t('shop.processing') : t('shop.buy')}
+                      <button type="button" className="btn" disabled={!isManager || !wallet || busy} onClick={() => open({ buy: a.key })}>
+                        {t('shop.buy')}
                       </button>
                     )}
                   </div>
@@ -105,6 +188,29 @@ export function Addons() {
           </section>
         ))}
       </div>
+      {buying && wallet && (
+        <BuyAddon
+          addon={buying}
+          wallet={wallet}
+          waitingFor={waiting && waiting.addonKey !== buying.key ? nameOf(waiting) : undefined}
+          busy={busy}
+          error={failure}
+          onBuy={() => void buy(buying)}
+          onClose={() => open(undefined)}
+        />
+      )}
+      {paying && order && (
+        <PayAddon
+          order={order}
+          busy={busy}
+          error={failure}
+          onCancelOrder={() => void cancel(order)}
+          onClose={() => {
+            if (!waiting) dismiss(order);
+            open(undefined);
+          }}
+        />
+      )}
     </div>
   );
 }

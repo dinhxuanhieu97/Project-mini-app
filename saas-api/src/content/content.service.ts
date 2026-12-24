@@ -6,6 +6,7 @@ import { v7 as uuidv7 } from 'uuid';
 import type { z } from 'zod';
 import { ApiError, badRequest, notFound } from '../common/errors';
 import { DbService } from '../db/db.service';
+import { publicVoucher, runningVouchers } from '../vouchers/rule';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { lockStock, publicStock, readStock, saveStock } from '../stock/stock';
 import { MediaService } from './media.service';
@@ -294,6 +295,7 @@ export class ContentService {
 
       return {
         profile,
+        vouchers: (await runningVouchers(c)).map(publicVoucher),
         branches: branches.map(plain).map(({ data, title, ...x }) => ({ ...x, name: title, ...data })),
         banners: banners.map(plain).map(({ data, ...x }) => ({ ...x, ...data })),
         services: services.map(plain).map(({ data, title, ...x }) => ({ ...x, name: title, ...data })),

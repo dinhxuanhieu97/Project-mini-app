@@ -12,6 +12,7 @@ import { EntitlementsController } from './entitlements/entitlements.controller';
 import { EntitlementsService } from './entitlements/entitlements.service';
 import { AddonsController } from './entitlements/addons.controller';
 import { AddonsService } from './entitlements/addons.service';
+import { AddonOrdersService } from './entitlements/addon-orders.service';
 import { AppsService } from './apps/apps.service';
 import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
@@ -48,6 +49,8 @@ import { PaymentChecker } from './payments/payment-checker';
 import { PublicController } from './public/public.controller';
 import { ShippingController } from './shipping/shipping.controller';
 import { ShippingService } from './shipping/shipping.service';
+import { VouchersController } from './vouchers/vouchers.controller';
+import { VouchersService } from './vouchers/vouchers.service';
 import { ProfileController } from './profile/profile.controller';
 import { SetupController } from './setup/setup.controller';
 import { LaunchService } from './public/launch.service';
@@ -97,7 +100,7 @@ export interface AppOptions {
   bookings?: Partial<BookingLimits>;
   /** `secretKey` mã hóa mật khẩu SMTP trước khi lưu. Tác vụ gửi thư tắt nếu không đặt `intervalMs`. */
   alerts: Partial<AlertOptions> & { secretKey: string };
-  /** Cổng thanh toán của shop (ADR-007); không đặt `zalopay` = chưa mở. */
+  /** Cổng thanh toán của shop (ADR-007); không đặt `zalopay`, `momo` = chưa mở. */
   gateways?: Partial<GatewayOptions>;
   /** Đăng nhập Google, Facebook; nhà cung cấp không có khóa thì tắt. Redirect URI dựng từ `alerts.portalUrl`. */
   oauth?: Omit<OAuthOptions, 'portalUrl'>;
@@ -117,7 +120,7 @@ export const DEFAULT_AUTH: Omit<AuthOptions, 'jwtSecret'> = {
 };
 
 // S88: Nâng perIp lên 100/120 (từ 30/20) để CGNAT nhiều người dùng chung một IP không bị chặn nhầm.
-export const DEFAULT_ORDER_LIMITS: OrderOptions = { perIp: 100, ipWindowSeconds: 600, perPhonePerHour: 5 };
+export const DEFAULT_ORDER_LIMITS: OrderOptions = { perIp: 100, ipWindowSeconds: 600, perPhonePerHour: 5, wrongCodesPerIp: 20 };
 
 export const DEFAULT_FEEDBACK_LIMITS: FeedbackOptions = { perIp: 100, uploadsPerIp: 100, ipWindowSeconds: 600, perPhonePerDay: 5 };
 
@@ -133,7 +136,7 @@ export class AppModule {
   static forRoot(opts: AppOptions): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, FeedbackController, PublicFeedbackController, DossiersController, PublicDossiersController, CustomersController, PaymentsController, PublicPaymentsController, GatewaysController, PublicGatewaysController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, ShippingController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
+      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, FeedbackController, PublicFeedbackController, DossiersController, PublicDossiersController, CustomersController, PaymentsController, PublicPaymentsController, GatewaysController, PublicGatewaysController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, ShippingController, VouchersController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, MembersController],
       providers: [
         { provide: DbService, useFactory: () => new DbService(opts.databaseUrl) },
         { provide: RUNTIME_VERSION, useValue: opts.runtimeVersion },
@@ -150,7 +153,7 @@ export class AppModule {
         CustomersService,
         { provide: BOOKING_LIMITS, useValue: { ...DEFAULT_BOOKING_LIMITS, ...opts.bookings } },
         BookingsService,
-        { provide: GATEWAY_OPTIONS, useValue: { zalopay: null, intervalMs: 0, perIp: 100, ...opts.gateways } satisfies GatewayOptions },
+        { provide: GATEWAY_OPTIONS, useValue: { zalopay: null, momo: null, intervalMs: 0, perIp: 100, ...opts.gateways } satisfies GatewayOptions },
         GatewaysService,
         PaymentChecker,
         HandlingService,
@@ -167,6 +170,7 @@ export class AppModule {
         { provide: WALLET_OPTIONS, useValue: { account: opts.wallet?.account ?? null, vatRate: opts.wallet?.vatRate === undefined ? 10 : opts.wallet.vatRate } satisfies WalletOptions },
         EntitlementsService,
         AddonsService,
+        AddonOrdersService,
         ContentService,
         MediaService,
         AppsService,
@@ -174,6 +178,7 @@ export class AppModule {
         PreviewAccessService,
         ProfileService,
         ShippingService,
+        VouchersService,
         SetupService,
         TemplatesService,
         ShopsService,

@@ -11,7 +11,7 @@ import { SelectMenu } from '../../../components/ui/SelectMenu';
 import { useFormat } from '../../../lib/i18n/provider';
 import { needsVa } from '../lib/payments';
 import { Transactions } from './Transactions';
-import { ZaloPayCard } from './ZaloPayCard';
+import { GatewayCards } from './GatewayCards';
 import { Loading } from '../../../components/ui/Loading';
 
 const BASE = '/api/proxy/manage/payments';
@@ -43,7 +43,7 @@ export function Payments() {
       <div className="page-cols">
         {ready && hasAccount && <Transactions merchantId={shop.id} />}
         {shop.role !== 'STAFF' && <Account merchantId={shop.id} isOwner={shop.role === 'OWNER'} userEmail={userEmail} onReady={onReady} />}
-        {ready && shop.role !== 'STAFF' && <ZaloPayCard key={shop.id} merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
+        {ready && shop.role !== 'STAFF' && <GatewayCards key={shop.id} merchantId={shop.id} isOwner={shop.role === 'OWNER'} />}
         {ready && !hasAccount && <Transactions merchantId={shop.id} />}
       </div>
     </div>
@@ -61,6 +61,7 @@ function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: stri
   const [busy, setBusy] = useState(false);
   const unsaved = useFormUnsaved();
   const t = useTranslations('payments');
+  const [verified, setVerified] = useState(false);
   /** Ngân hàng đang chọn trong form, chưa chắc đã lưu. */
   const [picked, setPicked] = useState<string>();
 
@@ -94,6 +95,7 @@ function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: stri
     setBusy(true);
     setError(undefined);
     setSaved(undefined);
+    setVerified(false);
     try {
       if (rotate) {
         const r = await api<{ webhookKey: string }>(`${BASE}/account/webhook-key`, { method: 'POST', json: { password: value('password') }, merchantId });
@@ -114,6 +116,7 @@ function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: stri
         );
         unsaved.clear();
       }
+      setVerified(true);
     } catch (err) {
       setError(err);
     } finally {
@@ -130,7 +133,7 @@ function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: stri
   const input = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
     <label className="field">
       <span>{label}</span>
-      {props.type === 'password' ? <PasswordInput name={name} required disabled={!isOwner || busy} {...props} /> : <input name={name} required disabled={!isOwner || busy} {...props} />}
+      {props.type === 'password' ? <PasswordInput name={name} required disabled={!isOwner || busy} verified={verified} {...props} /> : <input name={name} required disabled={!isOwner || busy} {...props} />}
     </label>
   );
   return (
@@ -144,7 +147,7 @@ function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: stri
         </p>
         {a && !savedBank && <div className="alert alert--warn">{t('account.bankUnknown', { code: a.bankCode })}</div>}
         {a?.accountName.includes('@') && <div className="alert alert--warn">{t('account.nameIsEmail')}</div>}
-        <form key={a?.updatedAt ?? 'new'} className="stack" onSubmit={submit} aria-busy={busy} onChange={(e) => { setSaved(undefined); unsaved.onChange(e); }}>
+        <form key={a?.updatedAt ?? 'new'} className="stack" onSubmit={submit} aria-busy={busy} onChange={(e) => { setSaved(undefined); setVerified(false); unsaved.onChange(e); }}>
           <SelectMenu
             name="bankCode"
             label={t('account.bank')}
@@ -157,11 +160,11 @@ function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: stri
           >
             {bank?.notice === 'none' && <p className="muted">{t('account.noticeNone', { bank: bank.name })}</p>}
           </SelectMenu>
-          {input('accountNumber', t('account.number'), { defaultValue: a?.accountNumber, maxLength: 30, autoComplete: 'off' })}
+          {input('accountNumber', t('account.number'), { defaultValue: a?.accountNumber, placeholder: t('account.numberExample'), maxLength: 30, autoComplete: 'off' })}
           {needsVa(bank, a?.vaNumber) && (
             <label className="field">
               <span>{t('account.va')}</span>
-              <input name="vaNumber" defaultValue={a?.vaNumber} maxLength={30} autoComplete="off" disabled={!isOwner || busy} aria-describedby="va-hint" />
+              <input name="vaNumber" placeholder={t('account.vaExample')} defaultValue={a?.vaNumber} maxLength={30} autoComplete="off" disabled={!isOwner || busy} aria-describedby="va-hint" />
               <small id="va-hint" className="muted">
                 {bank?.notice === 'va' && `${t('account.noticeVa', { bank: bank.name })} `}
                 {bank?.notice === 'maybe' && `${t('account.noticeMaybe', { bank: bank.name })} `}
@@ -169,10 +172,10 @@ function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: stri
               </small>
             </label>
           )}
-          {input('accountName', t('account.name'), { defaultValue: a?.accountName, maxLength: 120, autoComplete: 'off' })}
+          {input('accountName', t('account.name'), { defaultValue: a?.accountName, placeholder: t('account.nameExample'), maxLength: 120, autoComplete: 'off' })}
           {/* Trình quản lý mật khẩu điền email vào ô chữ đứng ngay trước ô mật khẩu; có ô này thì nó không điền vào tên chủ tài khoản (S399). */}
           {isOwner && <input type="text" autoComplete="username" defaultValue={userEmail} readOnly hidden />}
-          {isOwner && input('password', t('account.password'), { type: 'password', autoComplete: 'current-password', maxLength: 128 })}
+          {isOwner && input('password', t('account.password'), { type: 'password', placeholder: t('account.passwordExample'), autoComplete: 'current-password', maxLength: 128 })}
           <ErrorBox error={error} />
           {isOwner && (
             <div className="actions">

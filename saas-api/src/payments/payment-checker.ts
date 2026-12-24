@@ -15,7 +15,7 @@ export class PaymentChecker implements OnApplicationBootstrap, OnModuleDestroy {
   ) {}
 
   onApplicationBootstrap(): void {
-    if (!this.opts.zalopay || this.opts.intervalMs < 1000) return;
+    if (!(this.opts.zalopay || this.opts.momo) || this.opts.intervalMs < 1000) return;
     this.timer = setInterval(() => this.tick(), this.opts.intervalMs);
     this.timer.unref();
   }

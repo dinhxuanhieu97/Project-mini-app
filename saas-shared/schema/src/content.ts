@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Link, LongText, ShortText } from './primitives';
+import { PublicVoucher } from './voucher';
 
 /** Loại nội dung CMS. Thêm loại mới cần thêm migration (CHECK trên content_items.kind). */
 export const CONTENT_KINDS = ['banner', 'service', 'promotion', 'post', 'category', 'product', 'branch'] as const;
@@ -214,6 +215,8 @@ export const PublicContent = z.object({
       }),
     )
     .default([]),
+  /** Mã giảm giá đang dùng được, không gồm mã ẩn. Mini App bản cũ bỏ qua trường này. */
+  vouchers: z.array(PublicVoucher).default([]),
 });
 export type PublicContent = z.infer<typeof PublicContent>;
 

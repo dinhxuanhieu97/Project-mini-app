@@ -6,6 +6,7 @@
 import { banLeA } from './ban-le-a';
 import { banLeB } from './ban-le-b';
 import { banLeC } from './ban-le-c';
+import { cauVong } from './giao-duc-cau-vong';
 import { gocTuHoc } from './giao-duc-goc-tu-hoc';
 import type { AppConfigInput, BlockProps, BuiltinIcon, ContentKind, Link, SystemPage } from '@saas/schema';
 
@@ -609,6 +610,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
       buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
     },
   },
+  ...cauVong,
   ...gocTuHoc,
 ];
 

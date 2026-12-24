@@ -4,7 +4,7 @@ import { BankTransaction, GatewayPayment, ManageOrder, OrderReceipt } from '@saa
 import { createHmac, randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 import { GatewaysService } from '../src/payments/gateways.service';
-import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, publishDraft, registerShop, resetDb, type Shop } from './helpers';
+import { TEST_CORS_ORIGIN, TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, publishDraft, registerShop, resetDb, type Shop } from './helpers';
 
 const hmac = (key: string, text: string) => createHmac('sha256', key).update(text).digest('hex');
 // Khóa giả, chỉ dùng trong test.
@@ -119,7 +119,7 @@ describe('Trả qua ZaloPay', () => {
       expect((await order(s, 1000)).res.body.code).toBe('PAYMENT_UNAVAILABLE');
       const saved = await connect(s).expect(200);
       const read = await http.get('/v1/manage/payments/gateways').set(s.h).expect(200);
-      expect(read.body).toEqual({ available: ['zalopay'], sandbox: true, gateways: [{ provider: 'zalopay', publicId: KEYS.appId, connectedAt: expect.any(String), rejected: false }] });
+      expect(read.body).toEqual({ available: ['zalopay'], sandbox: ['zalopay'], gateways: [{ provider: 'zalopay', publicId: KEYS.appId, connectedAt: expect.any(String), rejected: false, callbackRejected: false }] });
       const stored = JSON.stringify(await sql('SELECT * FROM payment_gateways'));
       for (const text of [saved.text, read.text, stored]) for (const k of [KEYS.key1, KEYS.key2]) expect(text).not.toContain(k);
       expect(await options()).toEqual({ bankTransfer: false, gateways: ['zalopay'] });
@@ -132,8 +132,10 @@ describe('Trả qua ZaloPay', () => {
       expect((await connect(s, { password: 'sai-mat-khau' }).expect(400)).body.code).toBe('WRONG_PASSWORD');
       expect((await connect(s, { key2: KEYS.key1 }).expect(400)).body.issues[0].path).toEqual(['key2']);
       expect((await connect(s, { appId: 'abc' }).expect(400)).body.issues[0].path).toEqual(['appId']);
-      zalo.mode = 'down';
-      expect((await connect(s).expect(502)).body.code).toBe('GATEWAY_UNREACHABLE');
+      for (const mode of ['down', 'busy'] as const) {
+        zalo.mode = mode;
+        expect((await connect(s).expect(502)).body.code).toBe('GATEWAY_UNREACHABLE');
+      }
       await http.put('/v1/manage/payments/gateways/momo').set(s.h).send({}).expect(404);
       expect(await sql('SELECT 1 FROM payment_gateways')).toHaveLength(0);
     });
@@ -313,6 +315,51 @@ describe('Trả qua ZaloPay', () => {
     expect(await rejected()).toBe(false);
   });
 
+  describe('Key 2 nhập sai (S438)', () => {
+    const wrong = async (s: Shop) => (await http.get('/v1/manage/payments/gateways').set(s.h).expect(200)).body.gateways[0].callbackRejected;
+
+    it('lời báo bị từ chối thì hỏi lại ngay lượt sau; tiền có thật thì nhắc chủ shop; nối lại đúng khóa thì hết', async () => {
+      const s = await openShop();
+      await connect(s, { key2: 'khoa-hai-nhap-sai-1' }).expect(200);
+      const o = await order(s, 5000);
+      expect(await notify(s, zalo.pay((await code(s, o.clientRef)).transId))).toBe(-1);
+      expect(await wrong(s)).toBe(false);
+      await sweep();
+      expect(await receipt(s, o.clientRef)).toMatchObject({ paymentStatus: 'paid', paidAmount: 5000 });
+      expect(await wrong(s)).toBe(true);
+      await connect(s).expect(200);
+      expect(await wrong(s)).toBe(false);
+    });
+
+    it('lời báo giả không gây cảnh báo và chỉ làm hỏi sớm một lần', async () => {
+      const s = await zaloShop();
+      const o = await order(s, 5000);
+      const { transId } = await code(s, o.clientRef);
+      const asked = () => zalo.calls.filter((c) => c.path === 'query' && c.body.app_trans_id === transId).length;
+      const data = JSON.stringify({ app_id: Number(KEYS.appId), app_trans_id: transId, amount: 5000, zp_trans_id: 1, server_time: 1 });
+      const forged = { data, mac: 'gia', type: 1 };
+      for (let n = 0; n < 3; n++) {
+        expect(await notify(s, forged)).toBe(-1);
+        await sweep();
+      }
+      expect(asked()).toBe(1);
+      expect(await notify(s, zalo.pay(transId))).toBe(1);
+      expect([await wrong(s), (await receipt(s, o.clientRef)).paymentStatus]).toEqual([false, 'paid']);
+    });
+
+    it('lời báo đúng tới sau lần hỏi lại thì tự hết nhắc', async () => {
+      const s = await zaloShop();
+      const o = await order(s, 5000);
+      const real = zalo.pay((await code(s, o.clientRef)).transId);
+      expect(await notify(s, { ...real, mac: 'gia' })).toBe(-1);
+      await sweep();
+      expect(await wrong(s)).toBe(true);
+      expect(await notify(s, real)).toBe(1);
+      expect(await wrong(s)).toBe(false);
+      expect(await receipt(s, o.clientRef)).toMatchObject({ paidAmount: 5000 });
+    });
+  });
+
   it('đơn đã hủy mà tiền vẫn về, hoặc số tiền lệch, thì ghi lại để shop kiểm tra', async () => {
     const s = await zaloShop();
     const o = await order(s, 5000);
@@ -400,6 +447,26 @@ describe('Trả qua ZaloPay', () => {
       expect((await place('cod').expect(201)).body.gatewayBlocked).toBeUndefined();
     });
 
+    it('link web của shop mở trong app Zalo: vẫn mời, đặt và lấy mã như bản web (S437)', async () => {
+      const s = await zaloShop();
+      const link = (r: request.Test) => inZalo(r).set('origin', TEST_CORS_ORIGIN);
+      const mini = (r: request.Test) => inZalo(r).set('origin', 'https://h5.zdn.vn');
+      const options = () => http.get('/v1/public/payment-options').query({ merchantId: s.merchantId });
+      expect((await link(options()).expect(200)).body.gateways).toEqual(['zalopay']);
+      expect((await mini(options()).expect(200)).body.gateways).toEqual([]);
+      const p = (await http.post('/v1/manage/content/product').set(s.h).send({ title: 'SP', data: { price: 5000 } }).expect(201)).body;
+      const clientRef = randomUUID();
+      const body = { clientRef, items: [{ productId: p.id, quantity: 1 }], customer: { name: 'Nguyễn An', phone: '0912345678', address: '12 Lê Lợi' }, expectedTotal: 5000, paymentMethod: 'zalopay' };
+      const place = () => http.post('/v1/public/orders').query({ merchantId: s.merchantId });
+      await mini(place()).send({ ...body, clientRef: randomUUID() }).expect(409);
+      await link(place()).send(body).expect(201);
+      await mini(pay(s, clientRef)).expect(409);
+      await link(pay(s, clientRef)).expect(200);
+      const read = () => http.get(`/v1/public/orders/${clientRef}`).query({ merchantId: s.merchantId });
+      expect((await link(read()).expect(200)).body).toMatchObject({ gatewayPayment: { provider: 'zalopay' } });
+      expect((await mini(read()).expect(200)).body).toMatchObject({ gatewayBlocked: true });
+    });
+
     it('đơn cũ đã chọn cổng: có tài khoản ngân hàng thì đưa mã chuyển khoản, tiền về vẫn khớp đơn', async () => {
       const s = await zaloShop();
       const key = (await addBank(s)).body.webhookKey;
@@ -476,7 +543,7 @@ describe('ZaloPay chưa mở trên máy chủ', () => {
       await resetDb();
       const http = request(app.getHttpServer());
       const s = await registerShop(http);
-      expect((await http.get('/v1/manage/payments/gateways').set(s.h).expect(200)).body).toEqual({ available: [], sandbox: false, gateways: [] });
+      expect((await http.get('/v1/manage/payments/gateways').set(s.h).expect(200)).body).toEqual({ available: [], sandbox: [], gateways: [] });
       await http.put('/v1/manage/payments/gateways/zalopay').set(s.h).send({ ...KEYS, password: s.password }).expect(404);
     } finally {
       await app.close();

@@ -55,6 +55,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
   const { shop, canEdit } = useShop();
   const t = useTranslations('content');
   const common = useTranslations('common');
+  const ex = useTranslations('common.example');
   const format = useFormat();
   const def = useMemo(() => kindDef(kind, t), [kind, t]);
   const base = `/api/proxy/manage/content/${kind}`;
@@ -268,8 +269,8 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
           <h2>{editing.id ? def.editLabel : def.addLabel}</h2>
           <fieldset className="form-cols" disabled={busy}>
             <label className="field">
-              <span>{def.titleLabel} *</span>
-              <input value={editing.title} required maxLength={120} onChange={(e) => set({ title: e.target.value })} />
+              <span>{def.titleLabel}</span>
+              <input value={editing.title} placeholder={def.titleExample} required maxLength={120} onChange={(e) => set({ title: e.target.value })} />
             </label>
             {def.parent && (
               <SelectMenu label={def.parent.label} value={editing.parentId} onChange={(parentId) => set({ parentId })}
@@ -285,7 +286,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                   <input type="checkbox" checked={editing.fields[f.name] === 'true'} onChange={(e) => setField(f.name, String(e.target.checked))} /> {f.label}
                 </label>
               ) : f.type === 'link' ? (
-                <SelectMenu key={f.name} label={`${f.label}${f.required ? ' *' : ''}`} value={editing.fields[f.name] ?? ''} required={f.required} onChange={(value) => setField(f.name, value)}
+                <SelectMenu key={f.name} label={f.label} value={editing.fields[f.name] ?? ''} required={f.required} onChange={(value) => setField(f.name, value)}
                   placeholder={f.required ? t('form.choose') : undefined}
                   options={[
                     ...(f.required ? [] : [{ value: '', label: t('form.noLink') }]),
@@ -296,17 +297,15 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                 </SelectMenu>
               ) : (
               <label className="field" key={f.name}>
-                <span>
-                  {f.label}
-                  {f.required && ' *'}
-                </span>
+                <span>{f.label}</span>
                 {f.type === 'textarea' ? (
-                  <textarea rows={5} value={editing.fields[f.name]} maxLength={f.max} onChange={(e) => setField(f.name, e.target.value)} />
+                  <textarea rows={5} placeholder={f.example} value={editing.fields[f.name]} maxLength={f.max} onChange={(e) => setField(f.name, e.target.value)} />
                 ) : (
                   <input
                     type={f.type === 'date' ? 'date' : 'text'}
                     inputMode={f.type === 'money' || f.type === 'number' ? 'numeric' : undefined}
                     value={editing.fields[f.name]}
+                    placeholder={f.example}
                     required={f.required}
                     maxLength={f.max}
                     onChange={(e) => setField(f.name, e.target.value)}
@@ -322,7 +321,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
             {def.gallery && <GalleryPicker label={t('form.gallery')} items={editing.gallery} max={MAX_GALLERY} onChange={(gallery) => set({ gallery })} />}
             <label className="field">
               <span>{t('form.order')}</span>
-              <input inputMode="numeric" value={editing.sortOrder} onChange={(e) => set({ sortOrder: e.target.value.replace(/\D/g, '') })} />
+              <input inputMode="numeric" placeholder={ex('number', { n: 1 })} value={editing.sortOrder} onChange={(e) => set({ sortOrder: e.target.value.replace(/\D/g, '') })} />
             </label>
             {isProduct ? (
               <StatusField on={editing.visible} onChange={(visible) => set({ visible })} />

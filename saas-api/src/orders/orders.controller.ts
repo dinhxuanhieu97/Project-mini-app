@@ -35,19 +35,19 @@ export class PublicOrdersController {
 
   @Post()
   @HttpCode(201)
-  place(@Query('merchantId') merchantId: unknown, @Ip() ip: string, @Body() body: unknown, @Headers('user-agent') agent?: string) {
-    return this.orders.place(assertUuid(merchantId, 'merchantId'), ip, body, channelOf(agent));
+  place(@Query('merchantId') merchantId: unknown, @Ip() ip: string, @Body() body: unknown, @Headers('user-agent') agent?: string, @Headers('origin') origin?: string) {
+    return this.orders.place(assertUuid(merchantId, 'merchantId'), ip, body, channelOf(agent, origin));
   }
 
   /** Xem trước tiền, không ghi gì. Chỉ tính vào giới hạn chung của `v1/public/*`, không tính vào lượt đặt đơn. */
   @Post('quote')
   @HttpCode(200)
-  quote(@Query('merchantId') merchantId: unknown, @Body() body: unknown) {
-    return this.orders.quote(assertUuid(merchantId, 'merchantId'), body);
+  quote(@Query('merchantId') merchantId: unknown, @Ip() ip: string, @Body() body: unknown) {
+    return this.orders.quote(assertUuid(merchantId, 'merchantId'), ip, body);
   }
 
   @Get(':clientRef')
-  receipt(@Query('merchantId') merchantId: unknown, @Param('clientRef') clientRef: string, @Headers('user-agent') agent?: string) {
-    return this.orders.receiptByRef(assertUuid(merchantId, 'merchantId'), assertUuid(clientRef, 'clientRef'), channelOf(agent));
+  receipt(@Query('merchantId') merchantId: unknown, @Param('clientRef') clientRef: string, @Headers('user-agent') agent?: string, @Headers('origin') origin?: string) {
+    return this.orders.receiptByRef(assertUuid(merchantId, 'merchantId'), assertUuid(clientRef, 'clientRef'), channelOf(agent, origin));
   }
 }

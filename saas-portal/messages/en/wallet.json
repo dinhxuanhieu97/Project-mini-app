@@ -20,7 +20,10 @@
     "invoiceHelp": "Each top-up has an e-invoice, sent to the email in the Invoices section below. Credit can only be used in Mini App Portal; it can’t be exchanged for money or refunded.",
     "checking": "Checking…",
     "recheck": "I’ve transferred, check my balance",
-    "qr": "QR code to transfer {amount}, note {content}"
+    "qr": "QR code to transfer {amount}, note {content}",
+    "copied": "Copied",
+    "copyWhat": "Copy {what}",
+    "sum": "Amount"
   },
   "history": {
     "title": "History",
@@ -70,6 +73,9 @@
       "personName": "Enter the buyer’s full name.",
       "address": "Enter the address.",
       "email": "Enter a valid email address for invoices."
-    }
-  }
+    },
+    "companyExample": "e.g. Moc Flower Co., Ltd",
+    "addressExample": "e.g. 12 Le Loi, Ben Thanh Ward, Ho Chi Minh City"
+  },
+  "waiting": "{name} is waiting for payment: once your top-up covers the price, it is bought automatically. To top up for something else, cancel that purchase in <addons>Add-ons</addons> first."
 }

@@ -1,0 +1,150 @@
+{
+  "title": "优惠码",
+  "intro": "创建优惠码，客户在 Mini App 下单时即可享受优惠。",
+  "create": "创建优惠码",
+  "tab": {
+    "label": "按状态筛选",
+    "all": "全部（{n, number}）",
+    "running": "进行中（{n, number}）",
+    "upcoming": "未开始（{n, number}）",
+    "ended": "已结束（{n, number}）"
+  },
+  "status": {
+    "running": "进行中",
+    "upcoming": "未开始",
+    "used_up": "已用完",
+    "ended": "已过期",
+    "stopped": "已停用"
+  },
+  "hidden": "隐藏",
+  "search": {
+    "label": "搜索优惠码",
+    "placeholder": "按优惠码或名称搜索",
+    "button": "搜索"
+  },
+  "list": {
+    "loading": "正在加载优惠码…",
+    "code": "优惠码",
+    "offer": "优惠",
+    "time": "有效期",
+    "used": "已使用",
+    "saved": "已优惠金额",
+    "status": "状态",
+    "actions": "操作",
+    "edit": "编辑",
+    "view": "查看",
+    "editNth": "编辑优惠码 {code}",
+    "viewNth": "查看优惠码 {code}",
+    "unlimited": "{used, number} 次",
+    "limited": "{used, number}/{limit, number} 次",
+    "usedLine": "已使用 {uses}，已优惠 {amount}",
+    "period": "{from} 至 {to}"
+  },
+  "empty": {
+    "all": "还没有优惠码。点击“创建优惠码”创建第一个，客户会在优惠页面看到。",
+    "running": "没有进行中的优惠码。",
+    "upcoming": "没有未开始的优惠码。",
+    "ended": "还没有已过期、已用完或已停用的优惠码。",
+    "search": "没有与“{q}”匹配的优惠码。"
+  },
+  "notice": {
+    "created": "已创建优惠码 {code}。",
+    "saved": "已保存优惠码 {code}。",
+    "stopped": "已停用优惠码 {code}。已下的订单不受影响。"
+  },
+  "form": {
+    "back": "返回列表",
+    "new": "创建优惠码",
+    "edit": "优惠码 {code}",
+    "managersOnly": "只有店主和管理员可以创建、编辑和停用优惠码。",
+    "stoppedNote": "该优惠码已停用，无法编辑。",
+    "locked": "已有客户使用该优惠码，因此只能修改名称、结束时间和总次数，以保证客户享受原定优惠。如需调整优惠，请停用后新建。",
+    "type": "优惠方式",
+    "types": {
+      "percent": "按百分比",
+      "amount": "固定金额",
+      "freeship": "免配送费"
+    },
+    "typeHelp": {
+      "percent": "按比例减免商品金额",
+      "amount": "减免固定金额",
+      "freeship": "客户无需支付配送费"
+    },
+    "percent": "优惠（%）",
+    "amount": "优惠（đ）",
+    "cap": "最高优惠（đ）",
+    "min": "最低订单金额（đ）",
+    "example": "例如：{value}",
+    "capHint": "留空表示不限。",
+    "minHint": "按商品金额计算，不含配送费。留空表示所有订单可用。",
+    "code": "优惠码",
+    "codeHint": "4–20 位不带声调的字母和数字，客户输入小写也可识别。",
+    "suggest": "帮我生成",
+    "name": "优惠券上显示的名称（选填）",
+    "namePlaceholder": "例如：老客户专享",
+    "startDate": "开始日期",
+    "startTime": "开始时间",
+    "endDate": "结束日期",
+    "endTime": "结束时间",
+    "total": "总次数",
+    "totalPlaceholder": "不限",
+    "totalHint": "建议设置：用完后优惠码自动失效，您可以确定最多优惠多少单。",
+    "advanced": "高级设置",
+    "perCustomer": "每位客户可用次数",
+    "perCustomerHint": "按客户自行填写的手机号计算，换号仍可再次使用。如需严格限制，请设置总次数。",
+    "hidden": "不在列表中显示",
+    "hiddenHint": "客户在优惠页面和下单页面看不到该优惠码，需自行输入您发送的优惠码。",
+    "summary": "概要",
+    "summaryEmpty": "填写优惠后显示概要。",
+    "noLimit": "该优惠码未限制使用次数，建议在“高级设置”中设置总次数。",
+    "submit": "创建",
+    "save": "保存更改",
+    "stop": "停用优惠码",
+    "used": "已使用 {uses}，已优惠 {amount}。"
+  },
+  "confirm": {
+    "title": "请确认优惠",
+    "body": "{offer}：{goods} 的订单，客户只需支付 {pay}。确定吗？",
+    "yes": "确定，保存",
+    "no": "返回修改"
+  },
+  "stop": {
+    "title": "停用优惠码 {code}？",
+    "body": "客户将无法再使用该优惠码，且停用后不能重新启用。已下订单的金额不变。",
+    "yes": "停用优惠码",
+    "busy": "正在停用…",
+    "no": "不停用"
+  },
+  "preview": {
+    "title": "客户看到的样子",
+    "note": "在有效期内，优惠券显示在 Mini App 的优惠页面。",
+    "hidden": "隐藏优惠码：不会显示在优惠页面，请将优惠码发送给客户自行输入。",
+    "off": "该优惠码已失效，客户不会再看到。"
+  },
+  "offer": {
+    "off": "减 {off}",
+    "freeship": "免配送费",
+    "cap": "最高减 {amount}",
+    "from": "订单满 {amount}",
+    "any": "所有订单可用",
+    "forFrom": "订单满 {amount} 可用",
+    "forAny": "所有订单可用"
+  },
+  "summary": "{text}。",
+  "comma": "，",
+  "error": {
+    "money": "请只输入金额，例如 {amount}",
+    "max": "金额最多 {max}",
+    "capZero": "请输入大于 0 的数字，不限则留空",
+    "percent": "请输入 1 到 100 的百分比",
+    "amount": "请输入优惠金额，例如 {amount}",
+    "codeMissing": "请输入优惠码，或点击“帮我生成”",
+    "code": "优惠码为 4–20 位不带声调的字母和数字",
+    "date": "请选择日期",
+    "time": "请选择时间",
+    "endBeforeStart": "结束时间必须晚于开始时间",
+    "endPast": "结束时间已过",
+    "count": "请输入 1 到 {max, number} 的数字",
+    "belowUsed": "已使用 {n, number} 次，请输入不小于该数的数字"
+  }
+}

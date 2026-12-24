@@ -51,6 +51,15 @@ export interface LedgerEntry {
   createdAt: string;
 }
 
+/** Thông tin chuyển khoản vào tài khoản của nền tảng. */
+export interface TopupInfo {
+  bankCode: string;
+  accountNumber: string;
+  accountName: string;
+  content: string;
+  qrUrl: string;
+}
+
 export interface WalletView {
   balance: number;
   /** Số đồng cho 1 Credit. */
@@ -60,7 +69,7 @@ export interface WalletView {
   /** Người xem đã xác minh email chưa; chưa thì không có `topup` (S87). */
   emailVerified: boolean;
   /** null = nền tảng chưa mở nạp tiền, hoặc người xem chưa xác minh email. */
-  topup: { bankCode: string; accountNumber: string; accountName: string; content: string; qrUrl: string } | null;
+  topup: TopupInfo | null;
   ledger: LedgerEntry[];
 }
 
@@ -74,28 +83,37 @@ export class WalletService {
     @Inject(WALLET_OPTIONS) private readonly opts: WalletOptions,
   ) {}
 
+  /** Nền tảng đã mở nhận chuyển khoản chưa. */
+  get topupOpen(): boolean {
+    return !!this.opts.account;
+  }
+
+  /** Cách chuyển khoản để tiền vào ví của shop có mã nạp này; `amount` 0 thì QR không điền số tiền. */
+  topupInfo(topupCode: string, amount: number): TopupInfo | null {
+    const a = this.opts.account;
+    if (!a) return null;
+    const number = a.vaNumber ?? a.accountNumber;
+    const content = transferPrefix(a.bankCode) + topupCode;
+    return {
+      bankCode: a.bankCode,
+      accountNumber: number,
+      accountName: a.accountName,
+      content,
+      qrUrl: sepayQrUrl(a.bankCode, number, amount, content),
+    };
+  }
+
   /** Số dư, cách nạp, 50 dòng sổ cái gần nhất. `amount` để dựng QR điền sẵn số tiền. */
   view(merchantId: string, amount?: number, emailVerified = true): Promise<WalletView> {
     return this.db.withMerchant(merchantId, async (c) => {
       const w = (await c.query('SELECT topup_code, balance FROM wallet_open()')).rows[0];
       const ledger = await c.query('SELECT id, delta, balance_after, kind, note, created_at FROM credit_ledger ORDER BY created_at DESC, id DESC LIMIT $1', [LEDGER_LIMIT]);
-      const a = this.opts.account;
-      const number = a && (a.vaNumber ?? a.accountNumber);
-      const content = a && transferPrefix(a.bankCode) + w.topup_code;
       return {
         balance: Number(w.balance),
         creditVnd: CREDIT_VND,
         topupCode: emailVerified ? w.topup_code : null,
         emailVerified,
-        topup: a && number && content && emailVerified
-          ? {
-              bankCode: a.bankCode,
-              accountNumber: number,
-              accountName: a.accountName,
-              content,
-              qrUrl: sepayQrUrl(a.bankCode, number, amount ?? 0, content),
-            }
-          : null,
+        topup: emailVerified ? this.topupInfo(w.topup_code, amount ?? 0) : null,
         ledger: ledger.rows.map((r) => ({
           id: r.id,
           delta: Number(r.delta),

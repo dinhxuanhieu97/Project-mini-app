@@ -13,11 +13,14 @@ interface FieldRule {
 export interface Field extends FieldRule {
   label: string;
   hint?: string;
+  /** Ví dụ mờ trong ô gõ chữ, số. */
+  example?: string;
 }
 
 export interface KindDef {
   title: string;
   titleLabel: string;
+  titleExample: string;
   addLabel: string;
   editLabel: string;
   empty: string;
@@ -71,6 +74,7 @@ export function kindDef(kind: ContentKind, t: Text): KindDef {
   return {
     title: text('title'),
     titleLabel: text('titleLabel'),
+    titleExample: text('titleExample'),
     addLabel: text('addLabel'),
     editLabel: text('editLabel'),
     empty: text('empty'),
@@ -80,6 +84,7 @@ export function kindDef(kind: ContentKind, t: Text): KindDef {
       ...f,
       label: text(`fields.${f.name}`),
       ...(t.has(`${kind}.hints.${f.name}` as 'product.title') ? { hint: text(`hints.${f.name}`) } : {}),
+      ...(t.has(`${kind}.examples.${f.name}` as 'product.title') ? { example: text(`examples.${f.name}`) } : {}),
     })),
   };
 }

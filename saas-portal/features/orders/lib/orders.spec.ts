@@ -17,6 +17,7 @@ describe('trang Đơn hàng', () => {
 
   it('nhãn tiền của đơn trả qua ZaloPay nói rõ đang chờ cổng, thiếu bao nhiêu, đủ thì như mọi đơn', () => {
     expect(paymentBadge({ paymentMethod: 'zalopay', paymentStatus: 'unpaid', paidAmount: 0 }, t, f)).toEqual({ tone: 'unpaid', label: 'Chờ trả qua ZaloPay' });
+    expect(paymentBadge({ paymentMethod: 'momo', paymentStatus: 'unpaid', paidAmount: 0 }, t, f).label).toBe('Chờ trả qua MoMo');
     expect(paymentBadge({ paymentMethod: 'zalopay', paymentStatus: 'partial', paidAmount: 50000 }, t, f)).toEqual({ tone: 'partial', label: expect.stringContaining('50.000') });
     expect(paymentBadge({ paymentMethod: 'zalopay', paymentStatus: 'paid', paidAmount: 90000 }, t, f)).toEqual(paymentBadge({ paymentMethod: 'bank', paymentStatus: 'paid', paidAmount: 90000 }, t, f));
   });
@@ -43,5 +44,6 @@ describe('trang Đơn hàng', () => {
     expect(values({ ...base, status: 'new', shippingFee: 0, total: 200000 })).toEqual(['Tiền hàng 200.000đ', 'Phí giao Miễn phí']);
     expect(values({ ...base, status: 'new', total: 200000 })).toEqual(['Phí giao chưa tính']);
     expect(values({ ...base, status: 'done', total: 200000 })).toEqual([]);
+    expect(values({ ...base, status: 'new', shippingFee: 0, discount: 20000, voucherCode: 'LAN20', total: 180000 })).toContain('Giảm giá (LAN20) -20.000đ');
   });
 });

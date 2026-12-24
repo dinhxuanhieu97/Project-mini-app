@@ -50,6 +50,7 @@ const CONVERTED = [
   'app/(admin)/feedback',
   'app/(admin)/profile',
   'app/(admin)/usage',
+  'app/(admin)/vouchers',
   'app/(admin)/wallet',
   'features/coming-soon',
   'features/content',
@@ -57,6 +58,7 @@ const CONVERTED = [
   'features/entitlements',
   'features/feedback',
   'features/profile',
+  'features/vouchers',
   'features/wallet',
 ];
 

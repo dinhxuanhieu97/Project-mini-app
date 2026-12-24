@@ -29,7 +29,7 @@ export const LOOKUP_COPY = {
 } as const;
 
 const STATUS_HINT: Record<DossierStatus, string> = {
-  received: 'Cơ quan đã nhận hồ sơ.',
+  received: 'Đơn vị đã nhận hồ sơ.',
   processing: 'Hồ sơ đang được giải quyết.',
   supplement: 'Hồ sơ cần bổ sung giấy tờ. Xem lời nhắn bên dưới.',
   ready: 'Đã có kết quả. Mang giấy biên nhận đến nhận.',
@@ -38,11 +38,11 @@ const STATUS_HINT: Record<DossierStatus, string> = {
 };
 
 const NOTE_LABEL: Record<DossierStatus, string> = {
-  received: 'Lời nhắn của cơ quan',
-  processing: 'Lời nhắn của cơ quan',
+  received: 'Lời nhắn của đơn vị',
+  processing: 'Lời nhắn của đơn vị',
   supplement: 'Cần bổ sung',
-  ready: 'Lời nhắn của cơ quan',
-  returned: 'Lời nhắn của cơ quan',
+  ready: 'Lời nhắn của đơn vị',
+  returned: 'Lời nhắn của đơn vị',
   rejected: 'Lý do',
 };
 
@@ -181,6 +181,7 @@ export function LookupScreen({ apiUrl, merchantId, blocked, saved, onFound, onFo
               ref={codeInput}
               id="lk-code"
               name="code"
+              required
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
@@ -197,6 +198,7 @@ export function LookupScreen({ apiUrl, merchantId, blocked, saved, onFound, onFo
             <input
               id="lk-phone"
               name="phoneLast4"
+              required
               inputMode="numeric"
               autoComplete="off"
               maxLength={4}

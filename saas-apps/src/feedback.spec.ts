@@ -11,7 +11,7 @@ const receipt = { code: 'PA-ABC123', topic: 'Góp ý', content: 'Đèn đường
 const filled = { ...newDraft(REF), topic: 'Góp ý', content: 'Đèn đường hỏng', name: 'Nguyễn An', phone: '0912345678', consent: true };
 
 describe('phản ánh: lưu trên máy', () => {
-  it('khóa riêng cho từng cơ quan, mã gửi mới nhất lên đầu, không trùng, tối đa 20', () => {
+  it('khóa riêng cho từng đơn vị, mã gửi mới nhất lên đầu, không trùng, tối đa 20', () => {
     expect(feedbackKey('m1')).toBe('saas.feedback.m1');
     let refs: string[] = [];
     for (let i = 0; i < 25; i++) refs = rememberOrder(refs, `r${i}`);
@@ -42,7 +42,7 @@ describe('phản ánh: kiểm nhập', () => {
     expect(checkFeedback({ ...filled, content: 'x'.repeat(2001) }, ['Góp ý'])).toEqual({ content: expect.stringContaining('2.000') });
   });
 
-  it('chủ đề không còn trong danh sách cơ quan đặt thì báo ở ô chủ đề', () => {
+  it('chủ đề không còn trong danh sách đơn vị đặt thì báo ở ô chủ đề', () => {
     expect(checkFeedback(filled, ['Khác'])).toEqual({ topic: 'Chọn chủ đề trong danh sách' });
   });
 
@@ -82,7 +82,7 @@ describe('phản ánh: gọi máy chủ', () => {
     expect(await submitFeedback('http://x/', 'm', filled, reply(201, receipt))).toEqual({ ok: true, receipt });
   });
 
-  it('cơ quan tắt nhận, gửi quá nhiều, sai ô, lỗi mạng: báo đúng và giữ bản soạn', async () => {
+  it('đơn vị tắt nhận, gửi quá nhiều, sai ô, lỗi mạng: báo đúng và giữ bản soạn', async () => {
     expect(await submitFeedback('http://x', 'm', filled, reply(409, { code: 'FEEDBACK_UNAVAILABLE', message: 'x' }))).toEqual({ ok: false, message: UNAVAILABLE, errors: {}, closed: true });
     expect(await submitFeedback('http://x', 'm', filled, reply(429, { code: 'TOO_MANY_FEEDBACK', message: 'Bạn đã gửi quá nhiều yêu cầu.' }))).toEqual({ ok: false, message: 'Bạn đã gửi quá nhiều yêu cầu.', errors: {}, closed: false });
     expect(await submitFeedback('http://x', 'm', filled, reply(400, { message: 'Chọn chủ đề trong danh sách', issues: [{ path: ['topic'], message: 'Chủ đề này không còn trong danh sách' }] }))).toEqual({
@@ -112,7 +112,7 @@ describe('phản ánh: gọi máy chủ', () => {
     expect(await loadFeedback('http://x', 'm', REF, offline)).toEqual({ ok: false, reason: 'error' });
   });
 
-  it('ảnh của phiếu đọc qua mã gửi, có mã cơ quan', () => {
+  it('ảnh của phiếu đọc qua mã gửi, có mã đơn vị', () => {
     expect(feedbackImageUrl('http://x/', 'm 1', REF, 'img')).toBe(`http://x/v1/public/feedback/${REF}/images/img?merchantId=m%201`);
   });
 });

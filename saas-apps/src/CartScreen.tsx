@@ -1,7 +1,7 @@
 import { Media, formatVnd, isLow, type ProductData } from '@saas/blocks';
 import { MAX_QUANTITY } from '@saas/schema';
 import { lineKey, priceCart, type Cart } from './cart';
-import { CART_COPY } from './shop-copy';
+import { CART_COPY, VOUCHER_COPY } from './shop-copy';
 
 interface Props {
   cart: Cart;
@@ -11,14 +11,26 @@ interface Props {
   onBrowse: () => void;
   onOrders: () => void;
   onCheckout: () => void;
+  /** Mã khách vừa chọn ở trang Ưu đãi; tính tiền ở màn Đặt hàng. */
+  voucher?: string;
+  onDropVoucher: () => void;
 }
 
-export function CartScreen({ cart, products, onQuantity, onOpen, onBrowse, onOrders, onCheckout }: Props) {
+export function CartScreen({ cart, products, onQuantity, onOpen, onBrowse, onOrders, onCheckout, voucher, onDropVoucher }: Props) {
   const { rows, total, orderable } = priceCart(cart, products);
+  const note = voucher && (
+    <p className="rt-vc-note" role="status">
+      {VOUCHER_COPY.kept(voucher)}
+      <button type="button" className="rt-link" onClick={onDropVoucher}>
+        {VOUCHER_COPY.drop}
+      </button>
+    </p>
+  );
   if (!rows.length) {
     return (
       <div className="rt-center">
         <p className="rt-error__body">{CART_COPY.empty}</p>
+        {note}
         <button type="button" className="blk-button" onClick={onBrowse}>
           {CART_COPY.browse}
         </button>
@@ -86,6 +98,7 @@ export function CartScreen({ cart, products, onQuantity, onOpen, onBrowse, onOrd
         </ul>
       </div>
       <div className="rt-buybar">
+        {note}
         <div className="rt-total">
           <span>
             {CART_COPY.goods}

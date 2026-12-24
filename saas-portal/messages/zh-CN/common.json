@@ -61,6 +61,7 @@
       "bookings": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个预约",
       "feedback": "<range>第 {first, number}–{last, number} 条，共 </range>{total, number} 条反馈",
       "dossiers": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个办件",
+      "vouchers": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个优惠码",
       "orders": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个订单"
     }
   },
@@ -120,5 +121,24 @@
   },
   "saveButton": "保存",
   "saving": "正在保存…",
-  "edit": "编辑"
+  "edit": "编辑",
+  "example": {
+    "email": "例如：name@gmail.com",
+    "personName": "例如：Nguyen Van A",
+    "shopName": "例如：Moc 花店",
+    "phone": "例如：0912345678",
+    "password": "请输入登录密码",
+    "newPassword": "请输入新密码，至少 10 个字符",
+    "passwordAgain": "请再次输入新密码",
+    "otp": "例如：123456",
+    "confirmShop": "请准确输入店铺名称",
+    "secret": "请粘贴后台提供的密钥",
+    "smtpHost": "例如：smtp.yourdomain.com",
+    "mailPassword": "请输入发件邮箱的密码",
+    "recipients": "例如：owner@gmail.com",
+    "number": "例如：{n}",
+    "bookingNote": "例如：客户大约迟到 10 分钟",
+    "topic": "例如：服务态度",
+    "amount": "例如：500,000"
+  }
 }

@@ -1,4 +1,4 @@
-import type { Link } from '@saas/schema';
+import type { Link, PublicVoucher } from '@saas/schema';
 
 export interface CategoryData {
   id: string;
@@ -72,6 +72,8 @@ export function stockLeft(p: { stock?: number; variants?: VariantData[] }, varia
 export interface BlockData {
   banners?: { id: string; title: string; subtitle?: string; imageUrl?: string; link?: Link }[];
   categories?: CategoryData[];
+  /** Mã giảm giá đang dùng được, không gồm mã ẩn. */
+  vouchers?: PublicVoucher[];
   promotions?: {
     id: string;
     title: string;

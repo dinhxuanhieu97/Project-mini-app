@@ -1,0 +1,57 @@
+{
+  "license": "Pexels License",
+  "licenseUrl": "https://www.pexels.com/license/",
+  "downloadedAt": "2026-12-24",
+  "images": [
+    {
+      "file": "0.jpg",
+      "use": "Banner 1",
+      "source": "https://www.pexels.com/photo/33852222/"
+    },
+    {
+      "file": "1.jpg",
+      "use": "Banner 2 (làm mờ phù hiệu, nối nền)",
+      "source": "https://www.pexels.com/photo/32250593/"
+    },
+    {
+      "file": "2.jpg",
+      "use": "Thăm lớp mầm non (xóa dây số trên tường)",
+      "source": "https://www.pexels.com/photo/8535142/"
+    },
+    {
+      "file": "3.jpg",
+      "use": "Thăm lớp tiểu học",
+      "source": "https://www.pexels.com/photo/33852205/"
+    },
+    {
+      "file": "4.jpg",
+      "use": "Thăm lớp THCS",
+      "source": "https://www.pexels.com/photo/15290006/"
+    },
+    {
+      "file": "5.jpg",
+      "use": "Thăm lớp THPT",
+      "source": "https://www.pexels.com/photo/36650154/"
+    },
+    {
+      "file": "6.jpg",
+      "use": "Bài: Đi thăm trường nên hỏi gì?",
+      "source": "https://www.pexels.com/photo/37121878/"
+    },
+    {
+      "file": "7.jpg",
+      "use": "Bài: Một buổi tham quan có gì?",
+      "source": "https://www.pexels.com/photo/18344348/"
+    },
+    {
+      "file": "8.jpg",
+      "use": "Ưu đãi: Anh chị em cùng trường",
+      "source": "https://www.pexels.com/photo/10643470/"
+    },
+    {
+      "file": "9.jpg",
+      "use": "Ưu đãi: Bộ đồ dùng học tập",
+      "source": "https://www.pexels.com/photo/6193654/"
+    }
+  ]
+}

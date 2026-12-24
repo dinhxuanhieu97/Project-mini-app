@@ -231,6 +231,10 @@
     "showroom-duong-moi": {
       "name": "New Road Showroom",
       "summary": "Present vehicle models, take bookings for viewings and test drives, and send quotes through Zalo."
+    },
+    "truong-cau-vong": {
+      "name": "Rainbow School",
+      "summary": "Introduce your school, take visit bookings by grade level, post notices and let parents look up applications."
     }
   }
 }

@@ -98,8 +98,8 @@ export class PublicPaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
   @Get('payment-options')
-  options(@Query('merchantId') merchantId: unknown, @Headers('user-agent') agent?: string) {
-    return this.payments.options(assertUuid(merchantId, 'merchantId'), channelOf(agent));
+  options(@Query('merchantId') merchantId: unknown, @Headers('user-agent') agent?: string, @Headers('origin') origin?: string) {
+    return this.payments.options(assertUuid(merchantId, 'merchantId'), channelOf(agent, origin));
   }
 
   /** SePay chỉ coi là thành công khi nhận HTTP 200 với đúng thân `{"success": true}`. */

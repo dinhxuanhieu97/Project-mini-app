@@ -40,7 +40,7 @@
     "partial": "付款不足",
     "paid": "已付款",
     "partialReceived": "付款不足 · 已收 {amount}",
-    "gatewayUnpaid": "待 ZaloPay 付款",
+    "gatewayUnpaid": "待 {name} 付款",
     "gatewayPartial": "付款不足 · 已收 {amount}"
   },
   "cancelAsk": "取消订单 {code}？取消后无法恢复。",

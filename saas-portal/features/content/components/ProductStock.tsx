@@ -7,6 +7,7 @@ import type { StockForm } from '../lib/stock';
 /** Công tắc theo dõi số lượng trong form sản phẩm. Có biến thể thì số nhập ở từng biến thể. */
 export function ProductStock({ form, hasVariants, onChange }: { form: StockForm; hasVariants: boolean; onChange: (form: StockForm) => void }) {
   const t = useTranslations('content');
+  const ex = useTranslations('common.example');
   return (
     <div className="stock-form form-cols__full">
       <div className="switch-row">
@@ -28,11 +29,12 @@ export function ProductStock({ form, hasVariants, onChange }: { form: StockForm;
           <p className="muted">{t('stock.perVariant')}</p>
         ) : (
           <div className="field">
-            <span aria-hidden="true">{t('stock.label')} *</span>
+            <span aria-hidden="true">{t('stock.label')}</span>
             <QuantityInput
               label={t('stock.label')}
               max={MAX_STOCK}
               required
+              placeholder={ex('number', { n: 20 })}
               value={form.levels['']?.text ?? ''}
               onChange={(text) => onChange({ ...form, levels: { ...form.levels, '': { seen: form.levels['']?.seen ?? null, text } } })}
             />

@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { parseTrustProxy } from './common/rate-limits';
-import { checkConfig, parseZaloPayEnv } from './config-check';
+import { checkConfig, parseGatewayEnv } from './config-check';
 
 /**
  * Cấu hình từ biến môi trường. Giá trị mặc định chỉ dành cho local (giống .env.example);
@@ -35,6 +35,8 @@ export const config = {
   // Khóa mã hóa bí mật lưu trong DB (mật khẩu SMTP của shop). Đổi khóa thì shop phải nhập lại mật khẩu.
   secretKey: env('SECRET_KEY', 'local-dev-only-secret-box-key-not-for-production'),
   alertIntervalMs: Number(env('ALERT_INTERVAL_MS', '10000')),
+  // Tách khỏi chu kỳ gửi thư: tắt thư báo thì vẫn phải hỏi lại tiền (S438). Không bắt buộc đặt ở production.
+  paymentCheckIntervalMs: Number(process.env.PAYMENT_CHECK_INTERVAL_MS || 10000),
   portalUrl: env('PORTAL_URL', 'http://localhost:3200'),
   oauthProviders: {
     google: oauth('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'),
@@ -68,8 +70,9 @@ export const config = {
     : isProd
       ? null
       : { bankCode: 'MBBank', accountNumber: '0000000000', accountName: 'NEN TANG MINI APP DEMO', webhookKey: 'local-dev-platform-sepay-key' },
-  // Môi trường ZaloPay cho mọi cửa hàng: production, sandbox hoặc off. Production không đặt = off, để không lỡ mở khi chưa thử.
-  zalopayEnv: parseZaloPayEnv(process.env.ZALOPAY_ENV, isProd),
+  // Môi trường cổng thanh toán cho mọi cửa hàng: production, sandbox hoặc off. Production không đặt = off, để không lỡ mở khi chưa thử.
+  zalopayEnv: parseGatewayEnv(process.env.ZALOPAY_ENV, isProd),
+  momoEnv: parseGatewayEnv(process.env.MOMO_ENV, isProd),
   // Nơi lưu ảnh tải lên và địa chỉ công khai của API (dùng để dựng URL ảnh).
   mediaDir: env('MEDIA_DIR', join(__dirname, '..', '.data', 'media')),
   publicBaseUrl: env('PUBLIC_BASE_URL', 'http://localhost:4100'),
@@ -82,7 +85,7 @@ export const config = {
     .filter(Boolean),
 };
 
-const checked = checkConfig({ ...config, rawMailLog: process.env.MAIL_LOG, rawZaloPay: process.env.ZALOPAY_ENV, rawOauth: process.env });
+const checked = checkConfig({ ...config, rawMailLog: process.env.MAIL_LOG, rawZaloPay: process.env.ZALOPAY_ENV, rawMoMo: process.env.MOMO_ENV, rawOauth: process.env });
 for (const w of checked.warnings) console.warn(`Cấu hình: ${w}`);
 // Thiếu biến thì các lỗi suy ra từ giá trị rỗng của chính biến đó chỉ là nhiễu: báo phần thiếu trước.
 if (missing.length) checked.errors.unshift(...missing.map((n) => `Thiếu biến môi trường ${n}`));

@@ -20,11 +20,13 @@ export function SignInMethods({ onReady }: { onReady: () => void }) {
   const t = useTranslations('auth.methods');
   const auth = useTranslations('auth');
   const common = useTranslations('common');
+  const ex = useTranslations('common.example');
   const [m, setM] = useState<Methods>();
   const [active, setActive] = useState<Provider>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [done, setDone] = useState<string>();
+  const [verified, setVerified] = useState(false);
 
   const load = () => api<Methods>('/api/proxy/auth/identities').then(setM).catch(setError);
   useEffect(() => {
@@ -49,6 +51,7 @@ export function SignInMethods({ onReady }: { onReady: () => void }) {
       await fn();
     } catch (e) {
       setError(e);
+      setVerified(false);
     } finally {
       setBusy(false);
     }
@@ -63,6 +66,7 @@ export function SignInMethods({ onReady }: { onReady: () => void }) {
   const unlink = (provider: Provider, password?: string) =>
     run(async () => {
       await api('/api/proxy/auth/identities/remove', { method: 'POST', json: { provider, password } });
+      setVerified(!!password);
       setActive(undefined);
       setDone(t('unlinkedDone', { provider: PROVIDER_NAME[provider] }));
       await load();
@@ -129,14 +133,14 @@ export function SignInMethods({ onReady }: { onReady: () => void }) {
         ))}
       </ul>
       {row && (
-        <form className="stack" onSubmit={confirm} key={row.provider}>
+        <form className="stack" onSubmit={confirm} key={row.provider} onChange={() => setVerified(false)}>
           <p>
             {t(row.linked ? 'askUnlink' : 'askLink', { provider: PROVIDER_NAME[row.provider] })}
           </p>
           {m.hasPassword && (
             <label className="field">
               <span>{auth('continue.portalPassword')}</span>
-              <PasswordInput name="password" required autoComplete="current-password" autoFocus />
+              <PasswordInput name="password" verified={verified} placeholder={ex('password')} required autoComplete="current-password" autoFocus />
             </label>
           )}
           <div className="actions">
