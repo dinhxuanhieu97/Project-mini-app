@@ -98,7 +98,8 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
 
   const catalog = useMemo(() => {
     const categories = (data?.categories ?? []).map((c) => ({ id: c.id, title: c.name, parentId: c.parentId ?? null }));
-    return { categories: categoryOptions(categories), links: contentLinkOptions(categories, (data?.products ?? []).map((p) => ({ id: p.id, title: p.name })), content) };
+    const products = (data?.products ?? []).map((p) => ({ id: p.id, title: p.name }));
+    return { categories: categoryOptions(categories), links: contentLinkOptions({ categories, products, posts: data?.news ?? [] }, content) };
   }, [data, content]);
   const checked = useMemo(() => config && checkConfig(config, t), [config, t]);
   const dirty = !!config && !!saved && !sameConfig(config, saved.config);

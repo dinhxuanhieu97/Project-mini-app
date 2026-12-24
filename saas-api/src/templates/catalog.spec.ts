@@ -4,7 +4,7 @@ import { validateAppConfig, type Link } from '@saas/schema';
 import { expectedBanLeA } from './ban-le-a.expected';
 import { expectedBanLeB } from './ban-le-b.expected';
 import { expectedBanLeC } from './ban-le-c.expected';
-import { TEMPLATES, findTemplate, templateConfig, templateContent } from './catalog';
+import { TEMPLATES, findTemplate, templateConfig, templateContent, type PostIds } from './catalog';
 
 const page = (p: Extract<Link, { kind: 'page' }>['page']): Link => ({ kind: 'page', page: p });
 const CHAT: Link = { kind: 'chat_oa' };
@@ -46,6 +46,8 @@ const EXPECTED: Record<string, [label: string, link: Link][]> = {
   'nha-xe-duong-may': [
     ['Xem tuyến', page('services')], ['Lịch đã đặt', page('orders')], ['Ưu đãi', page('promotions')], ['Nhắn nhà xe', CHAT],
   ],
+  // Ở đây chưa có id bài nên hai nút giữa mở Tin tức; id thật kiểm ở test 'lối tắt tới một bài viết' và templates.int-spec.
+  'truong-ban-mai': [['Thông báo', page('news')], ['Thời khóa biểu', page('news')], ['Thực đơn tuần', page('news')], ['Xin nghỉ', CHAT]],
   fnb: [['Thực đơn', page('products')], ['Ưu đãi', page('promotions')], ['Đơn hàng', page('orders')], ['Nhắn quán', CHAT]],
   'sieu-thi-mini': [['Sản phẩm', page('products')], ['Ưu đãi', page('promotions')], ['Đơn hàng', page('orders')], ['Hỗ trợ', CHAT]],
 };
@@ -147,6 +149,47 @@ it('Lá Non giữ thứ tự khối và gắn hai bài chuẩn bị đi khám v�
     ['post', 'Giấy tờ cần mang khi đi khám', 7],
     ['post', 'Đến trước giờ hẹn bao lâu?', 8],
   ]);
+});
+
+it('Ban Mai: thứ tự khối, thanh dưới ba mục, lối tắt đúng bài và ảnh theo nội dung', () => {
+  const template = findTemplate('truong-ban-mai')!;
+  const entries = templateContent(template);
+  const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+  const postIds: PostIds = new Map(entries.filter((e) => e.kind === 'post').map((e) => [e.title, id(e.image)]));
+  const config = templateConfig(template, 'Shop', postIds);
+  const blocks = config.pages.home.blocks;
+  expect(blocks.map((b) => b.id)).toEqual(['header', 'banner', 'actions', 'news', 'services', 'cta']);
+  expect(config.navigation.items.map((i) => i.page)).toEqual(['home', 'news', 'account']);
+  expect((blocks[2]!.props as { items: { link: Link }[] }).items.map((i) => i.link)).toEqual([page('news'), { kind: 'post', id: id(7) }, { kind: 'post', id: id(8) }, CHAT]);
+  expect(entries[0]!.data).toEqual({ link: page('news') });
+  expect(entries.map(({ kind, title, image }) => [kind, title, image])).toEqual([
+    ['banner', 'Cùng con đến trường', 0],
+    ['service', 'Vẽ và tô màu', 1], ['service', 'Cờ vua', 2], ['service', 'Làm quen đàn piano', 3], ['service', 'Bóng rổ', 4],
+    ['post', 'Họp phụ huynh đầu học kỳ', 5], ['post', 'Đồ dùng con cần chuẩn bị', 6], ['post', 'Thời khóa biểu', 7], ['post', 'Thực đơn tuần', 8],
+  ]);
+});
+
+describe('lối tắt tới một bài viết (S440)', () => {
+  const base = findTemplate('da-khoa-la-non')!;
+  const title = base.news![1]!.title;
+  const t = { ...base, actions: [['Giờ hẹn', 'clock', { post: title }], ['Tin sức khỏe', 'news', 'news']] as typeof base.actions };
+  const links = (postIds?: PostIds) =>
+    (templateConfig(t, 'Shop', postIds).pages.home.blocks.find((b) => b.type === 'quick_actions')!.props as { items: { link: Link }[] }).items.map((i) => i.link);
+
+  it('mở đúng bài theo id của bài', () => {
+    const id = '00000000-0000-4000-8000-000000000001';
+    expect(links(new Map([[title, id]]))).toEqual([{ kind: 'post', id }, page('news')]);
+  });
+
+  it('chưa có id thì mở trang Tin tức, không dẫn tới bài không tồn tại', () => {
+    expect(links()).toEqual([page('news'), page('news')]);
+  });
+
+  it.each(TEMPLATES.map((x) => [x.slug, x] as const))('mẫu %s: lối tắt chỉ trỏ tới bài có trong mẫu, tên bài không trùng', (_slug, x) => {
+    const titles = (x.news ?? []).map((n) => n.title);
+    expect(new Set(titles).size).toBe(titles.length);
+    for (const [, , to] of x.actions) if (typeof to === 'object') expect(titles).toContain(to.post);
+  });
 });
 
 describe.each(TEMPLATES.map((t) => [t.slug, t] as const))('ảnh mẫu %s', (slug, template) => {

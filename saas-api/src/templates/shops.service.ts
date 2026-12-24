@@ -34,9 +34,10 @@ export class ShopsService {
 
   /** Merchant + Mini App + bản nháp + OWNER; có mẫu thì chép cả cấu hình và nội dung mẫu. */
   async setUpInTx(c: PoolClient, userId: string, merchantId: string, shopName: string, templateSlug?: string) {
-    const { appId } = await this.apps.createMerchantInTx(c, merchantId, shopName, templateSlug ? this.templates.get(templateSlug) : undefined);
+    const postIds = templateSlug ? this.templates.newPostIds(templateSlug) : undefined;
+    const { appId } = await this.apps.createMerchantInTx(c, merchantId, shopName, templateSlug ? this.templates.get(templateSlug) : undefined, postIds);
     await c.query(`INSERT INTO merchant_members (merchant_id, user_id, role) VALUES ($1, $2, 'OWNER')`, [merchantId, userId]);
-    if (templateSlug) await this.templates.copyInto(c, merchantId, templateSlug);
+    if (templateSlug) await this.templates.copyInto(c, merchantId, templateSlug, { postIds });
     return { id: merchantId, name: shopName, role: 'OWNER' as const, appId };
   }
 

@@ -249,3 +249,28 @@ it('không đưa hàng nổi bật của mẫu sang cửa hàng đang có', () =
     expect(grids.map((b) => (b.props.source as { kind: string }).kind)).toEqual(['latest']);
   }
 });
+
+describe('lối tắt tới bài viết của mẫu (S440)', () => {
+  const id = '00000000-0000-4000-8000-000000000001';
+  const base = findTemplate('da-khoa-la-non')!;
+  const title = base.news![0]!.title;
+  const school = valid(templateConfig({
+    ...base,
+    actions: [['Thông báo', 'news', 'news'], ['Thời khóa biểu', 'calendar', { post: title }], ['Thực đơn tuần', 'heart', { post: title }], ['Xin nghỉ', 'message', 'chat_oa']],
+    actionColumns: 4,
+  }, 'Trường', new Map([[title, id]])));
+  const actions = (c: AppConfig) => find(c, 'quick_actions').props as { columns: number; items: { label: string; link: unknown }[] };
+
+  it('shop trống đổi sang mẫu: bài của mẫu không được chép nên bỏ lối tắt đó, bù Lịch hẹn', () => {
+    expect(JSON.stringify(school)).toContain(id);
+    const after = valid(applyTemplate(valid(defaultAppConfig('Trường')), school, counts({}), 'Trường'));
+    expect(JSON.stringify(after)).not.toContain(id);
+    expect(actions(after).items.map((i) => i.label)).toEqual(['Thông báo', 'Xin nghỉ', 'Lịch hẹn']);
+    expect(actions(after).columns).toBe(3);
+  });
+
+  it('shop đã có dịch vụ và bài viết: chỉ nhận lối tắt tới trang', () => {
+    const after = valid(applyTemplate(valid(defaultAppConfig('Trường')), school, counts({ service: 2, post: 1 }), 'Trường'));
+    expect(actions(after).items.map((i) => i.label)).toEqual(['Tin tức', 'Tư vấn', 'Lịch hẹn']);
+  });
+});

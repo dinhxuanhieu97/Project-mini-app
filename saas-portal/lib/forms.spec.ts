@@ -1,5 +1,5 @@
 import { CONTENT_DATA, CONTENT_KINDS } from '@saas/schema';
-import { FIELDS, categoryOptions, toData, toForm } from './forms';
+import { FIELDS, categoryOptions, contentLinkOptions, linkToValue, toData, toForm, valueToLink } from './forms';
 
 describe('form nội dung', () => {
   it('đủ form cho mọi loại', () => {
@@ -47,4 +47,19 @@ describe('cây danh mục', () => {
   it('cờ nổi bật giữ nguyên qua một vòng đọc rồi lưu', () => {
     expect(toData('product', toForm('product', { price: 1, featured: false, gallery: [] }))).toEqual({ price: 1, featured: false });
   });
+});
+
+it('ô liên kết chọn được danh mục, sản phẩm và bài viết; chọn bài ra đúng liên kết (S441)', () => {
+  const t = (key: string, values?: Record<string, unknown>) => `${key}|${values?.name ?? ''}`;
+  const options = contentLinkOptions(
+    { categories: [{ id: 'c1', title: 'Áo', parentId: null }], products: [{ id: 'p1', title: 'Áo thun' }], posts: [{ id: 'b1', title: 'Thực đơn tuần' }] },
+    t as Parameters<typeof contentLinkOptions>[1],
+  );
+  expect(options).toEqual([
+    { value: 'category:c1', label: 'link.category|Áo' },
+    { value: 'product:p1', label: 'link.product|Áo thun' },
+    { value: 'post:b1', label: 'link.post|Thực đơn tuần' },
+  ]);
+  expect(valueToLink('post:b1')).toEqual({ kind: 'post', id: 'b1' });
+  expect(linkToValue({ kind: 'post', id: 'b1' })).toBe('post:b1');
 });

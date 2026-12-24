@@ -155,7 +155,8 @@
     "followOa": "Follow the Zalo OA",
     "chatOa": "Chat with the Zalo OA",
     "category": "Category: {name}",
-    "product": "Product: {name}"
+    "product": "Product: {name}",
+    "post": "Post: {name}"
   },
   "form": {
     "hasChildren": "This category has subcategories, so it stays at the top level.",

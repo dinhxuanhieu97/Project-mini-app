@@ -100,7 +100,8 @@
     "ban-le": "Bán lẻ",
     "bat-dong-san": "Bất động sản",
     "y-te": "Y tế",
-    "van-tai": "Vận tải"
+    "van-tai": "Vận tải",
+    "giao-duc": "Giáo dục"
   },
   "catalog": {
     "nha-to-am": {
@@ -226,6 +227,10 @@
     "showroom-duong-moi": {
       "name": "Showroom Đường Mới",
       "summary": "Giới thiệu các dòng xe, nhận lịch xem xe và lái thử, báo giá qua Zalo."
+    },
+    "truong-ban-mai": {
+      "name": "Trường Ban Mai",
+      "summary": "Đăng thông báo, thời khóa biểu, thực đơn cho phụ huynh và nhận đăng ký hoạt động sau giờ học."
     }
   }
 }

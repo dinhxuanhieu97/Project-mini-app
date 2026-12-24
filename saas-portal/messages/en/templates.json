@@ -100,7 +100,8 @@
     "ban-le": "Retail",
     "bat-dong-san": "Real estate",
     "y-te": "Healthcare",
-    "van-tai": "Transport"
+    "van-tai": "Transport",
+    "giao-duc": "Education"
   },
   "catalog": {
     "nha-to-am": {
@@ -226,6 +227,10 @@
     "showroom-duong-moi": {
       "name": "New Road Showroom",
       "summary": "Present vehicle models, take bookings for viewings and test drives, and send quotes through Zalo."
+    },
+    "truong-ban-mai": {
+      "name": "Daybreak School",
+      "summary": "Post notices, timetables and lunch menus for parents, and take sign-ups for after-school activities."
     }
   }
 }

@@ -7,7 +7,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { notFound } from '../common/errors';
 import { MediaService, type MediaOptions } from '../content/media.service';
 import { MEDIA_OPTIONS } from '../tokens';
-import { TEMPLATES, findTemplate, templateConfig, templateContent, type TemplateDef } from './catalog';
+import { TEMPLATES, findTemplate, templateConfig, templateContent, type PostIds, type TemplateDef } from './catalog';
 
 /** Id cố định cho bản xem trước (chưa có dòng nào trong DB). */
 const previewId = (template: number, n: number) => `00000000-0000-4000-8000-${String(template * 1000 + n).padStart(12, '0')}`;
@@ -42,10 +42,11 @@ export class TemplatesService {
   view(slug: string): TemplateView {
     const t = this.get(slug);
     const index = TEMPLATES.indexOf(t);
-    const config = validateAppConfig(templateConfig(t, t.name));
+    const entries = templateContent(t);
+    const postIds: PostIds = new Map(entries.filter((e) => e.kind === 'post').map((e) => [e.title, previewId(index, e.image)]));
+    const config = validateAppConfig(templateConfig(t, t.name, postIds));
     if (!config.ok) throw new Error(`Mẫu ${slug} sai cấu hình: ${JSON.stringify(config.issues)}`);
 
-    const entries = templateContent(t);
     const base = this.opts.publicBaseUrl.replace(/\/$/, '');
     const categoryIds = new Map(entries.filter((e) => e.kind === 'category').map((e) => [e.title, previewId(index, e.image)]));
     const of = (kind: string) =>
@@ -76,6 +77,11 @@ export class TemplatesService {
     return { slug: t.slug, name: t.name, industry: t.industry, summary: t.summary, config: config.config, content, details };
   }
 
+  /** Id cho các bài viết của mẫu, tạo trước để lối tắt trong bản nháp và bài viết chép vào cửa hàng dùng chung. */
+  newPostIds(slug: string): PostIds {
+    return new Map((this.get(slug).news ?? []).map(({ title }) => [title, uuidv7()]));
+  }
+
   /** Ảnh JPEG số n của mẫu. */
   image(slug: string, n: number): Buffer {
     const t = this.get(slug);
@@ -93,8 +99,9 @@ export class TemplatesService {
    * Chép ảnh và nội dung mẫu vào cửa hàng, trong transaction đang mở của chính cửa hàng đó.
    * Trả về mã các ảnh đã ghi: transaction thất bại thì nơi gọi phải xóa chúng (cửa hàng mới thì MediaService.discard cả thư mục).
    * `hidden`: thêm ở trạng thái ẩn, cho cửa hàng đang có (khách không thấy cho đến khi chủ shop bật). `checkRoom`: kiểm hạn mức dung lượng trước.
+   * `postIds`: id đã dùng cho lối tắt trong bản nháp (xem newPostIds).
    */
-  async copyInto(c: PoolClient, merchantId: string, slug: string, opts: { hidden?: boolean; checkRoom?: boolean } = {}): Promise<string[]> {
+  async copyInto(c: PoolClient, merchantId: string, slug: string, opts: { hidden?: boolean; checkRoom?: boolean; postIds?: PostIds } = {}): Promise<string[]> {
     const t = this.get(slug);
     const entries = templateContent(t);
     if (opts.checkRoom) await this.media.assertRoom(c, entries.reduce((n, e) => n + this.image(slug, e.image).length, 0));
@@ -103,7 +110,7 @@ export class TemplatesService {
     for (const e of entries) {
       const imageId = await this.media.insertInTx(c, merchantId, this.image(slug, e.image), 'image/jpeg');
       written.push(imageId);
-      const id = uuidv7();
+      const id = (e.kind === 'post' ? opts.postIds?.get(e.title) : undefined) ?? uuidv7();
       await c.query(
         `INSERT INTO content_items (id, merchant_id, kind, title, data, image_id, sort_order, parent_id, visible)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,

@@ -112,6 +112,38 @@ describe('Kho mẫu', () => {
     }
   });
 
+  it('lối tắt tới bài viết (S440): xem trước và cửa hàng mới mở đúng bài; mỗi cửa hàng một bộ bài riêng', async () => {
+    type Item = { label: string; link: { kind: string; id?: string } };
+    const posts = (config: TemplateView['config']) =>
+      (config.pages.home.blocks.find((b) => b.type === 'quick_actions')!.props as { items: Item[] }).items.filter((i) => i.link.kind === 'post').map((i) => [i.label, i.link.id]);
+    const labels = ['Thời khóa biểu', 'Thực đơn tuần'];
+    const idsOf = (rows: { id: string; title: string }[]) => labels.map((title) => [title, rows.find((r) => r.title === title)!.id]);
+
+    const { body: view } = await http.get('/v1/public/templates/truong-ban-mai').expect(200);
+    expect(posts(view.config)).toEqual(idsOf(view.content.news));
+    for (const [, id] of posts(view.config)) expect(view.details.posts[id!]).toContain('Thứ Hai');
+
+    const owner = await registerShop(http, 'Shop cũ');
+    await unlimitedShops(owner.userId);
+    const seen: string[] = [];
+    for (const shopName of ['Trường A', 'Trường B']) {
+      const made = (await http.post('/v1/manage/shops').set(auth(owner.accessToken)).send({ shopName, templateSlug: 'truong-ban-mai' }).expect(201)).body;
+      const h = { ...auth(owner.accessToken), 'x-merchant-id': made.id };
+      const draft = (await http.get(`/v1/manage/apps/${made.appId}/draft`).set(h).expect(200)).body;
+      const rows = await list(h, 'post');
+      expect(rows).toHaveLength(4);
+      expect(posts(draft.config)).toEqual(idsOf(rows));
+      await verifyEmail(owner.userId);
+      await publishDraft(http, made.appId, h);
+      for (const [, id] of posts(draft.config)) {
+        const post = (await http.get(`/v1/public/posts/${id}`).query({ merchantId: made.id }).expect(200)).body;
+        expect(post.body).toContain('Thứ Hai');
+        seen.push(id!);
+      }
+    }
+    expect(new Set(seen).size).toBe(4);
+  });
+
   it('mã mẫu lạ thì không tạo tài khoản', async () => {
     const body = { email: 'la@example.com', password: 'mat-khau-du-dai-1', name: 'Chủ', shopName: 'Tiệm', templateSlug: 'khong-co' };
     await http.post('/v1/auth/register').send(body).expect(404);

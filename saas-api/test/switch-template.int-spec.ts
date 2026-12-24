@@ -70,6 +70,16 @@ describe('Đổi mẫu cho cửa hàng đang có', () => {
     for (const type of ['benefits', 'cta']) expect(fresh.find((b) => b.type === type)).toEqual(source.find((b) => b.type === type));
   });
 
+  it('mẫu có lối tắt tới bài viết (S440): shop trống không nhận lối tắt tới bài chưa có', async () => {
+    const s = await registerShop(http, 'Trường mới');
+    const seen = (await http.get(`${base(s)}/template/truong-ban-mai`).set(s.h).expect(200)).body;
+    const after = (await switchTo(s, (await draft(s)).revision, 'truong-ban-mai').expect(200)).body;
+    expect(after.config).toEqual(seen.config);
+    const items = after.config.pages.home.blocks.find((b: { type: string }) => b.type === 'quick_actions').props.items;
+    expect(items.map((i: { label: string }) => i.label)).toEqual(['Thông báo', 'Xin nghỉ', 'Lịch hẹn']);
+    expect(JSON.stringify(after.config)).not.toContain('"post"');
+  });
+
   it('nhập dữ liệu từ mẫu: thêm hàng mẫu ở trạng thái ẩn, hàng cũ giữ nguyên, khách không thấy', async () => {
     const s = await registerShop(http, 'Quán Cô Ba');
     await product(s);

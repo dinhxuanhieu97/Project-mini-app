@@ -6,10 +6,13 @@
 import { banLeA } from './ban-le-a';
 import { banLeB } from './ban-le-b';
 import { banLeC } from './ban-le-c';
+import { banMai } from './giao-duc-ban-mai';
 import type { AppConfigInput, BlockProps, BuiltinIcon, ContentKind, Link, SystemPage } from '@saas/schema';
 
-/** Đích bắt buộc khai: nhãn hứa gì thì nút mở đúng thứ đó (S159). `chat_oa` là chat với Zalo OA của shop. */
-type Action = [label: string, icon: BuiltinIcon, to: SystemPage | 'chat_oa'];
+/** Đích bắt buộc khai: nhãn hứa gì thì nút mở đúng thứ đó (S159). `chat_oa` là chat với Zalo OA của shop, `post` là tên một bài trong `news` của mẫu (S440). */
+type Action = [label: string, icon: BuiltinIcon, to: SystemPage | 'chat_oa' | { post: string }];
+/** Id các bài viết của mẫu, theo tên bài. */
+export type PostIds = ReadonlyMap<string, string>;
 type HomeBlockId = 'header' | 'banner' | 'actions' | 'categories' | 'services' | 'products' | 'promotions' | 'benefits' | 'news' | 'cta' | 'partners' | 'oa' | 'featured';
 type Promotion = { title: string; label: string; highlight: string; ctaLabel: string; note?: string; link?: Link };
 type Item = { title: string; price: number; originalPrice?: number; category?: string; unit?: string; description?: string; durationMin?: number; featured?: boolean };
@@ -28,6 +31,8 @@ export interface TemplateDef {
   items: Item[];
   actions: Action[];
   banner: string;
+  /** Trang mở ra khi bấm banner. Bỏ trống thì mở trang bán hàng; khai khi chữ trên ảnh hứa thứ khác. */
+  bannerPage?: SystemPage;
   promotions: Promotion[];
   headerVariant?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5';
   /** Banner tiếp theo trong cùng băng chuyền; ảnh đánh số ngay sau banner đầu. */
@@ -608,11 +613,20 @@ export const TEMPLATES: readonly TemplateDef[] = [
       buttonLabel: 'Chat Zalo', link: { kind: 'chat_oa' },
     },
   },
+  ...banMai,
 ];
 
 export const findTemplate = (slug: string) => TEMPLATES.find((t) => t.slug === slug);
 
-export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput {
+function actionLink(to: Action[2], postIds?: PostIds): Link {
+  if (to === 'chat_oa') return { kind: to };
+  if (typeof to === 'string') return { kind: 'page', page: to };
+  const id = postIds?.get(to.post);
+  return id ? { kind: 'post', id } : { kind: 'page', page: 'news' };
+}
+
+/** `postIds` là id thật (hoặc id xem trước) của các bài viết; thiếu thì lối tắt tới bài viết mở trang Tin tức. */
+export function templateConfig(t: TemplateDef, shopName: string, postIds?: PostIds): AppConfigInput {
   const services = t.sells === 'services';
   type HomeBlock = AppConfigInput['pages']['home']['blocks'][number];
   const { variant: ctaVariant = 'card', ...ctaProps } = t.cta ?? {};
@@ -621,7 +635,7 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
     banner: { id: 'banner', type: 'banner', variant: t.bannerVariant ?? '16:9', props: {} },
     actions: t.actions.length ? {
       id: 'actions', type: 'quick_actions', variant: t.actionVariant ?? 'icon-circle',
-      props: { columns: t.actionColumns ?? 4, items: t.actions.map(([label, icon, to]) => ({ label, icon, link: to === 'chat_oa' ? { kind: to } : { kind: 'page', page: to } })) },
+      props: { columns: t.actionColumns ?? 4, items: t.actions.map(([label, icon, to]) => ({ label, icon, link: actionLink(to, postIds) })) },
     } : undefined,
     categories: t.categories.length ? {
       id: 'categories', type: 'category_grid', variant: t.categoryGrid ?? 'scroll',
@@ -677,7 +691,7 @@ export interface TemplateEntry {
 export function templateContent(t: TemplateDef): TemplateEntry[] {
   const main: Link = { kind: 'page', page: t.sells };
   const out: Omit<TemplateEntry, 'image'>[] = [
-    ...[t.banner, ...(t.moreBanners ?? [])].map((title, sortOrder) => ({ kind: 'banner' as const, title, data: { link: main }, sortOrder })),
+    ...[t.banner, ...(t.moreBanners ?? [])].map((title, sortOrder) => ({ kind: 'banner' as const, title, data: { link: t.bannerPage ? { kind: 'page' as const, page: t.bannerPage } : main }, sortOrder })),
     ...t.categories.map((title, i) => ({ kind: 'category' as const, title, data: {}, sortOrder: i })),
     ...t.items.map((item, i) => ({
       kind: t.sells === 'services' ? ('service' as const) : ('product' as const),
