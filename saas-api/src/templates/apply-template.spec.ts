@@ -42,7 +42,7 @@ describe('applyTemplate', () => {
     expect(find(after, 'quick_actions').props).toEqual(find(before, 'quick_actions').props);
   });
 
-  it('giữ tỉ lệ banner, logo, khối đã ẩn, ảnh nền khối; bỏ màu riêng của khối và kiểu thanh menu', () => {
+  it('giữ tỉ lệ banner, logo, khối đã ẩn, ảnh nền khối; bỏ màu riêng của khối; thanh menu theo kiểu của mẫu', () => {
     const before = tpl('fnb');
     before.theme.logoUrl = 'https://cdn.test/logo.png';
     before.navigation.style = { background: '#000000' };
@@ -51,7 +51,8 @@ describe('applyTemplate', () => {
     find(before, 'product_grid').props.style = { titleColor: '#ffffff', backgroundImage: 'https://cdn.test/nen.png' };
     const after = applyTemplate(valid(before), tpl('spa'), GOODS, 'X');
     expect(after.theme.logoUrl).toBe('https://cdn.test/logo.png');
-    expect(after.navigation.style).toBeUndefined();
+    expect(after.navigation.style).toEqual({ shape: 'pill' });
+    expect(applyTemplate(valid(before), tpl('tu-do'), GOODS, 'X').navigation.style).toBeUndefined();
     expect(find(after, 'banner')).toMatchObject({ variant: '3:1', hidden: true });
     expect(find(after, 'header').props.style).toEqual({ radius: 8 });
     expect(find(after, 'product_grid').props.style).toEqual({ titleColor: '#ffffff', backgroundImage: 'https://cdn.test/nen.png' });

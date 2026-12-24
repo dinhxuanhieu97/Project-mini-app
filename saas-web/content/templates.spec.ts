@@ -36,7 +36,7 @@ describe('danh sách mẫu trên trang chủ khớp Kho mẫu', () => {
   it('ngành theo thứ tự xuất hiện, đếm đúng số mẫu', () => {
     const list = templateIndustries();
     expect(list.reduce((sum, i) => sum + i.count, 0)).toBe(templates.length);
-    expect(list[0]).toEqual({ name: 'Spa / Salon', count: 1 });
+    expect(list[0]).toEqual({ name: 'Spa / Salon', count: 2 });
   });
 });
 
