@@ -35,6 +35,9 @@ const EXPECTED: Record<string, [label: string, link: Link][]> = {
   ...expectedBanLeB,
   ...expectedBanLeC,
   ...expectedCauVong,
+  'goc-tu-hoc': [
+    ['Đặt học thử', page('services')], ['Ưu đãi', page('promotions')], ['Lịch đã đặt', page('orders')], ['Nhắn tư vấn', CHAT],
+  ],
   'an-cu': [],
   'song-xanh': [
     ['Giới thiệu', page('about')], ['Xem căn hộ', page('products')], ['Tin dự án', page('news')],
@@ -169,6 +172,22 @@ it('Trường Cầu Vồng giữ thứ tự khối, thanh dưới và gắn đú
     ['post', 'Một buổi tham quan có gì?', 7],
     ['promotion', 'Anh chị em cùng trường', 8],
     ['promotion', 'Bộ đồ dùng học tập', 9],
+  ]);
+});
+
+it('Góc Tự Học: khóa học là dịch vụ có giá gốc, không có giỏ hàng, ưu đãi mở đúng nơi', () => {
+  const template = findTemplate('goc-tu-hoc')!;
+  const config = templateConfig(template, 'Shop');
+  expect(config.pages.home.blocks.map(({ id }) => id)).toEqual(['header', 'banner', 'actions', 'services', 'promotions', 'news', 'cta']);
+  expect(config.navigation?.items.map(({ page: p, label }) => [p, label])).toEqual([
+    ['home', 'Trang chủ'], ['services', 'Khóa học'], ['orders', 'Lịch hẹn'], ['account', 'Cá nhân'],
+  ]);
+  const content = templateContent(template);
+  const courses = content.filter(({ kind }) => kind === 'service');
+  expect(courses).toHaveLength(6);
+  expect(courses.every(({ data }) => (data.originalPrice as number) > (data.price as number))).toBe(true);
+  expect(content.filter(({ kind }) => kind === 'promotion').map(({ title, image, data }) => [title, image, data.link])).toEqual([
+    ['Buổi học thử', 11, page('services')], ['Rủ bạn cùng học', 12, CHAT],
   ]);
 });
 

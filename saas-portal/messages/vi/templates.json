@@ -24,9 +24,6 @@
     "previewOf": "Xem trước {name}",
     "use": "Dùng mẫu",
     "useOf": "Dùng mẫu {name}",
-    "pick": "{action}: {name}",
-    "pickCurrent": "{action}: {name} (đang dùng)",
-    "current": "Đang dùng",
     "phone": "Trang chủ mẫu {name}"
   },
   "detail": {
@@ -44,6 +41,30 @@
     "sample": "Dữ liệu mẫu",
     "same": "Mẫu cùng ngành",
     "others": "Mẫu khác"
+  },
+  "use": {
+    "title": "Dùng mẫu này cho",
+    "switch": "Đổi mẫu cho cửa hàng hiện tại: {shop}",
+    "switchHelp": "Khách chỉ thấy khi bạn bấm Xuất bản.",
+    "switchCurrent": "Cửa hàng đang dùng mẫu này. Chọn lại để lấy lại màu và bố cục ban đầu của mẫu.",
+    "managerOnly": "Chỉ chủ cửa hàng hoặc quản lý mới đổi được mẫu.",
+    "clear": "Xóa dữ liệu cũ",
+    "clearHelp": "Gỡ sản phẩm, dịch vụ, banner, tin tức… đang có. Đơn hàng và khách hàng giữ nguyên.",
+    "demo": "Thêm dữ liệu demo từ mẫu này",
+    "demoHelp": "Sản phẩm, dịch vụ, banner của mẫu, để bạn sửa lại.",
+    "willBeEmpty": "Sau khi xuất bản, cửa hàng sẽ trống cho tới khi bạn thêm sản phẩm hoặc dịch vụ.",
+    "submitSwitch": "Đổi mẫu",
+    "switching": "Đang đổi mẫu…",
+    "switched": "Đã đổi sang mẫu {name} trong bản nháp. Khách chỉ thấy khi bạn bấm Xuất bản.",
+    "create": "Tạo cửa hàng mới",
+    "createHelp": "Cửa hàng hiện tại giữ nguyên.",
+    "newDemo": "Thêm dữ liệu demo",
+    "newDemoHelp": "Có sẵn sản phẩm, danh mục, banner và ưu đãi của mẫu để bạn sửa lại.",
+    "askTitle": "Đổi sang mẫu {name}?",
+    "askClear": "{n} mục đang có (sản phẩm, dịch vụ, danh mục, banner, ưu đãi, tin tức, chi nhánh) sẽ được gỡ khi bạn xuất bản. Sản phẩm vào thùng rác, lấy lại được. Các mục khác bị xóa hẳn.",
+    "askDemo": "{n} mục demo của lần đổi mẫu trước sẽ bị xóa ngay, kể cả mục bạn đã sửa.",
+    "askLive": "Bản khách đang xem chưa đổi gì cho tới khi bạn bấm Xuất bản.",
+    "askBack": "Quay lại"
   },
   "fact": {
     "block": {
@@ -215,6 +236,10 @@
     "nha-xe-duong-may": {
       "name": "Xe Đường Mây",
       "summary": "Giới thiệu tuyến và giờ chạy, nhận đặt giữ chỗ và tư vấn qua Zalo."
+    },
+    "goc-tu-hoc": {
+      "name": "Góc Tự Học",
+      "summary": "Giới thiệu khóa học và học phí của trung tâm, nhận đặt học thử và tư vấn qua Zalo."
     },
     "gio-nha": {
       "name": "Giỏ Nhà",

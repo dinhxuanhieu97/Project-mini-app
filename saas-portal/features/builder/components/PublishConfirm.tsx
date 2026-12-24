@@ -1,5 +1,5 @@
 'use client';
-import type { AppConfig } from '@saas/schema';
+import type { AppConfig, StagedCounts } from '@saas/schema';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
@@ -7,8 +7,8 @@ import { describePublish } from '../lib/publish-diff';
 import { ReleaseConfirm, type ReleaseConfirmProps } from './ReleaseConfirm';
 
 export function PublishConfirm({
-  base, merchantId, draft, ...confirmation
-}: Omit<ReleaseConfirmProps, 'targetVersion'> & { base: string; merchantId: string; draft: AppConfig }) {
+  base, merchantId, draft, staged, ...confirmation
+}: Omit<ReleaseConfirmProps, 'targetVersion'> & { base: string; merchantId: string; draft: AppConfig; staged: StagedCounts }) {
   const t = useTranslations('builder');
   const common = useTranslations('common');
   const { liveVersion } = confirmation;
@@ -30,6 +30,9 @@ export function PublishConfirm({
 
   return (
     <ReleaseConfirm {...confirmation} disabled={changes === null}>
+      {/* Đứng đầu: đây là phần không quay lại được bằng Khôi phục phiên bản. */}
+      {staged.add > 0 && <p>{t('publish.stagedAdd', { n: staged.add })}</p>}
+      {staged.remove > 0 && <p className="alert alert--warn">{t('publish.stagedRemove', { n: staged.remove })}</p>}
       {loading && <p className="muted" role="status">{t('publish.comparing')}</p>}
       {comparisonFailed && (
         <div className="stack">

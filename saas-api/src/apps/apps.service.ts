@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { AppConfig, defaultAppConfig, validateAppConfig } from '@saas/schema';
+import { AppConfig, defaultAppConfig, validateAppConfig, type StagedCounts } from '@saas/schema';
 import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { AUTH_OPTIONS, RUNTIME_VERSION } from '../tokens';
@@ -7,6 +7,8 @@ import type { AuthOptions } from '../auth/auth.service';
 import { signPreviewToken } from './preview-token';
 import { DbService } from '../db/db.service';
 import { ApiError, badRequest, notFound } from '../common/errors';
+import { MediaService } from '../content/media.service';
+import { applyStaged, stagedCounts } from '../content/staged';
 import { templateConfig, type TemplateDef } from '../templates/catalog';
 import { takePublishSlot } from './publish-slot';
 
@@ -17,8 +19,10 @@ export interface DraftView {
   updatedAt: string;
   /** Mẫu đang dùng; null = cửa hàng không tạo từ mẫu. */
   templateId: string | null;
-  /** Còn giữ giao diện trước khi đổi mẫu để quay lại (S169). */
+  /** Còn giữ giao diện trước khi đổi mẫu, hoặc còn nội dung chờ xuất bản, để quay lại (S169). */
   restorable: boolean;
+  /** Nội dung chờ xuất bản từ lần đổi mẫu. */
+  staged: StagedCounts;
 }
 export interface ReleaseView {
   id: string;
@@ -34,6 +38,7 @@ export class AppsService {
     private readonly db: DbService,
     @Inject(RUNTIME_VERSION) private readonly runtimeVersion: number,
     @Inject(AUTH_OPTIONS) private readonly auth: AuthOptions,
+    private readonly media: MediaService,
   ) {}
 
   /** Mã để quét QR xem bản nháp trên điện thoại; sống 30 phút, chỉ đọc được bản nháp của đúng shop này. */
@@ -95,10 +100,11 @@ export class AppsService {
    * Chụp bản nháp thành bản phát hành bất biến và đặt làm bản đang chạy.
    * `revision` là bản người dùng đã xem khi xác nhận; nháp đã đổi sau đó thì trả 409, không phát hành thứ họ chưa xem.
    */
-  publish(merchantId: string, userId: string, appId: string, body: unknown): Promise<ReleaseView> {
+  async publish(merchantId: string, userId: string, appId: string, body: unknown): Promise<ReleaseView> {
     const revision = (body as { revision?: unknown } | null | undefined)?.revision;
     if (!Number.isInteger(revision)) throw badRequest('Chưa rõ bản nháp cần xuất bản. Hãy tải lại trang rồi thử lại');
-    return this.db.withContext({ merchantId, userId }, async (c) => {
+    let unused: string[] = [];
+    const release = await this.db.withContext({ merchantId, userId }, async (c) => {
       const d = await c.query('SELECT revision, config FROM app_drafts WHERE app_id = $1 FOR UPDATE', [appId]);
       if (!d.rows[0]) throw notFound('Không tìm thấy ứng dụng');
       if (d.rows[0].revision !== revision) {
@@ -119,8 +125,13 @@ export class AppsService {
       await c.query('UPDATE apps SET published_release_id = $1 WHERE id = $2', [id, appId]);
       // Đã cho khách xem giao diện mới: không còn chờ quay lại giao diện trước khi đổi mẫu.
       await forgetUndo(c, appId);
+      // Khóa dòng shop như mọi thao tác nội dung và ảnh khác.
+      await c.query('SELECT 1 FROM merchants WHERE id = $1 FOR UPDATE', [merchantId]);
+      unused = await this.media.dropUnused(c, await applyStaged(c));
       return toRelease(ins.rows[0], true);
     });
+    await this.media.removeFiles(merchantId, unused);
+    return release;
   }
 
   listReleases(merchantId: string, appId: string): Promise<ReleaseView[]> {
@@ -183,13 +194,15 @@ export async function readDraft(c: PoolClient, appId: string): Promise<DraftView
   );
   const row = r.rows[0];
   if (!row) throw notFound('Không tìm thấy ứng dụng');
+  const staged = await stagedCounts(c);
   return {
     appId,
     revision: row.revision,
     config: row.config,
     updatedAt: new Date(row.updated_at).toISOString(),
     templateId: row.template_id,
-    restorable: row.restorable,
+    restorable: row.restorable || staged.add + staged.remove > 0,
+    staged,
   };
 }
 export const forgetUndo = (c: PoolClient, appId: string) =>

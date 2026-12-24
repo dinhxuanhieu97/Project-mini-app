@@ -12,6 +12,8 @@ export interface ManageItem {
   updatedAt?: string;
   sortOrder: number;
   visible: boolean;
+  /** Chờ xuất bản sau khi đổi mẫu: `add` sẽ có, `remove` sẽ gỡ. */
+  staged?: 'add' | 'remove' | null;
   stock?: StockLevel[] | null;
 }
 
@@ -24,7 +26,9 @@ function publicStock(stock: StockLevel[] | null | undefined) {
 
 const LIMIT = 50;
 
-export function toBlockData(lists: Record<ContentKind, ManageItem[]>, { logoId: _logo, ...profile }: ManageProfile = {}, vouchers: ManageVoucher[] = []): BlockData | undefined {
+/** Vẽ theo bản nháp: có hàng demo chờ xuất bản, không có hàng sắp gỡ. */
+export function toBlockData(all: Record<ContentKind, ManageItem[]>, { logoId: _logo, ...profile }: ManageProfile = {}, vouchers: ManageVoucher[] = []): BlockData | undefined {
+  const lists = Object.fromEntries(Object.entries(all).map(([k, items]) => [k, items.filter((i) => i.staged !== 'remove')])) as typeof all;
   // API quản lý đã xếp theo sortOrder rồi thời điểm tạo; sort của JS giữ nguyên thứ tự khi bằng nhau.
   const shown = (kind: ContentKind) => lists[kind].filter((i) => i.visible).slice(0, LIMIT);
   const base = (i: ManageItem) => ({ id: i.id, title: i.title, ...(i.imageUrl ? { imageUrl: i.imageUrl } : {}) });

@@ -78,9 +78,9 @@ export class VouchersService {
       this.db.withMerchant(merchantId, async (c) => {
         const id = uuidv7();
         await c.query(
-          `INSERT INTO vouchers (id, merchant_id, code, name, type, value, max_discount, min_subtotal, starts_at, ends_at, total_limit, per_customer_limit, listed)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-          [id, merchantId, v.code, v.name, v.type, v.value, v.maxDiscount, v.minSubtotal, v.startsAt, v.endsAt, v.totalLimit, v.perCustomerLimit, v.listed],
+          `INSERT INTO vouchers (id, merchant_id, code, name, type, value, max_discount, min_subtotal, starts_at, ends_at, total_limit, per_customer_limit, listed, style)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+          [id, merchantId, v.code, v.name, v.type, v.value, v.maxDiscount, v.minSubtotal, v.startsAt, v.endsAt, v.totalLimit, v.perCustomerLimit, v.listed, v.style],
         );
         return this.one(c, id);
       }),
@@ -102,8 +102,8 @@ export class VouchersService {
         }
         await c.query(
           `UPDATE vouchers SET code = $2, name = $3, type = $4, value = $5, max_discount = $6, min_subtotal = $7, starts_at = $8, ends_at = $9,
-             total_limit = $10, per_customer_limit = $11, listed = $12, updated_at = now() WHERE id = $1`,
-          [id, v.code, v.name, v.type, v.value, v.maxDiscount, v.minSubtotal, v.startsAt, v.endsAt, v.totalLimit, v.perCustomerLimit, v.listed],
+             total_limit = $10, per_customer_limit = $11, listed = $12, style = $13, updated_at = now() WHERE id = $1`,
+          [id, v.code, v.name, v.type, v.value, v.maxDiscount, v.minSubtotal, v.startsAt, v.endsAt, v.totalLimit, v.perCustomerLimit, v.listed, v.style],
         );
         return this.one(c, id);
       }),

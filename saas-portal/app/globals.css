@@ -476,21 +476,8 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .phone__scroll [data-block-id] { cursor: pointer; }
 .phone__empty { padding: 24px; text-align: center; color: var(--muted); }
 /* Đổi mẫu cho cửa hàng đang có (S169). Hẹp: tiêu đề, điện thoại, phần đổi/giữ. Rộng: điện thoại ở cột phải. */
-.switcher { display: grid; grid-template: "head view" auto "facts view" 1fr / minmax(0, 1fr) 390px; gap: 24px; align-items: start; }
-.switcher__head { grid-area: head; }
-.switcher__facts { grid-area: facts; display: grid; gap: 12px; }
-.switcher__facts p { margin: 0; }
-.switcher__view { grid-area: view; display: flex; flex-direction: column; gap: 8px; position: sticky; top: var(--sticky-top); height: calc(100dvh - var(--sticky-top) - var(--sticky-bottom)); min-height: 360px; max-height: 940px; }
-.switcher__view .phone { position: static; flex: 1; height: auto; min-height: 0; max-height: none; margin-bottom: 0; }
-.switcher__view .phone__scroll [data-block-id] { cursor: default; }
-.switcher__import { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
-.switcher__import input { margin-top: 4px; }
-.switcher__import span { display: flex; flex-direction: column; gap: 2px; }
-.switcher__back { justify-self: start; align-self: flex-start; padding-left: 0; }
-.switcher h1:focus, .stack > h1:focus { outline: none; }
 .switched p { margin: 8px 0 0; }
 .switched .actions { margin-top: 12px; }
-@media (max-width: 1100px) { .switcher { grid-template: "head" auto "view" auto "facts" auto / minmax(0, 1fr); } .switcher__view { position: static; width: 100%; max-width: 390px; justify-self: center; } }
 /* Một cột: các mục nằm thẳng trong .builder để hàng nút dính cả khi cuộn tới khung xem trước. */
 @media (max-width: 1100px) { .builder { display: flex; flex-direction: column; align-items: stretch; gap: 14px; } .builder > .stack { display: contents; } .phone { position: static; margin-bottom: 0; } .builder > .phone { width: 100%; max-width: 390px; align-self: center; } }
 @media (max-width: 640px) {
@@ -1024,6 +1011,8 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 
 /* HoverActionCard: CSS ở @saas/ui (saas-shared/ui/src/hover-action-card.css), nạp trong app/layout.tsx (S327). */
 
+.row__staged { justify-self: start; align-self: flex-start; }
+
 .release-confirm {
   width: min(540px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
@@ -1405,6 +1394,16 @@ button.pager__cell:hover:not(:disabled) { background: var(--primary-soft); color
 .voucher-form__summary { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 12px; border-radius: 10px; background: var(--primary-soft); }
 .voucher-form__summary small { flex-basis: 100%; }
 .voucher-form__stop { margin-left: auto; }
+.voucher-style { border: 0; margin: 0; padding: 0; min-width: 0; }
+.voucher-style legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.voucher-style__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.voucher-style label { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: center; padding: 10px 6px 8px; border: 1px solid var(--line-strong); border-radius: 12px; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: center; cursor: pointer; }
+.voucher-style label:has(input:checked) { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-soft); color: var(--primary); }
+.voucher-style label:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.voucher-style:disabled label { cursor: default; opacity: .75; }
+/* Vé 343px thu còn 120px bằng transform, không dùng zoom (S416). */
+.voucher-style__shot { display: flex; align-items: center; width: 120px; height: 62px; overflow: hidden; background: transparent; pointer-events: none; }
+.voucher-style__ticket { flex: none; width: 343px; margin-right: -223px; transform: scale(0.35); transform-origin: left center; background: transparent; text-align: left; }
 .voucher-preview { display: grid; gap: 10px; }
 .voucher-preview :is(h2, p) { margin: 0; }
 .voucher-preview__ticket { box-sizing: border-box; width: 100%; max-width: 375px; padding: 16px; border-radius: 12px; background: var(--blk-surface); }

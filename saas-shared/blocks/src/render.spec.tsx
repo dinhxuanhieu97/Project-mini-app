@@ -7,7 +7,7 @@ import { pickProducts, searchContent, stockLeft, withStock, type BlockData, type
 import { AboutPage, AccountPage, BranchesPage, NewsPage, PAGE_COPY, PostDetail, PromotionsPage, ServiceDetail, ServiceList, accountMenu } from './pages';
 import { BLOCK_RENDERERS, Block, BottomNav, ChatBubble, HomePage } from './render';
 import { SearchPage } from './search';
-import { voucherOffer, voucherTerms, voucherUntil } from './voucher';
+import { VoucherTicket, voucherOffer, voucherTerms, voucherUntil } from './voucher';
 
 const noop = { onNavigate: (_: Link) => undefined };
 
@@ -689,4 +689,12 @@ describe('vé mã giảm giá (S195)', () => {
     expect(page([open])).toContain('Dùng ngay');
     expect(page([{ ...lan, endsAt: '2020-01-01T00:00:00.000Z' }])).toContain(PAGE_COPY.noPromotions);
   });
+});
+
+it('vé mã giảm giá vẽ theo mẫu shop chọn, không có thì mẫu đầu; số tiền dài dùng cỡ chữ nhỏ hơn', () => {
+  const v = { code: 'LAN20', name: '', type: 'amount' as const, value: 1_000_000, minSubtotal: 0, endsAt: '2027-01-23T16:59:00.000Z' };
+  const html = renderToStaticMarkup(<VoucherTicket voucher={v} />);
+  expect(html).toContain('blk-voucher--stub');
+  expect(html).toContain('blk-voucher__amount--long');
+  expect(renderToStaticMarkup(<VoucherTicket voucher={{ ...v, style: 'framed' }} />)).toContain('blk-voucher--framed');
 });

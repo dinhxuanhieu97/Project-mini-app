@@ -111,6 +111,18 @@ describe('Mã giảm giá (S195)', () => {
       expect(await one(s, v.id)).toMatchObject({ used: 0, saved: 0, locked: true });
     });
 
+    it('mẫu vé: mặc định mẫu đầu, đổi được cả khi đã có khách dùng, khách thấy đúng mẫu', async () => {
+      const s = await openShop();
+      const v = await make(s);
+      expect(v.style).toBe('stub');
+      await create(s, { code: 'LAMAU', style: 'la' }).expect(400);
+      await place(s, 160000, { voucherCode: 'LAN20' }).expect(201);
+      const used = await one(s, v.id);
+      expect((await update(s, v.id, { ...inputOf(used), style: 'striped' }).expect(200)).body.style).toBe('striped');
+      const content = PublicContent.parse((await http.get('/v1/public/content').query({ merchantId: s.merchantId }).expect(200)).body);
+      expect(content.vouchers[0]).toMatchObject({ code: 'LAN20', style: 'striped' });
+    });
+
     it('dừng: khách không dùng được nữa, đơn cũ giữ nguyên, bấm hai lần không lỗi, không sửa được nữa', async () => {
       const s = await openShop();
       const v = await make(s);
@@ -343,6 +355,6 @@ describe('Mã giảm giá (S195)', () => {
     await make(s, { code: 'SAPCO', startsAt: at(1) });
     const r = (await http.get('/v1/public/content').query({ merchantId: s.merchantId }).expect(200)).body;
     expect(PublicContent.safeParse(r).success).toBe(true);
-    expect(r.vouchers).toEqual([{ code: 'LAN20', name: 'Tri ân', type: 'percent', value: 20, maxDiscount: 50000, minSubtotal: 199000, endsAt: expect.any(String) }]);
+    expect(r.vouchers).toEqual([{ code: 'LAN20', name: 'Tri ân', type: 'percent', value: 20, maxDiscount: 50000, minSubtotal: 199000, endsAt: expect.any(String), style: 'stub' }]);
   });
 });
