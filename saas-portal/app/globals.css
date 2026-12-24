@@ -1367,6 +1367,16 @@ button.pager__cell:hover:not(:disabled) { background: var(--primary-soft); color
 .badge--vc-upcoming { background: #dbeafe; color: #1e40af; }
 .badge--vc-used_up { background: #fef3c7; color: #92400e; }
 .badge--vc-ended, .badge--vc-stopped, .badge--vc-hidden { background: #f1f5f9; color: #334155; }
+/* Thanh chọn một mục (components/ui/Segmented.tsx). */
+.segmented { display: grid; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.segmented legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.segmented__bar { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line-strong); border-radius: 12px; }
+.segmented label { position: relative; flex: 1 1 auto; display: grid; place-items: center; min-width: min-content; min-height: 44px; padding: 4px 8px; border-radius: 9px; font-size: 14px; font-weight: 500; line-height: 1.25; text-align: center; cursor: pointer; }
+.segmented label:hover { background: rgba(15, 23, 42, 0.04); }
+.segmented label:has(input:checked) { background: var(--primary-soft); color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.segmented label:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.segmented:disabled label { cursor: default; opacity: .75; }
+.segmented:disabled label:not(:has(input:checked)):hover { background: none; }
 .voucher-page .badge, .voucher__table :is(th, .num) { white-space: nowrap; }
 .voucher__code { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; overflow-wrap: anywhere; }
 .voucher__code strong { white-space: nowrap; }
@@ -1377,6 +1387,7 @@ button.pager__cell:hover:not(:disabled) { background: var(--primary-soft); color
 .voucher__card p { margin: 0; overflow-wrap: anywhere; }
 .voucher-edit { display: grid; gap: 14px; align-items: start; }
 .voucher-edit > * { min-width: 0; }
+.voucher-form { container-type: inline-size; }
 .voucher-form h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
 .voucher-form :is(p, .alert) { margin: 0; }
 .voucher-form .field { gap: 6px; }
@@ -1387,10 +1398,6 @@ button.pager__cell:hover:not(:disabled) { background: var(--primary-soft); color
 .voucher-form__code { display: grid; gap: 8px; align-items: start; }
 .voucher-form__code:has(.btn) { grid-template-columns: minmax(0, 1fr) auto; }
 .voucher-form__code .btn { margin-top: 25px; min-height: 44px; }
-.voucher-form__types { border: 0; margin: 0; padding: 0; min-width: 0; }
-.voucher-form__types legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
-.voucher-form__types > div { display: grid; gap: 8px; }
-.voucher-form__types:disabled .dossier-choice { cursor: default; opacity: .75; }
 .voucher-form__check { min-height: 44px; }
 .voucher-form__summary { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 12px; border-radius: 10px; background: var(--primary-soft); }
 .voucher-form__summary small { flex-basis: 100%; }
@@ -1399,12 +1406,13 @@ button.pager__cell:hover:not(:disabled) { background: var(--primary-soft); color
 .voucher-preview :is(h2, p) { margin: 0; }
 .voucher-preview__ticket { box-sizing: border-box; width: 100%; max-width: 375px; padding: 16px; border-radius: 12px; background: var(--blk-surface); }
 @media (max-width: 1023px) { .voucher-preview { order: -1; } }
-@media (min-width: 640px) {
-  .voucher-form__types > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Chia cột theo bề rộng biểu mẫu, không theo màn hình: có menu bên và khung xem trước thì biểu mẫu chỉ còn hơn 400px. */
+@container (min-width: 600px) {
   .voucher-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .voucher-form__grid--time { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (min-width: 1024px) {
-  .voucher-edit { grid-template-columns: minmax(0, 1fr) minmax(320px, 380px); }
+  .voucher-edit { grid-template-columns: minmax(0, 1fr) 320px; }
   .voucher-preview { position: sticky; top: var(--sticky-top); }
 }
+@media (min-width: 1360px) { .voucher-edit { grid-template-columns: minmax(0, 1fr) 380px; } }

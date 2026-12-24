@@ -2,6 +2,7 @@
 import { VOUCHER_TYPES, type ManageVoucher } from '@saas/schema';
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { useTranslations } from 'use-intl';
+import { Segmented } from '../../../components/ui/Segmented';
 import { ErrorBox } from '../../../components/ui/ui';
 import { ApiFail, api } from '../../../lib/client';
 import { confirmDiscard } from '../../../lib/dirty';
@@ -157,20 +158,14 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
           {voucher && voucher.used > 0 && <p className="muted">{t('form.used', { uses: usesText(voucher, t), amount: format.vnd(voucher.saved) })}</p>}
           {!manager ? <p className="muted">{t('form.managersOnly')}</p> : stopped ? <p className="alert">{t('form.stoppedNote')}</p> : voucher?.locked && <p className="alert">{t('form.locked')}</p>}
 
-          <fieldset className="voucher-form__types" disabled={closed('type')}>
-            <legend>{t('form.type')}</legend>
-            <div>
-              {VOUCHER_TYPES.map((type) => (
-                <label key={type} className="dossier-choice">
-                  <input type="radio" name="type" value={type} checked={form.type === type} onChange={() => set({ type, value: '', maxDiscount: '' })} />
-                  <span>
-                    <strong>{t(`form.types.${type}`)}</strong>
-                    <small>{t(`form.typeHelp.${type}`)}</small>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <Segmented
+            legend={t('form.type')}
+            name="type"
+            options={VOUCHER_TYPES.map((type) => ({ value: type, label: t(`form.types.${type}`), help: t(`form.typeHelp.${type}`) }))}
+            value={form.type}
+            disabled={closed('type')}
+            onChange={(type) => set({ type, value: '', maxDiscount: '' })}
+          />
 
           <div className="voucher-form__grid">
             {form.type === 'percent' && field('value', t('form.percent'), { inputMode: 'numeric', maxLength: 4, placeholder: example(20) })}
