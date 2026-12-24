@@ -623,16 +623,109 @@
 .blk-vouchers { display: grid; gap: 12px; padding: 12px 16px 4px; }
 .blk-vouchers:last-child { padding-bottom: 16px; }
 .blk-vouchers + .blk-promos__title { padding: 12px 16px 0; }
-.blk-voucher { display: flex; overflow: hidden; border: 1px solid var(--blk-border); border-radius: 12px; background: var(--blk-bg); }
+/* Vé mã giảm giá, sáu mẫu (S451). Khung ngoài đổ bóng theo hình đã khoét và cho vé tự co theo bề rộng của nó. */
+.blk-voucher { container-type: inline-size; filter: drop-shadow(0 0 0.6px rgba(15, 23, 42, 0.45)) drop-shadow(0 1px 2px rgba(15, 23, 42, 0.1)); }
 .blk-voucher p { margin: 0; }
-.blk-voucher__stub {
-  flex: 0 0 104px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  padding: 12px 10px; background: var(--blk-tint-2); border-right: 2px dashed var(--blk-border); color: var(--blk-text); font-size: 12px; text-align: center;
-}
-.blk-voucher__stub strong { font-size: 26px; line-height: 1.1; overflow-wrap: anywhere; }
-.blk-voucher__stub .blk-voucher__text { font-size: 17px; line-height: 1.25; }
-.blk-voucher__body { flex: 1; min-width: 0; display: grid; gap: 4px; padding: 12px; font-size: 12px; line-height: 1.45; color: var(--blk-muted); overflow-wrap: anywhere; }
+.blk-voucher__card { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr); background: var(--blk-bg); font-size: 12px; line-height: 1.45; }
+.blk-voucher__kind { display: none; }
+.blk-voucher__stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 10px 8px; text-align: center; }
+.blk-voucher__stub strong { font-size: 32px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; white-space: nowrap; }
+.blk-voucher__stub .blk-voucher__amount { font-size: 19px; }
+.blk-voucher__stub .blk-voucher__amount--long { font-size: 15px; }
+.blk-voucher__stub .blk-voucher__text { font-size: 19px; line-height: 1.25; letter-spacing: 0; white-space: normal; }
+.blk-voucher__body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-content: center; min-width: 0; padding: 12px; color: var(--blk-muted); overflow-wrap: anywhere; }
+.blk-voucher__name, .blk-voucher__terms { grid-column: 1 / -1; }
 .blk-voucher__name { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--blk-text); }
+.blk-voucher__meta { align-self: center; }
 .blk-voucher__body b { color: var(--blk-text); }
-.blk-voucher__until { white-space: nowrap; }
-.blk-voucher__body .blk-button { justify-self: end; min-height: 44px; margin-top: 4px; }
+.blk-voucher__until { display: block; }
+.blk-root .blk-voucher__body .blk-button { align-self: end; min-height: 44px; margin-top: 4px; }
+
+/* Cuống màu */
+.blk-voucher--stub .blk-voucher__card {
+  border-radius: 12px; overflow: hidden;
+  -webkit-mask: radial-gradient(circle 8px at 112px 0, transparent 97%, #000), radial-gradient(circle 8px at 112px 100%, transparent 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle 8px at 112px 0, transparent 97%, #000), radial-gradient(circle 8px at 112px 100%, transparent 97%, #000);
+  mask-composite: intersect;
+}
+.blk-voucher--stub .blk-voucher__stub { background: var(--blk-primary); color: #fff; }
+.blk-voucher--stub .blk-voucher__body { background: linear-gradient(var(--blk-primary) 55%, transparent 0) 0 10px / 2px 9px repeat-y; }
+
+/* Dải đầu */
+.blk-voucher--header .blk-voucher__card {
+  border-radius: 12px; overflow: hidden;
+  -webkit-mask: radial-gradient(circle 8px at 0 30px, transparent 97%, #000), radial-gradient(circle 8px at 100% 30px, transparent 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle 8px at 0 30px, transparent 97%, #000), radial-gradient(circle 8px at 100% 30px, transparent 97%, #000);
+  mask-composite: intersect;
+}
+.blk-voucher--header .blk-voucher__kind { display: block; grid-column: 1 / -1; height: 30px; line-height: 30px; text-align: center; background: var(--blk-primary); color: #fff; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.blk-voucher--header .blk-voucher__stub { color: var(--blk-primary); }
+.blk-voucher--header .blk-voucher__body { padding-left: 4px; }
+
+/* Nền đặc */
+.blk-voucher--solid .blk-voucher__card {
+  border-radius: 6px; background: var(--blk-primary); color: #fff;
+  -webkit-mask: radial-gradient(circle 11px at 0 50%, transparent 97%, #000), radial-gradient(circle 11px at 100% 50%, transparent 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle 11px at 0 50%, transparent 97%, #000), radial-gradient(circle 11px at 100% 50%, transparent 97%, #000);
+  mask-composite: intersect;
+}
+.blk-voucher--solid .blk-voucher__stub { padding-left: 16px; }
+.blk-voucher--solid .blk-voucher__body { margin: 10px 0; padding-block: 4px; padding-right: 20px; border-left: 2px dashed rgba(255, 255, 255, 0.65); color: #fff; }
+.blk-voucher--solid .blk-voucher__name, .blk-voucher--solid .blk-voucher__body b { color: #fff; }
+.blk-root .blk-voucher--solid .blk-voucher__body .blk-button { background: #fff; color: var(--blk-primary); }
+
+/* Răng cưa */
+.blk-voucher--perforated .blk-voucher__card {
+  grid-template-columns: 42px minmax(0, 1fr); border-radius: 0 8px 8px 0;
+  -webkit-mask: radial-gradient(circle 4px at 0 50%, transparent 94%, #000) 0 0 / 100% 12px round;
+  mask: radial-gradient(circle 4px at 0 50%, transparent 94%, #000) 0 0 / 100% 12px round;
+}
+.blk-voucher--perforated .blk-voucher__kind { display: grid; place-items: center; grid-row: 1 / 3; padding-left: 4px; background: var(--blk-primary); color: #fff; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; writing-mode: vertical-rl; }
+.blk-voucher--perforated .blk-voucher__kind > span { transform: rotate(180deg); }
+.blk-voucher--perforated .blk-voucher__stub { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 0 6px; padding: 10px 12px 0; color: var(--blk-primary); font-size: 14px; font-weight: 600; text-align: left; }
+.blk-voucher--perforated .blk-voucher__stub strong { font-size: 28px; }
+.blk-voucher--perforated .blk-voucher__stub .blk-voucher__text { font-size: 24px; }
+.blk-voucher--perforated .blk-voucher__body { padding-top: 2px; }
+/* Mức giảm đã nằm ngay trên: tên tự sinh chỉ để trình đọc màn hình. */
+.blk-voucher--perforated .blk-voucher__name--auto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Khung lõm góc: bốn góc khoét cả viền lẫn ruột */
+.blk-voucher--framed .blk-voucher__card {
+  isolation: isolate; padding: 6px; background: var(--blk-primary);
+  -webkit-mask: radial-gradient(circle 10px at 0 0, transparent 97%, #000), radial-gradient(circle 10px at 100% 0, transparent 97%, #000), radial-gradient(circle 10px at 0 100%, transparent 97%, #000), radial-gradient(circle 10px at 100% 100%, transparent 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle 10px at 0 0, transparent 97%, #000), radial-gradient(circle 10px at 100% 0, transparent 97%, #000), radial-gradient(circle 10px at 0 100%, transparent 97%, #000), radial-gradient(circle 10px at 100% 100%, transparent 97%, #000);
+  mask-composite: intersect;
+}
+.blk-voucher--framed .blk-voucher__card::before {
+  content: ''; position: absolute; inset: 5px; z-index: -1; background: var(--blk-bg);
+  -webkit-mask: radial-gradient(circle 10px at 0 0, transparent 97%, #000), radial-gradient(circle 10px at 100% 0, transparent 97%, #000), radial-gradient(circle 10px at 0 100%, transparent 97%, #000), radial-gradient(circle 10px at 100% 100%, transparent 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle 10px at 0 0, transparent 97%, #000), radial-gradient(circle 10px at 100% 0, transparent 97%, #000), radial-gradient(circle 10px at 0 100%, transparent 97%, #000), radial-gradient(circle 10px at 100% 100%, transparent 97%, #000);
+  mask-composite: intersect;
+}
+.blk-voucher--framed .blk-voucher__stub { color: var(--blk-primary); }
+.blk-voucher--framed .blk-voucher__body { margin: 10px 0; padding-block: 2px; border-left: 1px solid var(--blk-border); }
+
+/* Sọc chéo */
+.blk-voucher--striped .blk-voucher__card { padding: 7px; background: linear-gradient(var(--blk-bg), var(--blk-bg)) content-box, repeating-linear-gradient(-45deg, var(--blk-primary) 0 8px, var(--blk-bg) 8px 16px); }
+.blk-voucher--striped .blk-voucher__stub { color: var(--blk-primary); }
+.blk-voucher--striped .blk-voucher__body { padding-left: 4px; }
+
+/* Máy hẹp: cuống thu lại, mã và nút xuống dòng riêng. */
+@container (max-width: 300px) {
+  .blk-voucher__card { grid-template-columns: 96px minmax(0, 1fr); }
+  .blk-voucher__stub .blk-voucher__amount { font-size: 16px; }
+  .blk-voucher__stub .blk-voucher__amount--long { font-size: 13px; }
+  .blk-voucher__meta, .blk-root .blk-voucher__body .blk-button { grid-column: 1 / -1; }
+  .blk-voucher--stub .blk-voucher__card {
+    -webkit-mask: radial-gradient(circle 8px at 96px 0, transparent 97%, #000), radial-gradient(circle 8px at 96px 100%, transparent 97%, #000);
+    -webkit-mask-composite: source-in;
+    mask: radial-gradient(circle 8px at 96px 0, transparent 97%, #000), radial-gradient(circle 8px at 96px 100%, transparent 97%, #000);
+    mask-composite: intersect;
+  }
+  .blk-voucher--perforated .blk-voucher__card { grid-template-columns: 42px minmax(0, 1fr); }
+}

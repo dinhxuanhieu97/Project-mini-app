@@ -11,7 +11,7 @@ const readForm = (over: Partial<VoucherForm> = {}, saved?: ManageVoucher) => rea
 
 const saved: ManageVoucher = {
   id: 'v1', code: 'LAN20', name: '', type: 'percent', value: 20, maxDiscount: 50000, minSubtotal: 199000, startsAt: '2026-12-01T01:00:42.123Z', endsAt: '2026-12-10T16:59:00.000Z',
-  totalLimit: null, perCustomerLimit: 1, listed: true, status: 'ended', used: 3, saved: 90000, locked: true,
+  totalLimit: null, perCustomerLimit: 1, listed: true, style: 'solid', status: 'ended', used: 3, saved: 90000, locked: true,
 };
 
 describe('biểu mẫu mã giảm giá', () => {
@@ -20,7 +20,7 @@ describe('biểu mẫu mã giảm giá', () => {
     expect(errors).toEqual({});
     expect(body).toEqual({
       type: 'percent', value: 20, maxDiscount: null, minSubtotal: 0, code: 'LAN20', name: '', startsAt: '2026-12-14T08:00:00+07:00', endsAt: '2027-01-13T23:59:00+07:00',
-      totalLimit: null, perCustomerLimit: 1, listed: true,
+      totalLimit: null, perCustomerLimit: 1, listed: true, style: 'stub',
     });
   });
 
@@ -43,7 +43,7 @@ describe('biểu mẫu mã giảm giá', () => {
   it('sửa mã cũ: giờ không đổi thì gửi đúng giờ cũ, không báo đã qua; số lượt không dưới số đã dùng', () => {
     const same = read(formOf(saved, f), t, f, saved, NOW);
     expect(same.errors).toEqual({});
-    expect(same.body).toMatchObject({ startsAt: saved.startsAt, endsAt: saved.endsAt, maxDiscount: 50000 });
+    expect(same.body).toMatchObject({ startsAt: saved.startsAt, endsAt: saved.endsAt, maxDiscount: 50000, style: 'solid' });
     expect(read({ ...formOf(saved, f), totalLimit: '2' }, t, f, saved, NOW).errors).toEqual({ totalLimit: 'Đã có 3 lượt dùng, nhập số bằng hoặc lớn hơn' });
   });
 });
