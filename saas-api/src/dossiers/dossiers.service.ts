@@ -30,7 +30,7 @@ export class DossierLookupLimit extends ApiError {
   }
 }
 
-const NOT_MATCHED = 'Không tìm thấy hồ sơ khớp mã biên nhận và 4 số cuối điện thoại. Kiểm tra lại giấy biên nhận; nếu đã nhập sai nhiều lần, thử lại sau 1 giờ hoặc hỏi cơ quan.';
+const NOT_MATCHED = 'Không tìm thấy hồ sơ khớp mã biên nhận và 4 số cuối điện thoại. Kiểm tra lại giấy biên nhận; nếu đã nhập sai nhiều lần, thử lại sau 1 giờ hoặc hỏi đơn vị.';
 const notMatched = () => new ApiError(HttpStatus.NOT_FOUND, 'DOSSIER_NOT_FOUND', NOT_MATCHED);
 const codeTaken = () => new ApiError(HttpStatus.CONFLICT, 'DOSSIER_CODE_TAKEN', 'Mã biên nhận này đã có',
   [{ path: ['code'], message: 'Mã biên nhận này đã có. Mở hồ sơ đó để sửa, hoặc kiểm tra lại mã.' }]);

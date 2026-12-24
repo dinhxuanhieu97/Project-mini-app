@@ -100,7 +100,8 @@
     "ban-le": "零售",
     "bat-dong-san": "房地产",
     "y-te": "医疗",
-    "van-tai": "交通运输"
+    "van-tai": "交通运输",
+    "giao-duc": "教育"
   },
   "catalog": {
     "nha-to-am": {
@@ -226,6 +227,10 @@
     "showroom-duong-moi": {
       "name": "新路车行",
       "summary": "介绍各款车型，接受看车和试驾预约，并通过 Zalo 报价。"
+    },
+    "truong-cau-vong": {
+      "name": "彩虹学校",
+      "summary": "介绍学校，按学段接受参观预约，发布通知，并支持查询入学材料。"
     }
   }
 }
