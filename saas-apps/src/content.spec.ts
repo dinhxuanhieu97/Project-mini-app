@@ -37,6 +37,28 @@ describe('loadContent', () => {
   });
 });
 
+describe('chờ quá lâu (S445)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('quá 20 giây thì dừng và coi là lỗi để khách bấm Thử lại', async () => {
+    const hang = ((_: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(new Error('aborted'))))) as unknown as typeof fetch;
+    const got = loadContent('http://api', ID, hang);
+    const settled = jest.fn();
+    void got.then(settled);
+    await jest.advanceTimersByTimeAsync(19_000);
+    expect(settled).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1_000);
+    expect(await got).toBeUndefined();
+  });
+
+  it('tải xong thì không để lại hẹn giờ', async () => {
+    await loadContent('http://api', ID, fake(200, empty));
+    expect(jest.getTimerCount()).toBe(0);
+  });
+});
+
 describe('đọc nội dung khi xem thử', () => {
   it.each([
     ['content', (fetchFn: typeof fetch) => loadContent('http://api/', ID, fetchFn, 'abc.def'), 'preview_expired'],

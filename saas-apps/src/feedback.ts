@@ -72,7 +72,7 @@ export function checkFeedback(d: FeedbackDraft, topics: readonly string[]): Feed
 const base = (apiUrl: string) => `${apiUrl.replace(/\/$/, '')}/v1/public/feedback`;
 const q = (merchantId: string) => `merchantId=${encodeURIComponent(merchantId)}`;
 const OFFLINE = 'Chưa gửi được phản ánh. Kiểm tra mạng rồi bấm Gửi phản ánh lại, phản ánh sẽ không bị gửi trùng.';
-export const UNAVAILABLE = 'Đơn vị chưa nhận phản ánh qua ứng dụng.';
+export const UNAVAILABLE = 'Hiện chưa nhận góp ý qua ứng dụng.';
 
 export type SettingsResult = { ok: true; settings: FeedbackSettings } | { ok: false; reason: 'closed' | 'error' };
 

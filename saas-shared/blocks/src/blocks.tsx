@@ -9,6 +9,10 @@ export interface BlockContext {
   onNavigate: (link: Link) => void;
   /** Nội dung từ CMS. Thiếu thì khối vẽ khung chờ. */
   data?: BlockData;
+  /** Khi chưa có `data`: đang tải hay tải lỗi (S445). Bỏ trống = nơi dùng không tải nội dung (Portal). */
+  contentState?: 'loading' | 'failed';
+  /** Nút Thử lại của Trang chủ khi tải nội dung bị lỗi. */
+  onRetry?: () => void;
   preview?: 'builder' | 'picker';
   /** Có thì thẻ sản phẩm hiện nút thêm vào giỏ. */
   onAddToCart?: (productId: string) => void;
@@ -91,8 +95,8 @@ function SectionHeading(props: {
   );
 }
 
-/** Khung chờ khi chưa có dữ liệu CMS: đúng bố cục của biến thể, kèm chú thích. */
-function Placeholder({ layout, count }: { layout: 'grid-2' | 'scroll' | 'list' | 'chips' | 'grid-4' | 'grid-3' | 'feature' | 'image-cards' | 'ticket' | 'news-feature'; count: number }) {
+/** Khung chờ khi chưa có dữ liệu CMS: đúng bố cục của biến thể. Đang tải thì chưa biết có gì nên không kèm chú thích. */
+function Placeholder({ layout, count, ctx }: { ctx: BlockContext; layout: 'grid-2' | 'scroll' | 'list' | 'chips' | 'grid-4' | 'grid-3' | 'feature' | 'image-cards' | 'ticket' | 'news-feature'; count: number }) {
   return (
     <div>
       <div className={`blk-skeleton blk-skeleton--${layout}`} aria-hidden="true">
@@ -104,7 +108,7 @@ function Placeholder({ layout, count }: { layout: 'grid-2' | 'scroll' | 'list' |
           </div>
         ))}
       </div>
-      <p className="blk-note">Chưa có nội dung.</p>
+      {ctx.contentState !== 'loading' && <p className="blk-note">Chưa có nội dung.</p>}
     </div>
   );
 }
@@ -119,6 +123,22 @@ function ComingSoon({ what, ctx }: { what: 'sản phẩm' | 'dịch vụ'; ctx: 
           Nhắn cửa hàng
         </button>
       )}
+    </div>
+  );
+}
+
+/** Trang chủ khi tải nội dung bị lỗi: nói một lần, thay cho mọi khối cần nội dung (S445). */
+export function ContentFailed({ onRetry }: { onRetry?: () => void }) {
+  return (
+    <div className="blk-section">
+      <div className="blk-soon blk-soon--plain" role="alert">
+        <p>Không tải được nội dung. Kiểm tra mạng rồi thử lại.</p>
+        {onRetry && (
+          <button type="button" className="blk-button blk-button--sm" onClick={onRetry}>
+            Thử lại
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -187,7 +207,11 @@ export function BannerBlock({ variant, props, ctx }: { variant: string; props: B
   const ratio = BANNER_RATIO[variant] ?? '16 / 9';
   return (
     <section className={cls('blk-banner', variant === '16:9-peek' && 'blk-banner--peek')} style={boxStyle(props.style)}>
-      {slides.length === 0 ? (
+      {slides.length === 0 && ctx.contentState === 'loading' ? (
+        <div className="blk-banner__frame blk-skeleton" style={{ aspectRatio: ratio }} aria-hidden="true">
+          <div className="blk-skeleton__fill" />
+        </div>
+      ) : slides.length === 0 ? (
         <>
           <div className="blk-banner__frame" style={{ aspectRatio: ratio }}>
             <div className="blk-banner__slide blk-banner__slide--empty">Banner</div>
@@ -268,12 +292,12 @@ export function QuickActionsBlock({ variant, props, ctx }: { variant: string; pr
 
 export function CategoryGridBlock({ variant, props, ctx }: { variant: string; props: BlockProps<'category_grid'>; ctx: BlockContext }) {
   const items = ctx.data?.categories?.filter((c) => !c.parentId).slice(0, props.limit);
-  const layout = variant === 'grid' ? 'grid-4' : variant === 'chips' || variant === 'image-cards' ? variant : 'scroll';
+  const layout = variant === 'chips' || variant === 'image-cards' ? variant : 'grid-4';
   return (
     <Section style={props.style}>
       <SectionHeading {...props} seeAll="products" ctx={ctx} />
       {!items?.length ? (
-        <Placeholder layout={layout} count={Math.min(props.limit, layout === 'grid-4' ? 8 : 5)} />
+        <Placeholder ctx={ctx} layout={layout} count={Math.min(props.limit, variant === 'grid' ? 8 : variant === 'scroll' ? 4 : 5)} />
       ) : (
         <div className={`blk-cats blk-cats--${variant}`}>
           {items.map((c) => (
@@ -300,7 +324,7 @@ export function ProductGridBlock({ variant, props, ctx }: { variant: string; pro
       {soon ? (
         <ComingSoon what="sản phẩm" ctx={ctx} />
       ) : !items.length ? (
-        <Placeholder layout={layout} count={Math.min(props.source.limit, 4)} />
+        <Placeholder ctx={ctx} layout={layout} count={Math.min(props.source.limit, 4)} />
       ) : (
         <div className={`blk-cards blk-cards--${layout}`}>
           {items.map((p) => (
@@ -394,7 +418,7 @@ export function ServiceGridBlock({ variant, props, ctx }: { variant: string; pro
       {soon ? (
         <ComingSoon what="dịch vụ" ctx={ctx} />
       ) : !items?.length ? (
-        <Placeholder layout={layout} count={Math.min(props.source.limit, 4)} />
+        <Placeholder ctx={ctx} layout={layout} count={Math.min(props.source.limit, 4)} />
       ) : (
         <div className={`blk-cards blk-cards--${layout}`}>
           {items.map((s) => {
@@ -454,7 +478,7 @@ export function PromotionBlock({ variant, props, ctx }: { variant: string; props
     <Section style={props.style} flush className="blk-promos">
       <SectionHeading {...props} seeAll="promotions" ctx={ctx} />
       {!items?.length ? (
-        <Placeholder layout={variant === 'ticket' ? 'ticket' : variant === 'vouchers' ? 'list' : 'scroll'} count={Math.min(props.limit, 3)} />
+        <Placeholder ctx={ctx} layout={variant === 'ticket' ? 'ticket' : variant === 'vouchers' ? 'list' : 'scroll'} count={Math.min(props.limit, 3)} />
       ) : (
         <PromoTrack variant={variant} items={items} onNavigate={ctx.onNavigate} />
       )}
@@ -666,7 +690,7 @@ export function NewsBlock({ variant, props, ctx }: { variant: string; props: Blo
     <Section style={props.style} flush>
       <SectionHeading {...props} seeAll="news" seeAllLabel="Xem thêm" ctx={ctx} />
       {!items?.length ? (
-        <Placeholder layout={variant === 'feature' ? 'news-feature' : variant === 'cards' ? 'scroll' : 'list'} count={Math.min(props.limit, 3)} />
+        <Placeholder ctx={ctx} layout={variant === 'feature' ? 'news-feature' : variant === 'cards' ? 'scroll' : 'list'} count={Math.min(props.limit, 3)} />
       ) : (
         <div className={`blk-news blk-news--${variant}`}>
           {items.map((n) => (
