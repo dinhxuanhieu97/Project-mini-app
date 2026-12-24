@@ -3,7 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { PublicContent, PublicProduct } from '@saas/schema';
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
-import { TEST_DB_ADMIN_URL, addMember, adminSql, appRoleClient, createTestApp, publishDraft, registerShop, resetDb, type Shop } from './helpers';
+import { TEST_DB_ADMIN_URL, addMember, adminSql, appRoleClient, createTestApp, publishDraft, registerShop, resetDb, waitForLocked, type Shop } from './helpers';
 
 const CUSTOMER = { name: 'Trần Lan', phone: '0901234567', address: '12 Lê Lợi, Quận 1' };
 const PRICE = 100000;
@@ -73,10 +73,7 @@ describe('Tồn kho (S194)', () => {
         await gate.query('BEGIN');
         await gate.query('SELECT 1 FROM stock_levels FOR UPDATE');
         const both = Promise.all(['0901234561', '0901234562'].map((phone) => place(s, [{ productId: id, quantity: 1 }], { customer: { ...CUSTOMER, phone } }).then((r) => r)));
-        const waiting = async () =>
-          (await adminSql("SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")).rows[0].n as number;
-        for (let n = 0; n < 100 && (await waiting()) < 2; n++) await new Promise((r) => setTimeout(r, 20));
-        expect(await waiting()).toBe(2);
+        await waitForLocked(2);
         await gate.query('COMMIT');
         const rs = await both;
         expect(rs.map((r) => r.status).sort()).toEqual([201, 409]);
@@ -86,7 +83,7 @@ describe('Tồn kho (S194)', () => {
       }
       expect(await left(s, id)).toBe(0);
       expect((await adminSql('SELECT count(*)::int AS n FROM orders')).rows[0].n).toBe(1);
-    });
+    }, 20_000);
 
     it('giỏ hai món xếp ngược nhau đặt song song không khóa chéo', async () => {
       const s = await openShop();

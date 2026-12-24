@@ -31,6 +31,8 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
   const [done, setDone] = useState<ProductImportResult>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
+  /** Tách khỏi lỗi nhập file: khung Nhập có thể đang đóng, hoặc người dùng không có quyền mở (S469). */
+  const [exportError, setExportError] = useState<unknown>();
   const input = useRef<HTMLInputElement>(null);
 
   const reset = () => {
@@ -43,7 +45,7 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
 
   async function exportCsv() {
     setBusy(true);
-    setError(undefined);
+    setExportError(undefined);
     try {
       const res = await fetch(`${ENDPOINT}/export`, { headers: { 'x-merchant-id': shop.id } });
       if (!res.ok) {
@@ -52,7 +54,7 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
       }
       download(await res.text(), 'san-pham.csv');
     } catch (e) {
-      setError(e);
+      setExportError(e);
     } finally {
       setBusy(false);
     }
@@ -110,6 +112,7 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
           </button>
         )}
       </div>
+      <ErrorBox error={exportError} />
       {done && (
         <StatusNotice>
           {importSummary(done, t)}

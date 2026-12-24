@@ -26,7 +26,8 @@ export function VoucherSheet({ offers, current, onTry, onPick, onClose }: Props)
   useEffect(() => {
     alive.current = true;
     const before = document.activeElement as HTMLElement | null;
-    box.current?.focus();
+    // Bảng đang trượt từ dưới mép lên: không để trình duyệt cuộn cả trang theo nó.
+    box.current?.focus({ preventScroll: true });
     return () => {
       alive.current = false;
       before?.focus();
