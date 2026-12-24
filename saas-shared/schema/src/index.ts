@@ -4,6 +4,7 @@ export * from './app-config';
 export * from './default-config';
 export * from './content';
 export * from './shipping';
+export * from './voucher';
 export * from './order';
 export * from './banks';
 export * from './payment';

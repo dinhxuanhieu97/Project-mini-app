@@ -1,10 +1,11 @@
-import { formatVnd, type BlockData, type ProductData } from '@saas/blocks';
+import { formatVnd, voucherOffer, type BlockData, type ProductData } from '@saas/blocks';
 import { GATEWAY_LABELS, isGateway, FULFILLMENT_LABELS, type Fulfillment, type OrderQuote, type OrderReceipt, type PaymentMethod } from '@saas/schema';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { lineKey, priceCart, type Cart } from './cart';
 import { MoneyRows } from './MoneyRows';
 import { checkCustomer, loadPaymentMethods, loadQuote, submitOrder, type CustomerErrors, type CustomerForm, type PickupChoice } from './order';
-import { ACCOUNT_COPY, CART_COPY, GATEWAY_APPS } from './shop-copy';
+import { ACCOUNT_COPY, CART_COPY, GATEWAY_APPS, VOUCHER_COPY } from './shop-copy';
+import { VoucherSheet } from './VoucherSheet';
 
 interface Props {
   apiUrl: string;
@@ -16,6 +17,12 @@ interface Props {
   onForm: (form: CustomerForm) => void;
   choice: PickupChoice;
   onChoice: (choice: PickupChoice) => void;
+  /** Mã giảm giá khách chọn; có thể chưa hợp với giỏ, lúc đó đơn tính như không có mã. */
+  voucher?: string;
+  onVoucher: (code: string | undefined) => void;
+  /** Bảng chọn mã đang mở; App giữ để nút lùi của máy đóng bảng thay vì rời màn. */
+  picking: boolean;
+  onPicking: (open: boolean) => void;
   onStale: () => void;
   onBackToCart: () => void;
   onPlaced: (ref: string, receipt: OrderReceipt) => void;
@@ -29,9 +36,9 @@ const REQUOTE_MS = 300;
 const cartItems = (cart: Cart) => cart.lines.map((l) => ({ productId: l.productId, ...(l.variantId ? { variantId: l.variantId } : {}), quantity: l.quantity }));
 
 /** Số tiền do máy chủ tính. Trong lúc hỏi lại vẫn giữ số cũ (`pending`) để màn hình không nhảy. */
-function useQuote({ apiUrl, merchantId, cart, onStale }: Props, wanted: Fulfillment | undefined) {
+function useQuote({ apiUrl, merchantId, cart, voucher, onStale }: Props, wanted: Fulfillment | undefined) {
   const [attempt, setAttempt] = useState(0);
-  const key = `${cart.ref}:${wanted ?? ''}:${attempt}`;
+  const key = `${cart.ref}:${wanted ?? ''}:${voucher ?? ''}:${attempt}`;
   // `answered` khác `key` nghĩa là đang chờ, đúng ngay từ lần vẽ đầu sau khi khách đổi lựa chọn.
   const [state, setState] = useState<{ answered?: string; quote?: OrderQuote; error?: string }>({});
   const latest = useRef({ cart, onStale });
@@ -43,7 +50,7 @@ function useQuote({ apiUrl, merchantId, cart, onStale }: Props, wanted: Fulfillm
     const timer = setTimeout(
       () => {
         first.current = false;
-        void loadQuote(apiUrl, merchantId, { items: cartItems(latest.current.cart), ...(wanted ? { fulfillment: wanted } : {}) }).then((r) => {
+        void loadQuote(apiUrl, merchantId, { items: cartItems(latest.current.cart), ...(wanted ? { fulfillment: wanted } : {}), ...(voucher ? { voucherCode: voucher } : {}) }).then((r) => {
           if (cancelled) return;
           if (r.ok) return setState({ answered: key, quote: r.quote });
           setState((s) => ({ answered: key, quote: s.quote, error: r.message }));
@@ -56,14 +63,14 @@ function useQuote({ apiUrl, merchantId, cart, onStale }: Props, wanted: Fulfillm
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [apiUrl, merchantId, key, wanted]);
+  }, [apiUrl, merchantId, key, wanted, voucher]);
 
   const pending = state.answered !== key;
   return { quote: state.quote, error: pending ? undefined : state.error, pending, reload: () => setAttempt((n) => n + 1) };
 }
 
 export function CheckoutScreen(props: Props) {
-  const { apiUrl, merchantId, cart, products, branches, form, onForm, choice, onChoice, onStale, onBackToCart, onPlaced, onPrivacy } = props;
+  const { apiUrl, merchantId, cart, products, branches, form, onForm, choice, onChoice, voucher, onVoucher, picking, onPicking, onStale, onBackToCart, onPlaced, onPrivacy } = props;
   const { orderable } = priceCart(cart, products);
   const { quote, error: quoteError, pending, reload } = useQuote(props, choice.fulfillment);
   const [errors, setErrors] = useState<CustomerErrors & { branch?: string }>({});
@@ -129,18 +136,35 @@ export function CheckoutScreen(props: Props) {
       ...(note.trim() ? { note } : {}),
       fulfillment,
       ...(isPickup && branch ? { branchId: branch.id } : {}),
+      ...(quote.voucherCode ? { voucherCode: quote.voucherCode } : {}),
       expectedTotal: quote.total,
       paymentMethod: method,
     });
     setBusy(false);
     if (r.ok) return onPlaced(cart.ref, r.receipt);
     setFailure(r.message);
+    // Bỏ mã để lần tính tiền sau ra đúng tổng mới; chữ khách đã nhập giữ nguyên.
+    if (r.code === 'VOUCHER_INVALID') onVoucher(undefined);
     if (r.stale) {
       onStale();
       reload();
       void loadPaymentMethods(apiUrl, merchantId).then(setMethods);
     }
   }
+
+  function pickVoucher(code: string | undefined) {
+    setFailure(undefined);
+    onVoucher(code);
+    onPicking(false);
+  }
+  async function tryVoucher(code: string): Promise<string | undefined> {
+    const r = await loadQuote(apiUrl, merchantId, { items: cartItems(cart), fulfillment, voucherCode: code });
+    if (!r.ok) return r.message;
+    if (!r.quote.voucherCode) return r.quote.voucherError ?? VOUCHER_COPY.empty;
+    pickVoucher(r.quote.voucherCode);
+    return undefined;
+  }
+  const applied = quote.voucherCode ? (quote.discount ? `${quote.voucherCode} · Giảm ${formatVnd(quote.discount)}` : `${quote.voucherCode} · ${voucherOffer({ type: 'freeship', value: 0 })}`) : undefined;
 
   const field = (name: keyof CustomerForm, label: string, input: React.InputHTMLAttributes<HTMLInputElement>) => {
     const error = errors[name as keyof CustomerErrors];
@@ -155,139 +179,159 @@ export function CheckoutScreen(props: Props) {
 
   const message = failure ?? quoteError;
   return (
-    <form className="rt-form" ref={formEl} onSubmit={submit} noValidate>
-      <div className="rt-scroll">
-        <section className="rt-section">
-          <h2>{CART_COPY.recipient}</h2>
-          {field('name', CART_COPY.name, { autoComplete: 'name', maxLength: 80 })}
-          {field('phone', CART_COPY.phone, { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 20 })}
-          {!isPickup && field('address', CART_COPY.address, { autoComplete: 'street-address', maxLength: 300, placeholder: CART_COPY.addressHint })}
-          {field('note', CART_COPY.note, { maxLength: 500 })}
-        </section>
-        {(quote.methods.length > 1 || isPickup) && (
+    <>
+      <form className="rt-form" ref={formEl} onSubmit={submit} noValidate>
+        <div className="rt-scroll">
           <section className="rt-section">
-            <h2 id="fulfillment-title">{CART_COPY.fulfillmentTitle}</h2>
-            {quote.methods.length > 1 ? (
-              <div className="rt-choices" role="radiogroup" aria-labelledby="fulfillment-title">
-                {quote.methods.map((m) => (
-                  <label key={m} className="rt-choice">
-                    <input
-                      type="radio"
-                      name="fulfillment"
-                      value={m}
-                      checked={fulfillment === m}
-                      disabled={busy}
-                      onChange={() => {
-                        setErrors({});
-                        setFailure(undefined);
-                        onChoice({ ...choice, fulfillment: m });
-                      }}
-                    />
-                    <span>{FULFILLMENT_LABELS[m]}</span>
-                  </label>
-                ))}
-              </div>
-            ) : (
-              <p>{FULFILLMENT_LABELS.pickup}</p>
-            )}
-            {isPickup &&
-              (branches.length > 1 ? (
-                <div className="rt-branches" role="radiogroup" aria-labelledby="branch-title">
-                  <h3 id="branch-title">{CART_COPY.branchTitle}</h3>
-                  {branches.map((b) => (
-                    <label key={b.id} className="rt-choice rt-choice--top">
+            <h2>{CART_COPY.recipient}</h2>
+            {field('name', CART_COPY.name, { autoComplete: 'name', maxLength: 80 })}
+            {field('phone', CART_COPY.phone, { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 20 })}
+            {!isPickup && field('address', CART_COPY.address, { autoComplete: 'street-address', maxLength: 300, placeholder: CART_COPY.addressHint })}
+            {field('note', CART_COPY.note, { maxLength: 500 })}
+          </section>
+          {(quote.methods.length > 1 || isPickup) && (
+            <section className="rt-section">
+              <h2 id="fulfillment-title">{CART_COPY.fulfillmentTitle}</h2>
+              {quote.methods.length > 1 ? (
+                <div className="rt-choices" role="radiogroup" aria-labelledby="fulfillment-title">
+                  {quote.methods.map((m) => (
+                    <label key={m} className="rt-choice">
                       <input
                         type="radio"
-                        name="branch"
-                        value={b.id}
-                        checked={branch?.id === b.id}
+                        name="fulfillment"
+                        value={m}
+                        checked={fulfillment === m}
                         disabled={busy}
-                        aria-invalid={!!errors.branch && !branch}
-                        onChange={() => onChoice({ ...choice, branchId: b.id })}
+                        onChange={() => {
+                          setErrors({});
+                          setFailure(undefined);
+                          onChoice({ ...choice, fulfillment: m });
+                        }}
                       />
-                      <BranchText branch={b} />
+                      <span>{FULFILLMENT_LABELS[m]}</span>
                     </label>
                   ))}
-                  {errors.branch && !branch && (
-                    <p className="rt-warn" role="alert">
-                      {errors.branch}
-                    </p>
-                  )}
-                </div>
-              ) : branch ? (
-                <div className="rt-pickup">
-                  <BranchText branch={branch} />
                 </div>
               ) : (
-                <p className="blk-note">{CART_COPY.noBranch}</p>
-              ))}
-          </section>
-        )}
-        <section className="rt-section">
-          <h2>{CART_COPY.paymentTitle}</h2>
-          {methods.length > 1 && quote.total > 0 ? (
-            methods.map((m) => (
-              <label key={m} className="rt-choice">
-                <input type="radio" name="paymentMethod" value={m} checked={method === m} onChange={() => setChosen(m)} />
-                <span>{methodLabel(m)}</span>
-              </label>
-            ))
-          ) : (
-            <p>{cod}</p>
+                <p>{FULFILLMENT_LABELS.pickup}</p>
+              )}
+              {isPickup &&
+                (branches.length > 1 ? (
+                  <div className="rt-branches" role="radiogroup" aria-labelledby="branch-title">
+                    <h3 id="branch-title">{CART_COPY.branchTitle}</h3>
+                    {branches.map((b) => (
+                      <label key={b.id} className="rt-choice rt-choice--top">
+                        <input
+                          type="radio"
+                          name="branch"
+                          value={b.id}
+                          checked={branch?.id === b.id}
+                          disabled={busy}
+                          aria-invalid={!!errors.branch && !branch}
+                          onChange={() => onChoice({ ...choice, branchId: b.id })}
+                        />
+                        <BranchText branch={b} />
+                      </label>
+                    ))}
+                    {errors.branch && !branch && (
+                      <p className="rt-warn" role="alert">
+                        {errors.branch}
+                      </p>
+                    )}
+                  </div>
+                ) : branch ? (
+                  <div className="rt-pickup">
+                    <BranchText branch={branch} />
+                  </div>
+                ) : (
+                  <p className="blk-note">{CART_COPY.noBranch}</p>
+                ))}
+            </section>
           )}
-          <p className="blk-note">{methodNote}</p>
-        </section>
-        <section className={`rt-section${pending || quoteError ? ' rt-stale' : ''}`} aria-busy={pending}>
-          <h2>{CART_COPY.orderTitle}</h2>
-          {quote.lines.map((l, n) => (
-            <div key={`${lineKey(l)}:${n}`} className="rt-total rt-total--row">
-              <span>
-                {l.quantity} × {l.name}
-                {l.variant ? ` (${l.variant})` : ''}
-              </span>
-              <span>{formatVnd(l.price * l.quantity)}</span>
-            </div>
-          ))}
-          <MoneyRows money={quote} />
-          <div role="status">
-            {!pending &&
-              quote.notices.map((n) => (
-                <p key={n} className="rt-notice">
-                  {n}
+          <section className="rt-section">
+            <h2>{CART_COPY.paymentTitle}</h2>
+            {methods.length > 1 && quote.total > 0 ? (
+              methods.map((m) => (
+                <label key={m} className="rt-choice">
+                  <input type="radio" name="paymentMethod" value={m} checked={method === m} onChange={() => setChosen(m)} />
+                  <span>{methodLabel(m)}</span>
+                </label>
+              ))
+            ) : (
+              <p>{cod}</p>
+            )}
+            <p className="blk-note">{methodNote}</p>
+          </section>
+          {/* Máy chủ chỉ gửi `vouchers` khi cửa hàng có mã, nên cửa hàng không dùng mã thì khách không thấy dòng này. */}
+          {(quote.vouchers || quote.voucherError || applied) && (
+            <section className="rt-section">
+              <button type="button" className="rt-vc-row" aria-haspopup="dialog" disabled={busy} onClick={() => onPicking(true)}>
+                <span>{VOUCHER_COPY.row}</span>
+                <span>
+                  {applied ?? VOUCHER_COPY.choose}
+                  <span aria-hidden="true">{'\u00a0›'}</span>
+                </span>
+              </button>
+              {quote.voucherError && voucher && !pending && (
+                <p className="rt-notice" role="status">
+                  {quote.voucherError}
                 </p>
-              ))}
-          </div>
-        </section>
-        <p className="rt-section blk-note">
-          {isPickup ? CART_COPY.privacyPickup : CART_COPY.privacy}{' '}
-          {onPrivacy && (
-            <button type="button" className="rt-link rt-link--inline" onClick={onPrivacy}>
-              {ACCOUNT_COPY.privacy}
+              )}
+            </section>
+          )}
+          <section className={`rt-section${pending || quoteError ? ' rt-stale' : ''}`} aria-busy={pending}>
+            <h2>{CART_COPY.orderTitle}</h2>
+            {quote.lines.map((l, n) => (
+              <div key={`${lineKey(l)}:${n}`} className="rt-total rt-total--row">
+                <span>
+                  {l.quantity} × {l.name}
+                  {l.variant ? ` (${l.variant})` : ''}
+                </span>
+                <span>{formatVnd(l.price * l.quantity)}</span>
+              </div>
+            ))}
+            <MoneyRows money={quote} />
+            <div role="status">
+              {!pending &&
+                quote.notices.map((n) => (
+                  <p key={n} className="rt-notice">
+                    {n}
+                  </p>
+                ))}
+            </div>
+          </section>
+          <p className="rt-section blk-note">
+            {isPickup ? CART_COPY.privacyPickup : CART_COPY.privacy}{' '}
+            {onPrivacy && (
+              <button type="button" className="rt-link rt-link--inline" onClick={onPrivacy}>
+                {ACCOUNT_COPY.privacy}
+              </button>
+            )}
+          </p>
+        </div>
+        <div className="rt-buybar">
+          {message && (
+            <p className="rt-warn" role="alert">
+              {message}
+            </p>
+          )}
+          {!orderable ? (
+            <button type="button" className="blk-button blk-button--block" onClick={onBackToCart}>
+              {CART_COPY.viewCart}
+            </button>
+          ) : quoteError ? (
+            <button type="button" className="blk-button blk-button--block" onClick={reload}>
+              {CART_COPY.retry}
+            </button>
+          ) : (
+            <button type="submit" className="blk-button blk-button--block" disabled={busy || pending}>
+              {busy ? CART_COPY.sending : pending ? CART_COPY.pricing : `${CART_COPY.checkout} · ${formatVnd(quote.total)}`}
             </button>
           )}
-        </p>
-      </div>
-      <div className="rt-buybar">
-        {message && (
-          <p className="rt-warn" role="alert">
-            {message}
-          </p>
-        )}
-        {!orderable ? (
-          <button type="button" className="blk-button blk-button--block" onClick={onBackToCart}>
-            {CART_COPY.viewCart}
-          </button>
-        ) : quoteError ? (
-          <button type="button" className="blk-button blk-button--block" onClick={reload}>
-            {CART_COPY.retry}
-          </button>
-        ) : (
-          <button type="submit" className="blk-button blk-button--block" disabled={busy || pending}>
-            {busy ? CART_COPY.sending : pending ? CART_COPY.pricing : `${CART_COPY.checkout} · ${formatVnd(quote.total)}`}
-          </button>
-        )}
-      </div>
-    </form>
+        </div>
+      </form>
+      {picking && <VoucherSheet offers={quote.vouchers ?? []} current={quote.voucherCode} onTry={tryVoucher} onPick={pickVoucher} onClose={() => onPicking(false)} />}
+    </>
   );
 }
 

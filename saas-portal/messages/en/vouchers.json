@@ -1,0 +1,150 @@
+{
+  "title": "Vouchers",
+  "intro": "Create codes that give customers a discount when they order in your Mini App.",
+  "create": "Create voucher",
+  "tab": {
+    "label": "Filter by status",
+    "all": "All ({n, number})",
+    "running": "Active ({n, number})",
+    "upcoming": "Scheduled ({n, number})",
+    "ended": "Ended ({n, number})"
+  },
+  "status": {
+    "running": "Active",
+    "upcoming": "Scheduled",
+    "used_up": "Fully used",
+    "ended": "Expired",
+    "stopped": "Stopped"
+  },
+  "hidden": "Hidden",
+  "search": {
+    "label": "Search vouchers",
+    "placeholder": "Search by code or name",
+    "button": "Search"
+  },
+  "list": {
+    "loading": "Loading vouchers…",
+    "code": "Code",
+    "offer": "Discount",
+    "time": "Dates",
+    "used": "Used",
+    "saved": "Discount given",
+    "status": "Status",
+    "actions": "Actions",
+    "edit": "Edit",
+    "view": "View",
+    "editNth": "Edit voucher {code}",
+    "viewNth": "View voucher {code}",
+    "unlimited": "{used, plural, one {# use} other {# uses}}",
+    "limited": "{used, number} of {limit, plural, one {# use} other {# uses}}",
+    "usedLine": "Used: {uses}. Discount given: {amount}",
+    "period": "{from} to {to}"
+  },
+  "empty": {
+    "all": "No vouchers yet. Select Create voucher to make your first one. Customers will see it on the Offers page.",
+    "running": "No active vouchers.",
+    "upcoming": "No scheduled vouchers.",
+    "ended": "No expired, fully used or stopped vouchers yet.",
+    "search": "No vouchers match “{q}”."
+  },
+  "notice": {
+    "created": "Voucher {code} created.",
+    "saved": "Voucher {code} saved.",
+    "stopped": "Voucher {code} stopped. Existing orders are unchanged."
+  },
+  "form": {
+    "back": "Back to list",
+    "new": "Create voucher",
+    "edit": "Voucher {code}",
+    "managersOnly": "Only the shop owner and managers can create, edit or stop vouchers.",
+    "stoppedNote": "This voucher has been stopped, so it can’t be edited.",
+    "locked": "Customers have used this voucher, so you can only edit its name, end time and total uses. This keeps the discount you promised. To change the discount, stop this voucher and create a new one.",
+    "type": "Type of discount",
+    "types": {
+      "percent": "Percentage",
+      "amount": "Fixed amount",
+      "freeship": "Free delivery"
+    },
+    "typeHelp": {
+      "percent": "Takes a percentage off the subtotal",
+      "amount": "Takes a fixed amount off",
+      "freeship": "The customer pays no delivery fee"
+    },
+    "percent": "Discount (%)",
+    "amount": "Discount (đ)",
+    "cap": "Maximum discount (đ)",
+    "min": "Minimum order (đ)",
+    "example": "Example: {value}",
+    "capHint": "Leave empty for no maximum.",
+    "minHint": "Based on the subtotal, without the delivery fee. Leave empty to accept any order.",
+    "code": "Code",
+    "codeHint": "4–20 unaccented letters and digits. Customers can type it in lowercase.",
+    "suggest": "Suggest a code",
+    "name": "Name on the voucher (optional)",
+    "namePlaceholder": "Example: Thank-you gift",
+    "startDate": "Start date",
+    "startTime": "Start time",
+    "endDate": "End date",
+    "endTime": "End time",
+    "total": "Total uses",
+    "totalPlaceholder": "Unlimited",
+    "totalHint": "We recommend setting this. The voucher stops by itself when it runs out, so you know the most orders you will discount.",
+    "advanced": "Advanced",
+    "perCustomer": "Uses per customer",
+    "perCustomerHint": "Counted by the phone number customers type in, so a customer can use another number to get more. To set a firm limit, use Total uses.",
+    "hidden": "Hide from the list",
+    "hiddenHint": "Customers won’t see it on the Offers page or at checkout. They have to type the code you send them.",
+    "summary": "Summary",
+    "summaryEmpty": "Enter a discount to see the summary.",
+    "noLimit": "This voucher has no limit on uses. We recommend setting Total uses under Advanced.",
+    "submit": "Create voucher",
+    "save": "Save changes",
+    "stop": "Stop voucher",
+    "used": "Used: {uses}. Discount given: {amount}."
+  },
+  "confirm": {
+    "title": "Check the discount",
+    "body": "{offer}: on an order of {goods}, the customer pays only {pay}. Is that right?",
+    "yes": "Yes, save it",
+    "no": "Edit"
+  },
+  "stop": {
+    "title": "Stop voucher {code}?",
+    "body": "Customers won’t be able to use this voucher anymore, and you can’t turn it back on. Existing orders keep their totals.",
+    "yes": "Stop voucher",
+    "busy": "Stopping…",
+    "no": "Keep it"
+  },
+  "preview": {
+    "title": "What customers see",
+    "note": "The voucher appears on the Offers page of your Mini App between its start and end.",
+    "hidden": "Hidden voucher: it doesn’t appear on the Offers page. Send the code to customers so they can type it in.",
+    "off": "This voucher is no longer active, so customers don’t see it."
+  },
+  "offer": {
+    "off": "{off} off",
+    "freeship": "Free delivery",
+    "cap": "up to {amount}",
+    "from": "orders from {amount}",
+    "any": "any order",
+    "forFrom": "on orders from {amount}",
+    "forAny": "on any order"
+  },
+  "summary": "{text}.",
+  "comma": ", ",
+  "error": {
+    "money": "Enter an amount only, for example {amount}",
+    "max": "The amount can be at most {max}",
+    "capZero": "Enter a number greater than 0, or leave it empty for no maximum",
+    "percent": "Enter a percentage from 1 to 100",
+    "amount": "Enter the discount amount, for example {amount}",
+    "codeMissing": "Enter a code or select Suggest a code",
+    "code": "A code has 4–20 unaccented letters and digits",
+    "date": "Choose a date",
+    "time": "Choose a time",
+    "endBeforeStart": "The end must be after the start",
+    "endPast": "The end time has already passed",
+    "count": "Enter a number from 1 to {max, number}",
+    "belowUsed": "Already used {n, plural, one {# time} other {# times}}. Enter that number or more"
+  }
+}

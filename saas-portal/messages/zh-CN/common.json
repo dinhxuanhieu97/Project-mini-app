@@ -61,6 +61,7 @@
       "bookings": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个预约",
       "feedback": "<range>第 {first, number}–{last, number} 条，共 </range>{total, number} 条反馈",
       "dossiers": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个办件",
+      "vouchers": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个优惠码",
       "orders": "<range>第 {first, number}–{last, number} 个，共 </range>{total, number} 个订单"
     }
   },

@@ -1,4 +1,4 @@
-import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, SEARCH_COPY, SearchPage, ServiceDetail, accountMenu, stockLeft, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
+import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, openVouchers, SEARCH_COPY, SearchPage, ServiceDetail, accountMenu, stockLeft, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
 import type { Link, OrderReceipt, SystemPage } from '@saas/schema';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { announceOpened } from './embed';
@@ -79,11 +79,17 @@ export function App() {
   // Nút back của Zalo/Android đi qua lịch sử trình duyệt: lùi một màn trong app thay vì thoát (S16).
   const guard = useMemo(() => createBackGuard(window.history), []);
   const depth = useRef(nav.stack.length);
+  // Bảng chọn mã giảm giá tính là một lớp: nút lùi của máy đóng bảng trước, rồi mới rời màn Đặt hàng.
+  const [picking, setPicking] = useState(false);
+  const sheet = useRef(picking);
+  sheet.current = picking;
   depth.current = nav.stack.length;
-  useEffect(() => guard.sync(nav.stack.length), [guard, nav.stack.length]);
+  useEffect(() => guard.sync(nav.stack.length), [guard, nav.stack.length, picking]);
   useEffect(() => {
     const onPop = () => {
-      if (guard.onPop(depth.current)) setNav(back);
+      if (!guard.onPop(depth.current)) return;
+      if (sheet.current) setPicking(false);
+      else setNav(back);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -146,6 +152,8 @@ export function App() {
   const [orderRefs, setOrderRefs] = useState(() => parseRefs(store.get(ordersKey)));
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER);
   const [pickup, setPickup] = useState<PickupChoice>({});
+  // Mã giảm giá khách chọn ở trang Ưu đãi hoặc màn Đặt hàng, giữ tới khi đặt xong hoặc đóng app.
+  const [voucher, setVoucher] = useState<string>();
   const bookingsKey = `saas.bookings.${shopKey}`;
   const [bookingRefs, setBookingRefs] = useState(() => parseRefs(store.get(bookingsKey)));
   useEffect(() => {
@@ -216,6 +224,7 @@ export function App() {
   const placed = (ref: string, receipt: OrderReceipt) => {
     setOrderRefs((r) => rememberOrder(r, ref));
     setCart(emptyCart());
+    setVoucher(undefined);
     // Đơn vừa trừ tồn kho: tải lại để danh sách hiện đúng số còn.
     refreshContent();
     setNav({ stack: [...INITIAL_NAV.stack, { page: 'ordered', ref, receipt }] });
@@ -338,7 +347,7 @@ export function App() {
   const branchItems: MenuItem[] = data?.branches?.length ? [{ icon: 'pin', label: PAGE_TITLES.branches, count: data.branches.length, onClick: () => openPage('branches') }] : [];
   const accountGroups = accountMenu({
     news: !!data?.news?.length,
-    promotions: !!data?.promotions?.length,
+    promotions: !!data?.promotions?.length || openVouchers(data?.vouchers).length > 0,
     branches: data?.branches?.length ?? 0,
     orders: orderRefs.length + bookingRefs.length,
     cart: count,
@@ -402,6 +411,8 @@ export function App() {
           onOpen={openProduct}
           onBrowse={browse}
           onOrders={openOrders}
+          voucher={voucher}
+          onDropVoucher={() => setVoucher(undefined)}
           onCheckout={() => {
             if (blockPreviewPlacement()) return;
             refreshContent();
@@ -419,6 +430,10 @@ export function App() {
           onForm={setCustomer}
           choice={pickup}
           onChoice={setPickup}
+          voucher={voucher}
+          onVoucher={setVoucher}
+          picking={picking}
+          onPicking={setPicking}
           onStale={refreshContent}
           onBackToCart={() => setNav(back)}
           onPlaced={placed}
@@ -550,7 +565,15 @@ export function App() {
           ) : view.page === 'news' ? (
             <NewsPage news={data!.news ?? []} onOpen={(id) => ctx.onNavigate({ kind: 'post', id })} />
           ) : view.page === 'promotions' ? (
-            <PromotionsPage promotions={data!.promotions ?? []} onNavigate={ctx.onNavigate} />
+            <PromotionsPage
+              promotions={data!.promotions ?? []}
+              vouchers={data!.vouchers}
+              onNavigate={ctx.onNavigate}
+              onUseVoucher={(code) => {
+                setVoucher(code);
+                openCart();
+              }}
+            />
           ) : view.page === 'branches' ? (
             <BranchesPage branches={data!.branches ?? []} />
           ) : view.page === 'about' ? (

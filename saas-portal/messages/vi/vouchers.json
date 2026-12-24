@@ -1,0 +1,150 @@
+{
+  "title": "Mã giảm giá",
+  "intro": "Tạo mã để khách được bớt tiền khi đặt hàng trên Mini App.",
+  "create": "Tạo mã giảm giá",
+  "tab": {
+    "label": "Lọc theo tình trạng",
+    "all": "Tất cả ({n, number})",
+    "running": "Đang chạy ({n, number})",
+    "upcoming": "Sắp chạy ({n, number})",
+    "ended": "Đã hết ({n, number})"
+  },
+  "status": {
+    "running": "Đang chạy",
+    "upcoming": "Sắp chạy",
+    "used_up": "Hết lượt",
+    "ended": "Hết hạn",
+    "stopped": "Đã dừng"
+  },
+  "hidden": "Mã ẩn",
+  "search": {
+    "label": "Tìm mã giảm giá",
+    "placeholder": "Tìm theo mã hoặc tên",
+    "button": "Tìm"
+  },
+  "list": {
+    "loading": "Đang tải mã giảm giá…",
+    "code": "Mã",
+    "offer": "Mức giảm",
+    "time": "Thời gian",
+    "used": "Đã dùng",
+    "saved": "Đã giảm cho khách",
+    "status": "Tình trạng",
+    "actions": "Thao tác",
+    "edit": "Sửa",
+    "view": "Xem",
+    "editNth": "Sửa mã {code}",
+    "viewNth": "Xem mã {code}",
+    "unlimited": "{used, number} lượt",
+    "limited": "{used, number}/{limit, number} lượt",
+    "usedLine": "Đã dùng {uses}, đã giảm {amount}",
+    "period": "{from} tới {to}"
+  },
+  "empty": {
+    "all": "Chưa có mã giảm giá nào. Bấm Tạo mã giảm giá để làm mã đầu tiên, khách sẽ thấy ở trang Ưu đãi.",
+    "running": "Không có mã nào đang chạy.",
+    "upcoming": "Không có mã nào sắp chạy.",
+    "ended": "Chưa có mã nào hết hạn, hết lượt hoặc đã dừng.",
+    "search": "Không tìm thấy mã nào khớp “{q}”."
+  },
+  "notice": {
+    "created": "Đã tạo mã {code}.",
+    "saved": "Đã lưu mã {code}.",
+    "stopped": "Đã dừng mã {code}. Các đơn đã đặt giữ nguyên."
+  },
+  "form": {
+    "back": "Quay lại danh sách",
+    "new": "Tạo mã giảm giá",
+    "edit": "Mã {code}",
+    "managersOnly": "Chỉ chủ cửa hàng và quản lý tạo, sửa, dừng được mã giảm giá.",
+    "stoppedNote": "Mã này đã dừng nên không sửa được nữa.",
+    "locked": "Đã có khách dùng mã này nên chỉ sửa được tên, thời gian kết thúc và tổng số lượt, để khách cầm mã được giảm đúng như đã báo. Muốn đổi mức giảm thì dừng mã này rồi tạo mã mới.",
+    "type": "Giảm kiểu gì?",
+    "types": {
+      "percent": "Theo %",
+      "amount": "Số tiền",
+      "freeship": "Miễn phí giao"
+    },
+    "typeHelp": {
+      "percent": "Bớt một phần tiền hàng",
+      "amount": "Bớt một số tiền cố định",
+      "freeship": "Khách không trả phí giao"
+    },
+    "percent": "Giảm (%)",
+    "amount": "Giảm (đ)",
+    "cap": "Giảm tối đa (đ)",
+    "min": "Cho đơn từ (đ)",
+    "example": "Ví dụ: {value}",
+    "capHint": "Để trống nếu không giới hạn.",
+    "minHint": "Tính trên tiền hàng, chưa gồm phí giao. Để trống nếu áp dụng cho mọi đơn.",
+    "code": "Mã",
+    "codeHint": "4–20 chữ cái không dấu và số. Khách gõ chữ thường vẫn nhận.",
+    "suggest": "Tạo mã giúp tôi",
+    "name": "Tên hiện trên vé (không bắt buộc)",
+    "namePlaceholder": "Ví dụ: Tri ân khách quen",
+    "startDate": "Dùng từ ngày",
+    "startTime": "Từ giờ",
+    "endDate": "Tới ngày",
+    "endTime": "Tới giờ",
+    "total": "Tổng số lượt",
+    "totalPlaceholder": "Không giới hạn",
+    "totalHint": "Nên đặt số này: khi hết lượt, mã tự ngừng nên cửa hàng biết chắc mình giảm nhiều nhất bao nhiêu đơn.",
+    "advanced": "Nâng cao",
+    "perCustomer": "Mỗi khách dùng mấy lần",
+    "perCustomerHint": "Tính theo số điện thoại khách tự nhập, nên khách đổi số thì vẫn dùng thêm được. Muốn chặn chắc chắn thì đặt Tổng số lượt.",
+    "hidden": "Ẩn khỏi danh sách",
+    "hiddenHint": "Khách không thấy mã ở trang Ưu đãi và màn Đặt hàng, phải tự nhập mã bạn gửi.",
+    "summary": "Tóm tắt",
+    "summaryEmpty": "Nhập mức giảm để xem tóm tắt.",
+    "noLimit": "Mã chưa giới hạn số lượt. Nên đặt Tổng số lượt trong phần Nâng cao.",
+    "submit": "Tạo mã",
+    "save": "Lưu thay đổi",
+    "stop": "Dừng mã",
+    "used": "Đã dùng {uses}, đã giảm cho khách {amount}."
+  },
+  "confirm": {
+    "title": "Kiểm tra lại mức giảm",
+    "body": "{offer}: đơn {goods} khách chỉ trả {pay}. Đúng chưa?",
+    "yes": "Đúng, lưu mã",
+    "no": "Sửa lại"
+  },
+  "stop": {
+    "title": "Dừng mã {code}?",
+    "body": "Khách sẽ không dùng được mã này nữa và mã không bật lại được. Các đơn đã đặt giữ nguyên số tiền.",
+    "yes": "Dừng mã",
+    "busy": "Đang dừng…",
+    "no": "Không dừng"
+  },
+  "preview": {
+    "title": "Khách sẽ thấy",
+    "note": "Vé hiện ở trang Ưu đãi của Mini App trong thời gian dùng mã.",
+    "hidden": "Mã ẩn: vé không hiện ở trang Ưu đãi. Bạn gửi mã cho khách để khách tự nhập.",
+    "off": "Mã không còn chạy nên khách không thấy vé này nữa."
+  },
+  "offer": {
+    "off": "Giảm {off}",
+    "freeship": "Miễn phí giao",
+    "cap": "tối đa {amount}",
+    "from": "đơn từ {amount}",
+    "any": "mọi đơn hàng",
+    "forFrom": "cho đơn từ {amount}",
+    "forAny": "cho mọi đơn hàng"
+  },
+  "summary": "{text}.",
+  "comma": ", ",
+  "error": {
+    "money": "Chỉ nhập số tiền, ví dụ {amount}",
+    "max": "Số tiền tối đa {max}",
+    "capZero": "Nhập số lớn hơn 0, hoặc để trống nếu không giới hạn",
+    "percent": "Nhập phần trăm từ 1 tới 100",
+    "amount": "Nhập số tiền giảm, ví dụ {amount}",
+    "codeMissing": "Nhập mã, hoặc bấm Tạo mã giúp tôi",
+    "code": "Mã gồm 4–20 chữ cái không dấu và số",
+    "date": "Chọn ngày",
+    "time": "Chọn giờ",
+    "endBeforeStart": "Kết thúc phải sau lúc bắt đầu",
+    "endPast": "Thời gian kết thúc đã qua",
+    "count": "Nhập số từ 1 tới {max, number}",
+    "belowUsed": "Đã có {n, number} lượt dùng, nhập số bằng hoặc lớn hơn"
+  }
+}
