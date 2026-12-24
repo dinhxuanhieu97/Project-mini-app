@@ -3,7 +3,7 @@ import type { TemplateDef } from './catalog';
 /** Mẫu bán lẻ nhóm A, ghép vào TEMPLATES ở catalog.ts. */
 export const banLeA: readonly TemplateDef[] = [
   {
-    slug: 'tu-do', name: 'Tủ Đồ', industry: 'Bán lẻ',
+    slug: 'tu-do', name: 'Tủ Đồ', industry: 'Thời trang',
     summary: 'Trưng bày quần áo, giày dép và phụ kiện nam nữ theo tám nhóm để khách chọn nhanh.',
     color: '#0d7377', background: '#e9f5f5', tagline: 'Quần áo và phụ kiện nam nữ', search: 'Tìm áo thun, quần jean, túi',
     sells: 'products',
@@ -65,7 +65,7 @@ export const banLeA: readonly TemplateDef[] = [
     promotionTitle: 'Ưu đãi cho boss',
   },
   {
-    slug: 'pho-dien', name: 'Phố Diện', industry: 'Bán lẻ',
+    slug: 'pho-dien', name: 'Phố Diện', industry: 'Thời trang',
     summary: 'Trưng bày đồ nam nữ, giày và túi tông trung tính, có ưu đãi ngay trên trang chủ.',
     color: '#2b2420', background: '#f7f2ec', tagline: 'Thời trang nam nữ thanh lịch', search: 'Tìm đầm, blazer, túi xách',
     sells: 'products',

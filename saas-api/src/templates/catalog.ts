@@ -7,6 +7,7 @@ import { banLeA } from './ban-le-a';
 import { banLeB } from './ban-le-b';
 import { banLeC } from './ban-le-c';
 import { cauVong } from './giao-duc-cau-vong';
+import { NAV_SHAPES } from './nav-shapes';
 import { gocTuHoc } from './giao-duc-goc-tu-hoc';
 import type { AppConfigInput, BlockProps, BuiltinIcon, ContentKind, Link, NavStyle, SystemPage } from '@saas/schema';
 
@@ -174,7 +175,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     itemTitle: 'Linh kiện giá tốt',
   },
   {
-    slug: 'vai-va-pho', name: 'Vải & Phố', industry: 'Bán lẻ',
+    slug: 'vai-va-pho', name: 'Vải & Phố', industry: 'Thời trang',
     summary: 'Trưng bày áo khoác, áo len, sơ mi và túi theo từng nhóm để khách dễ chọn đồ.',
     color: '#963e32', background: '#fbf3ec', tagline: 'Đồ dễ mặc, dễ phối', search: 'Tìm áo, sơ mi, túi',
     sells: 'products',
@@ -196,7 +197,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     homeOrder: ['header', 'banner', 'categories', 'products'],
   },
   {
-    slug: 'gao-dong-que', name: 'Gạo Đồng Quê', industry: 'Bán lẻ',
+    slug: 'gao-dong-que', name: 'Gạo Đồng Quê', industry: 'Siêu thị',
     summary: 'Bán gạo và nếp theo từng loại, có giá theo túi để khách chọn cho bữa cơm nhà.',
     color: '#31573a', background: '#f7f3e6', tagline: 'Gạo và nếp cho bữa cơm nhà', search: 'Tìm gạo dẻo, gạo lứt, gạo nếp',
     sells: 'products',
@@ -267,7 +268,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     itemTitle: 'Đồ dùng mỗi ngày',
   },
   {
-    slug: 'tiem-vay-may', name: 'Tiệm Váy Mây', industry: 'Bán lẻ',
+    slug: 'tiem-vay-may', name: 'Tiệm Váy Mây', industry: 'Thời trang',
     summary: 'Trưng bày váy theo kiểu dáng và dịp mặc để khách dễ chọn.',
     color: '#743f68', background: '#f8eff5', tagline: 'Váy cho ngày thường và dịp đặc biệt', search: 'Tìm váy hoa, váy tay dài, váy dự tiệc',
     sells: 'products',
@@ -289,7 +290,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     itemTitle: 'Váy dễ chọn',
   },
   {
-    slug: 'lanh-studio', name: 'Lanh Studio', industry: 'Bán lẻ',
+    slug: 'lanh-studio', name: 'Lanh Studio', industry: 'Thời trang',
     summary: 'Trưng bày trang phục, túi, giày và phụ kiện nữ theo từng nhóm để khách dễ phối đồ.',
     color: '#6f4e37', background: '#f8f4ef', tagline: 'Trang phục và phụ kiện cho nàng', search: 'Tìm đầm, túi, giày',
     sells: 'products',
@@ -312,7 +313,7 @@ export const TEMPLATES: readonly TemplateDef[] = [
     itemTitle: 'Gợi ý cho bạn',
   },
   {
-    slug: 'suong-beauty', name: 'Sương Beauty', industry: 'Bán lẻ',
+    slug: 'suong-beauty', name: 'Sương Beauty', industry: 'Spa / Salon',
     summary: 'Trưng bày mỹ phẩm và đồ chăm sóc theo từng nhóm để khách dễ chọn và đặt hàng.',
     color: '#9c3652', background: '#fdf4f4', tagline: 'Mỹ phẩm và chăm sóc da', search: 'Tìm serum, son, nước hoa',
     sells: 'products',
@@ -647,6 +648,7 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
     promotions: { id: 'promotions', type: 'promotion', variant: t.promotionVariant ?? 'cards', props: { title: t.promotionTitle ?? 'Ưu đãi', limit: 3 } },
   };
   const order = t.homeOrder ?? ['header', 'banner', 'actions', 'categories', t.sells, 'promotions'];
+  const shape = t.navShape ?? NAV_SHAPES[t.slug];
   return {
     schemaVersion: 1,
     theme: { primaryColor: t.color, radius: 14 },
@@ -658,7 +660,7 @@ export function templateConfig(t: TemplateDef, shopName: string): AppConfigInput
         services ? { page: 'orders', label: 'Lịch hẹn' } : { page: 'cart', label: 'Giỏ hàng' },
         { page: 'account', label: 'Cá nhân' },
       ],
-      ...(t.navShape ? { style: { shape: t.navShape } } : {}),
+      ...(shape ? { style: { shape } } : {}),
     },
     pages: {
       home: {
