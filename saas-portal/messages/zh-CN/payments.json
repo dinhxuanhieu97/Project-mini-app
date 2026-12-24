@@ -83,7 +83,7 @@
     "step2": "在 ZaloPay 商户页面获取三项信息：App ID、Key 1 和 Key 2。找不到时请咨询负责店铺的 ZaloPay 人员。",
     "step3": "粘贴到这里。这两个密钥用于收款：只在本页填写，不要发给任何人。",
     "appId": "App ID",
-    "appIdExample": "例如 2554",
+    "appIdExample": "例如：2554",
     "key1": "Key 1",
     "key2": "Key 2"
   },
@@ -96,7 +96,7 @@
     "step3": "在 MoMo 企业页面获取三项信息：Partner Code、Access Key 和 Secret Key。找不到时请咨询 MoMo 人员。",
     "step4": "粘贴到这里。这两个密钥用于收款：只在本页填写，不要发给任何人。",
     "partnerCode": "Partner Code",
-    "partnerCodeExample": "例如 MOMOABCD20260101",
+    "partnerCodeExample": "例如：MOMOABCD20260101",
     "accessKey": "Access Key",
     "secretKey": "Secret Key"
   },

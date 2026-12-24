@@ -3,7 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ManageOrder, ManageVoucher, OrderQuote, OrderReceipt, PublicContent } from '@saas/schema';
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
-import { TEST_DB_ADMIN_URL, addMember, adminSql, appRoleClient, createTestApp, expectPaging, publishDraft, registerShop, resetDb, type Shop } from './helpers';
+import { TEST_DB_ADMIN_URL, addMember, adminSql, appRoleClient, createTestApp, expectPaging, publishDraft, registerShop, resetDb, waitForLocked, type Shop } from './helpers';
 
 const LAN = { name: 'Trần Lan', phone: '0901234567', address: '12 Lê Lợi, Quận 1' };
 const PRICE = 100000;
@@ -306,10 +306,7 @@ describe('Mã giảm giá (S195)', () => {
         await gate.query('BEGIN');
         await gate.query('SELECT 1 FROM vouchers FOR UPDATE');
         const both = Promise.all(['0901234561', '0901234562'].map((phone) => place(s, 160000, { voucherCode: 'LAN20', customer: { ...LAN, phone } }).then((r) => r)));
-        const waiting = async () =>
-          (await adminSql("SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")).rows[0].n as number;
-        for (let n = 0; n < 100 && (await waiting()) < 2; n++) await new Promise((r) => setTimeout(r, 20));
-        expect(await waiting()).toBe(2);
+        await waitForLocked(2);
         await gate.query('COMMIT');
         const rs = await both;
         expect(rs.map((r) => r.status).sort()).toEqual([201, 409]);
@@ -324,7 +321,7 @@ describe('Mã giảm giá (S195)', () => {
       expect(await one(s, v.id)).toMatchObject({ used: 0, status: 'running' });
       await place(s, 160000, { voucherCode: 'LAN20', customer: { ...LAN, phone: '0901234563' } }).expect(201);
       expect((await adminSql('SELECT count(*)::int AS n FROM voucher_redemptions WHERE released_at IS NULL')).rows[0].n).toBe(1);
-    });
+    }, 20_000);
 
     it('nhiều đơn cùng lúc, cùng một số điện thoại: không vượt mức mỗi khách', async () => {
       const s = await openShop();

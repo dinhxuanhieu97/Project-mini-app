@@ -2,6 +2,7 @@
 import { vnDate, type BookingSettings, type ManageBooking } from '@saas/schema';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
+import { useFormat } from '../../../lib/i18n/provider';
 import { checkShopBooking, refFor, shopBookingErrors, shopDateRange, type ShopBookingFields, type ShopBookingRef } from '../lib/bookings';
 import { api, ApiFail } from '../../../lib/client';
 import { useFormUnsaved } from '../../../lib/useUnsaved';
@@ -30,6 +31,7 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
   const [range] = useState(() => shopDateRange(new Date()));
   const unsaved = useFormUnsaved();
   const t = useTranslations('bookings');
+  const format = useFormat();
   const common = useTranslations('common');
   const ex = useTranslations('common.example');
 
@@ -54,7 +56,7 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
     e.preventDefault();
     if (saving.current) return;
     const fields = fieldsOf(e.currentTarget);
-    const next = shopBookingErrors(fields, t, range);
+    const next = shopBookingErrors(fields, t, format, range);
     setErrors(next);
     setError(undefined);
     const first = Object.keys(next)[0];
@@ -92,7 +94,7 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
       if (busy || (e.relatedTarget instanceof HTMLButtonElement && e.relatedTarget.type === 'submit')) return;
       const name = fieldName(e.target) as keyof ShopBookingFields | undefined;
       if (!name) return;
-      const next = shopBookingErrors(fieldsOf(e.currentTarget), t, range);
+      const next = shopBookingErrors(fieldsOf(e.currentTarget), t, format, range);
       setErrors(previous => ({ ...previous, [name]: next[name] }));
     }}>
       <div>

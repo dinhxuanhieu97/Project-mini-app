@@ -37,6 +37,21 @@ export async function adminSql(sql: string, params: unknown[] = []) {
   }
 }
 
+/**
+ * Chờ tới khi có đủ n yêu cầu của API đang đứng đợi khóa. Trả về ngay lần đầu thấy đủ, không đọc lại:
+ * máy tải nặng thì hai yêu cầu tới chậm và số đọc được dao động (S470). Test dùng hàm này cần thời hạn dài hơn 10 giây.
+ */
+export async function waitForLocked(n: number) {
+  const until = Date.now() + 10_000;
+  let seen = 0;
+  while (Date.now() < until) {
+    seen = (await adminSql("SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND usename = 'saas_app' AND wait_event_type = 'Lock'")).rows[0].n;
+    if (seen >= n) return;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  throw new Error(`Chỉ thấy ${seen}/${n} yêu cầu đang đợi khóa`);
+}
+
 /** Đồng hồ điều khiển được để test hết hạn/khóa tài khoản. */
 export class TestClock {
   private offsetMs = 0;

@@ -74,7 +74,7 @@
   "firstSteps": "Xem các bước bắt đầu",
   "platformOnly": "Chỉ quản trị viên nền tảng xem được trang này.",
   "seeUsage": "Xem tài nguyên",
-  "staffNote": "Vai trò STAFF xử lý được đơn hàng; các phần khác chỉ xem.",
+  "staffNote": "Vai trò Nhân viên xử lý được đơn hàng; các phần khác chỉ xem.",
   "noShop": "Tài khoản chưa thuộc cửa hàng nào. <create>Tạo cửa hàng từ Kho mẫu</create>, hoặc nhờ chủ cửa hàng gửi lời mời vào email của bạn.",
   "noShopRestore": "Vừa xóa nhầm? <restore>Khôi phục cửa hàng</restore>.",
   "foot": "{shop} · Giờ Việt Nam (UTC+7)",

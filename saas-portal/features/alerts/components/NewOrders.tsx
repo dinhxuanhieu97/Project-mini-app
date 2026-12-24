@@ -79,10 +79,10 @@ export function useNewOrders(merchantId: string | undefined) {
 
 export function useNewBookings(merchantId: string | undefined) {
   const t = useTranslations('alerts.arrival');
-  const { bookingTime } = useFormat();
+  const { bookingTime, comma } = useFormat();
   const describe = useCallback(
-    (b: NonNullable<BookingSummary['latest']>): Arrival => ({ tag: b.code, title: t('booking'), detail: `${b.serviceName}, ${bookingTime(b.startsAt)}`, href: '/bookings', action: t('viewBooking') }),
-    [t, bookingTime],
+    (b: NonNullable<BookingSummary['latest']>): Arrival => ({ tag: b.code, title: t('booking'), detail: `${b.serviceName}${comma}${bookingTime(b.startsAt)}`, href: '/bookings', action: t('viewBooking') }),
+    [t, bookingTime, comma],
   );
   return useFeed(BOOKING_SUMMARY_URL, merchantId, describe);
 }

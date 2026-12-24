@@ -315,7 +315,9 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 }
 @media (max-width: 400px) {
   .topbar { gap: 6px; padding-inline: 8px; }
-  .topbar__shop { max-width: 84px; }
+  /* Tên trang được giữ chỗ trước, tên cửa hàng rút gọn trước (S463). */
+  .topbar__title { flex: 1 1 auto; }
+  .topbar__shop { max-width: 84px; min-width: 44px; flex-shrink: 1000; }
 }
 @media (prefers-reduced-motion: reduce) {
   .shell--sliding, .shell--sliding .side, .side__items, .side__group-title > svg, .side__collapse, .side__collapse svg, .account__btn, .shop-pick__btn, .shop-pick__btn svg { transition: none; }
@@ -494,9 +496,15 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .order__head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .order__head strong { font-size: 15px; }
 .order__head .muted { margin: 0; flex: 1; }
+/* Thẻ đơn: nhãn dài thì xuống dòng trong cụm bên trái, tổng tiền luôn ở góc phải (S463). */
+.order__head--total { flex-wrap: nowrap; align-items: baseline; }
+.order__head--total > strong { white-space: nowrap; }
+.order__tags { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.order__tags .muted { white-space: nowrap; }
 .order__lines { list-style: none; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--border); }
 .order__lines li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
 .order__lines li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.order__lines li > :not(:first-child) { flex-shrink: 0; white-space: nowrap; }
 .order p { margin: 0; overflow-wrap: anywhere; }
 .badge { padding: 2px 10px; border-radius: 999px; background: #f1f5f9; font-size: 12px; font-weight: 600; }
 .badge--new { background: #fef3c7; color: #92400e; }
