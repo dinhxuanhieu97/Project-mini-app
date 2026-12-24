@@ -6,6 +6,7 @@ import { useTranslations } from 'use-intl';
 import { ProductBrand } from '../../../components/ui/ProductBrand';
 import { ErrorBox } from '../../../components/ui/ui';
 import { ApiFail, api } from '../../../lib/client';
+import { fetchSignedIn } from '../../templates/lib/signed-in';
 import { afterLogin } from '../../templates/lib/templates';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { LocaleSwitch } from '../../../components/ui/LocaleSwitch';
@@ -14,6 +15,10 @@ import { LOGIN_DRAFT_KEY, LOGIN_EMAIL_KEY } from '../../../lib/session-keys';
 import { SocialButtons } from './SocialButtons';
 import { draftOf, readDraft, type LoginDraft } from '../lib/login-draft';
 import { errorText, type Provider } from '../lib/oauth';
+import { watchSignedIn } from '../lib/watch-signed-in';
+
+/** Đã đăng nhập xong hoặc đang có phiên: về nơi `tiep` chỉ, địa chỉ lạ thì về Tổng quan. */
+const enter = () => window.location.replace(afterLogin(new URLSearchParams(window.location.search).get('tiep')));
 
 export function LoginForm({ providers }: { providers: Provider[] }) {
   const t = useTranslations('auth');
@@ -27,6 +32,23 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
   const [draft, setDraft] = useState<LoginDraft>();
   const form = useRef<HTMLFormElement>(null);
   const email = useRef<HTMLInputElement>(null);
+  /** Đang hỏi phiên đăng nhập: chỉ hiện logo, để người đã đăng nhập không thấy form nháy qua. */
+  const [checking, setChecking] = useState(true);
+
+  useEffect(
+    () =>
+      watchSignedIn({
+        win: window,
+        doc: document,
+        check: () => fetchSignedIn(),
+        signedIn: () => {
+          setChecking(true);
+          enter();
+        },
+        signedOut: () => setChecking(false),
+      }),
+    [],
+  );
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -63,7 +85,7 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
       await api(`/api/auth/${mode}`, { method: 'POST', json: mode === 'login' ? { ...fields, remember } : fields });
       if (mode === 'login' && !remember) localStorage.removeItem(LOGIN_EMAIL_KEY);
       else localStorage.setItem(LOGIN_EMAIL_KEY, String(fields.email));
-      window.location.replace(afterLogin(new URLSearchParams(window.location.search).get('tiep')));
+      enter();
     } catch (err) {
       if (mode === 'login' && err instanceof ApiFail && err.code === 'OTP_REQUIRED') setNeedOtp(true);
       else setError(err);
@@ -73,7 +95,7 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
 
   return (
     <div className="center">
-      <form ref={form} className="card auth" onSubmit={submit} method="post">
+      <form ref={form} className={checking ? 'card auth auth--checking' : 'card auth'} onSubmit={submit} method="post">
         <ProductBrand />
         <h1>{t(mode === 'login' ? 'signIn' : 'createShop')}</h1>
         {mode === 'register' && (

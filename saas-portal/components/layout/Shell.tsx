@@ -9,6 +9,7 @@ import type { T } from '../../lib/i18n/messages';
 import { useFormat, useOpenLocales } from '../../lib/i18n/provider';
 import { tabTitle } from '../../features/alerts/lib/alerts';
 import { FLASH_KEY, SHOP_KEY } from '../../lib/session-keys';
+import { announceSignedIn } from '../../lib/announce-signed-in';
 import { confirmLeave, discardAll } from '../../lib/dirty';
 import { isGalleryPath, opensWithoutShop } from '../../lib/shell-paths';
 import { scrollToShow } from '../../lib/scrollToShow';
@@ -435,6 +436,8 @@ export function Shell({ children }: { children: ReactNode }) {
     api<Me>('/api/proxy/auth/me')
       .then((m) => {
         setMe(m);
+        // Mọi đường đăng nhập (mật khẩu, 2FA, đăng ký, lời mời, Google, Facebook) đều kết thúc ở khung này.
+        announceSignedIn();
         const saved = localStorage.getItem(SHOP_KEY);
         setShopId(m.merchants.find((s) => s.id === saved)?.id ?? m.merchants[0]?.id);
       })
