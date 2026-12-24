@@ -114,11 +114,13 @@ export function Orders() {
         <ul className="list list--cols" aria-busy={list.stale}>
           {page.items.map((o) => (
             <li key={o.id} className="card order">
-              <div className="order__head">
-                <strong>{o.code}</strong>
-                <span className={`badge badge--${o.status}`}>{t(`status.${o.status}`)}</span>
-                <span className={`badge badge--pay-${paymentBadge(o, t, format).tone}`}>{paymentBadge(o, t, format).label}</span>
-                <span className="muted">{format.dateTime(o.createdAt)}</span>
+              <div className="order__head order__head--total">
+                <div className="order__tags">
+                  <strong>{o.code}</strong>
+                  <span className={`badge badge--${o.status}`}>{t(`status.${o.status}`)}</span>
+                  <span className={`badge badge--pay-${paymentBadge(o, t, format).tone}`}>{paymentBadge(o, t, format).label}</span>
+                  <span className="muted">{format.dateTime(o.createdAt)}</span>
+                </div>
                 <strong>{format.vnd(o.total)}</strong>
               </div>
               <div>

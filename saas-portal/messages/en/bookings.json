@@ -121,7 +121,7 @@
     "moved": "Time changed",
     "call": "Call",
     "callName": "Call {name}",
-    "more": "More actions for {name}'s booking"
+    "more": "More actions for {name}’s booking"
   },
   "list": {
     "settings": "Booking settings",

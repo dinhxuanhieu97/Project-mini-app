@@ -565,7 +565,7 @@ export function Shell({ children }: { children: ReactNode }) {
                         key={n.href}
                         href={n.href}
                         data-label={n.label}
-                        aria-label={w?.count ? `${n.label}, ${w.label}` : n.label}
+                        aria-label={w?.count ? `${n.label}${format.comma}${w.label}` : n.label}
                         aria-current={isActive(n.href, path) && current?.href === n.href ? 'page' : undefined}
                       >
                         <NavIcon href={n.href} />

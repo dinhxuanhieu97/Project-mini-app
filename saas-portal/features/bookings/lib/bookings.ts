@@ -31,7 +31,7 @@ export function dayGroup(iso: string, t: BT, f: Format, now = Date.now()): { key
   const weekday = f.weekday(iso);
   const date = f.dayMonth(key, key.slice(0, 4) !== today.slice(0, 4));
   const near = ({ [-1]: 'yesterday', 0: 'today', 1: 'tomorrow' } as const)[days as -1 | 0 | 1];
-  return near ? { key, label: t(`near.${near}`), sub: `${weekday}, ${date}` } : { key, label: weekday, sub: date };
+  return near ? { key, label: t(`near.${near}`), sub: `${weekday}${f.comma}${date}` } : { key, label: weekday, sub: date };
 }
 
 export const confirmQuestion = (b: Pick<ManageBooking, 'code'>, next: BookingStatus, t: BT) => t(next === 'no_show' ? 'ask.no_show' : 'ask.cancelled', { code: b.code });
@@ -86,16 +86,15 @@ export function checkShopBooking(f: ShopBookingFields, clientRef: string): { bod
 
 const HINTED: ReadonlySet<string> = new Set(['serviceId', 'date', 'time', 'staffId', 'name', 'phone', 'note']);
 
-export function shopBookingErrors(f: ShopBookingFields, t: BT, range?: { min: string; max: string }): Partial<Record<keyof ShopBookingFields, string>> {
+export function shopBookingErrors(fields: ShopBookingFields, t: BT, f: Pick<Format, 'dayMonth'>, range?: { min: string; max: string }): Partial<Record<keyof ShopBookingFields, string>> {
   const errors: Partial<Record<keyof ShopBookingFields, string>> = {};
-  const result = ShopBookingInput.safeParse(shopBookingBody(f, '00000000-0000-4000-8000-000000000000'));
+  const result = ShopBookingInput.safeParse(shopBookingBody(fields, '00000000-0000-4000-8000-000000000000'));
   if (!result.success) for (const issue of result.error.issues) {
     const key = (issue.path[0] === 'customer' ? issue.path[1] : issue.path[0]) as keyof ShopBookingFields;
     if (HINTED.has(key)) errors[key] = t(`hint.${key}`);
   }
-  if (!errors.date && range && (f.date < range.min || f.date > range.max)) {
-    const display = (value: string) => value.split('-').reverse().join('/');
-    errors.date = t('dateRange', { from: display(range.min), to: display(range.max) });
+  if (!errors.date && range && (fields.date < range.min || fields.date > range.max)) {
+    errors.date = t('dateRange', { from: f.dayMonth(range.min, true), to: f.dayMonth(range.max, true) });
   }
   return errors;
 }

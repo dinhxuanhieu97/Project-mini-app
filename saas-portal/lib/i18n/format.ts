@@ -24,6 +24,8 @@ export function createFormat(locale: Locale) {
   const dayMonthZh = at({ month: 'numeric', day: 'numeric' });
   const dayMonthYearZh = at({ year: 'numeric', month: 'numeric', day: 'numeric' });
   return {
+    /** Dấu phẩy nối hai cụm chữ; tiếng Trung dùng dấu phẩy toàn chiều (S463). */
+    comma: locale === 'zh-CN' ? '，' : ', ',
     number,
     vnd: (n: number) => `${number(n)}đ`,
     /** Bậc để viết số tiền ngắn, từ lớn tới nhỏ: tiếng Trung đếm theo ức và vạn, không theo tỷ và triệu (S424). */
