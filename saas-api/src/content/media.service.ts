@@ -169,6 +169,18 @@ export class MediaService {
     await this.removeFile(merchantId, mediaId);
   }
 
+  /** Xóa dòng DB của các ảnh không còn dùng, trong transaction của shop. Trả về ảnh đã xóa; nơi gọi xóa file sau khi chốt. */
+  async dropUnused(c: PoolClient, ids: string[]): Promise<string[]> {
+    if (!ids.length) return [];
+    const r = await c.query(`DELETE FROM media md WHERE md.id = ANY($1::uuid[]) AND NOT ${inUseSql('md.id')} RETURNING md.id`, [ids]);
+    return r.rows.map((x) => x.id as string);
+  }
+
+  /** Xóa file của nhiều ảnh. Lỗi đĩa không làm hỏng việc đã chốt trong DB. */
+  async removeFiles(merchantId: string, ids: string[]): Promise<void> {
+    await Promise.all(ids.map((id) => this.removeFile(merchantId, id).catch(() => undefined)));
+  }
+
   /**
    * Ảnh không còn nơi nào dùng (xem `inUse`). dryRun (mặc định): chỉ liệt kê. Ngược lại xóa đúng các ảnh đó.
    * `orphans` là ảnh rảnh (dryRun) hoặc ảnh đã xóa thật; `deleted` là số ảnh đã xóa.

@@ -2,17 +2,20 @@
 import type { TemplateView } from '@saas/schema';
 import Link from 'next/link';
 import { InputIcon } from '../../../components/ui/InputIcon';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { ApiFail, api } from '../../../lib/client';
-import { FLASH_KEY, SHOP_KEY } from '../../../lib/session-keys';
+import { useInShell } from '../../../components/layout/Shell';
 import { ErrorBox } from '../../../components/ui/ui';
 import { PhonePreview } from './TemplatePhone';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { LegalNotice } from '../../../components/ui/LegalNotice';
 import { useTemplateText } from './useTemplateText';
+import { enterNewShop, openNewShop } from '../lib/new-shop';
 import { shopLimitMessage, type ShopQuota } from '../lib/shop-limit';
 
+/** Tạo cửa hàng đầu tiên từ mẫu. Đã có cửa hàng thì trang xem trước mẫu có đủ lựa chọn (`UseTemplate`). */
 export function CreateShop({ template }: { template: TemplateView }) {
   const t = useTranslations('templates');
   const ex = useTranslations('common.example');
@@ -23,6 +26,11 @@ export function CreateShop({ template }: { template: TemplateView }) {
   const [error, setError] = useState<unknown>();
   const [quota, setQuota] = useState<ShopQuota>();
   const limitMessage = shopLimitMessage(quota, t);
+  const hasShop = useInShell();
+  const router = useRouter();
+  useEffect(() => {
+    if (hasShop) router.replace(`/kho-mau/${template.slug}`);
+  }, [hasShop, router, template.slug]);
 
   useEffect(() => {
     // Không dùng api(): khách chưa đăng nhập vẫn phải ở lại trang này.
@@ -41,14 +49,14 @@ export function CreateShop({ template }: { template: TemplateView }) {
     if (limitMessage) return;
     setBusy(true);
     setError(undefined);
-    const fields = { ...Object.fromEntries(new FormData(e.currentTarget)), templateSlug: template.slug };
+    const form = new FormData(e.currentTarget);
     try {
-      const id = signedIn
-        ? (await api<{ id: string }>('/api/proxy/manage/shops', { method: 'POST', json: fields })).id
-        : (await api<{ merchants: { id: string }[] }>('/api/auth/register', { method: 'POST', json: fields })).merchants[0]!.id;
-      localStorage.setItem(SHOP_KEY, id);
-      sessionStorage.setItem(FLASH_KEY, t('create.done'));
-      window.location.assign('/builder');
+      if (signedIn) {
+        await openNewShop({ shopName: String(form.get('shopName')), templateSlug: template.slug, importSample: form.has('importSample') }, t('create.done'));
+      } else {
+        const made = await api<{ merchants: { id: string }[] }>('/api/auth/register', { method: 'POST', json: { ...Object.fromEntries(form), templateSlug: template.slug } });
+        enterNewShop(made.merchants[0]!.id, t('create.done'));
+      }
     } catch (err) {
       setError(
         err instanceof ApiFail && err.code === 'EMAIL_TAKEN' ? new Error(t('create.emailTaken')) : err,
@@ -57,7 +65,7 @@ export function CreateShop({ template }: { template: TemplateView }) {
     }
   }
 
-  if (signedIn === undefined) return <div className="g-skel" style={{ height: 420 }} aria-label={t('loading')} />;
+  if (signedIn === undefined || hasShop) return <div className="g-skel" style={{ height: 420 }} aria-label={t('loading')} />;
   return (
     <form className="card g-form" onSubmit={submit} method="post">
       <h1>{t('create.title')}</h1>
@@ -108,6 +116,15 @@ export function CreateShop({ template }: { template: TemplateView }) {
           </label>
         </>
       )}
+      {signedIn && (
+        <label className="g-use__pick">
+          <input type="checkbox" name="importSample" defaultChecked />
+          <span>
+            <strong>{t('use.newDemo')}</strong>
+            <small className="muted">{t('use.newDemoHelp')}</small>
+          </span>
+        </label>
+      )}
       <button className="btn" disabled={busy || !!limitMessage}>
         {t(busy ? 'create.creating' : 'create.submit')}
       </button>
@@ -117,7 +134,7 @@ export function CreateShop({ template }: { template: TemplateView }) {
           {t('create.haveAccount')}
         </Link>
       )}
-      <p className="muted g-note">{t('create.note')}</p>
+      {!signedIn && <p className="muted g-note">{t('create.note')}</p>}
     </form>
   );
 }

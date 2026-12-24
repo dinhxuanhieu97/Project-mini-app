@@ -159,6 +159,11 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Ảnh không tồn tại trong cửa hàng', 'The image is not in this shop', '店铺中没有该图片'],
   ['Danh mục không thể là cha của chính nó', 'A category can’t be inside itself', '分类不能是自己的上级'],
   ['Danh mục không tồn tại trong cửa hàng', 'The category is not in this shop', '店铺中没有该分类'],
+  [
+    'Danh mục này đang chờ xuất bản. Xuất bản xong rồi chuyển hàng đang bán vào',
+    'This category is waiting to be published. Publish first, then move live items into it',
+    '该分类正在等待发布。请先发布，再将在售内容移入',
+  ],
   ['Danh mục chỉ có 2 cấp', 'Categories have only 2 levels', '分类最多两级'],
   ['Danh mục đang có danh mục con nên không thể làm danh mục con', 'This category has subcategories, so it can’t be a subcategory', '该分类下有子分类，因此不能作为子分类'],
   ['Danh mục còn sản phẩm hoặc danh mục con. Chuyển chúng sang nơi khác rồi xóa.', 'This category still has products or subcategories. Move them first, then delete it.', '该分类下仍有商品或子分类。请先移走再删除。'],

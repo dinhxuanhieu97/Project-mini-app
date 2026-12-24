@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { filterTemplates, industries } from '../lib/templates';
 import { useTemplateText } from './useTemplateText';
-import { TemplateCard, type PickAction } from './TemplateCard';
+import { TemplateCard } from './TemplateCard';
 
 /** Số thẻ vẽ sẵn từ máy chủ, đủ hàng đầu ở màn rộng nhất. */
 const FIRST_ROW = 4;
 
-/** Danh sách mẫu có tìm kiếm và lọc ngành. Dùng chung cho Kho mẫu và bước chọn mẫu mới của cửa hàng đang có (`pick`). */
-export function Gallery({ templates, pick }: { templates: TemplateView[]; pick?: (t: TemplateView) => PickAction }) {
+/** Danh sách mẫu có tìm kiếm và lọc ngành. Chưa có cửa hàng hay đang đổi mẫu đều chọn ở đây. */
+export function Gallery({ templates }: { templates: TemplateView[] }) {
   const t = useTranslations('templates');
   const textOf = useTemplateText();
   const [query, setQuery] = useState('');
@@ -35,7 +35,7 @@ export function Gallery({ templates, pick }: { templates: TemplateView[]; pick?:
       {shown.length ? (
         <div className="g-grid">
           {shown.map((x, i) => (
-            <TemplateCard key={x.slug} template={x} pick={pick?.(x)} eager={i < FIRST_ROW} />
+            <TemplateCard key={x.slug} template={x} eager={i < FIRST_ROW} />
           ))}
         </div>
       ) : (

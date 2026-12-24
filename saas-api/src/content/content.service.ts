@@ -10,6 +10,7 @@ import { publicVoucher, runningVouchers } from '../vouchers/rule';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { lockStock, publicStock, readStock, saveStock } from '../stock/stock';
 import { MediaService } from './media.service';
+import { DRAFT_SHOWN } from './staged';
 
 /** Số mục tối đa mỗi loại ở API công khai. Sản phẩm và danh mục trả đủ để trang danh mục lọc được; loại khác chỉ cần phần đầu. */
 const PUBLIC_LIMIT: Record<ContentKind, number> = { banner: 50, service: 50, promotion: 50, post: 50, category: 200, product: 500, branch: 50 };
@@ -56,8 +57,13 @@ async function checkRefs(c: PoolClient, merchantId: string, kind: ContentKind, i
   if (kind === 'category') await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`category:${merchantId}`]);
   if (!item.parentId) return;
   if (item.parentId === id) throw parentError('Danh mục không thể là cha của chính nó');
-  const p = await c.query('SELECT kind, parent_id FROM content_items WHERE id = $1', [item.parentId]);
+  const p = await c.query('SELECT kind, parent_id, staged FROM content_items WHERE id = $1', [item.parentId]);
   if (p.rows[0]?.kind !== 'category') throw parentError('Danh mục không tồn tại trong cửa hàng');
+  if (id && ['add', 'add_hidden'].includes(p.rows[0].staged)) {
+    // Khách chưa thấy danh mục này, chuyển hàng đang bán vào thì hàng biến mất khỏi bản đang chạy.
+    const live = await c.query('SELECT 1 FROM content_items WHERE id = $1 AND visible', [id]);
+    if (live.rowCount) throw parentError('Danh mục này đang chờ xuất bản. Xuất bản xong rồi chuyển hàng đang bán vào');
+  }
   if (kind === 'category') {
     if (p.rows[0].parent_id) throw parentError('Danh mục chỉ có 2 cấp');
     if (id) {
@@ -82,6 +88,13 @@ export const SHOWN = `i.visible AND NOT EXISTS (
   SELECT 1 FROM content_items p LEFT JOIN content_items g ON g.id = p.parent_id
   WHERE p.id = i.parent_id AND (NOT p.visible OR g.visible IS FALSE))`;
 
+/** Mã xem thử đọc nội dung theo bản nháp. */
+const shownFor = (preview: unknown) => (preview === undefined ? SHOWN : DRAFT_SHOWN);
+
+/** Hàng demo chờ xuất bản giữ `visible = false`; bật tắt thì đổi giữa `add` và `add_hidden`, khách không thấy gì. */
+const IS_DEMO = "coalesce(staged IN ('add', 'add_hidden'), false)";
+const stagedAs = (visible: string) => `CASE WHEN ${IS_DEMO} THEN CASE WHEN ${visible} THEN 'add' ELSE 'add_hidden' END ELSE staged END`;
+
 /** Public API chỉ phục vụ shop đang hoạt động và đã xuất bản. */
 export async function assertLive(c: PoolClient, merchantId: string) {
   const live = await c.query(
@@ -92,7 +105,7 @@ export async function assertLive(c: PoolClient, merchantId: string) {
   if (!live.rowCount) throw notFound('Cửa hàng chưa xuất bản hoặc không tồn tại');
 }
 
-const COLUMNS = 'id, kind, title, data, image_id, parent_id, sort_order, visible, trashed_at, created_at, updated_at';
+const COLUMNS = 'id, kind, title, data, image_id, parent_id, sort_order, visible, staged, trashed_at, created_at, updated_at';
 
 interface ContentView {
   id: string;
@@ -104,7 +117,10 @@ interface ContentView {
   parentId: string | null;
   gallery: { id: string; url: string }[];
   sortOrder: number;
+  /** Hàng demo chờ xuất bản: trạng thái sẽ có sau khi xuất bản. */
   visible: boolean;
+  /** Chờ xuất bản sau khi đổi mẫu: `add` sẽ có, `remove` sẽ gỡ; null = không chờ. */
+  staged: 'add' | 'remove' | null;
   /** Lúc vào thùng rác; null = không ở thùng rác. */
   trashedAt: string | null;
   createdAt: string;
@@ -140,7 +156,8 @@ export class ContentService {
       parentId: r.parent_id as string | null,
       gallery: ((r.data.gallery as string[] | undefined) ?? []).map((id) => ({ id, url: this.media.url(merchantId, id) })),
       sortOrder: r.sort_order,
-      visible: r.visible,
+      visible: r.visible || r.staged === 'add',
+      staged: r.staged === 'add_hidden' ? 'add' : r.staged,
       trashedAt: r.trashed_at ? new Date(r.trashed_at).toISOString() : null,
       createdAt: new Date(r.created_at).toISOString(),
       updatedAt: new Date(r.updated_at).toISOString(),
@@ -188,8 +205,9 @@ export class ContentService {
       .withMerchant(merchantId, async (c) => {
         await checkRefs(c, merchantId, kind, item, id);
         const r = await c.query(
-          `UPDATE content_items SET title = $3, data = $4, image_id = $5, sort_order = $6, visible = $7, parent_id = $8,
-             updated_at = CASE WHEN ROW(title, data, image_id, sort_order, visible, parent_id)
+          `UPDATE content_items SET title = $3, data = $4, image_id = $5, sort_order = $6, parent_id = $8,
+             visible = $7 AND NOT ${IS_DEMO}, staged = ${stagedAs('$7')},
+             updated_at = CASE WHEN ROW(title, data, image_id, sort_order, visible OR staged IS NOT DISTINCT FROM 'add', parent_id)
                IS DISTINCT FROM ROW($3, $4, $5, $6, $7, $8) THEN now() ELSE updated_at END
            WHERE id = $1 AND kind = $2 AND trashed_at IS NULL RETURNING ${COLUMNS}`,
           [id, kind, item.title, item.data, item.imageId, item.sortOrder, item.visible, item.parentId],
@@ -225,8 +243,8 @@ export class ContentService {
       if (!cur.rows[0]) throw notFound('Không tìm thấy sản phẩm');
       if (cur.rows[0].trashed_at && status !== 'trash') await this.entitlements.assertRoom(c, 'items.product');
       const r = await c.query(
-        `UPDATE content_items SET visible = $2, trashed_at = CASE WHEN $3 THEN COALESCE(trashed_at, now()) END,
-           updated_at = CASE WHEN visible IS DISTINCT FROM $2 OR (trashed_at IS NOT NULL) IS DISTINCT FROM $3 THEN now() ELSE updated_at END
+        `UPDATE content_items SET visible = $2 AND NOT ${IS_DEMO}, staged = CASE WHEN $3 THEN NULL ELSE ${stagedAs('$2')} END, trashed_at = CASE WHEN $3 THEN COALESCE(trashed_at, now()) END,
+           updated_at = CASE WHEN (visible OR staged IS NOT DISTINCT FROM 'add') IS DISTINCT FROM $2 OR (trashed_at IS NOT NULL) IS DISTINCT FROM $3 THEN now() ELSE updated_at END
          WHERE id = $1 RETURNING ${COLUMNS}`,
         [id, status === 'published', status === 'trash'],
       );
@@ -265,11 +283,12 @@ export class ContentService {
   publicContent(merchantId: string, preview?: unknown): Promise<PublicContent> {
     return this.db.withMerchant(merchantId, async (c) => {
       await this.assertReadable(c, merchantId, preview);
+      const shown = shownFor(preview);
 
       const of = async (kind: ContentKind, order = 'sort_order, created_at, id') => {
         const r = await c.query(
           `SELECT id, title, data, image_id, parent_id, created_at FROM content_items i
-           WHERE kind = $1 AND ${SHOWN} ORDER BY ${order} LIMIT ${PUBLIC_LIMIT[kind]}`,
+           WHERE kind = $1 AND ${shown} ORDER BY ${order} LIMIT ${PUBLIC_LIMIT[kind]}`,
           [kind],
         );
         return r.rows.map((row) => ({
@@ -318,7 +337,7 @@ export class ContentService {
   publicPost(merchantId: string, id: string, preview?: unknown): Promise<PublicPost> {
     return this.db.withMerchant(merchantId, async (c) => {
       await this.assertReadable(c, merchantId, preview);
-      const r = await c.query(`SELECT title, data, image_id FROM content_items i WHERE id = $1 AND kind = 'post' AND ${SHOWN}`, [id]);
+      const r = await c.query(`SELECT title, data, image_id FROM content_items i WHERE id = $1 AND kind = 'post' AND ${shownFor(preview)}`, [id]);
       const row = r.rows[0];
       if (!row) throw notFound('Bài viết không còn hiển thị');
       return { id, title: row.title, ...row.data, ...(row.image_id ? { imageUrl: this.media.url(merchantId, row.image_id) } : {}) };
@@ -329,7 +348,7 @@ export class ContentService {
     return this.db.withMerchant(merchantId, async (c) => {
       await this.assertReadable(c, merchantId, preview);
       const r = await c.query(
-        `SELECT title, data, image_id, parent_id FROM content_items i WHERE id = $1 AND kind = 'product' AND ${SHOWN}`,
+        `SELECT title, data, image_id, parent_id FROM content_items i WHERE id = $1 AND kind = 'product' AND ${shownFor(preview)}`,
         [id],
       );
       const row = r.rows[0];

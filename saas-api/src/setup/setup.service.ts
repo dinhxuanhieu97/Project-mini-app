@@ -20,6 +20,7 @@ export class SetupService {
            (SELECT count(*)::int FROM content_items WHERE kind = 'product' AND trashed_at IS NULL) AS "products",
            (SELECT count(*)::int FROM content_items i
              WHERE a.template_id IS NOT NULL
+               AND i.staged IS DISTINCT FROM 'remove'
                AND i.created_at = m.created_at AND i.updated_at = i.created_at) AS "sampleLeft",
            a.published_release_id IS NOT NULL AS "published",
            EXISTS (SELECT 1 FROM booking_settings WHERE enabled) AS "bookingEnabled",
