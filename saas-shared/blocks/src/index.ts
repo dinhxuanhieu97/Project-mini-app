@@ -3,6 +3,7 @@ export * from './boundary';
 export * from './catalog';
 export * from './data';
 export * from './icons';
+export * from './image-retry';
 export * from './pages';
 export * from './qr';
 export * from './render';

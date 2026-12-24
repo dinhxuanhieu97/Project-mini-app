@@ -1,5 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Ip, Param, Post, Res, UseGuards } from '@nestjs/common';
-import type { Response } from 'express';
+import { Body, Controller, Delete, Get, HttpCode, Ip, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { ALL_ROLES, Auth, AuthContext, AuthGuard, BuilderWrite, MerchantRoles } from '../auth/auth.guard';
 import { assertUuid, badRequest } from '../common/errors';
 import { SampleImagesService } from './sample-images.service';
@@ -23,13 +23,18 @@ export class PublicTemplatesController {
   }
 
   @Get(':slug/images/:n')
-  image(@Param('slug') slug: string, @Param('n') n: string, @Res() res: Response) {
-    const data = this.templates.image(slug, /^\d{1,3}$/.test(n) ? Number(n) : -1);
+  image(@Param('slug') slug: string, @Param('n') n: string, @Query('v') v: unknown, @Req() req: Request, @Res() res: Response) {
+    const index = /^\d{1,3}$/.test(n) ? Number(n) : -1;
+    // Chỉ máy nói rõ nhận WebP mới được gửi WebP; `*/*` thì gửi JPEG.
+    const webp = /\bimage\/webp\b/.test(req.get('accept') ?? '');
+    const data = this.templates.image(slug, index, webp ? 'webp' : 'jpg');
+    const current = v === this.templates.imageVersion(slug, index);
+    res.vary('Accept');
     res.set({
-      'Content-Type': 'image/jpeg',
+      'Content-Type': webp ? 'image/webp' : 'image/jpeg',
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'",
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': current ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
     });
     res.send(data);
   }

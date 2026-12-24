@@ -39,6 +39,26 @@ describe('Kho mẫu', () => {
     await http.get('/v1/public/templates/spa/images/-1').expect(404);
   });
 
+  it('ảnh xem mẫu: máy nhận WebP được bản nhẹ, đường dẫn có dấu nội dung thì giữ một năm (S460)', async () => {
+    const { body } = await http.get('/v1/public/templates/tu-do').expect(200);
+    const path = pathOf(body.content.banners[0].imageUrl);
+    const webp = await http.get(path).set('accept', 'image/avif,image/webp,*/*;q=0.8').expect(200);
+    const jpg = await http.get(path).set('accept', '*/*').expect(200);
+    expect(sniffImage(webp.body as Buffer)).toBe('image/webp');
+    expect(webp.headers['content-type']).toBe('image/webp');
+    expect(sniffImage(jpg.body as Buffer)).toBe('image/jpeg');
+    expect((webp.body as Buffer).length).toBeLessThan((jpg.body as Buffer).length);
+    for (const r of [webp, jpg]) {
+      expect(r.headers.vary).toMatch(/Accept/);
+      expect(r.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    }
+    // Dấu cũ hoặc không có dấu: chỉ giữ một giờ, để không giữ nhầm ảnh cũ.
+    for (const old of ['', '?v=photo3']) {
+      const r = await http.get(`${path.split('?')[0]}${old}`).expect(200);
+      expect(r.headers['cache-control']).toBe('public, max-age=3600');
+    }
+  });
+
   it('xem một mẫu có mô tả sản phẩm và nội dung bài để Mini App mở trang chi tiết; danh sách thì không (S336)', async () => {
     const list = (await http.get('/v1/public/templates').expect(200)).body as TemplateView[];
     expect(list.every((v) => v.details === undefined)).toBe(true);
