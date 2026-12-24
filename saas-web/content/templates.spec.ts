@@ -4,7 +4,9 @@ import { solidHeaders, templateBackdrop, templateIndustries, templates, template
 
 // Đối chiếu với Kho mẫu thật của hệ thống.
 const source = (file: string) => readFileSync(join(__dirname, '../../saas-api/src/templates', file), 'utf8');
-const catalog = source('catalog.ts').replace(/^  \.\.\.banLe([A-Z]),$/gm, (_, group: string) => source(`ban-le-${group.toLowerCase()}.ts`));
+const main = source('catalog.ts');
+/** Dòng `...tenMau,` là mẫu khai ở file riêng: thay bằng nội dung file ghi trong import. */
+const catalog = main.replace(/^  \.\.\.(\w+),$/gm, (_, name: string) => source(`${new RegExp(`import \\{ ${name} \\} from '\\./([^']+)'`).exec(main)![1]}.ts`));
 const real = [...catalog.matchAll(/slug: '([^']+)', name: '([^']+)', industry: '([^']+)',\s*\n\s*summary: '([^']+)',\s*\n\s*color: '([^']+)'/g)].map((m) => ({
   slug: m[1],
   name: m[2],

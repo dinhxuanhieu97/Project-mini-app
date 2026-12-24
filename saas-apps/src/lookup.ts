@@ -13,7 +13,7 @@ export type LookupErrors = Partial<Record<LookupField, string>>;
 
 export const NOT_FOUND = 'Không tìm thấy hồ sơ khớp mã biên nhận và 4 số cuối điện thoại. Kiểm tra lại giấy biên nhận.';
 export const OFFLINE = 'Chưa tra được. Kiểm tra mạng rồi bấm Thử lại.';
-export const CLOSED = 'Cơ quan chưa mở tra cứu hồ sơ qua ứng dụng.';
+export const CLOSED = 'Đơn vị chưa mở tra cứu hồ sơ qua ứng dụng.';
 
 export function checkLookup(d: LookupDraft): LookupErrors {
   const r = DossierLookupInput.safeParse(d);
