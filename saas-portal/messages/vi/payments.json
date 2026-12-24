@@ -53,7 +53,7 @@
     "title": "Nhận tiền qua {name}",
     "ownerOnly": "Chỉ chủ cửa hàng được thay đổi.",
     "sandbox": "Đang ở chế độ thử của {name}: khách trả bằng tiền thử, cửa hàng không nhận được tiền thật.",
-    "webOnly": "Khách mua trên trang web của cửa hàng trả được bằng {name}. Khách mua trong Zalo thì chưa, họ vẫn trả khi nhận hàng hoặc chuyển khoản.",
+    "webOnly": "Khách mua trên trang web của cửa hàng trả được bằng {name}. Khách mua trong Mini App Zalo thì chưa, họ vẫn trả khi nhận hàng hoặc chuyển khoản.",
     "on": "Đang nhận",
     "linked": "{label} {id}, kết nối từ {date}.",
     "notLinked": "Cửa hàng chưa kết nối {name}.",
@@ -74,6 +74,7 @@
   "zalopay": {
     "intro": "Khách quét mã QR bằng ZaloPay hoặc app ngân hàng. Tiền vào thẳng tài khoản ZaloPay của cửa hàng, nền tảng không giữ tiền.",
     "rejected": "ZaloPay vừa từ chối khóa của cửa hàng nên khách không trả tiền được. Bấm “Đổi thông tin kết nối” và nhập lại.",
+    "callbackRejected": "Đơn trả bằng ZaloPay đang được ghi nhận chậm vì Key 2 đã nhập không khớp. Tiền vẫn vào tài khoản của cửa hàng. Bấm “Đổi thông tin kết nối” và nhập lại cả ba thông tin.",
     "step1": "Đăng ký tài khoản người bán với ZaloPay và chờ duyệt. Ví ZaloPay cá nhân không dùng được ở đây.",
     "step2": "Trong trang quản lý bán hàng của ZaloPay, lấy ba thông tin: App ID, Key 1 và Key 2. Không thấy thì hỏi nhân viên ZaloPay phụ trách cửa hàng.",
     "step3": "Dán vào đây. Hai khóa này dùng để nhận tiền: chỉ nhập ở trang này, đừng gửi cho ai.",
@@ -85,6 +86,7 @@
   "momo": {
     "intro": "Khách quét mã QR bằng MoMo. Tiền vào thẳng tài khoản MoMo doanh nghiệp của cửa hàng, nền tảng không giữ tiền.",
     "rejected": "MoMo vừa từ chối nên khách không trả tiền được. Hỏi nhân viên MoMo phụ trách xem cửa hàng đã được mở quyền lấy mã QR (qrCodeUrl) chưa. Nếu đã mở, bấm “Đổi thông tin kết nối” và nhập lại.",
+    "callbackRejected": "Đơn trả bằng MoMo đang được ghi nhận chậm vì thông tin đã nhập không khớp. Tiền vẫn vào tài khoản của cửa hàng. Bấm “Đổi thông tin kết nối” và nhập lại cả ba thông tin.",
     "step1": "Đăng ký tài khoản MoMo doanh nghiệp và chờ duyệt. Ví MoMo cá nhân không dùng được ở đây.",
     "step2": "Nhờ nhân viên MoMo phụ trách mở quyền lấy mã QR, MoMo gọi là “qrCodeUrl”. Chưa mở thì khách không thấy mã để quét.",
     "step3": "Trong trang doanh nghiệp của MoMo, lấy ba thông tin: Partner Code, Access Key và Secret Key. Không thấy thì hỏi nhân viên MoMo.",

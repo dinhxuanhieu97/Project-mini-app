@@ -111,6 +111,11 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
               {text('rejected')}
             </div>
           )}
+          {linked.callbackRejected && (
+            <div className="alert alert--error" role="alert">
+              {text('callbackRejected')}
+            </div>
+          )}
         </>
       )}
       {!linked && !isOwner && <p>{t('notLinked', { name })}</p>}

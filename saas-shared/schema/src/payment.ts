@@ -119,6 +119,8 @@ export const GatewayView = z.object({
   connectedAt: z.iso.datetime(),
   /** Cổng vừa từ chối khóa hoặc chưa cấp quyền mã QR: khách không tạo được mã cho tới khi nối lại. */
   rejected: z.boolean(),
+  /** Tiền vẫn về nhưng lời báo của cổng không khớp khóa đã lưu: đơn ghi nhận chậm cho tới khi nối lại. */
+  callbackRejected: z.boolean(),
 });
 export type GatewayView = z.infer<typeof GatewayView>;
 

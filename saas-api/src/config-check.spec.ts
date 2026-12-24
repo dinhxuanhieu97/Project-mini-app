@@ -8,6 +8,7 @@ const prod: ConfigForCheck = {
   jwtSecret: 'a'.repeat(40),
   secretKey: 'b'.repeat(40),
   alertIntervalMs: 10000,
+  paymentCheckIntervalMs: 10000,
   portalUrl: 'https://portal.example.vn',
   publicBaseUrl: 'https://api.example.vn',
   corsOrigins: ['https://h5.zdn.vn'],
@@ -18,6 +19,13 @@ const prod: ConfigForCheck = {
 describe('checkConfig', () => {
   it('cấu hình production đầy đủ: không lỗi, không cảnh báo', () => {
     expect(checkConfig(prod)).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('tắt việc hỏi lại cổng khi cổng đang mở thì cảnh báo, cổng tắt thì thôi', () => {
+    const off = { ...prod, paymentCheckIntervalMs: 0 };
+    expect(checkConfig(off).warnings).toEqual([]);
+    expect(checkConfig({ ...off, rawZaloPay: 'production' }).warnings).toEqual([expect.stringContaining('PAYMENT_CHECK_INTERVAL_MS')]);
+    expect(checkConfig({ ...prod, paymentCheckIntervalMs: Number('abc') }).errors).toEqual(['PAYMENT_CHECK_INTERVAL_MS không hợp lệ']);
   });
 
   it('bắt các lỗi hay gặp khi triển khai', () => {

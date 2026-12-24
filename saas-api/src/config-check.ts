@@ -11,6 +11,7 @@ export interface ConfigForCheck {
   jwtSecret: string;
   secretKey: string;
   alertIntervalMs: number;
+  paymentCheckIntervalMs: number;
   portalUrl: string;
   publicBaseUrl: string;
   corsOrigins: string[];
@@ -63,6 +64,7 @@ export function checkConfig(c: ConfigForCheck): { errors: string[]; warnings: st
   const warnings: string[] = [];
   if (!Number.isInteger(c.port) || c.port < 1 || c.port > 65535) errors.push('PORT không hợp lệ');
   if (!Number.isFinite(c.alertIntervalMs) || c.alertIntervalMs < 0) errors.push('ALERT_INTERVAL_MS không hợp lệ');
+  if (!Number.isFinite(c.paymentCheckIntervalMs) || c.paymentCheckIntervalMs < 0) errors.push('PAYMENT_CHECK_INTERVAL_MS không hợp lệ');
   if (c.jwtSecret.length < 32) errors.push('JWT_SECRET phải dài ít nhất 32 ký tự');
   if (c.secretKey.length < 32) errors.push('SECRET_KEY phải dài ít nhất 32 ký tự');
   if (c.jwtSecret === c.secretKey) errors.push('JWT_SECRET và SECRET_KEY phải khác nhau');
@@ -94,6 +96,7 @@ export function checkConfig(c: ConfigForCheck): { errors: string[]; warnings: st
   if (!c.platformSmtp) warnings.push('Chưa đặt PLATFORM_SMTP_*: không gửi được thư quên mật khẩu, xác minh email, nhắc gia hạn');
   if (!c.platformBank) warnings.push('Chưa đặt PLATFORM_BANK_*: tắt nạp Credit');
   for (const [name, raw, label] of gatewayEnvs(c)) if (raw === 'sandbox') warnings.push(`${name}_ENV=sandbox: khách trả qua ${label} bằng tiền thử, cửa hàng không nhận được tiền thật`);
+  if (c.paymentCheckIntervalMs < 1000 && gatewayEnvs(c).some(([, raw]) => raw === 'sandbox' || raw === 'production')) warnings.push('PAYMENT_CHECK_INTERVAL_MS dưới 1000: tắt việc hỏi lại cổng, đơn không được ghi nhận nếu lời báo tiền không tới');
   if (c.rawMailLog === '1') warnings.push('MAIL_LOG=1 bị bỏ qua ở production');
   return { errors, warnings };
 }
