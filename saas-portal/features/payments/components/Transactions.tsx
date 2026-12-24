@@ -195,7 +195,7 @@ function OrderPicker({ merchantId, txn, busy, onPick, onClose }: { merchantId: s
       <strong>{tr('pick', { amount: format.vnd(txn.amount) })}</strong>
       <label className="field">
         <span>{tr('search')}</span>
-        <input type="search" autoFocus value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} />
+        <input type="search" placeholder={tr('searchExample')} autoFocus value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} />
       </label>
       <ErrorBox error={error} />
       {!items ? (

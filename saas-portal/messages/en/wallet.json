@@ -73,7 +73,9 @@
       "personName": "Enter the buyer’s full name.",
       "address": "Enter the address.",
       "email": "Enter a valid email address for invoices."
-    }
+    },
+    "companyExample": "e.g. Moc Flower Co., Ltd",
+    "addressExample": "e.g. 12 Le Loi, Ben Thanh Ward, Ho Chi Minh City"
   },
   "waiting": "{name} is waiting for payment: once your top-up covers the price, it is bought automatically. To top up for something else, cancel that purchase in <addons>Add-ons</addons> first."
 }

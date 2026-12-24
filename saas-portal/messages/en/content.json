@@ -8,7 +8,11 @@
       "subtitle": "Subtitle",
       "link": "When tapped, open"
     },
-    "editLabel": "Edit banner"
+    "editLabel": "Edit banner",
+    "titleExample": "e.g. Grand opening, 20% off",
+    "examples": {
+      "subtitle": "e.g. This week only"
+    }
   },
   "service": {
     "title": "Services",
@@ -24,7 +28,14 @@
     "hints": {
       "originalPrice": "Leave empty if there is no discount"
     },
-    "editLabel": "Edit service"
+    "editLabel": "Edit service",
+    "titleExample": "e.g. Relaxing hair wash",
+    "examples": {
+      "price": "e.g. 150,000",
+      "originalPrice": "e.g. 200,000",
+      "sessions": "e.g. 10",
+      "durationMin": "e.g. 60"
+    }
   },
   "promotion": {
     "title": "Offers",
@@ -42,7 +53,14 @@
       "label": "Example: Giảm đến (Up to)",
       "highlight": "Example: 30%"
     },
-    "editLabel": "Edit offer"
+    "editLabel": "Edit offer",
+    "titleExample": "e.g. Weekend deal",
+    "examples": {
+      "label": "e.g. New customers",
+      "highlight": "e.g. 20% off",
+      "note": "e.g. Until 31 December",
+      "ctaLabel": "e.g. Book now"
+    }
   },
   "post": {
     "title": "News",
@@ -54,7 +72,12 @@
       "publishedAt": "Publish date",
       "body": "Content"
     },
-    "editLabel": "Edit post"
+    "editLabel": "Edit post",
+    "titleExample": "e.g. Our holiday opening hours",
+    "examples": {
+      "tag": "e.g. Notice",
+      "body": "e.g. We are closed from 28 to 31 January."
+    }
   },
   "branch": {
     "title": "Branches",
@@ -69,7 +92,13 @@
     "hints": {
       "hours": "Example: 9:00–20:00"
     },
-    "editLabel": "Edit branch"
+    "editLabel": "Edit branch",
+    "titleExample": "e.g. District 1 branch",
+    "examples": {
+      "address": "e.g. 12 Le Loi, Ben Thanh Ward, Ho Chi Minh City",
+      "phone": "e.g. 0912345678",
+      "hours": "e.g. 8:00–21:00 daily"
+    }
   },
   "category": {
     "title": "Categories",
@@ -78,7 +107,8 @@
     "empty": "No categories yet. Create one so customers find products faster.",
     "parent": "Parent category",
     "parentNone": "None (main category)",
-    "editLabel": "Edit category"
+    "editLabel": "Edit category",
+    "titleExample": "e.g. Drinks"
   },
   "product": {
     "title": "Products",
@@ -99,7 +129,14 @@
       "originalPrice": "Leave empty if there is no discount",
       "unit": "Example: Chai 30ml (30 ml bottle)"
     },
-    "editLabel": "Edit product"
+    "editLabel": "Edit product",
+    "titleExample": "e.g. Peach orange lemongrass tea",
+    "examples": {
+      "price": "e.g. 35,000",
+      "originalPrice": "e.g. 45,000",
+      "unit": "e.g. cup, box, piece",
+      "description": "e.g. Sweet and sour, made daily with fresh peach."
+    }
   },
   "status": {
     "label": "Filter by status",
@@ -183,10 +220,10 @@
   },
   "variants": {
     "title": "Variants ({n}/{max})",
-    "help": "Use this when a product comes in several sizes, colors or volumes. Customers choose a variant before adding it to the cart. With variants, the product’s own price, original price and unit are no longer used (each variant has its own name and price); the list shows the lowest price.",
-    "namePlaceholder": "Variant name, e.g. Size M",
+    "help": "Use this when a product comes in several sizes, colors or volumes. Customers choose a variant before adding it to the cart. With variants, the product’s own price, original price and unit are no longer used (each variant needs its own name and price); the list shows the lowest price.",
+    "namePlaceholder": "Name, e.g. M",
     "name": "Name of variant {n}",
-    "pricePlaceholder": "Price (đ)",
+    "pricePlaceholder": "Price e.g. 35,000",
     "price": "Price of variant {n} (đ)",
     "left": "In stock",
     "stock": "Stock of variant {n}",

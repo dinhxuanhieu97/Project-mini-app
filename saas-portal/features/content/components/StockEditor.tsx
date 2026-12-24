@@ -30,6 +30,7 @@ interface Product {
 export function StockEditor<T extends Product>({ item, canEdit, merchantId, onSaved, onStale }: { item: T; canEdit: boolean; merchantId: string; onSaved: (item: T) => void; onStale: () => Promise<unknown> }) {
   const t = useTranslations('content');
   const common = useTranslations('common');
+  const ex = useTranslations('common.example');
   const { number } = useFormat();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [open, setOpen] = useState(false);
@@ -97,7 +98,7 @@ export function StockEditor<T extends Product>({ item, canEdit, merchantId, onSa
       ) : (
         <div className="stock__line">
           <span>{t('stock.left')}</span>
-          {canEdit ? <QuantityInput label={t('stock.of', { name: item.title })} max={MAX_STOCK} value={rows[0]!.text} onChange={(text) => edit('', text)} /> : <strong>{number(rows[0]!.saved ?? 0)}</strong>}
+          {canEdit ? <QuantityInput placeholder={ex('number', { n: 20 })} label={t('stock.of', { name: item.title })} max={MAX_STOCK} value={rows[0]!.text} onChange={(text) => edit('', text)} /> : <strong>{number(rows[0]!.saved ?? 0)}</strong>}
           <Tag quantity={rows[0]!.saved ?? 0} />
         </div>
       )}
@@ -109,7 +110,7 @@ export function StockEditor<T extends Product>({ item, canEdit, merchantId, onSa
                 {r.name}
                 {r.saved !== null && <Tag quantity={r.saved} />}
               </span>
-              {canEdit ? <QuantityInput label={t('stock.ofVariant', { name: item.title, variant: r.name })} max={MAX_STOCK} value={r.text} onChange={(text) => edit(r.key, text)} /> : <strong>{r.saved === null ? t('stock.missing') : number(r.saved)}</strong>}
+              {canEdit ? <QuantityInput placeholder={ex('number', { n: 20 })} label={t('stock.ofVariant', { name: item.title, variant: r.name })} max={MAX_STOCK} value={r.text} onChange={(text) => edit(r.key, text)} /> : <strong>{r.saved === null ? t('stock.missing') : number(r.saved)}</strong>}
             </li>
           ))}
         </ul>

@@ -17,12 +17,14 @@
     "answered": {
       "label": "Câu trả lời cho người dân",
       "hint": "Người dân đọc câu này trong Mini App.",
-      "submit": "Gửi trả lời"
+      "submit": "Gửi trả lời",
+      "example": "Ví dụ: Đã cử người đến sửa trong sáng thứ Hai."
     },
     "rejected": {
       "label": "Lý do không xử lý",
       "hint": "Bắt buộc. Người dân đọc lý do này trong Mini App.",
-      "submit": "Lưu lý do"
+      "submit": "Lưu lý do",
+      "example": "Ví dụ: Sự việc không thuộc thẩm quyền của phường."
     },
     "missing": "Nhập nội dung trả lời",
     "missingReason": "Nhập lý do không xử lý",

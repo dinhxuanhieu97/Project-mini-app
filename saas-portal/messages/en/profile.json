@@ -8,7 +8,7 @@
   "field": {
     "intro": {
       "label": "About",
-      "placeholder": "A few lines about the shop. Customers read this on the About page"
+      "placeholder": "e.g. Fresh flower shop in District 1, delivery within 2 hours"
     },
     "phone": {
       "label": "Contact phone number",
@@ -20,7 +20,7 @@
     },
     "zaloOaId": {
       "label": "Zalo OA ID",
-      "placeholder": "A number from the OA management page",
+      "placeholder": "e.g. 1234567890123456789",
       "link": "Open the Zalo OA management page to get the ID"
     }
   },

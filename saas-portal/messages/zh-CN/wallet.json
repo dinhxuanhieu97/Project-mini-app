@@ -73,7 +73,9 @@
       "personName": "请输入购买方姓名。",
       "address": "请输入地址。",
       "email": "接收发票的邮箱有误。"
-    }
+    },
+    "companyExample": "例如：Moc 花卉有限公司",
+    "addressExample": "例如：胡志明市滨城坊黎利路 12 号"
   },
   "waiting": "{name} 正在等待付款：充值金额足够后会自动购买。如需充值作其他用途，请先在<addons>扩展功能</addons>中取消该购买。"
 }

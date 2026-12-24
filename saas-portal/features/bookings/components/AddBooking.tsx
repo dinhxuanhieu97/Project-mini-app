@@ -29,6 +29,7 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
   const unsaved = useFormUnsaved();
   const t = useTranslations('bookings');
   const common = useTranslations('common');
+  const ex = useTranslations('common.example');
 
   useEffect(() => {
     api<Service[]>('/api/proxy/manage/content/service', { merchantId }).then((list) => setServices(list.filter((s) => s.visible)), setError);
@@ -42,7 +43,8 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
   const id = (name: string) => `${uid}-${name}`;
   const control = (name: keyof ShopBookingFields) => ({ id: id(name), name, disabled: busy, 'aria-invalid': !!errors[name], 'aria-describedby': errors[name] ? id(`${name}-error`) : undefined });
   const choice = (name: keyof ShopBookingFields) => ({ name, 'aria-invalid': !!errors[name], 'aria-describedby': errors[name] ? id(`${name}-error`) : undefined });
-  const labelText = (text: string, required = false) => <>{text} {required ? <span className="booking-add__required" aria-hidden="true">*</span> : <span className="booking-add__optional">{t('add.optional')}</span>}</>;
+  // Dấu * của ô bắt buộc do CSS tự thêm theo `required`; ở đây chỉ ghi chú ô được bỏ trống.
+  const labelText = (text: string, required = false) => <>{text}{!required && <> <span className="booking-add__optional">{t('add.optional')}</span></>}</>;
   const label = (name: keyof ShopBookingFields, text: string, required = false) => <label htmlFor={id(name)}>{labelText(text, required)}</label>;
   const fieldError = (name: keyof ShopBookingFields) => errors[name] && <p className="field-error" id={id(`${name}-error`)} role="alert">{errors[name]}</p>;
 
@@ -126,18 +128,18 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
         <div className="booking-add__grid">
           <div className="field">
             {label('name', t('add.name'), true)}
-            <input {...control('name')} type="text" required maxLength={80} autoComplete="section-booking-customer name" />
+            <input {...control('name')} placeholder={ex('personName')} type="text" required maxLength={80} autoComplete="section-booking-customer name" />
             {fieldError('name')}
           </div>
           <div className="field">
             {label('phone', t('add.phone'))}
-            <input {...control('phone')} type="tel" inputMode="tel" maxLength={20} autoComplete="section-booking-customer tel" />
+            <input {...control('phone')} placeholder={ex('phone')} type="tel" inputMode="tel" maxLength={20} autoComplete="section-booking-customer tel" />
             {fieldError('phone')}
           </div>
         </div>
         <div className="field">
           {label('note', t('add.note'))}
-          <textarea {...control('note')} rows={3} maxLength={500} autoComplete="off" />
+          <textarea {...control('note')} placeholder={ex('bookingNote')} rows={3} maxLength={500} autoComplete="off" />
           {fieldError('note')}
         </div>
       </fieldset>

@@ -103,6 +103,15 @@ export interface DerivedForm {
   items?: Omit<ItemsDef, 'create'>;
 }
 
+/** Ví dụ mờ cho ô gõ chữ: câu riêng của khối trước, câu chung theo tên thuộc tính sau. */
+function addExamples(type: BlockType, prefix: string, fields: Field[], t: Text) {
+  for (const f of fields) {
+    if (f.type !== 'text' && f.type !== 'textarea') continue;
+    const example = firstOf(t, `example.${type}.${prefix}${f.key}`, `example.prop.${f.key}`);
+    if (example) f.example = example;
+  }
+}
+
 const shapes = new Map<BlockType, Json>();
 /** Schema không đổi lúc chạy nên mỗi loại khối chỉ đọc một lần. */
 function jsonOf(type: BlockType): Json {
@@ -117,6 +126,7 @@ export function deriveForm(type: BlockType, t: Text): DerivedForm {
   const label = (k: string) => firstOf(t, `form.${type}.fields.${k}`, `prop.${k}`) ?? k;
   const fields: Field[] = [];
   walk(json.properties ?? {}, json.required ?? [], '', label, new Set(o.omit), fields, t);
+  addExamples(type, '', fields, t);
   if (o.order) {
     const rank = (k: string) => (o.order!.includes(k) ? o.order!.indexOf(k) : o.order!.length);
     fields.sort((a, b) => rank(a.key) - rank(b.key));
@@ -125,6 +135,7 @@ export function deriveForm(type: BlockType, t: Text): DerivedForm {
   if (arr?.type !== 'array' || !arr.items?.properties) return { fields };
   const itemFields: Field[] = [];
   walk(arr.items.properties, arr.items.required ?? [], '', (k) => firstOf(t, `form.${type}.items.${k}`, `prop.${k}`) ?? k, new Set(), itemFields, t);
+  addExamples(type, 'items.', itemFields, t);
   return {
     fields,
     items: {

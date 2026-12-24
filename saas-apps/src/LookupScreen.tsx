@@ -181,6 +181,7 @@ export function LookupScreen({ apiUrl, merchantId, blocked, saved, onFound, onFo
               ref={codeInput}
               id="lk-code"
               name="code"
+              required
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
@@ -197,6 +198,7 @@ export function LookupScreen({ apiUrl, merchantId, blocked, saved, onFound, onFo
             <input
               id="lk-phone"
               name="phoneLast4"
+              required
               inputMode="numeric"
               autoComplete="off"
               maxLength={4}

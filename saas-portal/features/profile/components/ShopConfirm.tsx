@@ -37,6 +37,7 @@ export function ShopConfirm({
   onCancel: () => void;
 }) {
   const t = useTranslations('profile');
+  const ex = useTranslations('common.example');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -61,12 +62,12 @@ export function ShopConfirm({
       <ErrorBox error={error} />
       <label className="field">
         <span>{t('confirm.name')}</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required autoFocus />
+        <input value={name} placeholder={ex('confirmShop')} onChange={(e) => setName(e.target.value)} autoComplete="off" required autoFocus />
         <small className="muted">{matched ? t('confirm.matched') : t('confirm.type', { name: shopName })}</small>
       </label>
       <label className="field">
         <span>{t('confirm.password')}</span>
-        <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        <PasswordInput value={password} placeholder={ex('password')} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
       </label>
       <div className="actions">
         <button className="btn btn--danger" disabled={busy || !matched || !password}>

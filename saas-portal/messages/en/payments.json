@@ -14,11 +14,15 @@
     "noticeVa": "For {bank}, SePay usually only reports money sent to this number.",
     "noticeMaybe": "This depends on your {bank} account: if SePay gave you a VA number, enter it here.",
     "number": "Account number",
+    "numberExample": "e.g. 0123456789",
     "va": "Virtual account number (VA)",
+    "vaExample": "e.g. 9999912345",
     "vaHint": "Find it on SePay: open the linked account and look for VA. Customers will transfer to this number; the money still goes to your account.",
     "name": "Account holder name",
-    "nameIsEmail": "The account holder’s name is an email address, so customers see the wrong recipient. Enter the name on the bank account, then select “Save account”.",
+    "nameExample": "e.g. NGUYEN VAN A",
+    "nameIsEmail": "The account holder’s name is an email address, so customers see the wrong recipient. Enter the name on the bank account (usually CAPITALS without accents, e.g. NGUYEN VAN A), then select “Save account”.",
     "password": "Sign-in password (to confirm the change)",
+    "passwordExample": "Enter your sign-in password",
     "processing": "Processing…",
     "save": "Save account",
     "rotate": "Create a new webhook key",
@@ -125,7 +129,8 @@
     "addShort": "Add to this order",
     "noOrders": "No orders are waiting for payment.",
     "noMatch": "No unpaid order matches this search.",
-    "loadingOrders": "Finding orders…"
+    "loadingOrders": "Finding orders…",
+    "searchExample": "e.g. order code or 0912345678"
   },
   "reason": {
     "UNMATCHED": "No order code found in the description",

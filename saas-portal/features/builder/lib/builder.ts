@@ -26,7 +26,7 @@ export const MAX_BLOCKS = 50;
 export type Props = Record<string, unknown>;
 
 export type Field =
-  | { key: string; label: string; type: 'text' | 'textarea'; required?: boolean; max?: number }
+  | { key: string; label: string; type: 'text' | 'textarea'; required?: boolean; max?: number; example?: string }
   | { key: string; label: string; type: 'bool'; default: boolean }
   | { key: string; label: string; type: 'number'; min: number; max: number; default: number }
   | { key: string; label: string; type: 'select'; options: [value: string, label: string][]; default: string; numeric?: boolean }

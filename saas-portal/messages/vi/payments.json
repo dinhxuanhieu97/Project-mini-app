@@ -14,11 +14,15 @@
     "noticeVa": "SePay thường chỉ báo tiền của {bank} khi khách chuyển vào số này.",
     "noticeMaybe": "Tùy tài khoản {bank}: nếu SePay có cấp số VA cho bạn thì điền vào đây.",
     "number": "Số tài khoản",
+    "numberExample": "Ví dụ: 0123456789",
     "va": "Số tài khoản ảo (VA)",
+    "vaExample": "Ví dụ: 9999912345",
     "vaHint": "Lấy trên SePay: mở tài khoản đã liên kết, xem mục VA. Khách sẽ chuyển vào số này, tiền vẫn về tài khoản của bạn.",
     "name": "Tên chủ tài khoản",
-    "nameIsEmail": "Tên chủ tài khoản đang là một địa chỉ email, khách sẽ thấy sai tên người nhận. Hãy nhập đúng tên trên tài khoản ngân hàng rồi bấm Lưu tài khoản.",
+    "nameExample": "Ví dụ: NGUYEN VAN A",
+    "nameIsEmail": "Tên chủ tài khoản đang là một địa chỉ email, khách sẽ thấy sai tên người nhận. Hãy nhập đúng tên trên tài khoản ngân hàng (thường là chữ IN HOA không dấu, ví dụ NGUYEN VAN A) rồi bấm Lưu tài khoản.",
     "password": "Mật khẩu đăng nhập (xác nhận thay đổi)",
+    "passwordExample": "Nhập mật khẩu đăng nhập",
     "processing": "Đang xử lý…",
     "save": "Lưu tài khoản",
     "rotate": "Tạo khóa webhook mới",
@@ -125,7 +129,8 @@
     "addShort": "Cộng vào đơn này",
     "noOrders": "Không có đơn nào còn thiếu tiền.",
     "noMatch": "Không tìm thấy đơn nào còn thiếu tiền khớp với từ này.",
-    "loadingOrders": "Đang tìm đơn…"
+    "loadingOrders": "Đang tìm đơn…",
+    "searchExample": "Ví dụ: mã đơn hoặc 0912345678"
   },
   "reason": {
     "UNMATCHED": "Không tìm thấy mã đơn trong nội dung",

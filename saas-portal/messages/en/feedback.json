@@ -17,12 +17,14 @@
     "answered": {
       "label": "Reply to the sender",
       "hint": "The sender reads this in the Mini App.",
-      "submit": "Send reply"
+      "submit": "Send reply",
+      "example": "e.g. A team will fix it on Monday morning."
     },
     "rejected": {
       "label": "Reason for rejection",
       "hint": "Required. The sender reads this reason in the Mini App.",
-      "submit": "Save reason"
+      "submit": "Save reason",
+      "example": "e.g. This is outside the ward’s authority."
     },
     "missing": "Enter a reply",
     "missingReason": "Enter the reason for rejection",

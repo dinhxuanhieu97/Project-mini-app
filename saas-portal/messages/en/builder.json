@@ -592,8 +592,9 @@
     "downItem": "Move item {n} down",
     "deleteItem": "Delete item {n}",
     "page": "Opens page",
-    "label": "Text shown *",
-    "add": "Add item"
+    "label": "Text shown",
+    "add": "Add item",
+    "labelExample": "e.g. Trang chủ"
   },
   "logo": {
     "legacy": "This block uses its own image instead of the shop logo (set before logos were merged).",
@@ -666,5 +667,34 @@
       "feature": "Not supported in the current Mini App version"
     },
     "homeBlocks": "Home page blocks"
+  },
+  "example": {
+    "prop": {
+      "title": "e.g. Featured products",
+      "subtitle": "e.g. Pick your favourite",
+      "searchPlaceholder": "e.g. What are you looking for?",
+      "label": "e.g. Book",
+      "name": "e.g. Moc Flower Co.",
+      "description": "e.g. Get our offers and news",
+      "buttonLabel": "e.g. View now"
+    },
+    "header": {
+      "title": "e.g. Moc Flower Shop",
+      "subtitle": "e.g. Fresh flowers, same-day delivery"
+    },
+    "cta_oa": {
+      "title": "e.g. Moc Flower Shop"
+    },
+    "benefits": {
+      "items": {
+        "title": "e.g. Delivery in 2 hours"
+      }
+    },
+    "cta": {
+      "title": "e.g. Book today"
+    },
+    "membership": {
+      "title": "e.g. Loyal members"
+    }
   }
 }
