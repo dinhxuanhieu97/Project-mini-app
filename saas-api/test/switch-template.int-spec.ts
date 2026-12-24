@@ -239,6 +239,50 @@ describe('Đổi mẫu cho cửa hàng đang có', () => {
     expect(await media(s)).toEqual([]);
   });
 
+  it('thử nhiều mẫu liên tiếp (S464): kết quả như chọn mẫu cuối ngay từ đầu, không còn lối tắt và chữ của mẫu trước', async () => {
+    const direct = await registerShop(http, 'Trường mới');
+    const tried = await registerShop(http, 'Trường mới');
+    const food = await change(direct, 'fnb', {});
+    await change(tried, 'truong-ban-mai', {});
+    expect((await change(tried, 'fnb', {})).config).toEqual(food.config);
+
+    // Không demo rồi có demo: lối tắt tới bài viết quay lại.
+    const menu = linkOf(await change(tried, 'truong-ban-mai', { importSample: true }), 'Thực đơn tuần');
+    expect(menu).toEqual({ kind: 'post', id: (await items(tried, 'post')).find((p) => p.title === 'Thực đơn tuần')!.id });
+  });
+
+  it('đổi mẫu lần nữa (S464): bỏ phần sửa ở lần thử trước, giữ giao diện của shop; quay lại vẫn về bản gốc', async () => {
+    const s = await registerShop(http, 'Quán Cô Ba');
+    await product(s);
+    const start = await draft(s);
+    const mine = structuredClone(start.config);
+    mine.pages.home.blocks[0].props.subtitle = 'Cơm nhà mỗi ngày';
+    const before = (await http.put(base(s)).set(s.h).send({ revision: start.revision, config: mine }).expect(200)).body;
+
+    const first = await change(s, 'spa', {});
+    const edited = structuredClone(first.config);
+    edited.pages.home.blocks[0].props.subtitle = 'Sửa lúc thử mẫu';
+    await http.put(base(s)).set(s.h).send({ revision: first.revision, config: edited }).expect(200);
+    const second = await change(s, 'fnb', {});
+    expect(second.config.pages.home.blocks[0].props.subtitle).toBe('Cơm nhà mỗi ngày');
+    expect((await restore(s, second.revision).expect(200)).body.config).toEqual(before.config);
+  });
+
+  it('hoàn tác bằng tay rồi gắn liên kết tới bài demo (S440): đổi mẫu tiếp thì liên kết không trỏ tới bài đã xóa', async () => {
+    const s = await registerShop(http, 'Trường mới');
+    const before = await draft(s);
+    const switched = await change(s, 'truong-ban-mai', { importSample: true });
+    const undone = (await http.put(base(s)).set(s.h).send({ revision: switched.revision, config: before.config }).expect(200)).body;
+    expect(undone.templateId).toBe(null);
+    const [post] = await items(s, 'post');
+    const linked = structuredClone(undone.config);
+    linked.pages.home.blocks.push({ id: 'mine', type: 'cta', variant: 'card', hidden: false, props: { title: 'Xem tin', buttonLabel: 'Xem', link: { kind: 'post', id: post!.id } } });
+    await http.put(base(s)).set(s.h).send({ revision: undone.revision, config: linked }).expect(200);
+    const after = await change(s, 'fnb', {});
+    expect(JSON.stringify(after.config)).not.toContain(post!.id);
+    expect(after.config.pages.home.blocks.find((b: { id: string }) => b.id === 'mine').props.link).toEqual({ kind: 'page', page: 'news' });
+  });
+
   it('không tick gì: kho giữ nguyên; tùy chọn sai kiểu bị từ chối', async () => {
     const s = await registerShop(http);
     await product(s);
