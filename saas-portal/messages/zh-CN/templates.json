@@ -24,9 +24,6 @@
     "previewOf": "预览 {name}",
     "use": "使用模板",
     "useOf": "使用模板 {name}",
-    "pick": "{action}：{name}",
-    "pickCurrent": "{action}：{name}（使用中）",
-    "current": "使用中",
     "phone": "模板 {name} 的首页"
   },
   "detail": {
@@ -44,6 +41,30 @@
     "sample": "示例内容",
     "same": "同行业模板",
     "others": "其他模板"
+  },
+  "use": {
+    "title": "将此模板用于",
+    "switch": "更换当前店铺的模板：{shop}",
+    "switchHelp": "发布后客户才会看到。",
+    "switchCurrent": "店铺正在使用此模板。再次选择可恢复模板原来的颜色和布局。",
+    "managerOnly": "只有店主或管理员可以更换模板。",
+    "clear": "删除旧内容",
+    "clearHelp": "移除现有的商品、服务、横幅、资讯等。订单和客户保持不变。",
+    "demo": "添加此模板的演示内容",
+    "demoHelp": "模板的商品、服务和横幅，供您修改。",
+    "willBeEmpty": "发布后，在您添加商品或服务之前，店铺将没有内容。",
+    "submitSwitch": "更换模板",
+    "switching": "正在更换模板…",
+    "switched": "草稿已更换为模板“{name}”。发布后客户才会看到。",
+    "create": "创建新店铺",
+    "createHelp": "当前店铺保持不变。",
+    "newDemo": "添加演示内容",
+    "newDemoHelp": "自带模板的商品、分类、横幅和优惠，供您修改。",
+    "askTitle": "更换为模板“{name}”？",
+    "askClear": "发布时将移除现有的 {n} 项内容（商品、服务、分类、横幅、优惠、资讯、门店）。商品会移到回收站，可以恢复；其他内容将被彻底删除。",
+    "askDemo": "上次更换模板时添加的 {n} 项演示内容将立即删除，包括您已修改的内容。",
+    "askLive": "在您发布之前，客户看到的内容不会改变。",
+    "askBack": "返回"
   },
   "fact": {
     "block": {

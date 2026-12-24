@@ -12,6 +12,8 @@ interface Service {
   id: string;
   title: string;
   visible: boolean;
+  /** `add`: dịch vụ demo chờ xuất bản, khách chưa đặt được. */
+  staged?: 'add' | 'remove' | null;
   data: { price: number; durationMin?: number };
 }
 
@@ -31,7 +33,7 @@ export function AddBooking({ merchantId, staff, onAdded, onCancel }: { merchantI
   const common = useTranslations('common');
 
   useEffect(() => {
-    api<Service[]>('/api/proxy/manage/content/service', { merchantId }).then((list) => setServices(list.filter((s) => s.visible)), setError);
+    api<Service[]>('/api/proxy/manage/content/service', { merchantId }).then((list) => setServices(list.filter((s) => s.visible && s.staged !== 'add')), setError);
   }, [merchantId]);
 
   const fieldsOf = (form: HTMLFormElement): ShopBookingFields => {

@@ -134,7 +134,8 @@
     "nowTrashed": "已将“{name}”移到回收站。",
     "restored": "已将“{name}”恢复为草稿。打开开关即可重新上架。",
     "undone": "已撤销对“{name}”的操作。",
-    "purged": "已彻底删除“{name}”。"
+    "purged": "已彻底删除“{name}”。",
+    "nowPending": "“{name}”将在您发布后上架。"
   },
   "page": {
     "home": "首页",
@@ -239,5 +240,11 @@
     "nothing": "没有可导入的商品。",
     "willCreateCategories": "将创建分类：{names}。",
     "createdCategories": "已创建分类：{names}。"
+  },
+  "staged": {
+    "add": "等待发布",
+    "remove": "发布时移除",
+    "help": "您已更换模板。客户还看不到“等待发布”的内容，仍能看到“发布时移除”的内容。",
+    "open": "打开店铺装修进行发布"
   }
 }

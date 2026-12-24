@@ -80,7 +80,9 @@
     "openWeb": "Open the web version",
     "copy": "Copy link",
     "copied": "Link copied.",
-    "copyFailed": "Couldn’t copy. Open the web version and copy its address instead."
+    "copyFailed": "Couldn’t copy. Open the web version and copy its address instead.",
+    "stagedAdd": "{n, plural, one {# demo item} other {# demo items}} will be shown to customers. Check names, prices and images before you publish.",
+    "stagedRemove": "{n, plural, one {# old item} other {# old items}} will be removed: products go to the trash, everything else is permanently deleted. Restoring an old version does not bring them back."
   },
   "diff": {
     "first": "First publish: the whole current design will go live on the web version.",
@@ -605,35 +607,16 @@
     "loading": "Loading logo…",
     "saved": "Shop logo saved."
   },
-  "switch": {
-    "managerOnly": "Only the owner or a manager can change the template.",
-    "done": "Template changed to {name}. It goes live on the web version when you publish.",
-    "doneImported": "Template changed to {name}. Its sample items were added to your content as hidden. The template goes live on the web version when you publish.",
-    "another": "← Choose another template",
-    "tryTitle": "Your shop with this template: {name}",
-    "compare": "Compare designs",
-    "next": "New template",
-    "current": "In use",
-    "building": "Building a preview with your items…",
-    "changes": "Will change",
-    "changesText": "Colors, background, the order and style of the home page blocks, and the menu bar style. Colors you set for individual blocks will follow the new template.",
-    "keeps": "Stays the same",
-    "keepsText": "Products, services, orders, bookings, customers, images, banners, text and the buttons you set up.",
-    "import": "Import sample content",
-    "importText": "Adds the template’s products, services, categories, banners and offers to your content as hidden. Your existing items stay the same. Turn on the ones you want. “Go back to the previous design” does not remove them.",
-    "help": "The new template goes live on the web version when you publish. If you don’t like it, you can go back to the previous design.",
-    "using": "Changing…",
-    "use": "Use this design",
-    "back": "← Back to Design",
-    "title": "Choose a new template",
-    "lead": "Select a template to preview it with your items. Items, orders, bookings and customers stay the same.",
-    "try": "Preview"
-  },
   "switched": {
     "title": "Template changed in the draft.",
     "ask": "Go back to the design from before you changed the template? Edits you made on the Design page since then will be lost. Items and orders are not affected.",
     "keep": "Keep the new template",
-    "restore": "Go back to the previous design"
+    "restore": "Go back to the previous design",
+    "add": "{n, plural, one {# demo item} other {# demo items}} to add.",
+    "remove": "{n, plural, one {# old item} other {# old items}} to remove.",
+    "unseen": "Customers only see this when you publish.",
+    "askDemo": "Demo content waiting to be published will be deleted, including any you edited.",
+    "askOld": "Your old content is kept."
   },
   "check": {
     "at": "{where}: {message}",

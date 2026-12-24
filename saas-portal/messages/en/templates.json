@@ -24,9 +24,6 @@
     "previewOf": "Preview {name}",
     "use": "Use template",
     "useOf": "Use template: {name}",
-    "pick": "{action}: {name}",
-    "pickCurrent": "{action}: {name} (in use)",
-    "current": "In use",
     "phone": "Template home page: {name}"
   },
   "detail": {
@@ -44,6 +41,30 @@
     "sample": "Sample content",
     "same": "Same industry",
     "others": "Other templates"
+  },
+  "use": {
+    "title": "Use this template for",
+    "switch": "Change the template of your current shop: {shop}",
+    "switchHelp": "Customers only see it when you publish.",
+    "switchCurrent": "Your shop already uses this template. Select it again to get back its original colors and layout.",
+    "managerOnly": "Only the owner or a manager can change the template.",
+    "clear": "Delete old content",
+    "clearHelp": "Removes your products, services, banners, news and more. Orders and customers stay the same.",
+    "demo": "Add this template’s demo content",
+    "demoHelp": "The template’s products, services and banners for you to edit.",
+    "willBeEmpty": "After you publish, your shop will be empty until you add products or services.",
+    "submitSwitch": "Change template",
+    "switching": "Changing template…",
+    "switched": "Your draft now uses this template: {name}. Customers only see it when you publish.",
+    "create": "Create a new shop",
+    "createHelp": "Your current shop stays the same.",
+    "newDemo": "Add demo content",
+    "newDemoHelp": "Comes with the template’s products, categories, banners and offers for you to edit.",
+    "askTitle": "Change template to {name}?",
+    "askClear": "{n, plural, one {# current item} other {# current items}} (products, services, categories, banners, offers, news, branches) will be removed when you publish. Products go to the trash and can be restored. Everything else is permanently deleted.",
+    "askDemo": "{n, plural, one {# demo item} other {# demo items}} from your last template change will be deleted now, including any you edited.",
+    "askLive": "What customers see doesn’t change until you publish.",
+    "askBack": "Go back"
   },
   "fact": {
     "block": {

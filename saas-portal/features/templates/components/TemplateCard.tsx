@@ -4,27 +4,21 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { HoverActionCard } from '@saas/ui';
+import { useInShell } from '../../../components/layout/Shell';
 import { templateScene } from '../lib/templates';
 import { PhonePreview } from './TemplatePhone';
 import { useTemplateText } from './useTemplateText';
-
-/** Chế độ chọn mẫu cho cửa hàng đang có: thẻ chỉ có một nút, không tạo cửa hàng mới. */
-export interface PickAction {
-  label: string;
-  onPick: () => void;
-  /** Mẫu cửa hàng đang dùng. */
-  current?: boolean;
-}
 
 /** Bắt đầu vẽ điện thoại khi thẻ còn cách màn hình chừng này, để cuộn tới là đã có ảnh. */
 const NEAR_SCREEN = '400px 0px';
 
 /** Hiệu ứng thẻ (nền, rê chuột hiện nút) nằm ở `HoverActionCard`; ở đây chỉ ghép nội dung của mẫu.
  * Kho có hàng chục mẫu, mỗi mẫu nhiều ảnh: thẻ ngoài màn hình chưa tải ảnh nào (S412). `eager`: vẽ ngay từ máy chủ, cho hàng đầu. */
-export function TemplateCard({ template, pick, eager = false }: { template: TemplateView; pick?: PickAction; eager?: boolean }) {
+export function TemplateCard({ template, eager = false }: { template: TemplateView; eager?: boolean }) {
   const t = useTranslations('templates.card');
   const { name, industry, summary } = useTemplateText()(template);
   const page = `/kho-mau/${template.slug}`;
+  const hasShop = useInShell();
   const host = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(eager);
 
@@ -43,12 +37,13 @@ export function TemplateCard({ template, pick, eager = false }: { template: Temp
       badge={industry}
       backdropUrl={near ? templateScene(template) : undefined}
       tone={{ primary: template.config.theme.primaryColor, background: template.config.theme.backgroundColor }}
-      cover={pick ? { label: t('pick', { action: pick.label, name }), onClick: pick.onPick } : { label: t('previewOf', { name }), href: page }}
+      cover={{ label: t('previewOf', { name }), href: page }}
       actions={
-        pick ? (
-          <button type="button" className="btn" onClick={pick.onPick} aria-label={t(pick.current ? 'pickCurrent' : 'pick', { action: pick.label, name })}>
-            {pick.current ? t('current') : pick.label}
-          </button>
+        // Đã có cửa hàng thì chọn cách dùng ở trang xem trước, nên thẻ chỉ cần một nút.
+        hasShop ? (
+          <Link className="btn" href={page} aria-label={t('previewOf', { name })}>
+            {t('preview')}
+          </Link>
         ) : (
           <>
             <Link className="btn" href={`${page}/tao`} aria-label={t('useOf', { name })}>

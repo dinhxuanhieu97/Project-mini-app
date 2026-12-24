@@ -51,7 +51,8 @@ type ShellKey = Parameters<T<'shell'>>[0];
 /** Menu nhóm theo việc; `title`, `label` là khóa trong `messages/<ngôn ngữ>/shell.json`. Nhóm đầu không có tiêu đề. */
 interface NavGroup {
   title?: ShellKey;
-  items: { href: string; label: ShellKey }[];
+  /** `hidden`: không hiện trong menu (đã có lối vào khác, ví dụ ngăn tài khoản) nhưng vẫn dùng cho tên trang ở đầu trang. */
+  items: { href: string; label: ShellKey; hidden?: boolean }[];
 }
 const NAV_GROUPS: NavGroup[] = [
   { items: [{ href: '/', label: 'nav.overview' }] },
@@ -104,7 +105,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/usage', label: 'nav.usage' },
       { href: '/wallet', label: 'nav.wallet' },
-      { href: '/account', label: 'nav.account' },
+      { href: '/account', label: 'nav.account', hidden: true },
     ],
   },
 ];
@@ -510,7 +511,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const shop = me.merchants.find((s) => s.id === shopId);
 
   const groups: NavGroup[] = [...NAV_GROUPS, ...(me.user.isPlatformAdmin ? [{ title: 'group.platform' as const, items: PLATFORM_NAV }] : [])];
-  const allNav = groups.map((g) => ({ key: g.title, title: g.title && t(g.title), items: g.items.map((n) => ({ href: n.href, label: t(n.label) })) }));
+  const allNav = groups.map((g) => ({ key: g.title, title: g.title && t(g.title), items: g.items.map((n) => ({ href: n.href, label: t(n.label), hidden: n.hidden })) }));
   const flatNav = allNav.flatMap((g) => g.items.map((n) => ({ ...n, group: g.title })));
   const current = flatNav.find((n) => n.href === path) ?? flatNav.find((n) => isActive(n.href, path));
   const shopName = shop?.name ?? 'Mini App Portal';
@@ -557,7 +558,7 @@ export function Shell({ children }: { children: ReactNode }) {
               )}
               <div className="side__items">
                 <div>
-                  {g.items.map((n) => {
+                  {g.items.filter((n) => !n.hidden).map((n) => {
                     const w = waiting[n.href];
                     return (
                       <Link
