@@ -1,15 +1,14 @@
 import type { NextRequest } from 'next/server';
 import { allowedPath } from '../../../../lib/bff';
+import { PROXY_BODY_MAX, readBody } from '../../../../lib/body';
 import { checkOrigin, fail, forwardWithSession, toResponse } from '../../../../lib/server';
-
-const MAX_BODY = 4 * 1024 * 1024;
 
 async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
   if (!allowedPath(path)) return fail(req, 404, 'NOT_FOUND', 'notFound');
   if (!checkOrigin(req)) return fail(req, 403, 'BAD_ORIGIN', 'badOrigin');
-  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return fail(req, 413, 'FILE_TOO_LARGE', 'imageTooLarge');
-  const body = req.method === 'GET' ? undefined : await req.arrayBuffer();
+  const body = req.method === 'GET' ? undefined : await readBody(req, PROXY_BODY_MAX);
+  if (body === null) return fail(req, 413, 'FILE_TOO_LARGE', 'imageTooLarge');
   return toResponse(
     await forwardWithSession(req, {
       method: req.method,

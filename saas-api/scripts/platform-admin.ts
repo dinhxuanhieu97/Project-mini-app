@@ -5,7 +5,7 @@
  *   pnpm platform-admin --list             liệt kê
  */
 import { Client } from 'pg';
-import { config } from '../src/config';
+import { adminUrl } from '../src/config';
 
 export async function setPlatformAdmin(adminUrl: string, email: string, grant: boolean): Promise<string> {
   const c = new Client({ connectionString: adminUrl });
@@ -25,7 +25,7 @@ async function main() {
   const [arg, flag] = process.argv.slice(2);
   if (!arg) throw new Error('Cách dùng: pnpm platform-admin <email> [--revoke] | --list');
   if (arg === '--list') {
-    const c = new Client({ connectionString: config.databaseAdminUrl });
+    const c = new Client({ connectionString: adminUrl() });
     await c.connect();
     const r = await c.query('SELECT u.email, p.created_at FROM platform_admins p JOIN users u ON u.id = p.user_id ORDER BY p.created_at');
     await c.end();
@@ -34,7 +34,7 @@ async function main() {
     return;
   }
   const grant = flag !== '--revoke';
-  await setPlatformAdmin(config.databaseAdminUrl, arg, grant);
+  await setPlatformAdmin(adminUrl(), arg, grant);
   console.log(grant ? `Đã cấp quyền quản trị nền tảng cho ${arg}` : `Đã thu quyền quản trị nền tảng của ${arg}`);
 }
 

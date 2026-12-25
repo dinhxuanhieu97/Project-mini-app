@@ -123,7 +123,7 @@ export const DEFAULT_AUTH: Omit<AuthOptions, 'jwtSecret'> = {
 // S88: Nâng perIp lên 100/120 (từ 30/20) để CGNAT nhiều người dùng chung một IP không bị chặn nhầm.
 export const DEFAULT_ORDER_LIMITS: OrderOptions = { perIp: 100, ipWindowSeconds: 600, perPhonePerHour: 5, wrongCodesPerIp: 20 };
 
-export const DEFAULT_FEEDBACK_LIMITS: FeedbackOptions = { perIp: 100, uploadsPerIp: 100, ipWindowSeconds: 600, perPhonePerDay: 5 };
+export const DEFAULT_FEEDBACK_LIMITS: FeedbackOptions = { perIp: 100, uploadsPerIp: 30, ipWindowSeconds: 600, perPhonePerDay: 5 };
 
 // S345: 30 lần tra/10 phút/IP; sai 4 số cuối 5 lần thì khóa mã đó 1 giờ (10.000 tổ hợp → tối đa khoảng 120 lần thử/ngày/mã).
 export const DEFAULT_DOSSIER_LIMITS: DossierOptions = { perIp: 30, ipWindowSeconds: 600, failuresPerCode: 5, lockSeconds: 3600 };

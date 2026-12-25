@@ -1,6 +1,6 @@
 # API (NestJS). Build từ thư mục gốc repo:  docker build -f saas-infra/docker/api.Dockerfile -t saas-api .
 # Cùng ảnh này chạy migration: node dist/src/db/migrate-cli.js (xem saas-infra/deploy/compose.yml).
-FROM node:24-bookworm-slim AS build
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS build
 RUN corepack enable
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
@@ -17,7 +17,7 @@ RUN cd saas-api && pnpm exec tsc -p tsconfig.build.json \
  && cp -r src/templates/images dist/src/templates/
 RUN pnpm --filter api deploy --prod --legacy /out
 
-FROM node:24-bookworm-slim
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 ENV NODE_ENV=production PORT=4100 MEDIA_DIR=/data/media
 WORKDIR /app
 COPY --from=build /out/package.json ./

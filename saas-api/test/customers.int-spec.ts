@@ -71,18 +71,20 @@ describe('Khách hàng', () => {
     });
 
   describe('tự tạo từ đơn và lịch', () => {
-    it('đặt đơn, đặt lịch, shop thêm lịch cùng một số thì là một khách, tên theo lần mới nhất', async () => {
+    it('đặt đơn, đặt lịch, shop thêm lịch cùng một số thì là một khách; tên chỉ cửa hàng đổi được', async () => {
       const s = await openShop();
       await order(s).expect(201);
       await book(s, { name: 'Lan Trần', phone: '+84 901 234 567' }).expect(201);
+      await order(s, { ...LAN, name: 'Người lạ đổi tên' }).expect(201);
+      expect((await list(s)).items[0]!.name).toBe('Trần Lan');
       await shopBook(s, { name: 'Chị Lan', phone: '0901.234.567' }).expect(201);
       const page = await list(s);
       expect(page.items).toHaveLength(1);
       expect(page.items[0]).toMatchObject({ name: 'Chị Lan', phone: '0901234567', orderCount: 0, bookingCount: 0, spent: 0, tags: [] });
       const d = await detail(s, page.items[0]!.id);
-      expect([d.orderTotal, d.bookingTotal, d.orders.length, d.bookings.length]).toEqual([1, 2, 1, 2]);
-      // Đơn cũ giữ tên lúc đặt.
-      expect(d.orders[0]!.customer.name).toBe('Trần Lan');
+      expect([d.orderTotal, d.bookingTotal, d.orders.length, d.bookings.length]).toEqual([2, 2, 2, 2]);
+      // Mỗi đơn giữ tên người đặt lúc đó.
+      expect(d.orders.map((o) => o.customer.name).sort()).toEqual(['Người lạ đổi tên', 'Trần Lan']);
     });
 
     it('nhiều đơn và lịch gửi cùng lúc với một số chỉ ra một khách', async () => {

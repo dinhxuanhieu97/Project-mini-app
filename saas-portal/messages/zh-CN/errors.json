@@ -10,6 +10,7 @@
   "notFound": "未找到",
   "badOrigin": "无效请求",
   "imageTooLarge": "图片过大",
+  "bodyTooLarge": "提交的内容过大",
   "oauthExpired": "本次登录已过期。请返回登录页重新操作。",
   "at": "{label}：{message}",
   "nth": "第 {n} 个{label}：{message}",

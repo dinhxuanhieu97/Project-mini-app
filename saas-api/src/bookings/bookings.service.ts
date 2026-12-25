@@ -145,7 +145,7 @@ interface NewBooking {
 async function insertBooking(c: PoolClient, merchantId: string, b: NewBooking): Promise<string> {
   const id = uuidv7();
   // Khách gọi điện hoặc đến trực tiếp có thể không cho số: không biết là ai nên không gắn vào khách nào.
-  const customerId = b.customer.phone ? await customerFor(c, merchantId, { name: b.customer.name, phone: b.customer.phone }) : null;
+  const customerId = b.customer.phone ? await customerFor(c, merchantId, { name: b.customer.name, phone: b.customer.phone }, b.source === 'shop') : null;
   await c.query(
     `INSERT INTO bookings (id, merchant_id, code, client_ref, source, status, service_id, service_name, price, duration_min, staff_id, staff_name, starts_at, ends_at, customer_name, customer_phone, note, created_at, updated_at, customer_id)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $18, $19)`,

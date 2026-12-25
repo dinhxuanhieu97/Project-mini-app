@@ -119,7 +119,7 @@ export const MAIL: Record<UserLocale, MailText> = {
         '',
         `Xác minh email tại: ${link}`,
         '',
-        `Liên kết dùng được trong ${days} ngày. Không phải bạn đăng ký thì bỏ qua thư này.`,
+        `Liên kết dùng được trong ${days} ngày. Không phải bạn đăng ký thì đừng bấm liên kết: ai đó đã dùng email của bạn. Bạn có thể bỏ qua thư này.`,
       ),
     }),
     passwordChanged: {
@@ -253,7 +253,7 @@ export const MAIL: Record<UserLocale, MailText> = {
         '',
         `Verify your email here: ${link}`,
         '',
-        `The link works for ${days} days. If you didn’t sign up, ignore this email.`,
+        `The link works for ${days} days. If you didn’t sign up, don’t open the link: someone else used your email address. You can ignore this email.`,
       ),
     }),
     passwordChanged: {
@@ -382,7 +382,7 @@ export const MAIL: Record<UserLocale, MailText> = {
     }),
     verify: (link, days) => ({
       subject: '[Mini App Portal] 验证邮箱',
-      text: lines('欢迎使用 Mini App Portal。', '', `请在此验证邮箱：${link}`, '', `链接 ${days} 天内有效。如非您本人注册，请忽略本邮件。`),
+      text: lines('欢迎使用 Mini App Portal。', '', `请在此验证邮箱：${link}`, '', `链接 ${days} 天内有效。如非您本人注册，请勿点击链接：有人使用了您的邮箱。您可以忽略本邮件。`),
     }),
     passwordChanged: {
       subject: '[Mini App Portal] 密码已更改',

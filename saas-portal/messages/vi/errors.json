@@ -10,6 +10,7 @@
   "notFound": "Không tìm thấy",
   "badOrigin": "Yêu cầu không hợp lệ",
   "imageTooLarge": "Ảnh quá lớn",
+  "bodyTooLarge": "Nội dung gửi lên quá lớn",
   "oauthExpired": "Lượt đăng nhập đã hết hạn. Quay lại trang đăng nhập để làm lại.",
   "at": "{label}: {message}",
   "nth": "{label} số {n}: {message}",

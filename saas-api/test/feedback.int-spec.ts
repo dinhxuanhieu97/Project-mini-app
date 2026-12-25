@@ -20,7 +20,7 @@ describe('Phản ánh, kiến nghị', () => {
   const mailer = new NoVerifyMailSender();
 
   beforeAll(async () => {
-    app = await createTestApp({ mailer, quotaBytes: 12 });
+    app = await createTestApp({ mailer, quotaBytes: 60 });
     http = request(app.getHttpServer());
   });
   afterAll(async () => { await app?.close(); });
@@ -136,6 +136,35 @@ describe('Phản ánh, kiến nghị', () => {
       expect(body.message).toContain('không kèm ảnh');
     });
     await send(owner).expect(201);
+    // Người lạ gửi đầy phần của mình, cửa hàng vẫn tải ảnh được.
+    await http.post('/v1/manage/media').set(owner.h).type('image/png').send(png).expect(201);
+  });
+
+  it('ảnh tải lên quá 1 giờ chưa gắn phiếu thì tự xóa, trả lại chỗ; ảnh đã gắn phiếu và ảnh cửa hàng giữ nguyên', async () => {
+    await settings(owner).expect(200);
+    const backdate = () => adminSql("UPDATE media SET created_at = created_at - interval '61 minutes'");
+    const shopImage = (await http.post('/v1/manage/media').set(owner.h).type('image/png').send(png).expect(201)).body.id;
+    const stale = (await upload(owner).expect(201)).body.id;
+    await upload(owner).expect(413);
+    await backdate();
+    const kept = (await upload(owner).expect(201)).body.id;
+    const ids = async () => (await adminSql('SELECT id FROM media ORDER BY id')).rows.map((r: { id: string }) => r.id);
+    expect(await ids()).toEqual([shopImage, kept].sort());
+    await send(owner, { ...input(), imageIds: [stale] }).expect(400);
+    await send(owner, { ...input(), imageIds: [kept] }).expect(201);
+    await backdate();
+    await upload(owner).expect(413);
+    expect(await ids()).toEqual([shopImage, kept].sort());
+  });
+
+  it('kho đầy thì ảnh bỏ dở vẫn được dọn dù lượt tải đó bị từ chối', async () => {
+    await settings(owner).expect(200);
+    await upload(owner).expect(201);
+    for (let i = 0; i < 5; i++) await http.post('/v1/manage/media').set(owner.h).type('image/png').send(png).expect(201);
+    await adminSql("UPDATE media SET created_at = created_at - interval '61 minutes' WHERE source = 'feedback'");
+    await adminSql("UPDATE media SET size_bytes = 12 WHERE source = 'shop'");
+    await upload(owner).expect(413);
+    expect((await adminSql("SELECT id FROM media WHERE source = 'feedback'")).rows).toEqual([]);
   });
 
   it('mặc định tắt, báo đúng ô chủ đề, chặn cửa hàng chưa xuất bản hoặc tạm ngưng', async () => {

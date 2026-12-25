@@ -46,7 +46,7 @@ export const twoFactorMessage = (kind: 'enabled' | 'disabled', locale: UserLocal
 /**
  * Xác thực 2 lớp bằng TOTP (S15, T5). Bí mật mã hóa bằng SecretBox; mã đã dùng không dùng lại được
  * (`totp_last_step`); mã dự phòng chỉ lưu băm, dùng một lần.
- * Kiểm mật khẩu trước thao tác nhạy cảm do controller gọi `AuthService.confirmPassword`.
+ * Kiểm mật khẩu trước thao tác nhạy cảm do controller gọi `AuthService.withPasswordAndOtp`.
  */
 @Injectable()
 export class TwoFactorService {

@@ -3,7 +3,6 @@ import { Reflector } from '@nestjs/core';
 import { ApiError, assertUuid, emailNotVerified } from '../common/errors';
 import { AUTH_OPTIONS } from '../tokens';
 import { AuthOptions, AuthService, Role } from './auth.service';
-import { verifyJwt } from './jwt';
 
 export interface AuthContext {
   userId: string;
@@ -43,12 +42,8 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest();
-    const header: unknown = req.headers.authorization;
-    if (typeof header !== 'string' || !header.startsWith('Bearer ')) throw unauthenticated();
-    const nowSec = Math.floor((this.opts.now?.() ?? new Date()).getTime() / 1000);
-    const claims = verifyJwt(header.slice(7), this.opts.jwtSecret, nowSec);
-    if (!claims || !(await this.auth.sessionActive(claims.sub, claims.sid))) throw unauthenticated();
-    const auth: AuthContext = { userId: claims.sub, sessionId: claims.sid };
+    const auth: AuthContext | null = await this.auth.identify(req.headers.authorization);
+    if (!auth) throw unauthenticated();
 
     const roles = this.reflector.getAllAndOverride<Role[] | undefined>(MERCHANT_ROLES, [ctx.getHandler(), ctx.getClass()]);
     if (roles) {

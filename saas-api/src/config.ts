@@ -28,7 +28,8 @@ export const config = {
   isProd,
   port: Number(env('PORT', '4100')),
   databaseUrl: env('DATABASE_URL', 'postgres://saas_app:saas_app_local@localhost:5432/saas_miniapp_dev'),
-  databaseAdminUrl: env('DATABASE_ADMIN_URL', 'postgres://localhost:5432/saas_miniapp_dev'),
+  // Quyền quản trị DB: chỉ migration và script quản trị cần (xem `adminUrl`). API ở production chạy không có biến này.
+  databaseAdminUrl: process.env.DATABASE_ADMIN_URL || (isProd ? '' : 'postgres://localhost:5432/saas_miniapp_dev'),
   runtimeVersion: Number(env('RUNTIME_VERSION', '1')),
   // Giá trị mặc định chỉ để chạy local; production bắt buộc đặt JWT_SECRET (≥ 32 ký tự).
   jwtSecret: env('JWT_SECRET', 'local-dev-only-jwt-secret-not-for-production'),
@@ -90,3 +91,9 @@ for (const w of checked.warnings) console.warn(`Cấu hình: ${w}`);
 // Thiếu biến thì các lỗi suy ra từ giá trị rỗng của chính biến đó chỉ là nhiễu: báo phần thiếu trước.
 if (missing.length) checked.errors.unshift(...missing.map((n) => `Thiếu biến môi trường ${n}`));
 if (checked.errors.length) throw new Error(`Cấu hình sai, dừng khởi động:\n- ${checked.errors.join('\n- ')}`);
+
+/** Kết nối quản trị DB cho migration và script; thiếu thì dừng với câu chỉ cách chạy. */
+export function adminUrl(): string {
+  if (!config.databaseAdminUrl) throw new Error('Thiếu DATABASE_ADMIN_URL. Trên máy chủ chạy bằng dịch vụ migrate: docker compose run --rm --no-deps migrate <lệnh>');
+  return config.databaseAdminUrl;
+}

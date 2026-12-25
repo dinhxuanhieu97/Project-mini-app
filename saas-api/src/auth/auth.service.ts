@@ -15,7 +15,7 @@ import { limiter, tooManyRequests, type RateLimits } from '../common/rate-limits
 import { MembersService } from '../members/members.service';
 import { AccountService } from './account.service';
 import { OtpInput, TwoFactorService } from './two-factor.service';
-import { signJwt } from './jwt';
+import { signJwt, verifyJwt } from './jwt';
 import { PASSWORD_RULE, dummyHash, hashPassword, verifyPassword } from './password';
 import { lockUser } from './user-lock';
 
@@ -265,11 +265,53 @@ export class AuthService {
     const ok = !!user && (await verifyPassword(password, user.password_hash));
     const locked = !!user?.locked_until && new Date(user.locked_until) > now;
     if (ok && !locked) {
-      await this.db.pool.query('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1', [userId]);
+      // Có 2FA thì mật khẩu đúng chưa đủ để xóa số lần sai: không thì xen kẽ bước này để dò mã mãi được.
+      await this.db.pool.query('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1 AND totp_enabled_at IS NULL', [userId]);
       return;
     }
     if (!ok && !locked) await this.countFailure(userId, now);
     throw new ApiError(HttpStatus.BAD_REQUEST, 'WRONG_PASSWORD', 'Mật khẩu không đúng, hoặc tài khoản đang tạm khóa do nhập sai nhiều lần');
+  }
+
+  /**
+   * Thao tác 2FA cần mật khẩu và một mã: mã sai tính như đăng nhập sai (cùng bộ đếm, cùng khóa), không thì ai có
+   * mật khẩu và phiên dò được 6 số. Vẫn trả 400 để không bị coi là hết phiên.
+   */
+  async withPasswordAndOtp<T>(userId: string, password: string, ip: string, run: () => Promise<T>): Promise<T> {
+    const u = (await this.db.pool.query('SELECT email FROM users WHERE id = $1', [userId])).rows[0];
+    if (!u) throw invalidSession();
+    const pair = `${ip}|${u.email}`;
+    this.loginFails.check(pair);
+    await this.confirmPassword(userId, password);
+    let result: T;
+    try {
+      result = await run();
+    } catch (e) {
+      if (e instanceof ApiError && (e.getResponse() as { code?: string }).code === 'INVALID_OTP') {
+        this.loginFails.count(pair);
+        await this.countFailure(userId, this.now());
+      }
+      throw e;
+    }
+    this.loginFails.clear(pair);
+    await this.db.pool.query('UPDATE users SET failed_logins = 0 WHERE id = $1', [userId]);
+    return result;
+  }
+
+  /** Người đang đăng nhập theo header Authorization; null nếu không có phiên còn hiệu lực. */
+  async identify(header: unknown): Promise<{ userId: string; sessionId: string } | null> {
+    if (typeof header !== 'string' || !header.startsWith('Bearer ')) return null;
+    const claims = verifyJwt(header.slice(7), this.opts.jwtSecret, Math.floor(this.now().getTime() / 1000));
+    if (!claims || !(await this.sessionActive(claims.sub, claims.sid))) return null;
+    return { userId: claims.sub, sessionId: claims.sid };
+  }
+
+  /** Xác minh email: người mở thư phải đang đăng nhập đúng tài khoản đó, hoặc nhập đúng mật khẩu của nó. */
+  async verifyEmail(body: unknown, ip: string, header: unknown) {
+    const signedIn = await this.identify(header);
+    // Có gửi phiên mà phiên hết hạn: báo 401 để Portal làm mới phiên rồi gọi lại, khỏi hỏi mật khẩu thừa.
+    if (header !== undefined && !signedIn) throw invalidSession();
+    return this.account.verify(body, ip, signedIn?.userId, (userId, password) => this.confirmPassword(userId, password));
   }
 
   /**

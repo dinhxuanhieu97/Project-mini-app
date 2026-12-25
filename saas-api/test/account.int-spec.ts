@@ -56,12 +56,52 @@ describe('Tài khoản: đặt lại mật khẩu, xác minh email', () => {
       expect(me.body.user.emailVerified).toBe(false);
 
       const token = linkToken(lastMail().message.text, '/verify-email');
-      const r = await http.post('/v1/auth/email/verify').send({ token }).expect(200);
+      const r = await http.post('/v1/auth/email/verify').set({ authorization: `Bearer ${s.accessToken}` }).send({ token }).expect(200);
       expect(r.body).toEqual({ email: 'l@example.com', verified: true });
       const me2 = await http.get('/v1/auth/me').set({ authorization: `Bearer ${s.accessToken}` }).expect(200);
       expect(me2.body.user.emailVerified).toBe(true);
-      const again = await http.post('/v1/auth/email/verify').send({ token }).expect(400);
+      const again = await http.post('/v1/auth/email/verify').set({ authorization: `Bearer ${s.accessToken}` }).send({ token }).expect(400);
       expect(again.body.code).toBe('INVALID_TOKEN');
+    });
+
+    it('mở thư khi chưa đăng nhập: phải nhập đúng mật khẩu; liên kết vẫn dùng được cho tới khi xong', async () => {
+      const s = await registerShop(http, 'Luna', 'l@example.com');
+      const token = linkToken(lastMail().message.text, '/verify-email');
+      const verify = (extra: object = {}) => http.post('/v1/auth/email/verify').send({ token, ...extra });
+      const verified = async () => (await http.get('/v1/auth/me').set({ authorization: `Bearer ${s.accessToken}` }).expect(200)).body.user.emailVerified;
+      expect((await verify().expect(200)).body).toEqual({ email: 'l@example.com', verified: false, needs: 'password' });
+      expect((await verify({ password: 'sai-mat-khau-1' }).expect(400)).body.code).toBe('WRONG_PASSWORD');
+      expect(await verified()).toBe(false);
+      expect((await verify({ password: s.password }).expect(200)).body).toEqual({ email: 'l@example.com', verified: true });
+      expect(await verified()).toBe(true);
+    });
+
+    it('đang đăng nhập tài khoản khác thì không xác minh hộ được; phiên hết hạn trả 401 để Portal làm mới', async () => {
+      await registerShop(http, 'Luna', 'l@example.com');
+      const token = linkToken(lastMail().message.text, '/verify-email');
+      const other = await registerShop(http, 'Mai', 'm@example.com');
+      const r = await http.post('/v1/auth/email/verify').set({ authorization: `Bearer ${other.accessToken}` }).send({ token }).expect(200);
+      expect(r.body).toMatchObject({ verified: false, needs: 'password' });
+      await http.post('/v1/auth/email/verify').set({ authorization: 'Bearer hong' }).send({ token }).expect(401);
+    });
+
+    it('người khác đăng ký hộ email: chủ hộp thư bấm liên kết không hợp thức hóa tài khoản đó, đặt lại mật khẩu thì lấy lại được', async () => {
+      const squatter = await registerShop(http, 'Kẻ lạ', 'nan-nhan@example.com');
+      const token = linkToken(lastMail().message.text, '/verify-email');
+      expect((await http.post('/v1/auth/email/verify').send({ token }).expect(200)).body.verified).toBe(false);
+      expect((await adminQuery('SELECT email_verified_at FROM users WHERE id = $1', [squatter.userId]))[0].email_verified_at).toBeNull();
+      await http.post('/v1/auth/password/forgot').send({ email: 'nan-nhan@example.com' }).expect(202);
+      await mailDone();
+      await http.post('/v1/auth/password/reset').send({ token: linkToken(lastMail().message.text, '/reset-password'), password: 'mat-khau-cua-toi-1' }).expect(200);
+      await http.get('/v1/auth/me').set({ authorization: `Bearer ${squatter.accessToken}` }).expect(401);
+      await http.post('/v1/auth/login').send({ email: 'nan-nhan@example.com', password: squatter.password }).expect(401);
+    });
+
+    it('tài khoản chưa có mật khẩu: mời đăng nhập', async () => {
+      const s = await registerShop(http, 'Luna', 'l@example.com');
+      const token = linkToken(lastMail().message.text, '/verify-email');
+      await adminQuery('UPDATE users SET password_hash = NULL WHERE id = $1', [s.userId]);
+      expect((await http.post('/v1/auth/email/verify').send({ token, password: s.password }).expect(200)).body).toEqual({ email: 'l@example.com', verified: false, needs: 'login' });
     });
 
     it('mã chỉ lưu dạng băm', async () => {
@@ -80,7 +120,7 @@ describe('Tài khoản: đặt lại mật khẩu, xác minh email', () => {
       expect(r.body).toEqual({ verified: false, sent: true });
       expect(mailer.sent).toHaveLength(2);
       await http.post('/v1/auth/email/verify').send({ token: old }).expect(400);
-      await http.post('/v1/auth/email/verify').send({ token: linkToken(lastMail().message.text, '/verify-email') }).expect(200);
+      await http.post('/v1/auth/email/verify').set({ authorization: `Bearer ${s.accessToken}` }).send({ token: linkToken(lastMail().message.text, '/verify-email') }).expect(200);
       const done = await http.post('/v1/auth/email/resend').set({ authorization: `Bearer ${s.accessToken}` }).expect(200);
       expect(done.body).toEqual({ verified: true });
       expect(mailer.sent).toHaveLength(2);

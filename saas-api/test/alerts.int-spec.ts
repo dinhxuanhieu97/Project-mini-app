@@ -15,7 +15,7 @@ describe('Báo đơn mới cho chủ shop', () => {
   const clock = new TestClock();
 
   beforeAll(async () => {
-    app = await createTestApp({ mailer, alertClock: clock, orders: { perIp: 1000, perPhonePerHour: 100 } });
+    app = await createTestApp({ mailer, alertClock: clock, orders: { perIp: 1000, perPhonePerHour: 100 }, limits: { testMailPerShop: 3 } });
     http = request(app.getHttpServer());
     alerts = app.get(AlertsService);
   });
@@ -74,6 +74,19 @@ describe('Báo đơn mới cho chủ shop', () => {
     await http.post('/v1/manage/alerts/test').set(s.h).expect(200);
     expect(mailer.sent.at(-1)!.config.password).toBe('abcdefghijklmnop');
     expect(mailer.sent.at(-1)!.message.to).toEqual(['moi@example.com']);
+  });
+
+  it('thư thử: mỗi cửa hàng 3 lần mỗi giờ (mặc định 5); cửa hàng khác không bị ảnh hưởng', async () => {
+    const [a, b] = [await openShop(), await openShop('Mai')];
+    const test = (s: Shop) => http.post('/v1/manage/alerts/test').set(s.h);
+    await test(a).expect(400); // chưa cài email thì không tính lượt
+    await save(a).expect(200);
+    await save(b).expect(200);
+    for (let i = 0; i < 3; i++) await test(a).expect(200);
+    const r = await test(a).expect(429);
+    expect(r.body.message).toMatch(/1 giờ/);
+    expect(mailer.sent).toHaveLength(3);
+    await test(b).expect(200);
   });
 
   it('đơn mới gửi đúng một thư, che số điện thoại, không gửi địa chỉ', async () => {

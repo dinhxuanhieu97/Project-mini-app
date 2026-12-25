@@ -70,8 +70,8 @@ export class AuthController {
 
   @Post('email/verify')
   @HttpCode(200)
-  verify(@Body() body: unknown, @Ip() ip: string) {
-    return this.account.verify(body, ip);
+  verify(@Body() body: unknown, @Ip() ip: string, @Headers('authorization') authorization?: string) {
+    return this.auth.verifyEmail(body, ip, authorization);
   }
 
   @Post('email/resend')
@@ -100,19 +100,17 @@ export class AuthController {
   @Post('2fa/disable')
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  async twoFactorDisable(@Auth() a: AuthContext, @Body() body: unknown, @Ip() ip: string) {
+  twoFactorDisable(@Auth() a: AuthContext, @Body() body: unknown, @Ip() ip: string) {
     const b = parse(PasswordCodeBody, body);
-    await this.auth.confirmPassword(a.userId, b.password);
-    return this.twoFactor.disable(a.userId, b.code, ip);
+    return this.auth.withPasswordAndOtp(a.userId, b.password, ip, () => this.twoFactor.disable(a.userId, b.code, ip));
   }
 
   @Post('2fa/recovery-codes')
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  async twoFactorRecoveryCodes(@Auth() a: AuthContext, @Body() body: unknown, @Ip() ip: string) {
+  twoFactorRecoveryCodes(@Auth() a: AuthContext, @Body() body: unknown, @Ip() ip: string) {
     const b = parse(PasswordCodeBody, body);
-    await this.auth.confirmPassword(a.userId, b.password);
-    return this.twoFactor.regenerate(a.userId, b.code, ip);
+    return this.auth.withPasswordAndOtp(a.userId, b.password, ip, () => this.twoFactor.regenerate(a.userId, b.code, ip));
   }
 
   /** Xem lời mời trước khi đăng nhập: tên shop, email được mời, vai trò. */

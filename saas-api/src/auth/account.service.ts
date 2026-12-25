@@ -23,7 +23,7 @@ const ForgotBody = z.object({ email: Email }).strict();
 const ResetBody = z
   .object({ token: Token, password: z.string().min(PASSWORD_RULE.min, `Mật khẩu tối thiểu ${PASSWORD_RULE.min} ký tự`).max(PASSWORD_RULE.max) })
   .strict();
-const VerifyBody = z.object({ token: Token }).strict();
+const VerifyBody = z.object({ token: Token, password: z.string().min(1).max(PASSWORD_RULE.max).optional() }).strict();
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   const r = schema.safeParse(body);
@@ -204,12 +204,24 @@ export class AccountService implements OnModuleDestroy {
     return { ok: true };
   }
 
-  async verify(body: unknown, ip: string) {
+  /**
+   * Mở được thư là sở hữu hộp thư, chưa chắc là người đã đăng ký: ai cũng đăng ký hộ được email của người khác, và chủ hộp thư
+   * bấm vào là hợp thức hóa tài khoản đó. Vì vậy phải đúng người của tài khoản: đang đăng nhập nó hoặc biết mật khẩu.
+   * Chưa đủ thì trả `verified: false` kèm bước cần làm, liên kết vẫn dùng được. Không phải mình đăng ký thì đặt lại mật khẩu (`reset`).
+   */
+  async verify(body: unknown, ip: string, signedInAs: string | undefined, confirmPassword: (userId: string, password: string) => Promise<void>) {
     this.tokenIp.hit(ip);
-    const { token } = parse(VerifyBody, body);
+    const { token, password } = parse(VerifyBody, body);
     const now = this.now();
     const userId = await this.tokenOwner(token, 'verify_email');
     if (!userId) throw invalidLink('xác minh email');
+    if (signedInAs !== userId) {
+      const u = (await this.db.pool.query('SELECT email, password_hash IS NOT NULL AS pw FROM users WHERE id = $1', [userId])).rows[0];
+      const usable = !!u && (await this.db.withContext({ userId }, (c) => this.usableToken(c, token, 'verify_email', u.email, now)));
+      if (!usable) throw invalidLink('xác minh email');
+      if (!u.pw || !password) return { email: u.email as string, verified: false, needs: u.pw ? ('password' as const) : ('login' as const) };
+      await confirmPassword(userId, password);
+    }
     const email = await this.db.withContext({ userId }, async (c) => {
       const u = await lockUser(c, userId);
       if (!u || !(await this.usableToken(c, token, 'verify_email', u.email, now))) return null;

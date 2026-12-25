@@ -49,10 +49,10 @@ Deploy đạt thì bước cuối gỡ các ảnh `saas-*` cũ trên VPS, chỉ 
 **Cấu hình một lần (chủ dự án tự làm, không làm hộ được vì cần quyền SSH/VPS thật):**
 1. Trên VPS: tạo (hoặc dùng) user SSH riêng cho CI, thuộc nhóm `docker`, có quyền vào `~/saas-miniapp`. Hạn chế dùng `root`.
 2. Máy local: `ssh-keygen -t ed25519 -f deploy_ci -N ""`, thêm `deploy_ci.pub` vào `~/.ssh/authorized_keys` của user đó trên VPS.
-3. (Khuyên dùng) Lấy fingerprint host để ghim: `ssh-keyscan -p <port> 157.10.200.117`.
+3. Lấy khóa máy chủ để ghim: `ssh-keyscan -p <port> 157.10.200.117`, đối chiếu với `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` chạy trên VPS. Thiếu bước này workflow dừng trước khi kết nối.
 4. GitHub repo → **Settings → Environments** → tạo `production`, bật "Required reviewers" = chính chủ dự án.
 5. **Settings → Secrets and variables → Actions**:
-   - Secrets: `DEPLOY_SSH_HOST` (`157.10.200.117`), `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY` (nội dung private key `deploy_ci`), tuỳ chọn `DEPLOY_SSH_PORT`, `DEPLOY_SSH_KNOWN_HOSTS` (kết quả bước 3).
+   - Secrets: `DEPLOY_SSH_HOST` (`157.10.200.117`), `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY` (nội dung private key `deploy_ci`), `DEPLOY_SSH_KNOWN_HOSTS` (kết quả bước 3, bắt buộc), tuỳ chọn `DEPLOY_SSH_PORT`.
    - Variables: `API_DOMAIN` (tên miền API thật, dùng cho health check và build runtime).
 
 **Chạy:** tab Actions → Deploy (production) → Run workflow → chọn nhánh → Approve khi được hỏi.
@@ -88,7 +88,12 @@ Workflow Deploy chỉ chép ảnh, nên làm tay một lần **sau khi** deploy 
 3. `docker compose up -d --build`
 4. Kiểm: `docker compose ps` (saas-api, saas-portal healthy; migrate exited 0), `curl https://<API_DOMAIN>/health/ready`.
 5. Đăng ký tài khoản quản trị trên Portal, rồi cấp quyền quản trị nền tảng:
-   `docker compose exec saas-api node dist/scripts/platform-admin.js <email>`
+   `docker compose run --rm --no-deps migrate node dist/scripts/platform-admin.js <email>`
+   Dùng dịch vụ `migrate` vì chỉ nó có quyền quản trị DB; `saas-api` không giữ mật khẩu đó.
+
+## Cập nhật ảnh nền và GitHub Actions
+
+Ảnh nền trong `saas-infra/docker/*.Dockerfile` ghim theo digest, action trong `.github/workflows/` ghim theo SHA, nên bản vá **không tự vào**. Mỗi tháng một lần: lấy digest mới (`docker buildx imagetools inspect node:24-bookworm-slim`), SHA mới (`git ls-remote https://github.com/<action> refs/tags/<bản>`), sửa rồi mở PR cho CI dựng lại. `postgres:16` và `caddy:2` để theo tag vì đổi ảnh là chạy lại DB thật.
 
 ## Cập nhật phiên bản
 

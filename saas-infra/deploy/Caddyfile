@@ -6,6 +6,9 @@
 {$PORTAL_DOMAIN} {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 5MB
+	}
 	reverse_proxy saas-portal:3200
 }
 
@@ -18,9 +21,11 @@
 	reverse_proxy saas-api:4100
 }
 
+# Chỉ chạy script của chính Mini App; chỉ Portal được nhúng (khung xem trước). Giữ khớp edge-site.caddy.
 {$RUNTIME_DOMAIN} {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000"
+	header Content-Security-Policy "script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors https://{$PORTAL_DOMAIN}"
 	reverse_proxy saas-runtime:8080
 }
 

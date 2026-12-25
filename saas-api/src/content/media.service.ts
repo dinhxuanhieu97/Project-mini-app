@@ -60,19 +60,18 @@ export class MediaService {
     const type = sniffImage(body);
     if (!type) throw badRequest('Chỉ nhận ảnh JPEG, PNG hoặc WebP');
     let id = '';
+    let stale: string[] = [];
     try {
       await this.db.withMerchant(merchantId, async (c) => {
         // Khóa dòng shop để hai lần tải song song không cùng lọt qua hạn mức.
         await c.query('SELECT 1 FROM merchants WHERE id = $1 FOR UPDATE', [merchantId]);
         await beforeInsert?.(c);
-        try {
-          await this.assertRoom(c, body.length);
-        } catch (error) {
-          if (source === 'feedback' && error instanceof ApiError && error.getStatus() === HttpStatus.PAYLOAD_TOO_LARGE) {
-            throw new ApiError(HttpStatus.PAYLOAD_TOO_LARGE, 'QUOTA_EXCEEDED', 'Kho ảnh đã đầy. Bạn vẫn có thể gửi phản ánh không kèm ảnh.');
-          }
-          throw error;
-        }
+        if (source === 'feedback') {
+          stale = await this.dropStaleFeedback(c);
+          const full = !(await this.entitlements.hasFeedbackRoom(c, body.length)) || !(await this.entitlements.hasRoom(c, 'storage_bytes', body.length));
+          // Hết chỗ thì không ném lỗi trong transaction, để việc dọn ảnh bỏ dở ở trên vẫn được chốt.
+          if (full) return;
+        } else await this.assertRoom(c, body.length);
         id = uuidv7();
         await this.insertInTx(c, merchantId, body, type, source, id);
       });
@@ -80,7 +79,18 @@ export class MediaService {
       if (id) await rm(this.path(merchantId, id), { force: true });
       throw e;
     }
+    await this.removeFiles(merchantId, stale);
+    if (!id) throw new ApiError(HttpStatus.PAYLOAD_TOO_LARGE, 'QUOTA_EXCEEDED', 'Kho ảnh đã đầy. Bạn vẫn có thể gửi phản ánh không kèm ảnh.');
     return { id, contentType: type, size: body.length };
+  }
+
+  /** Ảnh phản ánh tải lên mà quá 1 giờ chưa gắn vào phiếu nào là bỏ dở: xóa để không chiếm kho mãi. Trả về ảnh đã xóa. */
+  private async dropStaleFeedback(c: PoolClient): Promise<string[]> {
+    const r = await c.query(
+      `DELETE FROM media md WHERE md.source = 'feedback' AND md.created_at < now() - interval '1 hour'
+       AND NOT EXISTS (SELECT 1 FROM feedback_tickets WHERE image_ids @> ARRAY[md.id]) RETURNING md.id`,
+    );
+    return r.rows.map((x) => x.id as string);
   }
 
   /** Báo lỗi nếu thêm `bytes` thì vượt hạn mức dung lượng. Gọi sau khi đã khóa dòng shop. */

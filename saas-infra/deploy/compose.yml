@@ -8,7 +8,6 @@ name: saas-miniapp
 x-api-env: &api-env
   NODE_ENV: production
   DATABASE_URL: postgres://saas_app:${APP_DB_PASSWORD}@db:5432/saas
-  DATABASE_ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/saas
   JWT_SECRET: ${JWT_SECRET}
   SECRET_KEY: ${SECRET_KEY}
   PUBLIC_BASE_URL: https://${API_DOMAIN}
@@ -58,7 +57,10 @@ services:
     image: saas-api:${IMAGE_TAG:-latest}
     build: { context: ../.., dockerfile: saas-infra/docker/api.Dockerfile }
     command: ["node", "dist/src/db/migrate-cli.js"]
-    environment: *api-env
+    # Chỉ dịch vụ này có quyền quản trị DB. saas-api mở ra Internet nên không giữ mật khẩu đó.
+    environment:
+      <<: *api-env
+      DATABASE_ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/saas
     depends_on:
       db: { condition: service_healthy }
     restart: "no"
