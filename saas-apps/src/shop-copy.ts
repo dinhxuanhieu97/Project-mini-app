@@ -42,6 +42,8 @@ export const CART_COPY = {
   noteHint: 'Ví dụ: gọi tôi trước khi giao',
   note: 'Ghi chú cho cửa hàng (không bắt buộc)',
   paymentTitle: 'Cách thanh toán',
+  methodsFailed: 'Chưa tải được đủ các cách thanh toán. Bấm Thử lại, hoặc cứ đặt đơn với cách đang chọn.',
+  methodsLoading: 'Đang tải…',
   payment: 'Trả tiền khi nhận hàng',
   paymentPickup: 'Trả tiền khi tới lấy',
   bank: 'Chuyển khoản ngân hàng',

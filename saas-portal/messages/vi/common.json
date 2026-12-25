@@ -1,4 +1,8 @@
 {
+  "crash": {
+    "title": "Có lỗi xảy ra",
+    "body": "Trang này chưa mở được. Bấm Thử lại để tải lại."
+  },
   "retry": "Thử lại",
   "loading": "Đang tải…",
   "cancel": "Hủy",
