@@ -3,7 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Thẻ xem trước khi gửi link (S479): nginx của saas-runtime thay khối dưới bằng thẻ của cửa hàng (SSI). -->
+    <!--# block name="the_mac_dinh" -->
     <title>Mini App</title>
+    <meta name="description" content="Xem sản phẩm, dịch vụ và liên hệ cửa hàng." />
+    <!--# endblock -->
+    <!--# include virtual="/_the-xem-truoc?merchantId=$arg_merchantid" stub="the_mac_dinh" -->
   </head>
   <body>
     <div id="root"></div>

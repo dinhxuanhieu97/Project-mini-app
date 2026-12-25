@@ -8,7 +8,7 @@ Một máy chủ Linux có Docker. Caddy là cổng duy nhất mở ra Internet 
 | `migrate` | saas-api | Chạy migration bằng role quản trị rồi thoát; `saas-api` và `backup` chỉ chạy khi bước này xong |
 | `saas-api` | saas-api | Kiểm cấu hình và role DB lúc khởi động, sai thì dừng |
 | `saas-portal` | saas-portal | Kiểm `API_URL`, `PUBLIC_API_URL`, `RUNTIME_URL` lúc khởi động; CSP có nonce mỗi lần tải trang |
-| `saas-runtime` | saas-runtime | Mini App bản web (xem trước, thử trên trình duyệt). Trong Zalo thì deploy qua zmp (T4) |
+| `saas-runtime` | saas-runtime | Mini App bản web (xem trước, thử trên trình duyệt). Trong Zalo thì deploy qua zmp (T4). nginx gọi nội bộ `saas-api:4100` để chèn thẻ xem trước link cửa hàng; API không trả lời thì trang vẫn mở với thẻ mặc định |
 | `caddy` | caddy:2 | HTTPS, ghi X-Forwarded-For (giới hạn theo IP) |
 | `backup` | postgres:16 | Hằng ngày lúc `BACKUP_HOUR`: sao lưu DB + ảnh, rồi diễn tập khôi phục vào DB tạm |
 

@@ -54,6 +54,7 @@ import { VouchersService } from './vouchers/vouchers.service';
 import { ProfileController } from './profile/profile.controller';
 import { SetupController } from './setup/setup.controller';
 import { LaunchService } from './public/launch.service';
+import { ShareCardService } from './public/share-card.service';
 import { ProfileService } from './profile/profile.service';
 import { SetupService } from './setup/setup.service';
 import { SampleImagesService } from './templates/sample-images.service';
@@ -175,6 +176,7 @@ export class AppModule {
         MediaService,
         AppsService,
         LaunchService,
+        ShareCardService,
         PreviewAccessService,
         ProfileService,
         ShippingService,
