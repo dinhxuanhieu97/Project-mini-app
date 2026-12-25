@@ -6,7 +6,7 @@ import { passwordPlaceholder } from '../../lib/password-placeholder';
 /**
  * Ô mật khẩu có nút hiện/ẩn. Nhận mọi thuộc tính của <input> (name, required, value, onChange...),
  * kiểu luôn là password/text tùy nút; form vẫn đọc giá trị như ô thường.
- * `verified`: mật khẩu xác nhận vừa được máy chủ chấp nhận; nơi dùng tắt lại khi form bị sửa hoặc xác nhận lỗi.
+ * `verified`: mật khẩu đã được máy chủ chấp nhận (vừa xác nhận, hoặc cấu hình đã lưu); nơi dùng tắt khi form bị sửa hoặc lỗi.
  */
 export function PasswordInput({ verified, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { verified?: boolean }) {
   const t = useTranslations('common.password');

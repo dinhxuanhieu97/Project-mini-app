@@ -25,6 +25,7 @@
     "gmailPassword": "Gmail app password",
     "password": "Sender email password",
     "passwordKept": "Saved. Leave empty to keep it",
+    "passwordNeeded": "Enter your sign-in password to save",
     "sender": "Sender name (optional)",
     "recipients": "Recipient emails",
     "recipientsHint": "One address per line, up to 5.",
