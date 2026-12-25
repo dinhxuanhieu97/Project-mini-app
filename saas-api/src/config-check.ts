@@ -87,7 +87,9 @@ export function checkConfig(c: ConfigForCheck): { errors: string[]; warnings: st
   httpsUrl('PUBLIC_BASE_URL', c.publicBaseUrl, errors);
   httpsUrl('PORTAL_URL', c.portalUrl, errors);
   if (!c.corsOrigins.length) warnings.push('CORS_ORIGINS trống: runtime Mini App trên trình duyệt không gọi được API');
-  for (const o of c.corsOrigins) httpsUrl(`CORS_ORIGINS (${o})`, o, errors);
+  for (const o of c.corsOrigins) {
+    if (o !== 'zbrowser://h5.zdn.vn') httpsUrl(`CORS_ORIGINS (${o})`, o, errors);
+  }
   const smtp = c.platformSmtp as { user?: string; fromAddress?: string } | null;
   if (smtp && !EMAIL.test(smtp.fromAddress || smtp.user || '')) {
     errors.push('Địa chỉ gửi thư hệ thống không hợp lệ: đặt PLATFORM_SMTP_FROM (ví dụ no-reply@tên-miền) khi PLATFORM_SMTP_USER không phải email');

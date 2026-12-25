@@ -1,4 +1,4 @@
-html, body, #root { height: 100%; margin: 0; }
+html, body, #root, #app { height: 100%; margin: 0; }
 body { background: #e2e8f0; }
 
 /* Khung điện thoại: full màn hình trên mobile, giới hạn 420px trên desktop để xem như trong Zalo. */

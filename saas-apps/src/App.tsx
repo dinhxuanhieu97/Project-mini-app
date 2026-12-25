@@ -1,6 +1,6 @@
 import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, openVouchers, retryImages, SEARCH_COPY, SearchPage, ServiceDetail, accountMenu, stockLeft, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
 import { chatInNavCenter, type Link, type OrderReceipt, type SystemPage } from '@saas/schema';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { announceOpened } from './embed';
 import { BookingPlaced, BookingScreen, MyBookings, ServicesScreen } from './BookingScreens';
 import { CartScreen } from './CartScreen';
@@ -23,6 +23,12 @@ import { ACCOUNT_COPY, CART_COPY, SERVICE_COPY } from './shop-copy';
 import { ordersCopy, sellsServicesOnly } from './shop-kind';
 import { createBackGuard } from './history';
 import { callShopPhone, chatOA, followOA, oaMessage } from './zmp';
+
+const ZaloDiagnostics = import.meta.env.MODE === 'zalo' && import.meta.env.VITE_ZALO_DIAG === '1'
+  ? lazy(() => import('./ZaloDiagnostics'))
+  : null;
+/** Chỉ có trong bản thử Zalo bật cờ; dùng ở tab Cá nhân và ở màn lỗi mở app. */
+const zaloDiagnostics = ZaloDiagnostics && <Suspense fallback={null}><ZaloDiagnostics /></Suspense>;
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4100';
 
@@ -308,6 +314,8 @@ export function App() {
             </button>
           )}
         </div>
+        {/* Gọi API lỗi thì không vào được tab Cá nhân, nên đo ngay tại đây (S502). */}
+        {zaloDiagnostics && <div className="rt-diag-slot">{zaloDiagnostics}</div>}
       </div>
     );
   }
@@ -602,7 +610,10 @@ export function App() {
               {branchItems.length > 0 && <MenuList items={branchItems} />}
             </AboutPage>
           ) : (
-            <AccountPage shopName={merchant.name} groups={accountGroups} />
+            <>
+              {zaloDiagnostics}
+              <AccountPage shopName={merchant.name} groups={accountGroups} />
+            </>
           )}
         </div>
       )}

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:zalo": "vite build --mode zalo",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest"
   },
