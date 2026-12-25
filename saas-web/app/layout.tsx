@@ -10,7 +10,7 @@ import { Header } from '../components/Header';
 import { JsonLd } from '../components/JsonLd';
 import { site } from '../content/site';
 
-const description = 'Tạo Mini App bán hàng và đặt lịch bằng kéo thả, không cần lập trình. Quản lý đơn và lịch hẹn trên một trang quản trị.';
+const description = 'Tạo Mini App bán hàng và đặt lịch bằng kéo thả, không cần lập trình. Quản lý đơn, lịch hẹn và tiền chuyển khoản một nơi. Tạo cửa hàng miễn phí.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -18,8 +18,9 @@ export const metadata: Metadata = {
   description,
   // Mỗi trang tự trỏ về chính nó.
   alternates: { canonical: './' },
-  openGraph: { type: 'website', locale: 'vi_VN', siteName: site.name, title: `Tạo Mini App bán hàng và đặt lịch | ${site.name}`, description, url: './' },
-  twitter: { card: 'summary', title: `Tạo Mini App bán hàng và đặt lịch | ${site.name}`, description },
+  // Không ghi title, description ở đây: Next lấy của từng trang. Ảnh chia sẻ là app/opengraph-image.jpg (1200×630).
+  openGraph: { type: 'website', locale: 'vi_VN', siteName: site.name, url: './' },
+  twitter: { card: 'summary_large_image' },
   robots: site.indexable ? undefined : { index: false, follow: false },
 };
 

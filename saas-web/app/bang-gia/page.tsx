@@ -10,7 +10,7 @@ import { features } from '../../content/features';
 import { addons, freeLimits, vnd } from '../../content/pricing';
 import { portal } from '../../content/site';
 
-export const metadata: Metadata = { title: 'Bảng giá', description: 'Gói Miễn phí và giá mua thêm dung lượng, chi nhánh.' };
+export const metadata: Metadata = { title: 'Bảng giá tạo Mini App', description: 'Bắt đầu với gói Miễn phí, cần thêm dung lượng hoặc chi nhánh thì mua riêng phần đó. Xem bảng giá tạo Mini App bán hàng và đặt lịch.' };
 
 const groups = [
   { title: 'Thêm dung lượng ảnh', body: 'Khi ảnh sản phẩm vượt 200 MB có sẵn.', icon: 'cloud', items: addons.filter((a) => a.key.startsWith('storage-')) },
