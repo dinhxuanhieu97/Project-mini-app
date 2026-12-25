@@ -9,7 +9,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { InputIcon } from '../../../components/ui/InputIcon';
 import { LegalNotice } from '../../../components/ui/LegalNotice';
 import { ErrorBox } from '../../../components/ui/ui';
-import { api } from '../../../lib/client';
+import { api, ApiFail } from '../../../lib/client';
 import { FLASH_KEY } from '../../../lib/session-keys';
 import { openNewShop } from '../lib/new-shop';
 import { shopLimitMessage, type ShopQuota } from '../lib/shop-limit';
@@ -59,6 +59,8 @@ function Choose({ slug, name }: Props) {
   const [asking, setAsking] = useState<{ draft: Draft; old: number }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
+  // Máy chủ đã nhận mà phản hồi hỏng: khóa nút tạo đến khi tải lại, kẻo tạo thêm một cửa hàng nữa (S481).
+  const [maybeMade, setMaybeMade] = useState(false);
   const limitMessage = shopLimitMessage(quota, templates);
 
   useEffect(() => {
@@ -77,6 +79,7 @@ function Choose({ slug, name }: Props) {
       setAsking(undefined);
       setError(e);
       setBusy(false);
+      if (goal === 'create' && e instanceof ApiFail && e.code === 'BAD_RESPONSE') setMaybeMade(true);
     }
   }
 
@@ -155,7 +158,7 @@ function Choose({ slug, name }: Props) {
         )}
       </fieldset>
       <ErrorBox error={error} />
-      <button className="btn btn--big" disabled={busy || blocked}>
+      <button className="btn btn--big" disabled={busy || blocked || (maybeMade && goal === 'create')}>
         {goal === 'create' ? templates(busy ? 'create.creating' : 'create.submit') : t(busy ? 'switching' : 'submitSwitch')}
       </button>
       {goal === 'create' && <LegalNotice action="createShop" />}

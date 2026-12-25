@@ -4,6 +4,8 @@
   "status": "Lỗi {status}",
   "signIn": "Vui lòng đăng nhập",
   "upstream": "Máy chủ đang gặp sự cố, vui lòng thử lại",
+  "unreadable": "Nội dung nhận về không đầy đủ. Kiểm tra mạng rồi thử lại.",
+  "unreadableWrite": "Yêu cầu có thể đã được thực hiện nhưng phản hồi về không đầy đủ. Tải lại trang để kiểm tra trước khi làm lại.",
   "templates": "Chưa tải được danh sách mẫu. Kiểm tra mạng rồi thử lại.",
   "notFound": "Không tìm thấy",
   "badOrigin": "Yêu cầu không hợp lệ",

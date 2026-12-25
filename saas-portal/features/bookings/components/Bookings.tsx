@@ -19,7 +19,7 @@ import { Icon } from '../../../components/ui/IconButton';
 import { useShop } from '../../../components/layout/Shell';
 import { Pagination } from '../../../components/ui/Pagination';
 import { fieldName, SelectMenu } from '../../../components/ui/SelectMenu';
-import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
+import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { Loading } from '../../../components/ui/Loading';
 import { useSettled } from '../../../lib/useSettled';
 
@@ -39,9 +39,13 @@ export function Bookings() {
     if (new URLSearchParams(window.location.search).get('muc') === 'cai-dat') setView('settings');
   }, []);
 
-  useEffect(() => {
-    api<{ settings: BookingSettings | null }>(`${BASE}/settings`, { merchantId: shop.id }).then((d) => setSettings(d.settings), setError);
+  const loadSettings = useCallback(() => {
+    api<{ settings: BookingSettings | null }>(`${BASE}/settings`, { merchantId: shop.id }).then((d) => {
+      setError(undefined);
+      setSettings(d.settings);
+    }, setError);
   }, [shop.id]);
+  useEffect(() => loadSettings(), [loadSettings]);
 
   const openSettings = (enable = false) => {
     setTurnOn(enable);
@@ -51,7 +55,7 @@ export function Bookings() {
   return (
     <div className="stack stack--wide bookings-page">
       {view === 'list' ? (
-        <List merchantId={shop.id} staff={settings?.staff ?? []} ready={settings !== undefined || error !== undefined} off={settings !== undefined && !settings?.enabled} canEdit={canEdit} settingsError={error} onSettings={openSettings} />
+        <List merchantId={shop.id} staff={settings?.staff ?? []} ready={settings !== undefined || error !== undefined} off={settings !== undefined && !settings?.enabled} canEdit={canEdit} settingsError={error} onRetrySettings={loadSettings} onSettings={openSettings} />
       ) : (
         <>
           <div className="head">
@@ -60,7 +64,7 @@ export function Bookings() {
               <Icon icon="back" /> {t('list.back')}
             </button>
           </div>
-          <ErrorBox error={error} />
+          {error ? <LoadError error={error} onRetry={loadSettings} /> : null}
           {settings === undefined ? (
             !error && <p>{t('list.loadingSettings')}</p>
           ) : (
@@ -83,10 +87,11 @@ interface ListProps {
   off: boolean;
   canEdit: boolean;
   settingsError: unknown;
+  onRetrySettings: () => void;
   onSettings: (enable?: boolean) => void;
 }
 
-function List({ merchantId, staff, ready, off, canEdit, settingsError, onSettings }: ListProps) {
+function List({ merchantId, staff, ready, off, canEdit, settingsError, onRetrySettings, onSettings }: ListProps) {
   const [adding, setAdding] = useState(false);
   const [moving, setMoving] = useState<string>();
   const [moveDirty, setMoveDirty] = useState(false);
@@ -189,7 +194,7 @@ function List({ merchantId, staff, ready, off, canEdit, settingsError, onSetting
           )}
         </div>
       </div>
-      <ErrorBox error={settingsError} />
+      {settingsError ? <LoadError error={settingsError} onRetry={onRetrySettings} /> : null}
       {shown && off && (
         <div className="booking-off">
           <Icon icon="info" />

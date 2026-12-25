@@ -4,6 +4,8 @@
   "status": "错误 {status}",
   "signIn": "请登录",
   "upstream": "服务器出现问题，请重试",
+  "unreadable": "收到的内容不完整，请检查网络后重试。",
+  "unreadableWrite": "操作可能已经完成，但返回内容不完整。请先刷新页面确认，再决定是否重做。",
   "templates": "无法加载模板列表。请检查网络后重试。",
   "notFound": "未找到",
   "badOrigin": "无效请求",

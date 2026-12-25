@@ -79,6 +79,11 @@ export function Addons() {
     } catch (e) {
       setFailure(e);
       if (e instanceof ApiFail && (e.code === 'PRICE_CHANGED' || e.code === 'ADDON_NOT_FOUND')) await loadList().catch(() => undefined);
+      // Có thể đã trừ Credit hoặc đã mở đơn: đóng hộp mua và tải lại, kẻo bấm Mua lần nữa bị trừ hai lần (S481).
+      if (e instanceof ApiFail && e.code === 'BAD_RESPONSE') {
+        setDialog(undefined);
+        await Promise.all([loadWallet(), loadList(), load()]).catch(() => undefined);
+      }
     } finally {
       setBusy(false);
     }

@@ -23,6 +23,8 @@ export function CreateShop({ template }: { template: TemplateView }) {
   /** undefined = đang kiểm tra đã đăng nhập chưa. */
   const [signedIn, setSignedIn] = useState<boolean>();
   const [busy, setBusy] = useState(false);
+  // Máy chủ đã nhận mà phản hồi hỏng: khóa nút đến khi tải lại, kẻo tạo thêm một cửa hàng nữa (S481).
+  const [maybeMade, setMaybeMade] = useState(false);
   const [error, setError] = useState<unknown>();
   const [quota, setQuota] = useState<ShopQuota>();
   const limitMessage = shopLimitMessage(quota, t);
@@ -62,6 +64,7 @@ export function CreateShop({ template }: { template: TemplateView }) {
         err instanceof ApiFail && err.code === 'EMAIL_TAKEN' ? new Error(t('create.emailTaken')) : err,
       );
       setBusy(false);
+      setMaybeMade(err instanceof ApiFail && err.code === 'BAD_RESPONSE');
     }
   }
 
@@ -125,7 +128,7 @@ export function CreateShop({ template }: { template: TemplateView }) {
           </span>
         </label>
       )}
-      <button className="btn" disabled={busy || !!limitMessage}>
+      <button className="btn" disabled={busy || maybeMade || !!limitMessage}>
         {t(busy ? 'create.creating' : 'create.submit')}
       </button>
       <LegalNotice action="createShop" />

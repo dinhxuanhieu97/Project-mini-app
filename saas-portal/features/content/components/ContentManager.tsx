@@ -188,6 +188,11 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
           setItems(fresh);
           setEditing((cur) => cur && { ...cur, stock: refreshStock(cur.stock, fresh.find((i) => i.id === cur.id)?.stock) });
         }
+        // Máy chủ đã nhận (2xx): đóng biểu mẫu và tải lại danh sách, kẻo bấm Lưu lần nữa thành hai mục (S481).
+        if (err instanceof ApiFail && err.code === 'BAD_RESPONSE') {
+          setEditing(null);
+          await load().catch(() => undefined);
+        }
         throw err;
       }
       setEditing(null);
