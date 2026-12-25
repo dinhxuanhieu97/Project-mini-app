@@ -4,7 +4,7 @@
  *
  * BẢN NHÁP: chưa có giá trị pháp lý cho tới khi chủ dự án hoặc luật sư duyệt.
  * Chỉ mô tả đúng điều hệ thống đang làm (đối chiếu saas-docs/03-data-model.md); đổi mã thì sửa văn bản này.
- * Chỗ trong [ngoặc vuông] là thông tin chủ dự án phải điền.
+ * Thông tin người vận hành, nơi đặt máy chủ, thời hạn lưu và trả lời do chủ dự án cung cấp 25/12/2026.
  */
 
 export interface LegalSection {
@@ -25,13 +25,14 @@ export interface LegalDoc {
 
 export const LEGAL_DRAFT_NOTICE = 'Bản nháp — chưa có giá trị pháp lý. Nội dung có thể thay đổi trước khi chính thức áp dụng.';
 
-const OPERATOR = '[Tên đơn vị vận hành nền tảng]';
-const SUPPORT = '[email hỗ trợ]';
+const OPERATOR = 'Đinh Xuân Hiếu';
+const SUPPORT = 'xuanhieu.global@gmail.com';
+const ADDRESS = '82 Thành Thái, Hòa Hưng, Hồ Chí Minh';
 
 export const TERMS: LegalDoc = {
   title: 'Điều khoản dịch vụ',
-  version: '0.1',
-  updated: '13/12/2026',
+  version: '0.2',
+  updated: '25/12/2026',
   draft: true,
   intro: `Điều khoản này áp dụng giữa ${OPERATOR} ("Nền tảng") và người đăng ký tài khoản để tạo, quản lý Zalo Mini App cho cửa hàng của mình ("Chủ shop"). Đăng ký tài khoản nghĩa là bạn đồng ý với Điều khoản này và Chính sách dữ liệu.`,
   sections: [
@@ -48,7 +49,7 @@ export const TERMS: LegalDoc = {
       body: [
         'Bạn chịu trách nhiệm với thông tin đăng ký và mọi thao tác thực hiện bằng tài khoản của mình.',
         '- Email phải là của bạn và được xác minh; chưa xác minh thì không xuất bản được Mini App.',
-        '- Chủ cửa hàng (vai trò OWNER) phải bật xác thực 2 lớp mới thay đổi được dữ liệu cửa hàng.',
+        '- Bạn có thể bật xác thực 2 lớp ở trang Cài đặt. Không bắt buộc, nhưng chủ cửa hàng nên bật để tránh mất tài khoản.',
         '- Bạn tự quyết việc mời người khác vào cửa hàng và vai trò của họ (Chủ cửa hàng, Quản lý, Nhân viên), và chịu trách nhiệm với thao tác của họ.',
         '- Số cửa hàng một tài khoản được làm chủ phụ thuộc gói dịch vụ của tài khoản.',
         `Phát hiện tài khoản bị dùng trái phép thì đổi mật khẩu ngay và báo cho Nền tảng qua ${SUPPORT}.`,
@@ -74,7 +75,7 @@ export const TERMS: LegalDoc = {
       body: [
         'Mỗi cửa hàng dùng một gói với các giới hạn (số sản phẩm, chi nhánh, dung lượng ảnh…). Gói hết hạn thì cửa hàng bị khóa sửa giao diện và nội dung; Mini App và việc xử lý đơn vẫn chạy.',
         'Credit là đơn vị trả tiền trong Nền tảng, 1 Credit = 1.000 đồng, dùng để mua tiện ích. Tiện ích có hiệu lực 12 tháng kể từ lúc nhận.',
-        'Trong giai đoạn thử nghiệm chưa nhận nạp Credit bằng tiền thật. Chính sách hoàn tiền, hóa đơn và thuế cho Credit sẽ được công bố trước khi nhận tiền thật: [chủ dự án quyết].',
+        'Trong giai đoạn thử nghiệm chưa nhận nạp Credit bằng tiền thật. Chính sách hoàn tiền, hóa đơn và thuế cho Credit sẽ được công bố trước khi nhận tiền thật.',
       ],
     },
     {
@@ -88,7 +89,7 @@ export const TERMS: LegalDoc = {
     {
       heading: '7. Chấm dứt',
       body: [
-        'Chủ shop có thể ngừng dùng bất cứ lúc nào và tự xóa cửa hàng trong Portal. Xóa thường thì khôi phục được trong 30 ngày, sau đó dữ liệu tự bị xóa hẳn; Chủ shop cũng có thể chọn xóa hẳn ngay. Hóa đơn và lịch sử nạp Credit được giữ theo quy định kế toán; bản sao lưu cũ tự hết hạn sau 14 ngày.',
+        'Chủ shop có thể ngừng dùng bất cứ lúc nào và tự xóa cửa hàng trong Portal. Xóa thường thì khôi phục được trong 30 ngày, sau đó dữ liệu tự bị xóa hẳn; Chủ shop cũng có thể chọn xóa hẳn ngay. Hóa đơn và lịch sử nạp Credit được giữ theo quy định kế toán; bản sao lưu cũ (nếu có) tự hết hạn sau 14 ngày.',
         'Nền tảng có thể chấm dứt tài khoản vi phạm Điều khoản này sau khi đã báo cho Chủ shop, trừ trường hợp phải xử lý ngay theo yêu cầu của cơ quan nhà nước hoặc Zalo.',
       ],
     },
@@ -101,7 +102,7 @@ export const TERMS: LegalDoc = {
     {
       heading: '9. Liên hệ và thay đổi',
       body: [
-        `${OPERATOR}, địa chỉ: [địa chỉ], email: ${SUPPORT}.`,
+        `${OPERATOR}, địa chỉ: ${ADDRESS}, email: ${SUPPORT}.`,
         'Khi thay đổi Điều khoản, Nền tảng báo trước trên Portal hoặc qua email. Tiếp tục sử dụng sau ngày áp dụng nghĩa là bạn đồng ý với nội dung mới.',
       ],
     },
@@ -110,11 +111,11 @@ export const TERMS: LegalDoc = {
 
 export const PRIVACY: LegalDoc = {
   title: 'Chính sách dữ liệu cá nhân',
-  version: '0.5',
-  updated: '23/12/2026',
+  version: '0.6',
+  updated: '25/12/2026',
   draft: true,
   intro:
-    'Chính sách này giải thích dữ liệu cá nhân nào được thu khi bạn mua hàng, đặt lịch, gửi phản ánh hoặc tra cứu hồ sơ trong Mini App của một cửa hàng hay cơ quan, dữ liệu đó được dùng và lưu thế nào, và quyền của bạn theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Chính sách cũng áp dụng cho dữ liệu tài khoản của chủ cửa hàng và nhân viên trên Portal.',
+    'Chính sách này giải thích dữ liệu cá nhân nào được thu khi bạn mua hàng, đặt lịch, gửi phản ánh hoặc tra cứu hồ sơ trong Mini App của một cửa hàng hay cơ quan, dữ liệu đó được dùng và lưu thế nào, và quyền của bạn theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Chính sách cũng áp dụng cho dữ liệu tài khoản của chủ cửa hàng và nhân viên trên Portal.',
   sections: [
     {
       heading: '1. Ai chịu trách nhiệm',
@@ -163,17 +164,17 @@ export const PRIVACY: LegalDoc = {
     {
       heading: '5. Lưu ở đâu và bao lâu',
       body: [
-        'Dữ liệu được lưu trên máy chủ tại [nơi đặt máy chủ]. Mỗi ngày có một bản sao lưu, giữ 14 ngày rồi tự xóa.',
-        'Đơn hàng và lịch hẹn được giữ trong thời gian cửa hàng còn dùng nền tảng, để cửa hàng tra lại khi cần. Cửa hàng bị xóa thì các dữ liệu này bị xóa hẳn sau 30 ngày, hoặc ngay nếu Chủ shop chọn. Cửa hàng còn hoạt động thì chưa có chức năng tự xóa đơn cũ; [thời hạn lưu — chủ dự án quyết].',
-        'Phản ánh và ảnh đính kèm được giữ như đơn hàng: trong thời gian cơ quan hoặc cửa hàng còn dùng nền tảng, bị xóa cùng cửa hàng. [Thời hạn lưu phản ánh — đề xuất 24 tháng kể từ khi có câu trả lời, chủ dự án quyết.]',
+        'Dữ liệu được lưu trên máy chủ của AZDIGI tại Thành phố Hồ Chí Minh, Việt Nam. Hiện nền tảng chưa bật sao lưu tự động; khi bật, mỗi bản sao lưu được giữ 14 ngày rồi tự xóa.',
+        'Đơn hàng và lịch hẹn được giữ trong thời gian cửa hàng còn dùng nền tảng, để cửa hàng tra lại khi cần. Cửa hàng bị xóa thì các dữ liệu này bị xóa hẳn sau 30 ngày, hoặc ngay nếu Chủ shop chọn. Cửa hàng còn hoạt động thì đơn và lịch cũ không tự xóa; bạn có thể yêu cầu xóa theo mục 6.',
+        'Phản ánh và ảnh đính kèm được giữ như đơn hàng: trong thời gian cơ quan hoặc cửa hàng còn dùng nền tảng, bị xóa cùng cửa hàng. Bạn có thể yêu cầu xóa sớm hơn theo mục 6.',
         'Hồ sơ được giữ đến khi cơ quan xóa, hoặc bị xóa cùng cửa hàng. Cơ quan nên xóa hồ sơ đã trả kết quả khi không còn cần cho người dân tra.',
       ],
     },
     {
       heading: '6. Quyền của bạn',
       body: [
-        'Bạn có quyền được biết, xem, sửa, yêu cầu xóa dữ liệu của mình, rút lại đồng ý, phản đối hoặc hạn chế việc xử lý, và khiếu nại theo Nghị định 13/2023/NĐ-CP.',
-        `Gửi yêu cầu cho cửa hàng (mục "Giới thiệu cửa hàng") hoặc cho nền tảng qua ${SUPPORT}, kèm số điện thoại đã dùng khi đặt hoặc gửi và mã đơn, mã lịch hoặc mã phản ánh. Yêu cầu được trả lời trong [số ngày làm việc]. Hiện việc xóa được làm thủ công.`,
+        'Bạn có quyền được biết, xem, sửa, yêu cầu xóa dữ liệu của mình, rút lại đồng ý, phản đối hoặc hạn chế việc xử lý, và khiếu nại theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.',
+        `Gửi yêu cầu cho cửa hàng (mục "Giới thiệu cửa hàng") hoặc cho nền tảng qua ${SUPPORT}, kèm số điện thoại đã dùng khi đặt hoặc gửi và mã đơn, mã lịch hoặc mã phản ánh. Yêu cầu được trả lời trong 2 ngày làm việc. Hiện việc xóa được làm thủ công.`,
         'Xóa dữ liệu của một đơn đang xử lý có thể làm cửa hàng không giao được hàng hoặc không giữ được lịch cho bạn.',
       ],
     },
@@ -182,7 +183,7 @@ export const PRIVACY: LegalDoc = {
       body: [
         '- Dữ liệu của mỗi cửa hàng được tách riêng ngay trong cơ sở dữ liệu; tài khoản cửa hàng này không đọc được dữ liệu cửa hàng khác.',
         '- Kết nối được mã hóa (HTTPS). Mật khẩu chỉ lưu dạng đã mã hóa một chiều; khóa xác thực 2 lớp được mã hóa.',
-        '- Chủ cửa hàng bắt buộc bật xác thực 2 lớp.',
+        '- Chủ cửa hàng và nhân viên có thể bật xác thực 2 lớp cho tài khoản của mình.',
         'Nếu xảy ra sự cố lộ dữ liệu, nền tảng sẽ báo cho cửa hàng bị ảnh hưởng và cơ quan có thẩm quyền theo quy định.',
       ],
     },

@@ -67,7 +67,7 @@
     "data": "Mất vĩnh viễn giao diện, sản phẩm, dịch vụ, ảnh, đơn hàng, lịch hẹn, thông tin khách và tài khoản nhận tiền.",
     "staff": "Nhân viên mất quyền vào cửa hàng này.",
     "credit": "Còn Credit trong ví thì liên hệ hỗ trợ trước khi xóa.",
-    "invoices": "Hóa đơn và lịch sử nạp Credit được nền tảng giữ lại theo quy định kế toán. Bản sao lưu cũ tự hết hạn sau 14 ngày."
+    "invoices": "Hóa đơn và lịch sử nạp Credit được nền tảng giữ lại theo quy định kế toán. Bản sao lưu cũ (nếu có) tự hết hạn sau 14 ngày."
   },
   "confirm": {
     "name": "Gõ lại tên cửa hàng",

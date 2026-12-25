@@ -3,7 +3,7 @@
   "email": "Email",
   "role": "Vai trò",
   "hint": {
-    "OWNER": "Toàn quyền, kể cả thanh toán, ví Credit và thành viên. Phải bật xác thực 2 lớp.",
+    "OWNER": "Toàn quyền, kể cả thanh toán, ví Credit và thành viên. Nên bật xác thực 2 lớp.",
     "ADMIN": "Sửa giao diện, nội dung, xử lý đơn; mời được Nhân viên.",
     "STAFF": "Xử lý đơn hàng và lịch hẹn; các phần khác chỉ xem."
   },

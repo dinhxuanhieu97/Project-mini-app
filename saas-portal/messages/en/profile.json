@@ -67,7 +67,7 @@
     "data": "You permanently lose the design, products, services, images, orders, bookings, customer details and receiving account.",
     "staff": "Staff lose access to this shop.",
     "credit": "If there is Credit left in the wallet, contact support before deleting.",
-    "invoices": "The platform keeps invoices and Credit top-up history as accounting rules require. Old backups expire after 14 days."
+    "invoices": "The platform keeps invoices and Credit top-up history as accounting rules require. Old backups, if any, expire after 14 days."
   },
   "confirm": {
     "name": "Type the shop name again",
