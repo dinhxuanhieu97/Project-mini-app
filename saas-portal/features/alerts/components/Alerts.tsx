@@ -2,7 +2,7 @@
 import type { AlertSettings } from '@saas/schema';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
-import { SMTP_PRESETS, parseRecipients, presetFor, type SmtpPresetId } from '../lib/alerts';
+import { SMTP_PRESETS, parseRecipients, presetFor, showSavedMask, type SmtpPresetId } from '../lib/alerts';
 import { api } from '../../../lib/client';
 import { BROWSER_NOTIFY_KEY } from './NewOrders';
 import { useFormUnsaved } from '../../../lib/useUnsaved';
@@ -74,7 +74,6 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
   const [preset, setPreset] = useState<SmtpPresetId>('gmail');
   const [error, setError] = useState<unknown>();
   const [notice, setNotice] = useState<string>();
-  const [verified, setVerified] = useState(false);
   const [pending, setPending] = useState<'save' | 'test'>();
   const busy = pending !== undefined;
   const fieldId = useId();
@@ -103,6 +102,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
   if (!data) return error ? <LoadError error={error} /> : <Loading label={t('loading')} shape="page" count={3} size="l" />;
   const s = data.settings;
   const chosen = SMTP_PRESETS.find((p) => p.id === preset);
+  const savedMask = showSavedMask(s, unsaved.dirty, error);
 
   async function run(action: () => Promise<string>) {
     setPending('test');
@@ -126,7 +126,6 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
     setPending('save');
     setError(undefined);
     setNotice(undefined);
-    setVerified(false);
     try {
       const r = await api<{ settings: AlertSettings }>(BASE, {
         method: 'PUT',
@@ -150,7 +149,6 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
       unsaved.clear();
       (form.elements.namedItem('smtpPassword') as HTMLInputElement).value = '';
       setNotice(t('saved'));
-      setVerified(true);
     } catch (err) {
       setError(err);
     } finally {
@@ -165,7 +163,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
     <div className="field">
       <label htmlFor={`${fieldId}-${name}`}>{label}</label>
       {props.type === 'password'
-        ? <PasswordInput id={`${fieldId}-${name}`} name={name} disabled={!isOwner || busy} verified={name === 'password' && verified} {...props} />
+        ? <PasswordInput id={`${fieldId}-${name}`} name={name} disabled={!isOwner || busy} verified={savedMask} {...props} />
         : <input id={`${fieldId}-${name}`} name={name} disabled={!isOwner || busy} {...props} />}
     </div>
   );
@@ -187,7 +185,7 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
         className="stack alert-email"
         aria-busy={busy}
         onSubmit={save}
-        onChange={(e) => { setNotice(undefined); setVerified(false); unsaved.onChange(e); }}
+        onChange={(e) => { setNotice(undefined); unsaved.onChange(e); }}
       >
         <fieldset className="alert-email__group">
           <legend>{t('config')}</legend>
@@ -231,7 +229,16 @@ function Email({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }
           <fieldset className="alert-email__group">
             <legend>{t('confirm')}</legend>
             <div className="alert-email__fields">
-              {input('password', t('loginPassword'), { type: 'password', autoComplete: 'current-password', required: true, maxLength: 128, placeholder: ex('password') })}
+              {input('password', t('loginPassword'), {
+                type: 'password',
+                autoComplete: 'current-password',
+                required: true,
+                maxLength: 128,
+                placeholder: ex('password'),
+                // Ô đang hiện dấu sao vẫn trống: nói rõ việc cần làm thay cho câu mặc định của trình duyệt.
+                onInvalid: (e) => e.currentTarget.setCustomValidity(t('passwordNeeded')),
+                onInput: (e) => e.currentTarget.setCustomValidity(''),
+              })}
             </div>
           </fieldset>
         )}

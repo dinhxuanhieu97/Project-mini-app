@@ -41,3 +41,10 @@ export function onFeedChanged(url: string, run: () => void): () => void {
   feedChanges.addEventListener(url, run);
   return () => feedChanges.removeEventListener(url, run);
 }
+
+/**
+ * Hai ô mật khẩu hiện chữ mờ `***********` khi cấu hình đã lưu đúng như đang thấy:
+ * form chưa bị sửa, lần lưu không lỗi và lần gửi thư gần nhất không lỗi.
+ */
+export const showSavedMask = (settings: { lastError?: string } | null, dirty: boolean, error: unknown) =>
+  !!settings && !settings.lastError && !dirty && !error;

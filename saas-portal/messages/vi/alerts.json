@@ -25,6 +25,7 @@
     "gmailPassword": "Mật khẩu ứng dụng Gmail",
     "password": "Mật khẩu email gửi",
     "passwordKept": "Đã lưu, để trống nếu không đổi",
+    "passwordNeeded": "Nhập mật khẩu đăng nhập để lưu",
     "sender": "Tên người gửi (không bắt buộc)",
     "recipients": "Email nhận",
     "recipientsHint": "Mỗi dòng một địa chỉ, tối đa 5.",

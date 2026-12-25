@@ -25,6 +25,7 @@
     "gmailPassword": "Gmail 应用专用密码",
     "password": "发件邮箱密码",
     "passwordKept": "已保存，不改请留空",
+    "passwordNeeded": "请输入登录密码后保存",
     "sender": "发件人名称（选填）",
     "recipients": "收件邮箱",
     "recipientsHint": "每行一个地址，最多 5 个。",

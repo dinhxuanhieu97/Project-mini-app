@@ -1,4 +1,4 @@
-import { newArrival, parseRecipients, presetFor, tabTitle, feedChanged, onFeedChanged } from './alerts';
+import { newArrival, parseRecipients, presetFor, tabTitle, feedChanged, onFeedChanged, showSavedMask } from './alerts';
 
 const summary = (id: string, status = 'new') => ({ newCount: 1, latest: { id, code: 'DH-1', total: 1, status } });
 
@@ -42,5 +42,17 @@ describe('số đếm ở menu hỏi lại ngay sau khi đổi trạng thái (S3
     feedChanged('/feedback/summary');
     expect(feedback).toHaveBeenCalledTimes(1);
     stopOrders();
+  });
+});
+
+describe('dấu *********** ở form email (S475)', () => {
+  it('hiện khi đã có cấu hình và form chưa sửa, kể cả vừa tải trang', () => {
+    expect(showSavedMask({}, false, undefined)).toBe(true);
+  });
+  it('tắt khi chưa lưu lần nào, đang sửa, lưu lỗi hoặc gửi thư lỗi', () => {
+    expect(showSavedMask(null, false, undefined)).toBe(false);
+    expect(showSavedMask({}, true, undefined)).toBe(false);
+    expect(showSavedMask({}, false, new Error('sai mật khẩu'))).toBe(false);
+    expect(showSavedMask({ lastError: 'Invalid login' }, false, undefined)).toBe(false);
   });
 });
