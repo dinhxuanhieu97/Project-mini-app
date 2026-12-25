@@ -4,7 +4,7 @@ import { Cta } from '../../components/Cta';
 import { GuideCenter } from '../../components/GuideCenter';
 import { prepare } from '../../content/features';
 
-export const metadata: Metadata = { title: 'Hướng dẫn', description: 'Hướng dẫn từng bước: tạo cửa hàng, thêm hàng, nhận đơn, đặt lịch và nhận tiền.' };
+export const metadata: Metadata = { title: 'Hướng dẫn tạo Mini App', description: 'Hướng dẫn từng bước cho chủ cửa hàng: tạo Mini App, thêm hàng, nhận đơn, đặt lịch và nhận chuyển khoản. Không cần biết lập trình.' };
 
 export default function Guide() {
   return (
