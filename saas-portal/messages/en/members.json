@@ -3,7 +3,7 @@
   "email": "Email",
   "role": "Role",
   "hint": {
-    "OWNER": "Full access, including payments, the Credit wallet and members. Must turn on two-step verification.",
+    "OWNER": "Full access, including payments, the Credit wallet and members. We recommend turning on two-step verification.",
     "ADMIN": "Edits the design and content, handles orders; can invite Staff.",
     "STAFF": "Handles orders and bookings; everything else is view-only."
   },
