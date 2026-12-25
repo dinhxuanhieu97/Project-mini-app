@@ -4,6 +4,8 @@
   "status": "Error {status}",
   "signIn": "Please sign in",
   "upstream": "The server is having a problem. Please try again",
+  "unreadable": "The data arrived incomplete. Check your connection and try again.",
+  "unreadableWrite": "Your request may have gone through, but the reply arrived incomplete. Reload the page to check before doing it again.",
   "templates": "Could not load the templates. Check your connection and try again.",
   "notFound": "Not found",
   "badOrigin": "Invalid request",

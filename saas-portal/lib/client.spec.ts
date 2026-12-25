@@ -27,3 +27,45 @@ describe('câu lỗi từ API (S462)', () => {
     expect(failMessage(404, {})).toBeUndefined();
   });
 });
+
+describe('phản hồi đọc không được (S481)', () => {
+  const realFetch = global.fetch;
+  const messages = errors('vi');
+  const replace = jest.fn();
+  const reply = (status: number, body: BodyInit | null) => void (global.fetch = (async () => new Response(body, { status })) as typeof fetch);
+  const broken = () => new ReadableStream({ start: (c) => c.error(new TypeError('terminated')) });
+
+  beforeAll(() => Object.assign(global, { window: { location: { replace } } }));
+  beforeEach(() => {
+    replace.mockClear();
+    setPage('vi', { errors: messages } as unknown as Messages);
+  });
+  afterEach(() => void (global.fetch = realFetch));
+  afterAll(() => void delete (global as { window?: unknown }).window);
+
+  it('204 và 2xx thân rỗng vẫn là thành công', async () => {
+    reply(204, null);
+    await expect(api('/api/proxy/a', { method: 'DELETE' })).resolves.toBeUndefined();
+    reply(201, '');
+    await expect(api('/api/proxy/a', { method: 'POST' })).resolves.toEqual({});
+  });
+
+  it.each([['cắt cụt', () => '[{"id":'], ['không phải JSON', () => '<html>'], ['đứt kết nối', broken]])('2xx %s khi đọc thì báo lỗi tải', async (_, body) => {
+    reply(200, body());
+    await expect(api('/api/proxy/a')).rejects.toMatchObject({ status: 200, code: 'BAD_RESPONSE', message: messages.unreadable });
+  });
+
+  it('yêu cầu ghi thì nhắc kiểm tra trước khi làm lại', async () => {
+    reply(201, '{"id":');
+    await expect(api('/api/proxy/a', { method: 'POST', json: {} })).rejects.toMatchObject({ code: 'BAD_RESPONSE', message: messages.unreadableWrite });
+  });
+
+  it('lỗi HTTP thân hỏng giữ mã trạng thái, 401 qua proxy vẫn về trang đăng nhập', async () => {
+    reply(502, '<html>');
+    await expect(api('/api/proxy/a')).rejects.toMatchObject({ status: 502, code: 'ERROR' });
+    expect(replace).not.toHaveBeenCalled();
+    reply(401, '{');
+    await expect(api('/api/proxy/a')).rejects.toMatchObject({ status: 401 });
+    expect(replace).toHaveBeenCalledWith('/login');
+  });
+});
