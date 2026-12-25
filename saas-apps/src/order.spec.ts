@@ -28,7 +28,9 @@ describe('cách trả tiền', () => {
     expect(await loadPaymentMethods('http://x', 'm', reply(200, { bankTransfer: true, gateways: ['zalopay', 'cong-moi'] }))).toEqual(['cod', 'zalopay', 'bank']);
     expect(await loadPaymentMethods('http://x', 'm', reply(200, { bankTransfer: false, gateways: ['zalopay', 'momo'] }))).toEqual(['cod', 'zalopay', 'momo']);
     expect(await loadPaymentMethods('http://x', 'm', reply(200, { bankTransfer: true }))).toEqual(['cod', 'bank']);
-    for (const f of [reply(200, {}), reply(404, { bankTransfer: true, gateways: ['zalopay'] }), broken]) expect(await loadPaymentMethods('http://x', 'm', f)).toEqual(['cod']);
+    // Shop chỉ có trả khi nhận là trả lời thật; hỏi không được thì phải phân biệt để báo khách (S485).
+    expect(await loadPaymentMethods('http://x', 'm', reply(200, { bankTransfer: false, gateways: [] }))).toEqual(['cod']);
+    for (const f of [reply(200, {}), reply(500, {}), reply(404, { bankTransfer: true, gateways: ['zalopay'] }), broken]) expect(await loadPaymentMethods('http://x', 'm', f)).toBeUndefined();
   });
 
   it('chỉ đòi trả qua cổng khi đơn còn mở và còn thiếu tiền', () => {

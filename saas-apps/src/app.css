@@ -219,3 +219,9 @@ body { background: #e2e8f0; }
 .blk-root .rt-vc--off { background: var(--blk-surface); }
 .blk-root .rt-vc .rt-vc__reason { color: var(--blk-text); }
 .blk-root .rt-vc__none { display: block; min-height: 44px; margin: 8px auto 0; }
+
+/* Lỗi tải cách thanh toán, lỗi vẽ cả màn (S484, S485): nút đủ lớn để bấm bằng ngón tay. */
+.rt-crash .rt-link { min-height: 44px; }
+.blk-root .rt-retry { display: block; min-height: 44px; margin-bottom: -8px; color: var(--blk-primary); font-weight: 600; }
+.rt-crash .rt-error__title { color: var(--blk-text); }
+.rt-crash .rt-link { border: 0; background: none; cursor: pointer; }
