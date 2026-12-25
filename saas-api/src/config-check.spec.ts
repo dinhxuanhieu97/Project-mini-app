@@ -21,6 +21,24 @@ describe('checkConfig', () => {
     expect(checkConfig(prod)).toEqual({ errors: [], warnings: [] });
   });
 
+  it('cho phép đúng origin zbrowser của Zalo trong CORS', () => {
+    const corsOrigins = [...prod.corsOrigins, 'zbrowser://h5.zdn.vn'];
+    expect(checkConfig({ ...prod, corsOrigins }).errors).toEqual([]);
+  });
+
+  it.each(['zbrowser://evil.example', 'zbrowser://h5.zdn.vn/', 'zbrowser://h5.zdn.vn.evil.example', 'http://h5.zdn.vn'])(
+    'từ chối origin %s dù danh sách đã có Zalo',
+    (origin) => {
+      const corsOrigins = ['zbrowser://h5.zdn.vn', origin];
+      expect(checkConfig({ ...prod, corsOrigins }).errors).toEqual([expect.stringContaining(`CORS_ORIGINS (${origin})`)]);
+    },
+  );
+
+  it('ngoại lệ zbrowser không áp dụng cho địa chỉ API và Portal', () => {
+    const url = 'zbrowser://h5.zdn.vn';
+    expect(checkConfig({ ...prod, publicBaseUrl: url, portalUrl: url }).errors).toHaveLength(2);
+  });
+
   it('API chạy được khi không có quyền quản trị DB; có đặt thì vẫn phải khác role ứng dụng', () => {
     expect(checkConfig({ ...prod, databaseAdminUrl: '' })).toEqual({ errors: [], warnings: [] });
     expect(checkConfig({ ...prod, databaseAdminUrl: 'mysql://x' }).errors).toEqual(['DATABASE_ADMIN_URL phải là URL postgres://']);

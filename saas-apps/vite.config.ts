@@ -1,9 +1,10 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+import config from './app-config.json';
+import { zaloBuild } from './zalo-build';
 
-// Chế độ web local: mở http://localhost:5173/?merchantId=<uuid>.
-// Khi có Zalo Mini App (bước 0.2) sẽ bọc thêm zmp-sdk/zmp-ui để chạy trong Zalo.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   server: { port: 5173, strictPort: true },
-});
+  ...(mode === 'zalo' ? zaloBuild(loadEnv(mode, '.'), config) : {}),
+}));

@@ -13,7 +13,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { AppBoundary } from './AppBoundary';
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('app') ?? document.getElementById('root')!).render(
   <StrictMode>
     <AppBoundary>
       <App />

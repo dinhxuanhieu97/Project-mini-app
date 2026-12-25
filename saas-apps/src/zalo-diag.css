@@ -1,0 +1,7 @@
+.rt-diag { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.rt-diag p { margin: 10px 0; white-space: pre-wrap; -webkit-user-select: all; user-select: all; }
+.rt-diag button { min-height: 44px; }
+.rt-diag button:focus-visible { outline: 2px solid var(--blk-primary); outline-offset: 2px; }
+.rt-diag button:disabled { opacity: .6; }
+.rt-diag [role="status"]:not(:empty) { margin-top: 8px; }
+.rt-diag-slot { max-height: 60%; overflow-y: auto; }

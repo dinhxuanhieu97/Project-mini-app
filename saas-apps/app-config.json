@@ -1,0 +1,11 @@
+{
+  "app": {
+    "title": "Mini App",
+    "statusBar": "normal",
+    "actionBarHidden": false,
+    "leftButton": "back"
+  },
+  "listCSS": ["assets/index.css"],
+  "listSyncJS": ["assets/index.module.js"],
+  "listAsyncJS": []
+}
