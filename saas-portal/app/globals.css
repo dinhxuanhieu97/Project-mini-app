@@ -317,9 +317,10 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 }
 @media (max-width: 400px) {
   .topbar { gap: 6px; padding-inline: 8px; }
-  /* Tên trang được giữ chỗ trước, tên cửa hàng rút gọn trước (S463). */
+  /* Tên trang được giữ chỗ trước, tên cửa hàng rút gọn trước (S463). Tỷ lệ co phải thật lớn:
+     ở 1000, tên trang vẫn mất gần 0,1px, đủ để bị cắt thành "…" dù còn chỗ (S473). */
   .topbar__title { flex: 1 1 auto; }
-  .topbar__shop { max-width: 84px; min-width: 44px; flex-shrink: 1000; }
+  .topbar__shop { max-width: 84px; min-width: 44px; flex-shrink: 100000; }
 }
 @media (prefers-reduced-motion: reduce) {
   .shell--sliding, .shell--sliding .side, .side__items, .side__group-title > svg, .side__collapse, .side__collapse svg, .account__btn, .shop-pick__btn, .shop-pick__btn svg { transition: none; }
