@@ -1,6 +1,6 @@
 import { formatVnd, voucherOffer, type BlockData, type ProductData } from '@saas/blocks';
 import { GATEWAY_LABELS, isGateway, FULFILLMENT_LABELS, type Fulfillment, type OrderQuote, type OrderReceipt, type PaymentMethod } from '@saas/schema';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { lineKey, priceCart, type Cart } from './cart';
 import { MoneyRows } from './MoneyRows';
 import { checkCustomer, loadPaymentMethods, loadQuote, submitOrder, type CustomerErrors, type CustomerForm, type PickupChoice } from './order';
@@ -80,15 +80,20 @@ export function CheckoutScreen(props: Props) {
   const [busy, setBusy] = useState(false);
   const [methods, setMethods] = useState<PaymentMethod[]>(['cod']);
   const [chosen, setChosen] = useState<PaymentMethod>('cod');
+  const [methodsFailed, setMethodsFailed] = useState(false);
+  const [methodsLoading, setMethodsLoading] = useState(false);
   const formEl = useRef<HTMLFormElement>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    void loadPaymentMethods(apiUrl, merchantId).then((m) => !cancelled && setMethods(m));
-    return () => {
-      cancelled = true;
-    };
+  // Hỏi lại mà lỗi thì giữ danh sách đã tải được, để lựa chọn của khách không lặng lẽ đổi sang trả khi nhận.
+  const askMethods = useCallback(() => {
+    setMethodsLoading(true);
+    void loadPaymentMethods(apiUrl, merchantId).then((m) => {
+      if (m) setMethods(m);
+      setMethodsFailed(!m);
+      setMethodsLoading(false);
+    });
   }, [apiUrl, merchantId]);
+  useEffect(() => askMethods(), [askMethods]);
 
   // Ô sai có thể nằm ngoài màn hình: đưa con trỏ tới ô sai đầu tiên.
   // Chỉ khi bấm gửi: đang sửa một ô thì không nhảy sang ô sai khác.
@@ -153,7 +158,7 @@ export function CheckoutScreen(props: Props) {
     if (r.stale) {
       onStale();
       reload();
-      void loadPaymentMethods(apiUrl, merchantId).then(setMethods);
+      askMethods();
     }
   }
 
@@ -266,6 +271,14 @@ export function CheckoutScreen(props: Props) {
               <p>{cod}</p>
             )}
             <p className="blk-note">{methodNote}</p>
+            {methodsFailed && quote.total > 0 && (
+              <div className="rt-notice" role="alert">
+                {CART_COPY.methodsFailed}
+                <button type="button" className="rt-link rt-retry" disabled={methodsLoading} onClick={askMethods}>
+                  {methodsLoading ? CART_COPY.methodsLoading : CART_COPY.retry}
+                </button>
+              </div>
+            )}
           </section>
           {/* Máy chủ chỉ gửi `vouchers` khi cửa hàng có mã, nên cửa hàng không dùng mã thì khách không thấy dòng này. */}
           {(quote.vouchers || quote.voucherError || applied) && (

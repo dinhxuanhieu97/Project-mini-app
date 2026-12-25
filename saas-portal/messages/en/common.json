@@ -1,4 +1,8 @@
 {
+  "crash": {
+    "title": "Something went wrong",
+    "body": "This page could not be shown. Press Try again to reload it."
+  },
   "retry": "Try again",
   "loading": "Loading…",
   "cancel": "Cancel",

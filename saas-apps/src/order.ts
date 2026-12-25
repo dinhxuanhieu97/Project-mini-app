@@ -78,18 +78,22 @@ export async function loadQuote(apiUrl: string, merchantId: string, input: Quote
   return r.ok ? { ok: true, quote: r.value } : r;
 }
 
-/** Cách trả tiền khách chọn được, luôn có trả khi nhận. Không hỏi được thì chỉ còn cách đó; cổng bản này chưa biết thì bỏ qua. */
-export async function loadPaymentMethods(apiUrl: string, merchantId: string, fetchFn: typeof fetch = fetch): Promise<PaymentMethod[]> {
+/**
+ * Cách trả tiền khách chọn được, luôn có trả khi nhận; cổng bản này chưa biết thì bỏ qua.
+ * `undefined` là hỏi không được, khác với cửa hàng chỉ nhận trả khi nhận: màn Đặt hàng phải báo (S485).
+ */
+export async function loadPaymentMethods(apiUrl: string, merchantId: string, fetchFn: typeof fetch = fetch): Promise<PaymentMethod[] | undefined> {
   try {
     const res = await fetchFn(`${apiUrl.replace(/\/$/, '')}/v1/public/payment-options?merchantId=${encodeURIComponent(merchantId)}`, {
       headers: { accept: 'application/json' },
     });
-    if (!res.ok) return ['cod'];
+    if (!res.ok) return undefined;
     const body = (await res.json()) as { bankTransfer?: unknown; gateways?: unknown };
+    if (typeof body.bankTransfer !== 'boolean') return undefined;
     const open = Array.isArray(body.gateways) ? body.gateways : [];
-    return ['cod', ...GATEWAY_PROVIDERS.filter((g) => open.includes(g)), ...(body.bankTransfer === true ? (['bank'] as const) : [])];
+    return ['cod', ...GATEWAY_PROVIDERS.filter((g) => open.includes(g)), ...(body.bankTransfer ? (['bank'] as const) : [])];
   } catch {
-    return ['cod'];
+    return undefined;
   }
 }
 
