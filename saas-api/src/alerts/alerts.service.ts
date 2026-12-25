@@ -5,9 +5,11 @@ import type { PoolClient } from 'pg';
 import { AuthService } from '../auth/auth.service';
 import { ApiError, badRequest } from '../common/errors';
 import { MAIL, localeOfShop, mailTime, mailVnd, type UserLocale } from '../common/mail-text';
+import type { IpLimiter } from '../common/ip-limiter';
+import { limiter, tooManyRequests, type RateLimits } from '../common/rate-limits';
 import { DbService } from '../db/db.service';
 import { openPaymentReview } from '../payments/review';
-import { ALERT_OPTIONS } from '../tokens';
+import { ALERT_OPTIONS, RATE_LIMITS } from '../tokens';
 import { ALERT_FLAGS, lockBookings, syncBookingReminders, type AlertType, type BookingAlertType, type OrderAlertType } from './enqueue';
 import { MailMessage, MailSender, SmtpConfig } from './mail-sender';
 import { SecretBox } from './secret-box';
@@ -139,13 +141,16 @@ interface Claimed {
 @Injectable()
 export class AlertsService {
   private readonly box: SecretBox;
+  private readonly testMail: IpLimiter;
 
   constructor(
     private readonly db: DbService,
     private readonly auth: AuthService,
     @Inject(ALERT_OPTIONS) private readonly opts: AlertOptions,
+    @Inject(RATE_LIMITS) limits: RateLimits,
   ) {
     this.box = new SecretBox(opts.secretKey);
+    this.testMail = limiter(limits.testMailPerShop, 3600, limits, () => tooManyRequests('Bạn đã gửi thư thử nhiều lần. Vui lòng thử lại sau 1 giờ.'));
   }
 
   private now() {
@@ -228,6 +233,7 @@ export class AlertsService {
   async sendTest(merchantId: string): Promise<{ sentTo: string[] }> {
     const { row, locale } = await this.db.withMerchant(merchantId, async (c) => ({ row: await readSettings(c), locale: await localeOfShop(c, merchantId) }));
     if (!row) throw badRequest('Lưu cấu hình email trước khi gửi thử');
+    this.testMail.hit(merchantId);
     const error = await this.trySend(row, MAIL[locale].test);
     await this.markResult(merchantId, error);
     if (error) throw new ApiError(HttpStatus.BAD_REQUEST, 'MAIL_FAILED', error);

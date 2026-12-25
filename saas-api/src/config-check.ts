@@ -69,6 +69,8 @@ export function checkConfig(c: ConfigForCheck): { errors: string[]; warnings: st
   if (c.secretKey.length < 32) errors.push('SECRET_KEY phải dài ít nhất 32 ký tự');
   if (c.jwtSecret === c.secretKey) errors.push('JWT_SECRET và SECRET_KEY phải khác nhau');
   for (const [name, url] of [['DATABASE_URL', c.databaseUrl], ['DATABASE_ADMIN_URL', c.databaseAdminUrl]] as const) {
+    // API chạy không có quyền quản trị DB nên biến này được trống.
+    if (name === 'DATABASE_ADMIN_URL' && !url) continue;
     if (!/^postgres(ql)?:\/\//.test(url)) errors.push(`${name} phải là URL postgres://`);
   }
   for (const [id, secret] of [['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], ['FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET']] as const) {

@@ -24,6 +24,8 @@ export interface RateLimits {
   mailPerEmail: number;
   /** Số lần thử mã đặt lại mật khẩu / xác minh email của một IP trong 1 giờ. */
   tokenPerIp: number;
+  /** Số thư thử một cửa hàng được gửi trong 1 giờ. */
+  testMailPerShop: number;
   now?: () => Date;
 }
 
@@ -37,6 +39,7 @@ export const DEFAULT_RATE_LIMITS: RateLimits = {
   mailPerIp: 10,
   mailPerEmail: 3,
   tokenPerIp: 30,
+  testMailPerShop: 5,
 };
 
 export const tooManyRequests = (message = 'Bạn thao tác quá nhiều lần trong thời gian ngắn. Vui lòng thử lại sau.') =>
@@ -53,9 +56,11 @@ export function publicRateLimit(limits: RateLimits) {
   const general = limiter(limits.publicPerMinute, 60, limits);
   const templateImages = limiter(limits.templateImagesPerMinute, 60, limits);
   return (req: Request, res: Response, next: NextFunction) => {
-    if (!req.path.startsWith('/v1/public/') || req.path.startsWith('/v1/public/webhooks/')) return next();
+    // Express khớp đường dẫn không phân biệt hoa thường: so cùng cách, không thì `/v1/PUBLIC/...` lọt qua giới hạn.
+    const path = req.path.toLowerCase();
+    if (!path.startsWith('/v1/public/') || path.startsWith('/v1/public/webhooks/')) return next();
     try {
-      (TEMPLATE_IMAGE.test(req.path) ? templateImages : general).hit(req.ip ?? 'unknown');
+      (TEMPLATE_IMAGE.test(path) ? templateImages : general).hit(req.ip ?? 'unknown');
       next();
     } catch (e) {
       res.status(429).set('Retry-After', '60').json((e as ApiError).getResponse());

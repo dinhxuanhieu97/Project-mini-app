@@ -21,6 +21,12 @@ describe('checkConfig', () => {
     expect(checkConfig(prod)).toEqual({ errors: [], warnings: [] });
   });
 
+  it('API chạy được khi không có quyền quản trị DB; có đặt thì vẫn phải khác role ứng dụng', () => {
+    expect(checkConfig({ ...prod, databaseAdminUrl: '' })).toEqual({ errors: [], warnings: [] });
+    expect(checkConfig({ ...prod, databaseAdminUrl: 'mysql://x' }).errors).toEqual(['DATABASE_ADMIN_URL phải là URL postgres://']);
+    expect(checkConfig({ ...prod, databaseAdminUrl: prod.databaseUrl }).errors).toEqual([expect.stringMatching(/^DATABASE_URL phải dùng role ứng dụng/)]);
+  });
+
   it('tắt việc hỏi lại cổng khi cổng đang mở thì cảnh báo, cổng tắt thì thôi', () => {
     const off = { ...prod, paymentCheckIntervalMs: 0 };
     expect(checkConfig(off).warnings).toEqual([]);

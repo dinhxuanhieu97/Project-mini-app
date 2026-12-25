@@ -14,5 +14,10 @@
     "seed:demo": "pnpm --filter api seed:demo",
     "dev:portal": "pnpm --filter portal dev",
     "dev:web": "pnpm --filter web dev"
+  },
+  "pnpm": {
+    "overrides": {
+      "next>postcss": "^8.5.34"
+    }
   }
 }

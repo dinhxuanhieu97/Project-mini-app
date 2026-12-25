@@ -61,6 +61,21 @@ export function withDeadline<T>(work: Promise<T>, ms: number, onTimeout: () => v
   return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
 }
 
+/** Cấu hình kết nối tới một máy chủ SMTP đã phân giải ra `address`. */
+export function transportOptions(config: SmtpConfig, address: string) {
+  return {
+    host: address,
+    port: config.port,
+    secure: config.port === 465,
+    requireTLS: config.port === 587,
+    tls: { servername: config.host },
+    auth: { user: config.user, pass: config.password },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+  };
+}
+
 /** Gửi thật bằng nodemailer. 465 = TLS ngay từ đầu, 587 = STARTTLS bắt buộc. */
 export class SmtpMailSender extends MailSender {
   async send(config: SmtpConfig, message: MailMessage): Promise<void> {
@@ -73,17 +88,7 @@ export class SmtpMailSender extends MailSender {
     } catch {
       throw new Error(`Không kết nối được máy chủ ${config.host}.`);
     }
-    const transport = createTransport({
-      host: address,
-      port: config.port,
-      secure: config.port === 465,
-      requireTLS: config.port === 587,
-      tls: { servername: config.host },
-      auth: { user: config.user, pass: config.password },
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 20_000,
-    });
+    const transport = createTransport(transportOptions(config, address));
     try {
       await withDeadline(transport.sendMail({
         from: senderOf(config),

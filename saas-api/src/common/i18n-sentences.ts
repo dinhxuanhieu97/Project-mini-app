@@ -47,6 +47,7 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Mã xác thực gồm 6 chữ số', 'The code has 6 digits', '验证码为 6 位数字'],
   ['Mã xác thực không đúng hoặc đã dùng. Chờ mã mới trong ứng dụng rồi nhập lại.', 'The code is wrong or already used. Wait for a new code in the app, then try again.', '验证码不正确或已使用。请等待应用生成新验证码后重新输入。'],
   ['Bạn đã nhập sai nhiều lần. Thử lại sau 15 phút hoặc dùng "Quên mật khẩu".', 'Too many wrong attempts. Try again in 15 minutes or use “Forgot password”.', '输入错误次数过多。请 15 分钟后重试，或使用“忘记密码”。'],
+  ['Bạn đã gửi thư thử nhiều lần. Vui lòng thử lại sau 1 giờ.', 'Too many test emails were sent. Please try again in 1 hour.', '测试邮件发送次数过多，请 1 小时后重试。'],
   ['Tài khoản đang tạm khóa do nhập sai nhiều lần. Thử lại sau 15 phút.', 'The account is temporarily locked after too many attempts. Try again in 15 minutes.', '账号因多次输入错误已被暂时锁定。请 15 分钟后重试。'],
   ['Mật khẩu không đúng, hoặc tài khoản đang tạm khóa do nhập sai nhiều lần', 'Wrong password, or the account is temporarily locked after too many attempts', '密码不正确，或账号因多次输入错误已被暂时锁定'],
   ['Đã tạo nhiều tài khoản từ mạng này. Vui lòng thử lại sau 1 giờ.', 'Too many accounts were created from this network. Please try again in 1 hour.', '该网络已创建多个账号，请 1 小时后重试。'],

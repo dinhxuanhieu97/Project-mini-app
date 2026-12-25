@@ -8,6 +8,9 @@ import type { AuthOptions } from '../auth/auth.service';
 export const CONTENT_KINDS_LIMITED = ['banner', 'service', 'promotion', 'post', 'category', 'product', 'branch'] as const;
 export type LimitKey = 'storage_bytes' | `items.${(typeof CONTENT_KINDS_LIMITED)[number]}`;
 
+/** Phần kho ảnh dành cho ảnh phản ánh (BR-075). */
+export const FEEDBACK_STORAGE_SHARE = 0.2;
+
 /** Tên hiển thị và cách đếm mức đã dùng của từng hạn mức. */
 export const LIMITS: Record<LimitKey, { label: string; unit: 'bytes' | 'count'; used: string }> = {
   storage_bytes: { label: 'Dung lượng ảnh', unit: 'bytes', used: 'SELECT coalesce(sum(size_bytes), 0)::bigint AS n FROM media' },
@@ -89,13 +92,23 @@ export class EntitlementsService {
     return out;
   }
 
+  async hasRoom(c: PoolClient, key: LimitKey, adding = 1): Promise<boolean> {
+    const quota = await this.limit(c, key);
+    return Number((await c.query(LIMITS[key].used)).rows[0].n) + adding <= quota;
+  }
+
   /** Báo lỗi nếu thêm `adding` đơn vị thì vượt hạn mức. Gọi sau khi đã khóa dòng shop khi cần chặn chạy song song. */
   async assertRoom(c: PoolClient, key: LimitKey, adding = 1): Promise<void> {
-    const quota = await this.limit(c, key);
-    const used = Number((await c.query(LIMITS[key].used)).rows[0].n);
-    if (used + adding <= quota) return;
+    if (await this.hasRoom(c, key, adding)) return;
     if (key === 'storage_bytes') throw new ApiError(HttpStatus.PAYLOAD_TOO_LARGE, 'QUOTA_EXCEEDED', 'Đã hết dung lượng lưu ảnh của cửa hàng');
-    throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'LIMIT_REACHED', `Tối đa ${quota} ${LIMITS[key].label.toLowerCase()} cho cửa hàng này`);
+    throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'LIMIT_REACHED', `Tối đa ${await this.limit(c, key)} ${LIMITS[key].label.toLowerCase()} cho cửa hàng này`);
+  }
+
+  /** Ảnh phản ánh do người lạ gửi: chỉ được chiếm một phần kho, để không ai làm đầy kho ảnh của cửa hàng. Gọi sau khi đã khóa dòng shop. */
+  async hasFeedbackRoom(c: PoolClient, bytes: number): Promise<boolean> {
+    const quota = await this.limit(c, 'storage_bytes');
+    const used = Number((await c.query("SELECT coalesce(sum(size_bytes), 0)::bigint AS n FROM media WHERE source = 'feedback'")).rows[0].n);
+    return used + bytes <= quota * FEEDBACK_STORAGE_SHARE;
   }
 
   summary(merchantId: string): Promise<EntitlementSummary> {

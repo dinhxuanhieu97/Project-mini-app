@@ -9,8 +9,8 @@
 #   DEPLOY_SSH_USER  - user SSH dùng cho CI (nên là user riêng, không phải root)
 #   DEPLOY_SSH_KEY   - private key riêng cho CI (không dùng key cá nhân)
 #   DEPLOY_SSH_PORT  - tuỳ chọn, mặc định 22
-#   DEPLOY_SSH_KNOWN_HOSTS - tuỳ chọn, nội dung `ssh-keyscan` của VPS (ghim fingerprint,
-#                            an toàn hơn accept-new); để trống thì dùng accept-new.
+#   DEPLOY_SSH_KNOWN_HOSTS - bắt buộc, nội dung `ssh-keyscan` của VPS đã đối chiếu fingerprint;
+#                            thiếu thì dừng trước khi kết nối, để không gửi ảnh và lệnh tới máy giả.
 # Variable (không phải secret):
 #   WEB_DOMAIN - tên miền trang giới thiệu; chỉ đặt sau khi VPS đã chạy saas-web.
 #   API_DOMAIN - tên miền API thật đang chạy, dùng để health check sau khi triển khai.
@@ -27,6 +27,10 @@ on:
         required: false
         default: main
 
+# Workflow chỉ cần đọc mã nguồn.
+permissions:
+  contents: read
+
 concurrency:
   group: deploy-production
   cancel-in-progress: false
@@ -37,14 +41,14 @@ jobs:
     outputs:
       tag: ${{ steps.vars.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.ref }}
 
       - id: vars
         run: echo "tag=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Build 4 ảnh (linux/amd64, cho VPS)
         env:
@@ -70,7 +74,7 @@ jobs:
             saas-web:${{ steps.vars.outputs.tag }} \
             | gzip -1 > images.tar.gz
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: deploy-images
           path: images.tar.gz
@@ -85,18 +89,18 @@ jobs:
     steps:
       # Compose đi cùng bản đang triển khai (`ref`); script đồng bộ lấy theo nhánh chạy workflow,
       # để triển khai lại một commit cũ (chưa có script) vẫn được.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.ref }}
           path: release
           sparse-checkout: saas-infra/deploy
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: tools
           sparse-checkout: saas-infra/deploy
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: deploy-images
 
@@ -107,12 +111,14 @@ jobs:
           SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
         run: |
           set -e
+          if [ -z "$KNOWN_HOSTS" ]; then
+            echo "::error::Thiếu secret DEPLOY_SSH_KNOWN_HOSTS. Chạy ssh-keyscan -p <port> <VPS>, đối chiếu với máy chủ, rồi thêm vào Settings > Secrets."
+            exit 1
+          fi
           install -m 600 /dev/null key.pem
           printf '%s\n' "$SSH_KEY" > key.pem
           mkdir -p ~/.ssh
-          if [ -n "$KNOWN_HOSTS" ]; then
-            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          fi
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
 
       - name: Gắn tag `prev` cho ảnh cũ trên VPS (để rollback nếu cần)
         env:
@@ -121,8 +127,7 @@ jobs:
           SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
         run: |
           PORT="${SSH_PORT:-22}"
-          STRICT=$( [ -f ~/.ssh/known_hosts ] && echo "yes" || echo "accept-new" )
-          ssh -o StrictHostKeyChecking="$STRICT" -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" '
+          ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" '
             set -e
             cd ~/saas-miniapp
             docker image tag saas-api:latest saas-api:prev 2>/dev/null || true
@@ -138,8 +143,7 @@ jobs:
           SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
         run: |
           PORT="${SSH_PORT:-22}"
-          STRICT=$( [ -f ~/.ssh/known_hosts ] && echo "yes" || echo "accept-new" )
-          gunzip -c images.tar.gz | ssh -o StrictHostKeyChecking="$STRICT" -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" 'docker load'
+          gunzip -c images.tar.gz | ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" 'docker load'
 
       # Biến mới trong compose chỉ có hiệu lực khi file trên máy chủ cũng mới (S335). `.env` vẫn sửa tay.
       - name: Đồng bộ file compose lên VPS
@@ -150,12 +154,11 @@ jobs:
         run: |
           set -e
           PORT="${SSH_PORT:-22}"
-          STRICT=$( [ -f ~/.ssh/known_hosts ] && echo "yes" || echo "accept-new" )
-          ssh -o StrictHostKeyChecking="$STRICT" -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" 'mkdir -p ~/saas-miniapp/incoming'
-          scp -o StrictHostKeyChecking="$STRICT" -i key.pem -P "$PORT" \
+          ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" 'mkdir -p ~/saas-miniapp/incoming'
+          scp -o StrictHostKeyChecking=yes -i key.pem -P "$PORT" \
             release/saas-infra/deploy/compose.yml release/saas-infra/deploy/compose.shared.yml tools/saas-infra/deploy/sync-compose.sh \
             "$SSH_USER@$SSH_HOST:saas-miniapp/incoming/"
-          ssh -o StrictHostKeyChecking="$STRICT" -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" \
+          ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" \
             "cd ~/saas-miniapp && bash incoming/sync-compose.sh apply ${{ github.run_id }}-${{ github.run_attempt }}"
 
       - name: Gắn tag `latest` cho ảnh mới và chạy lại compose
@@ -165,8 +168,7 @@ jobs:
           SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
         run: |
           PORT="${SSH_PORT:-22}"
-          STRICT=$( [ -f ~/.ssh/known_hosts ] && echo "yes" || echo "accept-new" )
-          ssh -o StrictHostKeyChecking="$STRICT" -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" "
+          ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" "
             set -e
             cd ~/saas-miniapp
             docker image tag saas-api:$TAG saas-api:latest
@@ -204,8 +206,7 @@ jobs:
           SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
         run: |
           PORT="${SSH_PORT:-22}"
-          STRICT=$( [ -f ~/.ssh/known_hosts ] && echo "yes" || echo "accept-new" )
-          ssh -o StrictHostKeyChecking="$STRICT" -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" '
+          ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" '
             set -e
             cd ~/saas-miniapp
             docker image tag saas-api:prev saas-api:latest 2>/dev/null || true
@@ -228,9 +229,8 @@ jobs:
           SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
         run: |
           PORT="${SSH_PORT:-22}"
-          STRICT=$( [ -f ~/.ssh/known_hosts ] && echo "yes" || echo "accept-new" )
           # VPS dùng chung: chỉ lọc đúng 4 tên ảnh của SaaS, không dùng `docker image prune`.
-          ssh -o StrictHostKeyChecking="$STRICT" -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" '
+          ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" '
             docker images --format "{{.Repository}}:{{.Tag}}" \
               | grep -E "^saas-(api|portal|runtime|web):" \
               | grep -vE ":(latest|prev|<none>)$" \

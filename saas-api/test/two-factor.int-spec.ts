@@ -113,6 +113,39 @@ describe('Xác thực 2 lớp', () => {
     await login(s, r.body.recoveryCodes[0]).expect(200);
   });
 
+  it.each(['disable', 'recovery-codes'])('2fa/%s: mã sai tính như đăng nhập sai, hết lượt thì chặn cả mã đúng', async (action) => {
+    const s = await registerShop(http);
+    const { secret } = await enable(s);
+    nextStep();
+    let headers = auth(s);
+    const call = (code: string) => http.post(`/v1/auth/2fa/${action}`).set(headers).send({ password: s.password, code });
+    const right = totpNow(secret, sec());
+    const wrong = right === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 5; i++) expect((await call(wrong).expect(400)).body.code).toBe('INVALID_OTP');
+    expect((await call(right).expect(429)).body.code).toBe('TOO_MANY_REQUESTS');
+    await login(s, right).expect(429); // chung bộ đếm với đăng nhập
+    clock.advance(16 * 60_000); // hết 15 phút chờ; access token cũng hết hạn nên đăng nhập lại
+    headers = { authorization: `Bearer ${(await login(s, totpNow(secret, sec())).expect(200)).body.accessToken}` };
+    nextStep();
+    await call(totpNow(secret, sec())).expect(200);
+  });
+
+  it('dò mã từ nhiều IP: xen mật khẩu đúng không xóa được số lần sai, đủ 20 lần thì khóa tài khoản', async () => {
+    const s = await registerShop(http);
+    const { secret } = await enable(s);
+    nextStep();
+    const right = totpNow(secret, sec());
+    const wrong = right === '000000' ? '111111' : '000000';
+    const call = (ip: string, code: string) => http.post('/v1/auth/2fa/disable').set({ ...auth(s), 'x-forwarded-for': ip }).send({ password: s.password, code });
+    for (let i = 0; i < 20; i++) {
+      await call(`203.0.113.${i + 1}`, wrong).expect(400);
+      // Thao tác khác chỉ hỏi mật khẩu: mật khẩu đúng không được đặt lại bộ đếm khi tài khoản có 2FA.
+      if (i % 5 === 0) await http.put('/v1/manage/payments/account').set(s.h).send({ bankCode: 'MBBank', accountNumber: '0000011111', accountName: 'X', password: s.password }).expect(200);
+    }
+    expect((await call('203.0.113.99', right).expect(400)).body.code).toBe('WRONG_PASSWORD');
+    await http.get('/v1/auth/me').set(auth(s)).expect(200); // phiên không bị coi là hết hạn
+  });
+
   it('tắt 2FA cần mật khẩu + mã; tắt xong đăng nhập không cần mã, vẫn ghi được', async () => {
     const s = await registerShop(http);
     const { secret } = await enable(s);

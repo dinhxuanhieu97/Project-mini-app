@@ -1,6 +1,6 @@
 # Trang giới thiệu (saas-web): HTML tĩnh do Next xuất, nginx phục vụ. Không cần API.
 #   docker build -f saas-infra/docker/web.Dockerfile -t saas-web .
-FROM node:24-bookworm-slim AS build
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS build
 RUN corepack enable
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /repo
@@ -12,7 +12,7 @@ COPY saas-shared/ui saas-shared/ui
 COPY saas-web saas-web
 RUN pnpm --filter web build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
 COPY saas-infra/docker/web.nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /repo/saas-web/out /usr/share/nginx/html
 EXPOSE 8080
