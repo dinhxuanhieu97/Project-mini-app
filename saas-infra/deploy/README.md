@@ -91,6 +91,13 @@ Workflow Deploy chỉ chép ảnh, nên làm tay một lần **sau khi** deploy 
    `docker compose run --rm --no-deps migrate node dist/scripts/platform-admin.js <email>`
    Dùng dịch vụ `migrate` vì chỉ nó có quyền quản trị DB; `saas-api` không giữ mật khẩu đó.
 
+## Xác nhận đơn qua Zalo Checkout
+
+1. Chép `compose.yml` mới lên máy chủ, để `ZALO_CHECKOUT_ENV` trống rồi deploy.
+2. Nhập Private key của Mini App (không hiện khi gõ): `docker compose run --rm --no-deps migrate node dist/scripts/zalo-checkout-key.js <Mini App ID> <Zalo App ID>`
+3. Khai ở trang quản lý Mini App: Notify URL của COD là `https://<API_DOMAIN>/v1/public/webhooks/zalo-checkout/notify`, Callback URL là `https://<API_DOMAIN>/v1/public/webhooks/zalo-checkout/callback`.
+4. Đặt `ZALO_CHECKOUT_ENV=sandbox` trong `.env`, chạy `docker compose up -d saas-api`. Muốn tắt thì để trống lại.
+
 ## Cập nhật ảnh nền và GitHub Actions
 
 Ảnh nền trong `saas-infra/docker/*.Dockerfile` ghim theo digest, action trong `.github/workflows/` ghim theo SHA, nên bản vá **không tự vào**. Mỗi tháng một lần: lấy digest mới (`docker buildx imagetools inspect node:24-bookworm-slim`), SHA mới (`git ls-remote https://github.com/<action> refs/tags/<bản>`), sửa rồi mở PR cho CI dựng lại. `postgres:16` và `caddy:2` để theo tag vì đổi ảnh là chạy lại DB thật.

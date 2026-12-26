@@ -87,5 +87,11 @@
     "restoring": "Đang khôi phục…",
     "restore": "Khôi phục",
     "purge": "Xóa hẳn"
+  },
+  "contactOnly": {
+    "title": "Chỉ nhận liên hệ",
+    "on": "Khách thấy \"Liên hệ\" thay cho giá và bấm để nhắn hoặc gọi bạn. Khách không đặt hàng được. Giá bạn đã nhập vẫn được giữ.",
+    "off": "Đang tắt: khách thấy giá và đặt hàng như bình thường.",
+    "needContact": "Khách chưa có cách liên hệ bạn. Hãy nhập Mã Zalo OA hoặc số điện thoại."
   }
 }

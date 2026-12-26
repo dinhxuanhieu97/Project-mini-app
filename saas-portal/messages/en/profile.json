@@ -87,5 +87,11 @@
     "restoring": "Restoring…",
     "restore": "Restore",
     "purge": "Delete permanently"
+  },
+  "contactOnly": {
+    "title": "Contact only",
+    "on": "Customers see “Liên hệ” (Contact) instead of prices and tap to message or call you. They cannot place orders. The prices you entered are kept.",
+    "off": "Off: customers see prices and place orders as usual.",
+    "needContact": "Customers have no way to contact you yet. Enter your Zalo OA ID or phone number."
   }
 }

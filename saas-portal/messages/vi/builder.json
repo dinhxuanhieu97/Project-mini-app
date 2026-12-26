@@ -597,7 +597,8 @@
     "page": "Mở trang",
     "label": "Chữ hiển thị",
     "add": "Thêm mục",
-    "labelExample": "Ví dụ: Trang chủ"
+    "labelExample": "Ví dụ: Trang chủ",
+    "zaloMax": "Zalo chỉ duyệt Mini App có tối đa {max} mục. Hãy xóa bớt trước khi gửi Zalo duyệt; bản web vẫn dùng được."
   },
   "logo": {
     "legacy": "Khối này đang dùng một ảnh riêng thay cho logo cửa hàng (cài trước khi gộp logo).",

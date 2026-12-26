@@ -149,6 +149,7 @@ export function Orders() {
                 ))}
               </ul>
               <OrderMoney order={o} />
+              {o.zaloUnconfirmed && <p className="muted">{t('zaloUnconfirmed')}</p>}
               {o.received && (
                 <p className="actions">
                   <span className="muted">{t('received.by', { by: o.received.by, amount: format.vnd(o.received.amount), at: format.dateTime(o.received.at) })}</span>

@@ -19,6 +19,11 @@ describe('form thông tin cửa hàng', () => {
     expect(profileFromForm(profileToForm(p))).toEqual(p);
   });
 
+  it('chỉ nhận liên hệ: bật thì gửi, tắt thì bỏ trường (S508)', () => {
+    expect(profileFromForm(profileToForm({}), undefined, true)).toEqual({ contactOnly: true });
+    expect(profileFromForm(profileToForm({}), undefined, false)).toEqual({});
+  });
+
   it('mã Zalo OA chỉ nhận dãy số (S100)', () => {
     expect(ShopProfile.safeParse({ zaloOaId: '1234567890123456789' }).success).toBe(true);
     expect(ShopProfile.safeParse({ zaloOaId: 'oa.zalo.me/abc' }).success).toBe(false);

@@ -2,7 +2,7 @@
 import type { BuiltinIcon, Link } from '@saas/schema';
 import type { ReactNode } from 'react';
 import { Media, NewsItem, PromoCard } from './blocks';
-import { formatVnd, type BlockData } from './data';
+import { CONTACT_PRICE, formatVnd, type BlockData } from './data';
 import { Icon } from './icons';
 import { VoucherTicket } from './voucher';
 
@@ -28,6 +28,7 @@ export const PAGE_COPY = {
   contact: 'Liên hệ',
   guest: 'Xin chào',
   deviceNote: 'Đơn hàng và lịch hẹn được lưu trên thiết bị này.',
+  bookingNote: 'Lịch hẹn được lưu trên thiết bị này.',
 } as const;
 
 type News = NonNullable<BlockData['news']>[number];
@@ -111,7 +112,7 @@ export function ServiceList({ services, onOpen, onBook }: { services: Service[];
             <button type="button" className="rt-service__open" onClick={() => onOpen(s.id)}>
               <strong>{s.name}</strong>
               {facts && <span className="blk-note">{facts}</span>}
-              <span className="rt-service__price">{formatVnd(s.price)}</span>
+              <span className="rt-service__price">{s.price === undefined ? CONTACT_PRICE : formatVnd(s.price)}</span>
             </button>
             <button type="button" className="blk-button" aria-label={`${PAGE_COPY.book} ${s.name}`} onClick={() => onBook(s.id)}>
               {PAGE_COPY.book}
@@ -135,8 +136,8 @@ export function ServiceDetail({ service }: { service: Service }) {
       </div>
       <div className="blk-detail__block">
         <div className="blk-detail__prices">
-          <span className="blk-detail__price">{formatVnd(service.price)}</span>
-          {service.originalPrice !== undefined && service.originalPrice > service.price && (
+          <span className="blk-detail__price">{service.price === undefined ? CONTACT_PRICE : formatVnd(service.price)}</span>
+          {service.price !== undefined && service.originalPrice !== undefined && service.originalPrice > service.price && (
             <>
               <s className="blk-item__old">{formatVnd(service.originalPrice)}</s>
               <span className="blk-detail__badge">-{Math.round((1 - service.price / service.originalPrice) * 100)}%</span>
@@ -257,6 +258,7 @@ export function MenuList({ items }: { items: MenuItem[] }) {
 
 export const ACCOUNT_LABELS = {
   orders: 'Đơn hàng và lịch hẹn',
+  bookings: 'Lịch hẹn',
   cart: 'Giỏ hàng',
   news: 'Tin tức',
   promotions: 'Ưu đãi',
@@ -268,17 +270,18 @@ export const ACCOUNT_LABELS = {
   lookup: 'Tra cứu hồ sơ',
 } as const;
 
-export type AccountTarget = keyof typeof ACCOUNT_LABELS;
+export type AccountTarget = Exclude<keyof typeof ACCOUNT_LABELS, 'bookings'>;
 
 /**
  * Menu trang Cá nhân, dùng chung cho Mini App và khung xem trước. `branches`, `orders`, `cart` là số lượng.
  * `feedback`: số phản ánh đã gửi từ máy này; bỏ trống = cơ quan không dùng Phản ánh, không hiện mục (S337).
+ * `contactOnly`: shop không nhận đơn, bỏ Giỏ hàng và chỉ nói về lịch hẹn (S508).
  * `lookup`: số hồ sơ đã tra trên máy này; bỏ trống = cơ quan không dùng Tra cứu hồ sơ (S345).
  */
-export function accountMenu(x: { news: boolean; promotions: boolean; branches: number; orders: number; cart: number; feedback?: number; lookup?: number; open: (target: AccountTarget) => void }): MenuItem[][] {
+export function accountMenu(x: { news: boolean; promotions: boolean; branches: number; orders: number; cart: number; feedback?: number; lookup?: number; contactOnly?: boolean; open: (target: AccountTarget) => void }): MenuItem[][] {
   const item = (icon: MenuItem['icon'], target: AccountTarget, count?: number): MenuItem => ({ icon, label: ACCOUNT_LABELS[target], count, onClick: () => x.open(target) });
   return [
-    [item('clipboard', 'orders', x.orders), item('cart', 'cart', x.cart), ...(x.feedback !== undefined ? [item('chat', 'feedback', x.feedback)] : []), ...(x.lookup !== undefined ? [item('search', 'lookup', x.lookup || undefined)] : [])],
+    [...(x.contactOnly ? [{ ...item('clipboard', 'orders', x.orders), label: ACCOUNT_LABELS.bookings }] : [item('clipboard', 'orders', x.orders), item('cart', 'cart', x.cart)]), ...(x.feedback !== undefined ? [item('chat', 'feedback', x.feedback)] : []), ...(x.lookup !== undefined ? [item('search', 'lookup', x.lookup || undefined)] : [])],
     [...(x.news ? [item('news', 'news')] : []), ...(x.promotions ? [item('percent', 'promotions')] : [])],
     [item('message', 'about'), ...(x.branches ? [item('pin', 'branches', x.branches)] : []), item('chat', 'chat')],
     [item('shield', 'privacy')],
@@ -286,7 +289,7 @@ export function accountMenu(x: { news: boolean; promotions: boolean; branches: n
 }
 
 /** Trang Cá nhân khi chưa có đăng nhập Zalo: lối vào đơn hàng, giỏ và thông tin cửa hàng. */
-export function AccountPage({ shopName, groups }: { shopName: string; groups: MenuItem[][] }) {
+export function AccountPage({ shopName, groups, contactOnly }: { shopName: string; groups: MenuItem[][]; contactOnly?: boolean }) {
   return (
     <div className="blk-detail blk-detail--account">
       <div className="blk-detail__block blk-account">
@@ -303,7 +306,7 @@ export function AccountPage({ shopName, groups }: { shopName: string; groups: Me
         .map((g) => (
           <MenuList key={g[0]!.label} items={g} />
         ))}
-      <p className="blk-note blk-account__note">{PAGE_COPY.deviceNote}</p>
+      <p className="blk-note blk-account__note">{contactOnly ? PAGE_COPY.bookingNote : PAGE_COPY.deviceNote}</p>
     </div>
   );
 }

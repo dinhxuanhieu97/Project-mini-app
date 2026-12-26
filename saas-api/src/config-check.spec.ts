@@ -110,4 +110,11 @@ describe('checkConfig', () => {
     expect(checkConfig({ ...prod, rawZaloPay: 'production' })).toEqual({ errors: [], warnings: [] });
     expect(checkConfig({ ...prod, rawZaloPay: 'sandbox' }).warnings.join()).toContain('tiền thử');
   });
+
+  it('Zalo Checkout: giá trị lạ là lỗi; sandbox, hoặc tắt tác vụ nền thì cảnh báo', () => {
+    expect(checkConfig({ ...prod, rawZaloCheckout: 'on' }).errors).toEqual(['ZALO_CHECKOUT_ENV phải là off, sandbox hoặc production']);
+    expect(checkConfig({ ...prod, rawZaloCheckout: 'production' })).toEqual({ errors: [], warnings: [] });
+    expect(checkConfig({ ...prod, rawZaloCheckout: 'sandbox' }).warnings).toHaveLength(1);
+    expect(checkConfig({ ...prod, rawZaloCheckout: 'production', paymentCheckIntervalMs: 0 }).warnings.join()).toContain('báo lại Zalo');
+  });
 });

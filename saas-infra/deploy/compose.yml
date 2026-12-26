@@ -35,6 +35,7 @@ x-api-env: &api-env
   PLATFORM_VAT_RATE: ${PLATFORM_VAT_RATE:-}
   ZALOPAY_ENV: ${ZALOPAY_ENV:-}
   MOMO_ENV: ${MOMO_ENV:-}
+  ZALO_CHECKOUT_ENV: ${ZALO_CHECKOUT_ENV:-}
 
 services:
   db:

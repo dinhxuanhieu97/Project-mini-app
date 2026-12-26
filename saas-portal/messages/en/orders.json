@@ -21,6 +21,7 @@
     "done": "Complete",
     "cancelled": "Cancel order"
   },
+  "zaloUnconfirmed": "The customer has not confirmed this order in Zalo yet. Call them before delivering.",
   "keep": "Keep order",
   "money": {
     "subtotal": "Items",

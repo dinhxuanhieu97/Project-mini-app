@@ -170,8 +170,21 @@ export const OrderReceipt = z.object({
   transfer: TransferInfo.optional(),
   /** Chỉ có khi đơn chọn trả qua cổng, còn thiếu tiền và mã vẫn còn hạn. */
   gatewayPayment: GatewayPayment.optional(),
+  /** Đơn đặt trong Zalo mà khách chưa bấm xác nhận trên màn của Zalo. Khách chỉ thấy khi đang mở trong Zalo. */
+  zaloUnconfirmed: z.boolean().optional(),
 });
 export type OrderReceipt = z.infer<typeof OrderReceipt>;
+
+/** Tham số `createOrder` của Zalo Checkout SDK, máy chủ đã ký. Đưa nguyên vào SDK: đổi một trường là sai chữ ký. */
+export const ZaloCheckoutTicket = z.object({
+  amount: z.number().int().min(1),
+  desc: z.string(),
+  item: z.array(z.object({ id: z.string(), amount: z.number().int() })),
+  extradata: z.string(),
+  method: z.string(),
+  mac: z.string(),
+});
+export type ZaloCheckoutTicket = z.infer<typeof ZaloCheckoutTicket>;
 
 export const ManageOrder = OrderReceipt.extend({
   id: z.uuid(),

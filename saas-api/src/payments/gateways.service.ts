@@ -19,12 +19,15 @@ import { alertReview } from './review';
 import { applyPayment } from './apply';
 import type { Callback, GatewayAdapter, GatewayKeys, PaidNotice } from './gateway-adapter';
 import { MOMO_URLS, MoMoAdapter, readIpn, type MoMoEnv } from './momo';
+import type { ZaloCheckoutEnv } from './zalo-checkout';
 import { ZALOPAY_URLS, ZaloPayAdapter, readZaloPayCallback, type ZaloPayEnv } from './zalopay';
 
 export interface GatewayOptions {
   /** Môi trường từng cổng do người vận hành đặt cho cả máy chủ; `null` = chưa mở cho shop. */
   zalopay: ZaloPayEnv | null;
   momo: MoMoEnv | null;
+  /** Xác nhận đơn qua Zalo Checkout SDK của app chung (ADR-009). */
+  zaloCheckout: ZaloCheckoutEnv | null;
   /** Chu kỳ tác vụ hỏi lại các khoản đang chờ; dưới 1000 là tắt. */
   intervalMs: number;
   /** Số lần tạo mã tối đa từ một IP trong 10 phút. */

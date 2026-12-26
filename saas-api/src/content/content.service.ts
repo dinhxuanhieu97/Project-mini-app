@@ -308,12 +308,13 @@ export class ContentService {
       const products = await of('product');
       const stock = await readStock(c, products.map((p) => ({ id: p.id, variants: p.data.variants })));
       const branches = await of('branch');
-      const { logoId, ...info } = ((await c.query('SELECT data FROM shop_profiles')).rows[0]?.data ?? {}) as ShopProfile;
+      const { logoId, contactOnly, ...info } = ((await c.query('SELECT data FROM shop_profiles')).rows[0]?.data ?? {}) as ShopProfile;
       const profile = { ...info, ...(logoId ? { logoUrl: this.media.url(merchantId, logoId) } : {}) };
       const plain = <T extends { parentId: unknown; createdAt: unknown }>({ parentId: _p, createdAt: _c, ...x }: T) => x;
 
       return {
         profile,
+        ...(contactOnly ? { contactOnly } : {}),
         vouchers: (await runningVouchers(c)).map(publicVoucher),
         branches: branches.map(plain).map(({ data, title, ...x }) => ({ ...x, name: title, ...data })),
         banners: banners.map(plain).map(({ data, ...x }) => ({ ...x, ...data })),

@@ -1,4 +1,4 @@
-import { CATALOG_COPY, ProductDetail, productsIn, stockLeft, type BlockData } from '@saas/blocks';
+import { CATALOG_COPY, ProductDetail, productsIn, stockLeft, withoutPrice, type BlockData } from '@saas/blocks';
 import { useEffect, useState } from 'react';
 import { loadProduct, type ProductResult } from './product';
 
@@ -13,11 +13,13 @@ interface Props {
   onBrowse: () => void;
   onAdd: (productId: string, name?: string, variant?: { id: string; name: string }, left?: number) => void;
   onAsk: () => void;
+  /** Shop chỉ nhận liên hệ và có số điện thoại (S508). */
+  onCall?: () => void;
   /** Xem mẫu: lấy chi tiết từ mẫu thay vì gọi máy chủ. */
   local?: (id: string) => ProductResult;
 }
 
-export function ProductScreen({ apiUrl, merchantId, productId, preview, onPreviewExpired, data, onOpen, onBrowse, onAdd, onAsk, local }: Props) {
+export function ProductScreen({ apiUrl, merchantId, productId, preview, onPreviewExpired, data, onOpen, onBrowse, onAdd, onAsk, onCall, local }: Props) {
   const [result, setResult] = useState<ProductResult>();
   const [attempt, setAttempt] = useState(0);
   const [variantId, setVariantId] = useState<string | null>(null);
@@ -61,6 +63,7 @@ export function ProductScreen({ apiUrl, merchantId, productId, preview, onPrevie
     );
   }
 
+  const contactOnly = !!data?.contactOnly;
   const p = result.product;
   const chosen = p.variants.find((v) => v.id === variantId);
   const needsVariant = p.variants.length > 0 && !chosen;
@@ -70,16 +73,29 @@ export function ProductScreen({ apiUrl, merchantId, productId, preview, onPrevie
   return (
     <>
       <div className="rt-scroll">
-        <ProductDetail key={p.id} product={p} categoryName={categories.find((c) => c.id === p.categoryId)?.name} related={related} onOpen={onOpen} onAdd={(id) => onAdd(id)} variantId={variantId} onVariant={setVariantId} />
+        <ProductDetail key={p.id} product={contactOnly ? withoutPrice(p) : p} categoryName={categories.find((c) => c.id === p.categoryId)?.name} related={related} onOpen={onOpen} onAdd={contactOnly ? undefined : (id) => onAdd(id)} variantId={variantId} onVariant={setVariantId} />
       </div>
-      <div className="rt-buybar rt-buybar--split">
-        <button type="button" className="blk-button blk-button--block rt-button--ghost" onClick={onAsk}>
-          {CATALOG_COPY.ask}
-        </button>
-        <button type="button" className="blk-button blk-button--block" disabled={needsVariant || left === 0} onClick={() => onAdd(p.id, p.name, chosen && { id: chosen.id, name: chosen.name }, left)}>
-          {left === 0 ? CATALOG_COPY.soldOut : needsVariant ? CATALOG_COPY.pickVariant : CATALOG_COPY.addToCart}
-        </button>
-      </div>
+      {contactOnly ? (
+        <div className={onCall ? 'rt-buybar rt-buybar--split' : 'rt-buybar'}>
+          {onCall && (
+            <button type="button" className="blk-button blk-button--block rt-button--ghost" onClick={onCall}>
+              {CATALOG_COPY.call}
+            </button>
+          )}
+          <button type="button" className="blk-button blk-button--block" onClick={onAsk}>
+            {CATALOG_COPY.consult}
+          </button>
+        </div>
+      ) : (
+        <div className="rt-buybar rt-buybar--split">
+          <button type="button" className="blk-button blk-button--block rt-button--ghost" onClick={onAsk}>
+            {CATALOG_COPY.ask}
+          </button>
+          <button type="button" className="blk-button blk-button--block" disabled={needsVariant || left === 0} onClick={() => onAdd(p.id, p.name, chosen && { id: chosen.id, name: chosen.name }, left)}>
+            {left === 0 ? CATALOG_COPY.soldOut : needsVariant ? CATALOG_COPY.pickVariant : CATALOG_COPY.addToCart}
+          </button>
+        </div>
+      )}
     </>
   );
 }

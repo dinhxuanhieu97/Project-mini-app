@@ -12,7 +12,8 @@ export interface CategoryData {
 export interface VariantData {
   id: string;
   name: string;
-  price: number;
+  /** Trống = shop chỉ nhận liên hệ, không hiện giá (S508). */
+  price?: number;
   /** 0 = hết hàng; undefined = không theo dõi tồn kho */
   stock?: number;
 }
@@ -21,7 +22,8 @@ export interface ProductData {
   id: string;
   name: string;
   imageUrl?: string;
-  price: number;
+  /** Trống = shop chỉ nhận liên hệ, không hiện giá (S508). */
+  price?: number;
   originalPrice?: number;
   unit?: string;
   categoryId?: string;
@@ -37,7 +39,7 @@ export interface ProductData {
 export interface ProductDetailData {
   id: string;
   name: string;
-  price: number;
+  price?: number;
   originalPrice?: number;
   unit?: string;
   categoryId?: string;
@@ -70,6 +72,8 @@ export function stockLeft(p: { stock?: number; variants?: VariantData[] }, varia
  * Thiếu trường nào thì khối tương ứng vẽ khung chờ.
  */
 export interface BlockData {
+  /** Shop chỉ nhận liên hệ: dữ liệu đã qua `contactView`, không còn giá và mã giảm giá. */
+  contactOnly?: boolean;
   banners?: { id: string; title: string; subtitle?: string; imageUrl?: string; link?: Link }[];
   categories?: CategoryData[];
   /** Mã giảm giá đang dùng được, không gồm mã ẩn. */
@@ -88,7 +92,7 @@ export interface BlockData {
     id: string;
     name: string;
     imageUrl?: string;
-    price: number;
+    price?: number;
     originalPrice?: number;
     sessions?: number;
     durationMin?: number;
@@ -102,6 +106,26 @@ export interface BlockData {
   /** Thẻ của khách đang xem; null = chưa đăng nhập. */
   membership?: { tierName: string; points: number; nextTierName?: string; nextTierPoints?: number } | null;
 }
+
+type Priced = { price?: number; originalPrice?: number; variants?: VariantData[] };
+
+/** Bỏ giá khỏi một món; khối vẽ chữ "Liên hệ" thay vào chỗ giá. */
+export function withoutPrice<T extends Priced>({ price: _p, originalPrice: _o, ...item }: T): Omit<T, 'price' | 'originalPrice'> {
+  return item.variants ? { ...item, variants: item.variants.map(({ price: _v, ...v }) => v) } : item;
+}
+
+/** Shop chỉ nhận liên hệ thì bỏ mọi giá và mã giảm giá trước khi vẽ, để không khối nào lỡ hiện (S508). */
+export function contactView(data: BlockData): BlockData {
+  if (!data.contactOnly) return data;
+  const { vouchers: _v, ...rest } = data;
+  return { ...rest, products: data.products?.map(withoutPrice), services: data.services?.map(withoutPrice) };
+}
+
+/** Thanh menu khách thấy: shop chỉ nhận liên hệ thì không có Giỏ hàng. */
+export const shownNav = <T extends { items: readonly { page: string }[] }>(nav: T, contactOnly: boolean | undefined): T =>
+  contactOnly ? { ...nav, items: nav.items.filter((i) => i.page !== 'cart') } : nav;
+
+export const CONTACT_PRICE = 'Liên hệ';
 
 export const formatVnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
 
