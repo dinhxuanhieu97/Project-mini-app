@@ -1,4 +1,4 @@
-import { EMPTY_CUSTOMER, checkCustomer, gatewayDue, loadPaymentMethods, loadQuote, requestPayment, submitOrder } from './order';
+import { EMPTY_CUSTOMER, checkCustomer, gatewayDue, loadPaymentMethods, loadQuote, reportZaloOrder, requestPayment, requestZaloCheckout, submitOrder } from './order';
 
 const reply = (status: number, body: unknown) => (async () => ({ ok: status < 300, status, json: async () => body })) as unknown as typeof fetch;
 const input = { clientRef: '0190a5f2-0000-7000-8000-000000000001', items: [], customer: { name: 'A', phone: '0912345678', address: 'Đường 1' }, expectedTotal: 0 };
@@ -70,5 +70,17 @@ describe('cách nhận và tính tiền', () => {
       expect(r).toMatchObject({ ok: false, stale: false });
       expect(!r.ok && r.message).toContain('Thử lại');
     }
+  });
+});
+
+describe('xác nhận đơn trong Zalo', () => {
+  it('nhận tham số đã ký; máy chủ từ chối thì đưa câu của máy chủ, trả lời lạ thì nói đơn đã lưu', async () => {
+    const ticket = { amount: 1000, desc: 'Đơn hàng DH-1', item: [{ id: 'DH-1', amount: 1000 }], extradata: '{}', method: '{}', mac: 'abc' };
+    expect(await requestZaloCheckout('http://x', 'm', 'r', reply(200, ticket))).toEqual({ ok: true, ticket });
+    expect(await requestZaloCheckout('http://x', 'm', 'r', reply(409, { message: 'Đơn này không cần xác nhận nữa.' }))).toEqual({ ok: false, message: 'Đơn này không cần xác nhận nữa.' });
+    expect(await requestZaloCheckout('http://x', 'm', 'r', reply(200, {}))).toMatchObject({ ok: false, message: expect.stringContaining('đã được lưu') });
+  });
+  it('báo mã đơn Zalo hỏng thì bỏ qua', async () => {
+    await expect(reportZaloOrder('http://x', 'm', 'r', '1', (async () => Promise.reject(new Error('net'))) as unknown as typeof fetch)).resolves.toBeUndefined();
   });
 });

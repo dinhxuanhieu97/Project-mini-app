@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "rootDir": ".", "outDir": "dist", "types": ["node"] },
-  "include": ["src", "scripts/platform-admin.ts", "scripts/test-mail.ts"],
+  "include": ["src", "scripts/platform-admin.ts", "scripts/test-mail.ts", "scripts/zalo-checkout-key.ts"],
   "exclude": ["**/*.spec.ts"]
 }

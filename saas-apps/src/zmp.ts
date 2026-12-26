@@ -9,6 +9,8 @@
  *   `https://zalo.me/s/<AppID>/?merchantId=…` đọc bằng `location.search` (xem `launch.ts`).
  */
 
+import type { ZaloCheckoutTicket } from '@saas/schema';
+
 export type ZmpResult = { ok: true } | { ok: false; reason: 'not_in_zalo' | 'no_oa' | 'sdk_error'; detail?: string };
 
 /** Phần của `zmp-sdk/apis` mà runtime dùng. */
@@ -16,7 +18,12 @@ export interface ZaloSdk {
   openPhone(args: { phoneNumber: string }): Promise<void>;
   followOA(args: { id: string }): Promise<void>;
   openChat(args: { type: 'oa'; id: string; message?: string }): Promise<void>;
+  createOrder(args: ZaloCheckoutTicket): Promise<{ orderId: string }>;
+  events: { on(name: string, fn: () => void): unknown; off(name: string, fn: () => void): unknown };
 }
+
+/** `EventName.PaymentDone` của SDK: khách xác nhận xong hoặc đóng màn. Có người nghe thì Zalo không chuyển trang app. */
+const PAYMENT_DONE = 'action.payment.done';
 
 let loadSdk: () => Promise<ZaloSdk> = () => import('zmp-sdk/apis') as Promise<ZaloSdk>;
 
@@ -50,6 +57,25 @@ export const followOA = (oaId: string | undefined, userAgent?: string) => call(o
 
 /** Mở khung chat với OA của shop. */
 export const chatOA = (oaId: string | undefined, userAgent?: string) => call(oaId, (sdk, id) => sdk.openChat({ type: 'oa', id }), userAgent);
+
+/**
+ * Mở màn xác nhận đơn của Zalo (Checkout SDK). `onDone` chạy khi màn đó đóng, dù khách có xác nhận hay không:
+ * kết quả thật phải hỏi máy chủ. Trả `null` khi không mở được. Gọi `stop` để thôi nghe.
+ */
+export async function openCheckout(ticket: ZaloCheckoutTicket, onDone: () => void): Promise<{ orderId: string; stop: () => void } | null> {
+  if (!isInZalo()) return null;
+  let stop = () => {};
+  try {
+    const sdk = await loadSdk();
+    sdk.events.on(PAYMENT_DONE, onDone);
+    stop = () => void sdk.events.off(PAYMENT_DONE, onDone);
+    const { orderId } = await sdk.createOrder(ticket);
+    return { orderId, stop };
+  } catch {
+    stop();
+    return null;
+  }
+}
 
 /** Câu báo cho khách khi thao tác OA không thực hiện được. */
 export function oaMessage(kind: 'follow_oa' | 'chat_oa', r: ZmpResult): string | null {

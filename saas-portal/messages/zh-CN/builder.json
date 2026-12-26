@@ -597,7 +597,8 @@
     "page": "打开页面",
     "label": "显示文字",
     "add": "添加菜单项",
-    "labelExample": "例如：Trang chủ"
+    "labelExample": "例如：Trang chủ",
+    "zaloMax": "Zalo 只批准菜单不超过 {max} 项的 Mini App。提交 Zalo 审核前请删减；网页版仍可使用。"
   },
   "logo": {
     "legacy": "此模块使用单独的图片，而不是店铺 Logo（在统一 Logo 之前设置）。",

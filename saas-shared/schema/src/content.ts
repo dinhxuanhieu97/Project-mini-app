@@ -27,7 +27,7 @@ const ShopPhone = z.string().regex(/^\+?\d[\d .-]{4,18}\d$/, 'Số điện tho�
 export const ZaloOaId = z.string().regex(/^\d{5,25}$/, 'Mã OA là dãy số trong trang quản lý Zalo OA');
 
 export const ShopProfile = z
-  .object({ intro: z.string().max(2000).optional(), phone: ShopPhone.optional(), hours: ShortText.max(120).optional(), logoId: z.uuid().optional(), zaloOaId: ZaloOaId.optional() })
+  .object({ intro: z.string().max(2000).optional(), phone: ShopPhone.optional(), hours: ShortText.max(120).optional(), logoId: z.uuid().optional(), zaloOaId: ZaloOaId.optional(), contactOnly: z.boolean().optional() })
   .strict();
 export type ShopProfile = z.infer<typeof ShopProfile>;
 
@@ -158,7 +158,7 @@ const WebUrl = z.url({ protocol: /^https?$/ });
 /** Chủ shop nhận lại thông tin đã lưu kèm địa chỉ ảnh logo. */
 export type ManageProfile = ShopProfile & { logoUrl?: string };
 /** Khách nhận địa chỉ ảnh, không nhận mã ảnh. */
-export const PublicProfile = ShopProfile.omit({ logoId: true }).extend({ logoUrl: WebUrl.optional() });
+export const PublicProfile = ShopProfile.omit({ logoId: true, contactOnly: true }).extend({ logoUrl: WebUrl.optional() });
 
 const Base = { id: z.uuid(), imageUrl: WebUrl.optional() };
 
@@ -174,6 +174,8 @@ export const PublicContent = z.object({
     .array(z.object({ ...Base, name: z.string(), address: z.string(), phone: ShopPhone.optional(), hours: z.string().optional() }))
     .default([]),
   profile: PublicProfile.default({}),
+  /** Shop chỉ nhận liên hệ: Mini App ẩn giá, không cho đặt hàng (S508). Nằm ngoài `profile` vì `profile` kiểm chặt: Mini App bản cũ gặp trường lạ ở đó thì bỏ cả gói nội dung. */
+  contactOnly: z.boolean().optional(),
   banners: z.array(z.object({ ...Base, title: z.string(), subtitle: z.string().optional(), link: Link.optional() })),
   services: z.array(
     z.object({

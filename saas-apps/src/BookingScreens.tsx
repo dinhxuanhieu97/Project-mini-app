@@ -129,7 +129,7 @@ export function BookingScreen({ apiUrl, merchantId, service, form, onForm, onBro
       <div className="rt-scroll">
         <section className="rt-section">
           <strong>{service.name}</strong>
-          <p className="blk-note">{[facts(service), formatVnd(service.price)].filter(Boolean).join(' · ')}</p>
+          <p className="blk-note">{[facts(service), service.price !== undefined && formatVnd(service.price)].filter(Boolean).join(' · ')}</p>
         </section>
         {options.staff.length > 0 && (
           <section className="rt-section">
@@ -202,7 +202,7 @@ export function BookingScreen({ apiUrl, merchantId, service, form, onForm, onBro
   );
 }
 
-export function BookingCard({ booking }: { booking: BookingReceipt }) {
+export function BookingCard({ booking, hidePrice }: { booking: BookingReceipt; hidePrice?: boolean }) {
   return (
     <section className="rt-section">
       <div className="rt-total rt-total--row">
@@ -216,13 +216,13 @@ export function BookingCard({ booking }: { booking: BookingReceipt }) {
           {booking.serviceName} · {booking.durationMin} phút
           {booking.staffName && ` · ${booking.staffName}`}
         </span>
-        <span>{formatVnd(booking.price)}</span>
+        {!hidePrice && <span>{formatVnd(booking.price)}</span>}
       </div>
     </section>
   );
 }
 
-export function BookingPlaced({ receipt, onMine, onBrowse }: { receipt: BookingReceipt; onMine: () => void; onBrowse: () => void }) {
+export function BookingPlaced({ receipt, hidePrice, onMine, onBrowse }: { receipt: BookingReceipt; hidePrice?: boolean; onMine: () => void; onBrowse: () => void }) {
   return (
     <>
       <div className="rt-scroll">
@@ -233,7 +233,7 @@ export function BookingPlaced({ receipt, onMine, onBrowse }: { receipt: BookingR
           <h2 className="rt-error__title">{COPY.doneTitle}</h2>
           <p className="rt-error__body">{COPY.doneBody}</p>
         </div>
-        <BookingCard booking={receipt} />
+        <BookingCard booking={receipt} hidePrice={hidePrice} />
       </div>
       <div className="rt-buybar rt-buybar--split">
         <button type="button" className="blk-button blk-button--block rt-button--ghost" onClick={onMine}>
@@ -248,7 +248,7 @@ export function BookingPlaced({ receipt, onMine, onBrowse }: { receipt: BookingR
 }
 
 /** Lịch đặt trên thiết bị này, hiện trên đầu trang đơn hàng. */
-export function MyBookings({ apiUrl, merchantId, refs }: { apiUrl: string; merchantId: string; refs: string[] }) {
+export function MyBookings({ apiUrl, merchantId, refs, hidePrice }: { apiUrl: string; merchantId: string; refs: string[]; hidePrice?: boolean }) {
   const [state, setState] = useState<{ bookings: BookingReceipt[]; failed: boolean }>();
   const [attempt, setAttempt] = useState(0);
   const key = refs.join(',');
@@ -275,7 +275,7 @@ export function MyBookings({ apiUrl, merchantId, refs }: { apiUrl: string; merch
       </div>
       {!state ? <p className="rt-section blk-note">{COPY.loading}</p> : state.failed && <p className="rt-section rt-warn">{COPY.loadError}</p>}
       {state?.bookings.map((b) => (
-        <BookingCard key={b.code} booking={b} />
+        <BookingCard key={b.code} booking={b} hidePrice={hidePrice} />
       ))}
     </div>
   );

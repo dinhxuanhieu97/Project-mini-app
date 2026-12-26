@@ -75,6 +75,8 @@ export const config = {
   // Môi trường cổng thanh toán cho mọi cửa hàng: production, sandbox hoặc off. Production không đặt = off, để không lỡ mở khi chưa thử.
   zalopayEnv: parseGatewayEnv(process.env.ZALOPAY_ENV, isProd),
   momoEnv: parseGatewayEnv(process.env.MOMO_ENV, isProd),
+  // Checkout SDK của app chung; không đặt = off ở mọi nơi, vì còn phải nhập khóa mới chạy được.
+  zaloCheckoutEnv: parseGatewayEnv(process.env.ZALO_CHECKOUT_ENV, true),
   // Nơi lưu ảnh tải lên và địa chỉ công khai của API (dùng để dựng URL ảnh).
   mediaDir: env('MEDIA_DIR', join(__dirname, '..', '.data', 'media')),
   publicBaseUrl: env('PUBLIC_BASE_URL', 'http://localhost:4100'),
@@ -87,7 +89,7 @@ export const config = {
     .filter(Boolean),
 };
 
-const checked = checkConfig({ ...config, rawMailLog: process.env.MAIL_LOG, rawZaloPay: process.env.ZALOPAY_ENV, rawMoMo: process.env.MOMO_ENV, rawOauth: process.env });
+const checked = checkConfig({ ...config, rawMailLog: process.env.MAIL_LOG, rawZaloPay: process.env.ZALOPAY_ENV, rawMoMo: process.env.MOMO_ENV, rawZaloCheckout: process.env.ZALO_CHECKOUT_ENV, rawOauth: process.env });
 for (const w of checked.warnings) console.warn(`Cấu hình: ${w}`);
 // Thiếu biến thì các lỗi suy ra từ giá trị rỗng của chính biến đó chỉ là nhiễu: báo phần thiếu trước.
 if (missing.length) checked.errors.unshift(...missing.map((n) => `Thiếu biến môi trường ${n}`));

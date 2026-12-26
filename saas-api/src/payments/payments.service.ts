@@ -10,6 +10,7 @@ import { assertLive } from '../content/content.service';
 import { DbService } from '../db/db.service';
 import { applyPayment } from './apply';
 import { GatewaysService } from './gateways.service';
+import { ZaloCheckoutService } from './zalo-checkout.service';
 import { alertReview } from './review';
 import { SepayWebhook, extractOrderCodes, hashWebhookKey, paidInto, receivingNumbers, verifyApiKeyHeader } from './sepay';
 
@@ -38,13 +39,14 @@ export class PaymentsService {
     private readonly db: DbService,
     private readonly auth: AuthService,
     private readonly gateways: GatewaysService,
+    private readonly checkout: ZaloCheckoutService,
   ) {}
 
   /** Khách trả trước được bằng cách nào. Không lộ số tài khoản hay mã ứng dụng. */
   options(merchantId: string, channel: Channel): Promise<{ bankTransfer: boolean; gateways: GatewayProvider[] }> {
     return this.db.withMerchant(merchantId, async (c) => {
       await assertLive(c, merchantId);
-      return { bankTransfer: !!(await readAccount(c)), gateways: await this.gateways.offered(c, channel) };
+      return { bankTransfer: !this.checkout.hidesBank(channel) && !!(await readAccount(c)), gateways: await this.gateways.offered(c, channel) };
     });
   }
 

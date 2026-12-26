@@ -65,6 +65,32 @@ describe('Đơn hàng', () => {
     expect((await list(s)).body.items).toHaveLength(1);
   });
 
+  it('shop chỉ nhận liên hệ: không báo giá giỏ, không nhận đơn mới; đơn cũ vẫn xem được; tắt đi thì nhận lại (S508)', async () => {
+    const s = await openShop();
+    const other = await openShop();
+    const p = await product(s, 1000);
+    const q = await product(other, 1000);
+    const input = body([{ productId: p.id, quantity: 1 }], 1000);
+    await place(s, input).expect(201);
+    const contact = (on: boolean) => http.put('/v1/manage/profile').set(s.h).send(on ? { contactOnly: true } : {}).expect(200);
+    const content = async () => (await http.get('/v1/public/content').query({ merchantId: s.merchantId }).expect(200)).body;
+
+    expect((await contact(true)).body).toEqual({ contactOnly: true });
+    // Nằm ngoài `profile`: Mini App bản cũ kiểm chặt `profile`, gặp trường lạ ở đó thì bỏ cả gói nội dung.
+    expect(await content()).toMatchObject({ contactOnly: true, profile: {} });
+    expect((await content()).profile).toEqual({});
+    expect((await place(s, body([{ productId: p.id, quantity: 1 }], 1000)).expect(409)).body.code).toBe('CONTACT_ONLY');
+    const quote = await http.post('/v1/public/orders/quote').query({ merchantId: s.merchantId }).send({ items: input.items }).expect(409);
+    expect(quote.body.code).toBe('CONTACT_ONLY');
+    // Gửi lại đơn đã đặt trước đó vẫn nhận đúng biên nhận, không báo lỗi.
+    await place(s, input).expect(201);
+    await place(other, body([{ productId: q.id, quantity: 1 }], 1000)).expect(201);
+
+    await contact(false);
+    expect(await content()).not.toHaveProperty('contactOnly');
+    await place(s, body([{ productId: p.id, quantity: 1 }], 1000)).expect(201);
+  });
+
   it('từ chối: giá đã đổi, sản phẩm ẩn, dữ liệu sai, tự đặt giá, shop chưa xuất bản hoặc tạm ngưng', async () => {
     const s = await openShop();
     const p = await product(s, 1000);

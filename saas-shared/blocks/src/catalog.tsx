@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { Media, ProductCard, STOCK_COPY, isLow } from './blocks';
 import type { BlockData, CategoryData, ProductData, ProductDetailData } from './data';
-import { categoryTree, productsIn, stockLeft } from './data';
+import { CONTACT_PRICE, categoryTree, formatVnd, productsIn, stockLeft } from './data';
 
 export const CATALOG_COPY = {
   all: 'Tất cả',
@@ -17,6 +17,8 @@ export const CATALOG_COPY = {
   variants: 'Lựa chọn',
   from: 'Từ',
   ask: 'Chat hỏi shop',
+  consult: 'Nhắn tư vấn',
+  call: 'Gọi điện',
   soldOut: STOCK_COPY.soldOut,
 } as const;
 
@@ -145,12 +147,12 @@ export function ProductDetail({
       <div className="blk-detail__block">
         <div className="blk-detail__prices">
           <span className="blk-detail__price">
-            {variants.length > 0 && !chosen && <small className="blk-item__from">{CATALOG_COPY.from} </small>}
-            {formatPrice(price)}
+            {price !== undefined && variants.length > 0 && !chosen && <small className="blk-item__from">{CATALOG_COPY.from} </small>}
+            {price === undefined ? CONTACT_PRICE : formatVnd(price)}
           </span>
-          {product.originalPrice !== undefined && product.originalPrice > price && (
+          {price !== undefined && product.originalPrice !== undefined && product.originalPrice > price && (
             <>
-              <s className="blk-item__old">{formatPrice(product.originalPrice)}</s>
+              <s className="blk-item__old">{formatVnd(product.originalPrice)}</s>
               <span className="blk-detail__badge">-{Math.round((1 - price / product.originalPrice) * 100)}%</span>
             </>
           )}
@@ -167,7 +169,7 @@ export function ProductDetail({
             {variants.map((v) => (
               <Chip key={v.id} className="blk-variant" active={v.id === variantId} disabled={v.stock === 0} onClick={() => onVariant?.(v.id)}>
                 <span className="blk-variant__name">{v.name}</span>
-                <span className="blk-variant__price">{formatPrice(v.price)}</span>
+                {v.price !== undefined && <span className="blk-variant__price">{formatVnd(v.price)}</span>}
                 {v.stock === 0 && <span className="blk-variant__sold-out">{CATALOG_COPY.soldOut}</span>}
                 {isLow(v.stock) && <span className="blk-variant__left">{STOCK_COPY.left(v.stock)}</span>}
               </Chip>
@@ -192,5 +194,3 @@ export function ProductDetail({
     </div>
   );
 }
-
-const formatPrice = (n: number) => `${n.toLocaleString('vi-VN')}đ`;

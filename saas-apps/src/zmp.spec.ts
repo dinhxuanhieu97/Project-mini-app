@@ -1,4 +1,4 @@
-import { callShopPhone, chatOA, followOA, isInZalo, oaMessage, setSdkLoader, type ZaloSdk } from './zmp';
+import { callShopPhone, chatOA, followOA, isInZalo, oaMessage, openCheckout, setSdkLoader, type ZaloSdk } from './zmp';
 
 /** S16, S100: cầu nối Zalo gọi đúng API của zmp-sdk, cần mã OA, chỉ tải SDK khi ở trong Zalo. */
 describe('cầu nối Zalo (zmp-sdk)', () => {
@@ -59,7 +59,7 @@ describe('cầu nối Zalo (zmp-sdk)', () => {
 describe('gọi điện cho cửa hàng', () => {
   it('dùng số hồ sơ trong Zalo trên điện thoại', async () => {
     const openPhone = jest.fn().mockResolvedValue(undefined);
-    setSdkLoader(async () => ({ openPhone, followOA: jest.fn(), openChat: jest.fn() }));
+    setSdkLoader(async () => ({ openPhone, followOA: jest.fn(), openChat: jest.fn() }) as unknown as ZaloSdk);
     const dial = jest.fn();
     expect(await callShopPhone('+84 901.234-567', dial, 'Android Zalo')).toBeNull();
     expect(openPhone).toHaveBeenCalledWith({ phoneNumber: '+84901234567' });
@@ -72,5 +72,41 @@ describe('gọi điện cho cửa hàng', () => {
     expect(dial).not.toHaveBeenCalled();
     expect(await callShopPhone('0901 234 567', dial, 'Chrome')).toBeNull();
     expect(dial).toHaveBeenCalledWith('tel:0901234567');
+  });
+});
+
+describe('màn xác nhận đơn của Zalo', () => {
+  const ticket = { amount: 1000, desc: 'Đơn hàng DH-1', item: [{ id: 'DH-1', amount: 1000 }], extradata: '{}', method: '{}', mac: 'abc' };
+  const listeners = new Set<() => void>();
+  const createOrder = jest.fn();
+  const agent = (userAgent: string) => Object.defineProperty(globalThis, 'navigator', { value: { userAgent }, configurable: true });
+  beforeEach(() => {
+    listeners.clear();
+    createOrder.mockReset();
+    setSdkLoader(async () => ({ createOrder, events: { on: (_: string, fn: () => void) => listeners.add(fn), off: (_: string, fn: () => void) => listeners.delete(fn) } }) as unknown as ZaloSdk);
+  });
+  afterAll(() => agent(''));
+
+  it('đưa nguyên tham số máy chủ đã ký; nghe trước khi mở và gỡ được', async () => {
+    agent('Zalo iOS/674');
+    createOrder.mockImplementation(async () => (expect(listeners.size).toBe(1), { orderId: '700001' }));
+    const done = jest.fn();
+    const r = await openCheckout(ticket, done);
+    expect(createOrder).toHaveBeenCalledWith(ticket);
+    expect(r?.orderId).toBe('700001');
+    listeners.forEach((fn) => fn());
+    expect(done).toHaveBeenCalledTimes(1);
+    r?.stop();
+    expect(listeners.size).toBe(0);
+  });
+
+  it('Zalo từ chối hoặc đang ở ngoài Zalo: trả null, không để sót người nghe', async () => {
+    agent('Zalo iOS/674');
+    createOrder.mockRejectedValue({ code: -2101 });
+    expect(await openCheckout(ticket, jest.fn())).toBeNull();
+    expect(listeners.size).toBe(0);
+    agent('Chrome/131');
+    expect(await openCheckout(ticket, jest.fn())).toBeNull();
+    expect(createOrder).toHaveBeenCalledTimes(1);
   });
 });

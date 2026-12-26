@@ -21,6 +21,7 @@ export interface ConfigForCheck {
   rawMailLog?: string;
   rawZaloPay?: string;
   rawMoMo?: string;
+  rawZaloCheckout?: string;
   /** Biến môi trường gốc, để bắt lỗi đặt thiếu một nửa cặp khóa Google/Facebook. */
   rawOauth?: Record<string, string | undefined>;
 }
@@ -77,7 +78,7 @@ export function checkConfig(c: ConfigForCheck): { errors: string[]; warnings: st
   for (const [id, secret] of [['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], ['FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET']] as const) {
     if (!!c.rawOauth?.[id] !== !!c.rawOauth?.[secret]) errors.push(`${id} và ${secret} phải đặt cùng nhau (hoặc bỏ trống cả hai)`);
   }
-  for (const [name, raw] of gatewayEnvs(c)) if (raw && !['off', 'sandbox', 'production'].includes(raw)) errors.push(`${name}_ENV phải là off, sandbox hoặc production`);
+  for (const [name, raw] of [...gatewayEnvs(c), ['ZALO_CHECKOUT', c.rawZaloCheckout] as const]) if (raw && !['off', 'sandbox', 'production'].includes(raw)) errors.push(`${name}_ENV phải là off, sandbox hoặc production`);
   if (!c.isProd) return { errors, warnings };
 
   if (LOCAL_ONLY_SECRETS.includes(c.jwtSecret)) errors.push('JWT_SECRET đang là giá trị mẫu local');
@@ -102,6 +103,8 @@ export function checkConfig(c: ConfigForCheck): { errors: string[]; warnings: st
   if (!c.platformSmtp) warnings.push('Chưa đặt PLATFORM_SMTP_*: không gửi được thư quên mật khẩu, xác minh email, nhắc gia hạn');
   if (!c.platformBank) warnings.push('Chưa đặt PLATFORM_BANK_*: tắt nạp Credit');
   for (const [name, raw, label] of gatewayEnvs(c)) if (raw === 'sandbox') warnings.push(`${name}_ENV=sandbox: khách trả qua ${label} bằng tiền thử, cửa hàng không nhận được tiền thật`);
+  if (c.rawZaloCheckout === 'sandbox') warnings.push('ZALO_CHECKOUT_ENV=sandbox: chỉ quản trị và người thử của Mini App xác nhận được đơn trong Zalo');
+  if (c.paymentCheckIntervalMs < 1000 && c.rawZaloCheckout && c.rawZaloCheckout !== 'off') warnings.push('PAYMENT_CHECK_INTERVAL_MS dưới 1000: không báo lại Zalo kết quả đơn hàng');
   if (c.paymentCheckIntervalMs < 1000 && gatewayEnvs(c).some(([, raw]) => raw === 'sandbox' || raw === 'production')) warnings.push('PAYMENT_CHECK_INTERVAL_MS dưới 1000: tắt việc hỏi lại cổng, đơn không được ghi nhận nếu lời báo tiền không tới');
   if (c.rawMailLog === '1') warnings.push('MAIL_LOG=1 bị bỏ qua ở production');
   return { errors, warnings };

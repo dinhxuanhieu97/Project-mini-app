@@ -1,5 +1,5 @@
 /** Dựng dữ liệu cho khung xem trước từ API quản lý, giống cách Public API trả cho khách. */
-import { withStock, type BlockData } from '@saas/blocks';
+import { contactView, withStock, type BlockData } from '@saas/blocks';
 import { PublicContent, type ContentKind, type ManageProfile, type ManageVoucher, type StockLevel } from '@saas/schema';
 
 export interface ManageItem {
@@ -27,7 +27,7 @@ function publicStock(stock: StockLevel[] | null | undefined) {
 const LIMIT = 50;
 
 /** Vẽ theo bản nháp: có hàng demo chờ xuất bản, không có hàng sắp gỡ. */
-export function toBlockData(all: Record<ContentKind, ManageItem[]>, { logoId: _logo, ...profile }: ManageProfile = {}, vouchers: ManageVoucher[] = []): BlockData | undefined {
+export function toBlockData(all: Record<ContentKind, ManageItem[]>, { logoId: _logo, contactOnly, ...profile }: ManageProfile = {}, vouchers: ManageVoucher[] = []): BlockData | undefined {
   const lists = Object.fromEntries(Object.entries(all).map(([k, items]) => [k, items.filter((i) => i.staged !== 'remove')])) as typeof all;
   // API quản lý đã xếp theo sortOrder rồi thời điểm tạo; sort của JS giữ nguyên thứ tự khi bằng nhau.
   const shown = (kind: ContentKind) => lists[kind].filter((i) => i.visible).slice(0, LIMIT);
@@ -48,6 +48,7 @@ export function toBlockData(all: Record<ContentKind, ManageItem[]>, { logoId: _l
   const products = lists.product.filter((i) => i.visible && open(i.parentId));
   const parsed = PublicContent.safeParse({
     profile,
+    contactOnly,
     // Mã ẩn và mã không còn chạy thì khách không thấy.
     vouchers: vouchers.filter((v) => v.listed && v.status === 'running').map(({ maxDiscount, ...v }) => ({ ...v, ...(maxDiscount ? { maxDiscount } : {}) })),
     branches: shown('branch').map((i) => {
@@ -76,5 +77,5 @@ export function toBlockData(all: Record<ContentKind, ManageItem[]>, { logoId: _l
   });
   if (!parsed.success) return undefined;
   const { news, products: items, ...rest } = parsed.data;
-  return { ...rest, products: items.map(withStock), news: news.map(({ publishedAt, ...n }) => ({ ...n, date: publishedAt.split('-').reverse().join('/') })) };
+  return contactView({ ...rest, products: items.map(withStock), news: news.map(({ publishedAt, ...n }) => ({ ...n, date: publishedAt.split('-').reverse().join('/') })) });
 }

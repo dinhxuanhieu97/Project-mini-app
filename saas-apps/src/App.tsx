@@ -1,4 +1,4 @@
-import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, openVouchers, retryImages, SEARCH_COPY, SearchPage, ServiceDetail, accountMenu, stockLeft, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
+import { AboutPage, AccountPage, BottomNav, BranchesPage, CatalogPage, ChatBubble, HomePage, Icon, MenuList, NewsPage, PromotionsPage, openVouchers, retryImages, shownNav, SEARCH_COPY, SearchPage, ServiceDetail, accountMenu, stockLeft, themeVars, type BlockContext, type BlockData, type MenuItem } from '@saas/blocks';
 import { chatInNavCenter, type Link, type OrderReceipt, type SystemPage } from '@saas/schema';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { announceOpened } from './embed';
@@ -78,6 +78,8 @@ export function App() {
   const onPreviewExpired = useCallback(() => setResult({ ok: false, reason: 'preview_expired' }), []);
   const [data, setData] = useState<BlockData>();
   const oaId = data?.profile?.zaloOaId;
+  /** Shop chỉ nhận liên hệ: không giá, không giỏ hàng (S508). */
+  const contactOnly = !!data?.contactOnly;
   const [contentLoading, setContentLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [nav, setNav] = useState(INITIAL_NAV);
@@ -265,11 +267,16 @@ export function App() {
     if (!blockPreviewPlacement()) setNav((n) => go(n, { page: 'booking', serviceId }));
   };
 
+  const callShop = () =>
+    void callShopPhone(data?.profile?.phone, (href) => window.location.assign(href)).then((message) => {
+      if (message) showToast(message);
+    });
+
   const ctx: BlockContext = {
     data,
     contentState: contentLoading ? 'loading' : data ? undefined : 'failed',
     onRetry: retryContent,
-    onAddToCart: (id) => addProduct(id),
+    onAddToCart: contactOnly ? undefined : (id) => addProduct(id),
     onBook: book,
     onSearch: () => setNav((n) => go(n, { page: 'search', query: '' })),
     onAsk: oaId ? () => void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg)) : undefined,
@@ -277,12 +284,11 @@ export function App() {
       // Nút trỏ về đúng trang đang mở thì không chồng thêm một lớp vào lịch sử.
       if (link.kind === 'page' && link.page === view.page) return;
       if (link.kind === 'call') {
-        void callShopPhone(data?.profile?.phone, (href) => window.location.assign(href)).then((message) => {
-          if (message) showToast(message);
-        });
+        callShop();
         return;
       }
-      const next = openLink(link);
+      // Liên kết tới Giỏ hàng đặt từ trước khi shop chuyển sang chỉ nhận liên hệ.
+      const next = openLink(contactOnly && link.kind === 'page' && link.page === 'cart' ? { kind: 'page', page: 'products' } : link);
       if (next) setNav((n) => go(n, next));
       else void handleOALink(link, oaId, (msg) => showToast(msg));
     },
@@ -321,7 +327,8 @@ export function App() {
   }
 
   const { config, merchant } = result.launch;
-  const orders = ordersCopy(sellsServicesOnly(config.navigation.items, data));
+  const navigation = shownNav(config.navigation, contactOnly);
+  const orders = ordersCopy(sellsServicesOnly(config.navigation.items, data) || (contactOnly && !orderRefs.length));
   const title =
     view.page === 'product'
       ? 'Chi tiết sản phẩm'
@@ -376,6 +383,7 @@ export function App() {
     branches: data?.branches?.length ?? 0,
     orders: orderRefs.length + bookingRefs.length,
     cart: count,
+    contactOnly: contactOnly && !orderRefs.length,
     ...(showsFeedback ? { feedback: feedbackRefs.length } : {}),
     ...(showsLookup ? { lookup: savedLookups.length } : {}),
     open: (target) => {
@@ -407,7 +415,7 @@ export function App() {
             ‹
           </button>
           <h1>{title}</h1>
-          {(view.page === 'products' || view.page === 'product' || (view.page === 'search' && !!data?.products?.length)) && (
+          {!contactOnly && (view.page === 'products' || view.page === 'product' || (view.page === 'search' && !!data?.products?.length)) && (
             <button type="button" className="rt-pagebar__cart" aria-label={`${CART_COPY.viewCart}, ${count} món`} onClick={openCart}>
               <Icon name="cart" size={22} />
               {count > 0 && <span className="blk-count">{count}</span>}
@@ -470,7 +478,7 @@ export function App() {
       ) : view.page === 'ordered' ? (
         <OrderPlaced apiUrl={API_URL} merchantId={merchant.id} orderRef={view.ref} receipt={view.receipt} onOrders={openOrders} onBrowse={browse} />
       ) : view.page === 'orders' ? (
-        <OrdersScreen apiUrl={API_URL} merchantId={merchant.id} refs={orderRefs} copy={orders} onBrowse={() => setNav(tab(orders.browsePage))} top={bookingRefs.length > 0 && <MyBookings apiUrl={API_URL} merchantId={merchant.id} refs={bookingRefs} />} />
+        <OrdersScreen apiUrl={API_URL} merchantId={merchant.id} refs={orderRefs} copy={orders} onBrowse={() => setNav(tab(orders.browsePage))} top={bookingRefs.length > 0 && <MyBookings apiUrl={API_URL} merchantId={merchant.id} refs={bookingRefs} hidePrice={contactOnly} />} />
       ) : view.page === 'services' ? (
         <ServicesScreen services={data!.services ?? []} onOpen={(id) => setNav((n) => go(n, { page: 'service', id }))} onBook={book} />
       ) : view.page === 'service' ? (
@@ -551,7 +559,7 @@ export function App() {
           }}
         />
       ) : view.page === 'booked' ? (
-        <BookingPlaced receipt={view.receipt} onMine={openOrders} onBrowse={services}  />
+        <BookingPlaced receipt={view.receipt} hidePrice={contactOnly} onMine={openOrders} onBrowse={services} />
       ) : view.page === 'product' ? (
         <ProductScreen
           apiUrl={API_URL}
@@ -564,6 +572,7 @@ export function App() {
           onBrowse={browse}
           onAdd={addProduct}
           onAsk={() => void handleOALink({ kind: 'chat_oa' }, oaId, (msg) => showToast(msg))}
+          onCall={data?.profile?.phone ? callShop : undefined}
           local={localProduct}
         />
       ) : view.page === 'search' ? (
@@ -573,7 +582,7 @@ export function App() {
           placeholder={searchHint}
           onQuery={(query) => setNav((n) => ({ ...n, stack: [...n.stack.slice(0, -1), { page: 'search', query }] }))}
           onOpen={openProduct}
-          onAdd={(id) => addProduct(id)}
+          onAdd={contactOnly ? undefined : (id) => addProduct(id)}
           onService={(id) => setNav((n) => go(n, { page: 'service', id }))}
           onBook={book}
           onPost={(id) => setNav((n) => go(n, { page: 'post', id }))}
@@ -585,7 +594,7 @@ export function App() {
           categoryId={view.categoryId ?? null}
           onCategory={(categoryId) => setNav((n) => ({ ...n, stack: [...n.stack.slice(0, -1), { page: 'products', categoryId }] }))}
           onOpen={openProduct}
-          onAdd={(id) => addProduct(id)}
+          onAdd={contactOnly ? undefined : (id) => addProduct(id)}
         />
       ) : (
         <div className="rt-scroll" ref={scroller}>
@@ -612,16 +621,16 @@ export function App() {
           ) : (
             <>
               {zaloDiagnostics}
-              <AccountPage shopName={merchant.name} groups={accountGroups} />
+              <AccountPage shopName={merchant.name} groups={accountGroups} contactOnly={contactOnly && !orderRefs.length} />
             </>
           )}
         </div>
       )}
-      {!noNav && view.page !== 'cart' && config.features.miniChat && oaId && !chatInNavCenter(config.navigation, true) && (
+      {!noNav && view.page !== 'cart' && config.features.miniChat && oaId && !chatInNavCenter(navigation, true) && (
         <ChatBubble onClick={openChat} />
       )}
       {!noNav && (
-        <BottomNav navigation={config.navigation} current={view.page as SystemPage} badges={{ cart: count }} onSelect={(p) => setNav(tab(p))} onChat={navChat ? openChat : undefined} />
+        <BottomNav navigation={navigation} current={view.page as SystemPage} badges={{ cart: count }} onSelect={(p) => setNav(tab(p))} onChat={navChat ? openChat : undefined} />
       )}
       {toast && (
         <div className="rt-toast" role="status">

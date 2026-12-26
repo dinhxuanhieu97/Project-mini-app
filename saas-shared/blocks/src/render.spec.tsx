@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ProductCard, nextSlideLeft, type BlockContext } from './blocks';
 import { CatalogPage, ProductDetail } from './catalog';
 import { BlockBoundary } from './boundary';
-import { pickProducts, searchContent, stockLeft, withStock, type BlockData, type ProductData } from './data';
+import { contactView, pickProducts, searchContent, shownNav, withoutPrice, stockLeft, withStock, type BlockData, type ProductData } from './data';
 import { AboutPage, AccountPage, BranchesPage, NewsPage, PAGE_COPY, PostDetail, PromotionsPage, ServiceDetail, ServiceList, accountMenu } from './pages';
 import { BLOCK_RENDERERS, Block, BottomNav, ChatBubble, HomePage } from './render';
 import { SearchPage } from './search';
@@ -727,4 +727,50 @@ it('vé mã giảm giá vẽ theo mẫu shop chọn, không có thì mẫu đầ
   expect(html).toContain('blk-voucher--stub');
   expect(html).toContain('blk-voucher__amount--long');
   expect(renderToStaticMarkup(<VoucherTicket voucher={{ ...v, style: 'framed' }} />)).toContain('blk-voucher--framed');
+});
+
+describe('shop chỉ nhận liên hệ (S508)', () => {
+  const data: BlockData = {
+    contactOnly: true,
+    vouchers: [{ code: 'KM15', name: '', type: 'amount', value: 15000, minSubtotal: 0, endsAt: '2099-01-01T00:00:00.000Z', style: 'stub' }] as BlockData['vouchers'],
+    products: [{ id: 'p', name: 'Căn hộ', price: 12500000, originalPrice: 15000000, variants: [{ id: 'v', name: 'Tầng cao', price: 13000000 }] }],
+    services: [{ id: 's', name: 'Xem nhà', price: 200000, originalPrice: 300000 }],
+  };
+  const money = /\d[\d.]*đ|-\d+%/;
+
+  it('không khối hay trang nào còn hiện giá, thay bằng Liên hệ', () => {
+    const d = contactView(data);
+    const config = validConfig({
+      ...defaultAppConfig('A'),
+      pages: { home: { blocks: (['product_grid', 'service_grid'] as const).flatMap((type) => BLOCK_DEFINITIONS[type].variants.map((variant, i) => ({ id: `${type}-${i}`, type, variant, props: SAMPLE_PROPS[type] }))) } },
+    });
+    const pages = [
+      <HomePage config={config} ctx={{ ...noop, data: d }} />,
+      <CatalogPage data={d} categoryId={null} onCategory={() => undefined} onOpen={() => undefined} />,
+      <SearchPage data={d} query="căn" placeholder="" onQuery={() => undefined} onOpen={() => undefined} onService={() => undefined} onBook={() => undefined} onPost={() => undefined} onBrowse={() => undefined} />,
+      <ProductDetail product={{ ...withoutPrice(data.products![0]!), images: [] }} related={d.products!} onOpen={() => undefined} />,
+      <ServiceList services={d.services!} onOpen={() => undefined} onBook={() => undefined} />,
+      <ServiceDetail service={d.services![0]!} />,
+    ].map((p) => renderToStaticMarkup(p));
+    for (const html of pages) {
+      expect(html).toContain('Liên hệ');
+      expect(html).not.toMatch(money);
+      expect(html).not.toContain('vào giỏ');
+    }
+    expect(d.vouchers).toBeUndefined();
+  });
+
+  it('tắt công tắc thì giá giữ nguyên', () => {
+    const open = { ...data, contactOnly: undefined };
+    expect(contactView(open)).toBe(open);
+  });
+
+  it('bỏ Giỏ hàng khỏi thanh menu và trang Cá nhân', () => {
+    const nav = { items: [{ page: 'home' }, { page: 'cart' }, { page: 'account' }] };
+    expect(shownNav(nav, true).items.map((i) => i.page)).toEqual(['home', 'account']);
+    expect(shownNav(nav, undefined)).toBe(nav);
+    const labels = accountMenu({ news: false, promotions: false, branches: 0, orders: 0, cart: 0, contactOnly: true, open: () => undefined }).flat().map((i) => i.label);
+    expect(labels).toContain('Lịch hẹn');
+    expect(labels).not.toContain('Giỏ hàng');
+  });
 });

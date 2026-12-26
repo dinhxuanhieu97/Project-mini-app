@@ -232,6 +232,9 @@ describe('Xóa và khôi phục cửa hàng', () => {
         );
         // S397: cổng thanh toán và khoản đang chờ cũng phải bị xóa khi xóa hẳn cửa hàng.
         await c.query(`INSERT INTO payment_gateways (id, merchant_id, provider, public_id, secrets_enc) VALUES (gen_random_uuid(), $1, 'zalopay', '2554', 'x')`, [shop.merchantId]);
+        const miniApp = String(Date.now()) + String(Math.floor(Math.random() * 1000)).padStart(3, '0');
+        await c.query(`INSERT INTO zalo_apps (mini_app_id, zalo_app_id, merchant_id, checkout_key_enc) VALUES ($1, $1, $2, 'x')`, [miniApp, shop.merchantId]);
+        await c.query(`INSERT INTO zalo_checkouts (order_id, merchant_id, mini_app_id) SELECT id, merchant_id, $2 FROM orders WHERE merchant_id = $1 LIMIT 1`, [shop.merchantId, miniApp]);
         await c.query(
           `INSERT INTO payment_intents (id, merchant_id, order_id, gateway_id, provider_ref, amount, created_at, expires_at)
            SELECT gen_random_uuid(), o.merchant_id, o.id, g.id, 'x', 1, now(), now() FROM orders o JOIN payment_gateways g ON g.merchant_id = o.merchant_id WHERE o.merchant_id = $1`,

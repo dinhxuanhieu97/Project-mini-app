@@ -5,8 +5,8 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:cr
 export class SecretBox {
   private readonly key: Buffer;
 
-  /** `info` tách khóa theo mục đích: cùng SECRET_KEY nhưng bí mật SMTP, bí mật 2FA và khóa cổng thanh toán dùng ba khóa khác nhau. */
-  constructor(masterSecret: string, info: 'smtp-secret-v1' | 'totp-secret-v1' | 'gateway-secret-v1' = 'smtp-secret-v1') {
+  /** `info` tách khóa theo mục đích: cùng SECRET_KEY nhưng bí mật SMTP, bí mật 2FA, khóa cổng thanh toán, khóa Zalo Checkout dùng các khóa khác nhau. */
+  constructor(masterSecret: string, info: 'smtp-secret-v1' | 'totp-secret-v1' | 'gateway-secret-v1' | 'zalo-checkout-v1' = 'smtp-secret-v1') {
     this.key = Buffer.from(hkdfSync('sha256', masterSecret, 'saas-miniapp', info, 32));
   }
 

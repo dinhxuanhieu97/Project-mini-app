@@ -33,7 +33,7 @@ export function PreviewPage({ page, data, shopName }: { page: SystemPage; data: 
           <p className="blk-note blk-page-empty">{t('lookup')}</p>
         </div>
       ) : page === 'products' ? (
-        <CatalogPage data={d} categoryId={categoryId} onCategory={setCategoryId} onOpen={nothing} onAdd={nothing} />
+        <CatalogPage data={d} categoryId={categoryId} onCategory={setCategoryId} onOpen={nothing} onAdd={d.contactOnly ? undefined : nothing} />
       ) : (
         <div className="phone__scroll" onClickCapture={(e) => (e.preventDefault(), e.stopPropagation())}>
           {page === 'services' ? (
@@ -51,7 +51,8 @@ export function PreviewPage({ page, data, shopName }: { page: SystemPage; data: 
           ) : (
             <AccountPage
               shopName={shopName}
-              groups={accountMenu({ news: !!d.news?.length, promotions: !!d.promotions?.length || openVouchers(d.vouchers).length > 0, branches: d.branches?.length ?? 0, orders: 0, cart: 0, open: nothing })}
+              groups={accountMenu({ news: !!d.news?.length, promotions: !!d.promotions?.length || openVouchers(d.vouchers).length > 0, branches: d.branches?.length ?? 0, orders: 0, cart: 0, contactOnly: d.contactOnly, open: nothing })}
+              contactOnly={d.contactOnly}
             />
           )}
         </div>
