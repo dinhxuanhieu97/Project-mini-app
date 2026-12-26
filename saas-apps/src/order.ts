@@ -1,5 +1,5 @@
 /** Gửi và xem lại đơn qua Public API. */
-import { GATEWAY_PROVIDERS, GatewayPayment, OrderCustomer, OrderQuote, OrderReceipt, PickupCustomer, isGateway, type Fulfillment, type OrderInput, type PaymentMethod, type QuoteInput } from '@saas/schema';
+import { GATEWAY_PROVIDERS, GatewayPayment, OrderCustomer, OrderQuote, OrderReceipt, PickupCustomer, ZaloCheckoutTicket, isGateway, type Fulfillment, type OrderInput, type PaymentMethod, type QuoteInput } from '@saas/schema';
 
 export interface CustomerForm {
   name: string;
@@ -113,6 +113,30 @@ export async function requestPayment(apiUrl: string, merchantId: string, ref: st
     fetchFn,
   );
   return r.ok ? { ok: true, payment: r.value } : { ok: false, message: r.message };
+}
+
+export type TicketResult = { ok: true; ticket: ZaloCheckoutTicket } | { ok: false; message: string };
+
+/** Xin tham số mở màn xác nhận đơn của Zalo. */
+export async function requestZaloCheckout(apiUrl: string, merchantId: string, ref: string, fetchFn: typeof fetch = fetch): Promise<TicketResult> {
+  const r = await post(
+    `${base(apiUrl)}/${encodeURIComponent(ref)}/zalo-checkout?merchantId=${encodeURIComponent(merchantId)}`,
+    {},
+    (b) => ZaloCheckoutTicket.safeParse(b).data,
+    'Chưa mở được màn xác nhận. Đơn của bạn đã được lưu, kiểm tra mạng rồi bấm lại.',
+    fetchFn,
+  );
+  return r.ok ? { ok: true, ticket: r.value } : { ok: false, message: r.message };
+}
+
+/** Báo máy chủ mã đơn Zalo vừa tạo. Không gửi được cũng không sao: máy chủ còn cách khớp khác. */
+export async function reportZaloOrder(apiUrl: string, merchantId: string, ref: string, orderId: string, fetchFn: typeof fetch = fetch): Promise<void> {
+  await fetchFn(`${base(apiUrl)}/${encodeURIComponent(ref)}/zalo-checkout/opened?merchantId=${encodeURIComponent(merchantId)}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ orderId }),
+    keepalive: true,
+  }).catch(() => undefined);
 }
 
 export type ReceiptResult = { ok: true; receipt: OrderReceipt } | { ok: false; reason: 'gone' | 'error' };

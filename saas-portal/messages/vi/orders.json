@@ -21,6 +21,7 @@
     "done": "Hoàn thành",
     "cancelled": "Hủy đơn"
   },
+  "zaloUnconfirmed": "Khách chưa bấm xác nhận trong Zalo. Gọi khách trước khi giao.",
   "keep": "Giữ đơn",
   "money": {
     "subtotal": "Tiền hàng",

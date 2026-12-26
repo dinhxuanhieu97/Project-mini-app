@@ -13,6 +13,8 @@ import { customerFor } from '../customers/link';
 import { DbService } from '../db/db.service';
 import { GatewaysService, openPayment } from '../payments/gateways.service';
 import { sepayQrUrl } from '../payments/sepay';
+import { confirmable } from '../payments/zalo-checkout';
+import { ZaloCheckoutService } from '../payments/zalo-checkout.service';
 import { returnStock, takeStock } from '../stock/stock';
 import { ORDER_OPTIONS } from '../tokens';
 import { overCustomerLimit, redeemVoucher, releaseVoucher } from '../vouchers/rule';
@@ -37,6 +39,7 @@ const ORDER_SELECT = `
   SELECT o.id, o.code, o.status, o.subtotal, o.discount, o.shipping_fee, o.total, o.voucher_code, o.fulfillment, o.pickup_branch, o.payment_method, o.paid_amount, o.created_at, o.customer_name, o.customer_phone, o.customer_address, o.note,
          (SELECT json_agg(json_build_object('productId', i.product_id, 'name', i.name, 'variant', i.variant, 'unit', i.unit, 'price', i.price, 'quantity', i.quantity) ORDER BY i.position)
           FROM order_items i WHERE i.order_id = o.id) AS items,
+         EXISTS (SELECT 1 FROM zalo_checkouts z WHERE z.order_id = o.id AND z.confirmed_at IS NULL) AS zalo_unconfirmed,
          p.bank_code, COALESCE(p.va_number, p.account_number) AS account_number, p.account_name,
          (SELECT json_build_object('id', a.id, 'amount', a.amount, 'by', u.name, 'at', a.created_at)
           FROM payment_actions a JOIN users u ON u.id = a.created_by WHERE a.order_id = o.id AND a.kind = 'RECEIVE' AND a.undone_at IS NULL) AS received
@@ -85,6 +88,7 @@ function receipt(r: any): OrderReceipt {
     paymentMethod: r.payment_method,
     paymentStatus: paymentStatus(Number(r.total), Number(r.paid_amount)),
     paidAmount: Number(r.paid_amount),
+    ...(r.zalo_unconfirmed && confirmable(r) ? { zaloUnconfirmed: true } : {}),
   };
 }
 
@@ -107,6 +111,12 @@ async function pickupBranch(c: PoolClient, branchId: string | undefined): Promis
   return { name: b.title, address: b.data.address };
 }
 
+/** Shop chỉ nhận liên hệ thì không nhận đơn mới, kể cả từ Mini App bản cũ hay màn đang mở sẵn (S508). */
+async function assertOrdering(c: PoolClient) {
+  const r = await c.query("SELECT 1 FROM shop_profiles WHERE data->'contactOnly' = 'true'::jsonb");
+  if (r.rowCount) throw new ApiError(HttpStatus.CONFLICT, 'CONTACT_ONLY', 'Cửa hàng không nhận đặt hàng trên ứng dụng. Nhắn hoặc gọi cửa hàng để được tư vấn.');
+}
+
 /** Đơn theo mã, cho lời đáp của các thao tác tiền. */
 export async function manageOrder(c: PoolClient, id: string): Promise<ManageOrder> {
   return manageView((await c.query(`${ORDER_SELECT} WHERE o.id = $1`, [id])).rows[0]);
@@ -126,6 +136,7 @@ export class OrdersService {
   constructor(
     private readonly db: DbService,
     private readonly gateways: GatewaysService,
+    private readonly checkout: ZaloCheckoutService,
     @Inject(ORDER_OPTIONS) private readonly opts: OrderOptions,
   ) {
     this.limiter = new IpLimiter(opts.perIp, opts.ipWindowSeconds, tooMany);
@@ -147,7 +158,10 @@ export class OrdersService {
     const blocked = gatewayBlocked(row, channel);
     const info = transfer(row, blocked);
     const open = blocked ? undefined : await openPayment(c, row, this.gateways.now());
-    return { ...receipt(row), ...(blocked ? { gatewayBlocked: true } : {}), ...(info ? { transfer: info } : {}), ...(open ? { gatewayPayment: open } : {}) };
+    const { zaloUnconfirmed, ...shown } = receipt(row);
+    // Ngoài Zalo hoặc máy chủ đang tắt Checkout thì khách không có cách nào xác nhận.
+    const confirm = zaloUnconfirmed && channel === 'zalo' && (await this.checkout.app(c));
+    return { ...shown, ...(confirm ? { zaloUnconfirmed: true } : {}), ...(blocked ? { gatewayBlocked: true } : {}), ...(info ? { transfer: info } : {}), ...(open ? { gatewayPayment: open } : {}) };
   }
 
   /** Tính tiền giỏ hàng cho khách xem trước khi đặt, cùng hàm với `place`. */
@@ -156,6 +170,7 @@ export class OrdersService {
     if (!parsed.success) throw badRequest('Giỏ hàng chưa đúng', issuesOf(parsed.error));
     return this.db.withMerchant(merchantId, async (c) => {
       await assertLive(c, merchantId);
+      await assertOrdering(c);
       return quoteView(await this.price(c, `${merchantId}:${ip}`, parsed.data), parsed.data.fulfillment);
     });
   }
@@ -174,6 +189,7 @@ export class OrdersService {
       await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`order-ref:${merchantId}:${order.clientRef}`]);
       const existing = await this.byRef(c, order.clientRef, channel);
       if (existing) return existing;
+      await assertOrdering(c);
 
       const recent = await c.query("SELECT count(*)::int AS n FROM orders WHERE customer_phone = $1 AND created_at > now() - interval '1 hour'", [
         order.customer.phone,
@@ -210,7 +226,7 @@ export class OrdersService {
       const branch = fulfillment === 'pickup' ? await pickupBranch(c, order.branchId) : null;
       if (order.paymentMethod === 'bank') {
         // FOR SHARE: shop đổi tài khoản phải chờ đơn này xong, nên tài khoản khách vừa thấy luôn còn nhận được tiền.
-        const ready = total > 0 && (await c.query('SELECT 1 FROM payment_accounts FOR SHARE')).rowCount;
+        const ready = total > 0 && !this.checkout.hidesBank(channel) && (await c.query('SELECT 1 FROM payment_accounts FOR SHARE')).rowCount;
         if (!ready) {
           throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_UNAVAILABLE', 'Cửa hàng chưa nhận chuyển khoản cho đơn này. Chọn trả tiền khi nhận hàng rồi đặt lại.');
         }
@@ -241,6 +257,7 @@ export class OrdersService {
       }
       await takeStock(c, id);
       if (money.voucher) await redeemVoucher(c, merchantId, { orderId: id, customerId, voucher: money.voucher });
+      if (channel === 'zalo' && order.paymentMethod === 'cod' && total > 0) await this.checkout.require(c, merchantId, id);
       await enqueueAlert(c, merchantId, 'order_new', id);
       return (await this.byRef(c, order.clientRef, channel))!;
     });

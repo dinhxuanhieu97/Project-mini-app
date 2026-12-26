@@ -7,6 +7,7 @@ import { gatewayDue, loadReceipt } from './order';
 import { CART_COPY } from './shop-copy';
 import type { OrdersCopy } from './shop-kind';
 import { TransferBox } from './TransferBox';
+import { ZaloConfirmBox } from './ZaloConfirmBox';
 
 const when = (iso: string) => new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
 
@@ -15,8 +16,8 @@ interface ShopRef {
   merchantId: string;
 }
 
-/** `autoPay`: vừa đặt xong thì tự hiện mã; xem lại đơn cũ thì chờ khách bấm. */
-function OrderCard({ order, orderRef, shop, autoPay, onReceipt }: { order: OrderReceipt; orderRef: string; shop: ShopRef; autoPay?: boolean; onReceipt?: (order: OrderReceipt) => void }) {
+/** `autoPay`: vừa đặt xong thì tự hiện mã hoặc màn xác nhận, và màn chứa đã tự hỏi lại đơn chờ tiền; xem lại đơn cũ thì chờ khách bấm. */
+function OrderCard({ order, orderRef, shop, autoPay, onReceipt }: { order: OrderReceipt; orderRef: string; shop: ShopRef; autoPay?: boolean; onReceipt: (order: OrderReceipt) => void }) {
   return (
     <section className="rt-section">
       <div className="rt-total rt-total--row">
@@ -59,8 +60,9 @@ function OrderCard({ order, orderRef, shop, autoPay, onReceipt }: { order: Order
           {CART_COPY.gatewayBlocked(GATEWAY_LABELS[order.paymentMethod], !!order.transfer)}
         </p>
       )}
+      {order.zaloUnconfirmed && <ZaloConfirmBox {...shop} orderRef={orderRef} auto={autoPay} onReceipt={onReceipt} />}
       {order.transfer && <TransferBox transfer={order.transfer} />}
-      {gatewayDue(order) > 0 && <GatewayBox {...shop} orderRef={orderRef} order={order} auto={autoPay} onReceipt={onReceipt} />}
+      {gatewayDue(order) > 0 && <GatewayBox {...shop} orderRef={orderRef} order={order} auto={autoPay} onReceipt={autoPay ? undefined : onReceipt} />}
     </section>
   );
 }
@@ -84,7 +86,7 @@ export function OrderPlaced({ apiUrl, merchantId, orderRef, receipt, onOrders, o
     };
   }, [apiUrl, merchantId, orderRef, waiting]);
 
-  const body = order.paymentStatus === 'paid' ? CART_COPY.donePaid : order.transfer ? CART_COPY.doneBank : gatewayDue(order) > 0 ? CART_COPY.doneGateway : CART_COPY.doneBody;
+  const body = order.paymentStatus === 'paid' ? CART_COPY.donePaid : order.zaloUnconfirmed ? CART_COPY.doneConfirm : order.transfer ? CART_COPY.doneBank : gatewayDue(order) > 0 ? CART_COPY.doneGateway : CART_COPY.doneBody;
   return (
     <>
       <div className="rt-scroll">
@@ -95,7 +97,7 @@ export function OrderPlaced({ apiUrl, merchantId, orderRef, receipt, onOrders, o
           <h2 className="rt-error__title">{CART_COPY.doneTitle}</h2>
           <p className="rt-error__body">{body}</p>
         </div>
-        <OrderCard order={order} orderRef={orderRef} shop={{ apiUrl, merchantId }} autoPay />
+        <OrderCard order={order} orderRef={orderRef} shop={{ apiUrl, merchantId }} autoPay onReceipt={setOrder} />
       </div>
       <div className="rt-buybar rt-buybar--split">
         <button type="button" className="blk-button blk-button--block rt-button--ghost" onClick={onOrders}>

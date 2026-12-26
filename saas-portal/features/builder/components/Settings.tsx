@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'use-intl';
 import { RUNTIME_CAPABILITIES, SYSTEM_PAGES, type AppConfig, type SystemPage } from '@saas/schema';
-import { NAV_TONES, RUNTIME_VERSION, addNavItem, move, navToneOf, patchNavStyle, withNavTone } from '../lib/builder';
+import { NAV_TONES, RUNTIME_VERSION, ZALO_MAX_TABS, addNavItem, move, navToneOf, patchNavStyle, withNavTone } from '../lib/builder';
 import { OptionalColor } from './fields';
 import { LevelSelect, RADIUS_LEVELS, SHADOW_LEVELS, SPACE_LEVELS } from './LevelSelect';
 import { ColorField } from '../../../components/ui/ColorField';
@@ -125,6 +125,7 @@ export function NavEditor({ config, disabled, onChange }: Edit) {
         </div>
       </details>
       <p className="muted">{t('help')}</p>
+      {nav.items.length > ZALO_MAX_TABS && <p className="alert alert--warn" role="status">{t('zaloMax', { max: ZALO_MAX_TABS })}</p>}
       <label className="check">
         <input type="checkbox" checked={nav.showLabels} onChange={(e) => set({ showLabels: e.target.checked })} /> {t(look?.shape === 'pill' ? 'labelsPill' : 'labels')}
       </label>

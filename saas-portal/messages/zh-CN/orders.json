@@ -21,6 +21,7 @@
     "done": "完成",
     "cancelled": "取消订单"
   },
+  "zaloUnconfirmed": "顾客尚未在 Zalo 中确认此订单，发货前请先致电顾客。",
   "keep": "保留订单",
   "money": {
     "subtotal": "商品金额",

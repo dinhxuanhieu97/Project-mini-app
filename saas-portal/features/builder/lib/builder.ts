@@ -274,6 +274,9 @@ const replaceKeys = (style: NavStyle | undefined, keys: readonly (keyof NavStyle
 export const withNavShape = (style: NavStyle | undefined, next: NavStyle) => replaceKeys(style, SHAPE_KEYS, next);
 export const withNavTone = (style: NavStyle | undefined, next: NavStyle) => replaceKeys(style, COLOR_KEYS, next);
 
+/** Zalo duyệt Mini App với thanh menu tối đa 4 mục (S508). Bản web vẫn nhận 5 nên chỉ nhắc, không chặn. */
+export const ZALO_MAX_TABS = 4;
+
 /** Thêm mục cho trang đầu tiên chưa có trên thanh; `null` là đã đủ 5 mục hoặc hết trang. */
 export function addNavItem(nav: AppConfig['navigation']): AppConfig['navigation'] | null {
   const page = SYSTEM_PAGES.find((p) => !nav.items.some((i) => i.page === p));

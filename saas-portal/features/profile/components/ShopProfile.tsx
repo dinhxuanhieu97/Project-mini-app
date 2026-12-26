@@ -20,6 +20,7 @@ export function ShopProfile() {
   const [name, setName] = useState(shop.name);
   const [form, setForm] = useState<ProfileForm>();
   const [logo, setLogo] = useState<{ id: string; url: string }>();
+  const [contactOnly, setContactOnly] = useState(false);
   const [error, setError] = useState<unknown>();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -29,6 +30,7 @@ export function ShopProfile() {
 
   const show = (p: ManageProfile) => {
     setForm(profileToForm(p));
+    setContactOnly(!!p.contactOnly);
     setLogo(p.logoId && p.logoUrl ? { id: p.logoId, url: p.logoUrl } : undefined);
   };
 
@@ -49,7 +51,7 @@ export function ShopProfile() {
     setError(undefined);
     setSaved(false);
     try {
-      const body = withShopName(profileFromForm(form, logo?.id), name, shop.name);
+      const body = withShopName(profileFromForm(form, logo?.id, contactOnly), name, shop.name);
       show(await api<ManageProfile>(BASE, { method: 'PUT', merchantId: shop.id, json: body }));
       if (body.shopName) renameShop(body.shopName);
       setName(body.shopName ?? shop.name);
@@ -125,6 +127,26 @@ export function ShopProfile() {
                 </label>
               );
             })}
+            <div className="switch-row form-cols__full">
+              <div className="switch-row__text">
+                <strong id="contact-only-title">{t('contactOnly.title')}</strong>
+                <p className="muted" id="contact-only-desc">{t(contactOnly ? 'contactOnly.on' : 'contactOnly.off')}</p>
+                {contactOnly && !form.zaloOaId.trim() && !form.phone.trim() && <p className="field-error">{t('contactOnly.needContact')}</p>}
+              </div>
+              <button
+                type="button"
+                role="switch"
+                className="switch"
+                aria-checked={contactOnly}
+                aria-labelledby="contact-only-title"
+                aria-describedby="contact-only-desc"
+                onClick={() => {
+                  setSaved(false);
+                  setChanged(true);
+                  setContactOnly(!contactOnly);
+                }}
+              />
+            </div>
             {canEdit && (
               <div className="actions">
                 <button className="btn">{busy ? common('saving') : common('saveButton')}</button>

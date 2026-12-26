@@ -15,9 +15,10 @@ export type ProfileForm = Record<(typeof PROFILE_FIELDS)[number]['name'], string
 export const profileToForm = (p: ShopProfile): ProfileForm => ({ intro: p.intro ?? '', phone: p.phone ?? '', hours: p.hours ?? '', zaloOaId: p.zaloOaId ?? '' });
 
 /** Ô trống thì bỏ trường. Máy chủ vẫn kiểm lại. */
-export const profileFromForm = (form: ProfileForm, logoId?: string): ShopProfile => ({
+export const profileFromForm = (form: ProfileForm, logoId?: string, contactOnly = false): ShopProfile => ({
   ...Object.fromEntries(Object.entries(form).flatMap(([k, v]) => (v.trim() ? [[k, v.trim()]] : []))),
   ...(logoId ? { logoId } : {}),
+  ...(contactOnly ? { contactOnly } : {}),
 });
 
 /** Chỉ gửi tên khi đã đổi, để lưu hồ sơ không ghi đè tên vừa được người khác sửa. */

@@ -597,7 +597,8 @@
     "page": "Opens page",
     "label": "Text shown",
     "add": "Add item",
-    "labelExample": "e.g. Trang chủ"
+    "labelExample": "e.g. Trang chủ",
+    "zaloMax": "Zalo only approves Mini Apps with up to {max} menu items. Remove some before submitting to Zalo; the web version still works."
   },
   "logo": {
     "legacy": "This block uses its own image instead of the shop logo (set before logos were merged).",

@@ -1,6 +1,6 @@
 import type { BlockProps, BuiltinIcon, Link, SystemPage, ShadowLevel } from '@saas/schema';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { LOW_STOCK, formatCount, formatVnd, pickProducts, stockLeft, type BlockData, type ProductData } from './data';
+import { CONTACT_PRICE, LOW_STOCK, formatCount, formatVnd, pickProducts, stockLeft, type BlockData, type ProductData } from './data';
 import { Icon } from './icons';
 
 /** Ngữ cảnh chung mà runtime (và khung xem trước của Builder) truyền cho mọi khối. */
@@ -389,12 +389,19 @@ export const STOCK_COPY = { soldOut: 'Hết hàng', left: (n: number) => `Chỉ 
 /** Còn ít tới mức đáng báo cho khách. */
 export const isLow = (left: number | undefined): left is number => left !== undefined && left > 0 && left <= LOW_STOCK;
 
-export function Discount({ price, original }: { price: number; original?: number }) {
-  if (!original || original <= price) return null;
+export function Discount({ price, original }: { price?: number; original?: number }) {
+  if (price === undefined || !original || original <= price) return null;
   return <span className="blk-item__badge">-{Math.round((1 - price / original) * 100)}%</span>;
 }
 
-export function Price({ price, original, from }: { price: number; original?: number; from?: boolean }) {
+export function Price({ price, original, from }: { price?: number; original?: number; from?: boolean }) {
+  if (price === undefined) {
+    return (
+      <div className="blk-item__prices">
+        <span className="blk-item__price">{CONTACT_PRICE}</span>
+      </div>
+    );
+  }
   return (
     <div className="blk-item__prices">
       <span className="blk-item__price">

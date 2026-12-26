@@ -34,7 +34,7 @@ export function SearchPage({
   placeholder: string;
   onQuery: (query: string) => void;
   onOpen: (productId: string) => void;
-  onAdd: (productId: string) => void;
+  onAdd?: (productId: string) => void;
   onService: (serviceId: string) => void;
   onBook: (serviceId: string) => void;
   onPost: (postId: string) => void;
