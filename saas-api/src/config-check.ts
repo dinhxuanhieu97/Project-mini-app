@@ -13,6 +13,7 @@ export interface ConfigForCheck {
   alertIntervalMs: number;
   paymentCheckIntervalMs: number;
   portalUrl: string;
+  adminUrl?: string | null;
   publicBaseUrl: string;
   corsOrigins: string[];
   platformSmtp: unknown;
@@ -86,6 +87,7 @@ export function checkConfig(c: ConfigForCheck): { errors: string[]; warnings: st
   else if (appUser === dbUser(c.databaseAdminUrl)) errors.push('DATABASE_URL phải dùng role ứng dụng (không BYPASSRLS), khác role quản trị ở DATABASE_ADMIN_URL');
   httpsUrl('PUBLIC_BASE_URL', c.publicBaseUrl, errors);
   httpsUrl('PORTAL_URL', c.portalUrl, errors);
+  if (c.adminUrl) httpsUrl('ADMIN_URL', c.adminUrl, errors);
   if (!c.corsOrigins.length) warnings.push('CORS_ORIGINS trống: runtime Mini App trên trình duyệt không gọi được API');
   for (const o of c.corsOrigins) {
     if (o !== 'zbrowser://h5.zdn.vn') httpsUrl(`CORS_ORIGINS (${o})`, o, errors);

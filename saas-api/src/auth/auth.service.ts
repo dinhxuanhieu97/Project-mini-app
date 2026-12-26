@@ -58,6 +58,8 @@ const LoginBody = z
     remember: z.boolean().optional(),
   })
   .strict();
+const AdminLoginBody = LoginBody.omit({ remember: true });
+type AdminTransaction = <T>(userId: string, fn: (c: PoolClient) => Promise<T>) => Promise<T>;
 const LocaleBody = z.object({ locale: UserLocale }).strict();
 const RefreshBody = z.object({ refreshToken: z.string().min(10).max(200) }).strict();
 
@@ -174,13 +176,17 @@ export class AuthService {
    * Thông báo lỗi giống nhau dù email có tài khoản hay không, và dù tài khoản có mật khẩu hay chỉ dùng Google/Facebook.
    * `onLogin` chạy trong cùng transaction cấp phiên, sau khi mọi bước kiểm đã đạt (nối tài khoản ngoài, S279).
    */
-  async login(body: unknown, userAgent?: string, ip = 'unknown', onLogin?: (c: PoolClient, userId: string) => Promise<void>) {
+  async login(body: unknown, userAgent?: string, ip = 'unknown', onLogin?: (c: PoolClient, userId: string) => Promise<void>,
+    adminTx?: AdminTransaction,
+  ) {
     this.loginIp.hit(ip);
-    const b = parse(LoginBody, body);
+    const b: z.infer<typeof LoginBody> = parse(adminTx ? AdminLoginBody : LoginBody, body);
     const pair = `${ip}|${b.email}`;
     this.loginFails.check(pair);
     const found = await this.db.pool.query(
-      'SELECT id, email, name, locale, password_hash, locked_until, totp_enabled_at FROM users WHERE email = $1',
+      `SELECT id, email, name, locale, password_hash, locked_until, totp_enabled_at,
+              EXISTS (SELECT 1 FROM platform_admins WHERE user_id=users.id) AS staff
+       FROM users WHERE email = $1`,
       [b.email],
     );
     const user = found.rows[0];
@@ -192,31 +198,37 @@ export class AuthService {
     const now = this.now();
     const ok = await verifyPassword(b.password, user.password_hash);
     if (user.locked_until && new Date(user.locked_until) > now) throw invalidCredentials();
-    if (!ok) {
+    if (!ok || (adminTx && !user.staff)) {
       this.loginFails.count(pair);
       await this.countFailure(user.id, now);
       throw invalidCredentials();
+    }
+    if (adminTx && !user.totp_enabled_at) {
+      throw new ApiError(HttpStatus.FORBIDDEN, 'STAFF_2FA_REQUIRED', 'Vào Cài đặt trên Portal và bật xác thực 2 lớp trước khi đăng nhập quản trị');
     }
     if (user.totp_enabled_at) {
       // Mật khẩu đúng nhưng chưa có mã: không tính là sai. Mã sai: tính như nhập sai mật khẩu (cùng bộ đếm, cùng khóa).
       if (!b.otp) throw otpRequired();
       await this.useOtp(user.id, b.otp, pair, ip);
     }
-    const result = await this.db.withContext({ userId: user.id }, async (c) => {
+    const finish = async (c: PoolClient) => {
       // Mật khẩu, khóa và 2FA có thể vừa đổi trong lúc kiểm ở trên: kiểm lại dưới khóa rồi mới cấp phiên (S212).
       const fresh = await lockUser(c, user.id);
       if (!fresh || fresh.password_hash !== user.password_hash) throw invalidCredentials();
       if (fresh.locked_until && fresh.locked_until > now) throw invalidCredentials();
       if (fresh.totp_enabled_at && fresh.totp_enabled_at.getTime() !== user.totp_enabled_at?.getTime()) throw otpRequired();
+      if (adminTx && (!fresh.totp_enabled_at || !(await this.adminActive(c, user.id)))) throw invalidCredentials();
       await c.query('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1', [user.id]);
       await onLogin?.(c, user.id);
-      const tokens = await this.openSession(c, user.id, b.remember ?? true, userAgent);
+      const deadline = adminTx ? new Date(this.now().getTime() + 8 * 3600_000) : null;
+      const tokens = await this.openSession(c, user.id, adminTx ? false : b.remember ?? true, userAgent, undefined, deadline);
       return {
         user: { id: user.id, email: user.email, name: user.name, locale: user.locale as UserLocale },
-        merchants: await this.listMerchants(c, user.id),
+        merchants: adminTx ? [] : await this.listMerchants(c, user.id),
         ...tokens,
       };
-    });
+    };
+    const result = adminTx ? await adminTx(user.id, finish) : await this.db.withContext({ userId: user.id }, finish);
     this.loginFails.clear(pair);
     return result;
   }
@@ -299,10 +311,16 @@ export class AuthService {
   }
 
   /** Người đang đăng nhập theo header Authorization; null nếu không có phiên còn hiệu lực. */
-  async identify(header: unknown): Promise<{ userId: string; sessionId: string } | null> {
+  async identify(header: unknown, scope: 'portal' | 'admin' = 'portal'): Promise<{ userId: string; sessionId: string } | null> {
     if (typeof header !== 'string' || !header.startsWith('Bearer ')) return null;
     const claims = verifyJwt(header.slice(7), this.opts.jwtSecret, Math.floor(this.now().getTime() / 1000));
-    if (!claims || !(await this.sessionActive(claims.sub, claims.sid))) return null;
+    if (!claims) return null;
+    const activeScope = await this.sessionActive(claims.sub, claims.sid);
+    if (!activeScope) return null;
+    if (activeScope !== scope) {
+      if (scope === 'admin') throw new ApiError(HttpStatus.FORBIDDEN, 'ADMIN_SESSION_REQUIRED', 'Vui lòng đăng nhập trang quản trị nền tảng');
+      throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', 'Vui lòng đăng nhập Portal');
+    }
     return { userId: claims.sub, sessionId: claims.sid };
   }
 
@@ -330,7 +348,7 @@ export class AuthService {
       const owner = (await c.query('SELECT user_id FROM auth_sessions WHERE id = $1', [sessionId])).rows[0];
       if (!owner || !(await lockUser(c, owner.user_id))) return { error: 'invalid' as const };
       const r = await c.query(
-        'SELECT id, user_id, family_id, refresh_hash, expires_at, revoked_at, replaced_by, remember FROM auth_sessions WHERE id = $1 FOR UPDATE',
+        'SELECT id, user_id, family_id, refresh_hash, expires_at, revoked_at, replaced_by, remember, scope, absolute_expires_at FROM auth_sessions WHERE id = $1 FOR UPDATE',
         [sessionId],
       );
       const s = r.rows[0];
@@ -346,7 +364,10 @@ export class AuthService {
         return { error: 'invalid' as const };
       }
       if (new Date(s.expires_at) <= this.now()) return { error: 'invalid' as const };
-      const tokens = await this.openSession(c, s.user_id, s.remember, userAgent, s.family_id);
+      if (s.scope === 'admin' && (s.absolute_expires_at <= this.now() || !(await this.adminActive(c, s.user_id)))) {
+        return { error: 'invalid' as const };
+      }
+      const tokens = await this.openSession(c, s.user_id, s.remember, userAgent, s.family_id, s.absolute_expires_at);
       await c.query('UPDATE auth_sessions SET revoked_at = now(), replaced_by = $2 WHERE id = $1', [s.id, tokens.sessionId]);
       return { tokens };
     });
@@ -386,13 +407,19 @@ export class AuthService {
     return r.rows[0]?.v === true;
   }
 
-  /** Kiểm tra access token còn gắn với phiên hợp lệ. */
-  async sessionActive(userId: string, sessionId: string): Promise<boolean> {
+  private async adminActive(c: PoolClient, userId: string) {
+    return (await c.query(`SELECT 1 FROM platform_admins a JOIN users u ON u.id=a.user_id
+      WHERE a.user_id=$1 AND u.totp_enabled_at IS NOT NULL`, [userId])).rowCount === 1;
+  }
+
+  /** Scope lấy từ phiên còn hiệu lực trong DB, không nhận từ client. */
+  async sessionActive(userId: string, sessionId: string): Promise<'portal' | 'admin' | null> {
     const r = await this.db.pool.query(
-      'SELECT 1 FROM auth_sessions WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL AND expires_at > $3',
+      `SELECT scope FROM auth_sessions WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at > $3
+         AND (scope='portal' OR absolute_expires_at > $3)`,
       [sessionId, userId, this.now().toISOString()],
     );
-    return r.rowCount === 1;
+    return r.rows[0]?.scope ?? null;
   }
 
   /** Vai trò của user trong shop (null nếu không phải thành viên) — chạy dưới RLS của shop đó. */
@@ -421,15 +448,19 @@ export class AuthService {
   }
 
   /** Cấp phiên mới. Nơi gọi phải đang giữ khóa dòng `users` (lockUser) hoặc vừa tạo tài khoản trong cùng transaction. */
-  async openSession(c: PoolClient, userId: string, remember: boolean, userAgent?: string, familyId: string = uuidv7()) {
+  async openSession(c: PoolClient, userId: string, remember: boolean, userAgent?: string, familyId: string = uuidv7(), deadline: Date | null = null) {
     const sessionId = uuidv7();
     const secret = randomBytes(32).toString('base64url');
     const now = this.now();
     const iat = Math.floor(now.getTime() / 1000);
-    const ttl = remember ? this.opts.refreshTtlSeconds : this.opts.shortSessionTtlSeconds;
+    // Xoay mỗi 15 phút khi đang dùng, còn 30–45 phút sau lần thao tác cuối.
+    const ttl = deadline ? Math.min(45 * 60, Math.floor((deadline.getTime() - now.getTime()) / 1000))
+      : remember ? this.opts.refreshTtlSeconds : this.opts.shortSessionTtlSeconds;
+    if (ttl <= 0) throw invalidSession();
+    const accessTtl = Math.min(this.opts.accessTtlSeconds, ttl);
     await c.query(
-      `INSERT INTO auth_sessions (id, user_id, family_id, refresh_hash, expires_at, user_agent, remember)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      `INSERT INTO auth_sessions (id, user_id, family_id, refresh_hash, expires_at, user_agent, remember, scope, absolute_expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [
         sessionId,
         userId,
@@ -438,13 +469,15 @@ export class AuthService {
         new Date(now.getTime() + ttl * 1000).toISOString(),
         userAgent?.slice(0, 300) ?? null,
         remember,
+        deadline ? 'admin' : 'portal',
+        deadline,
       ],
     );
     return {
       sessionId,
-      accessToken: signJwt({ sub: userId, sid: sessionId, iat, exp: iat + this.opts.accessTtlSeconds }, this.opts.jwtSecret),
+      accessToken: signJwt({ sub: userId, sid: sessionId, iat, exp: iat + accessTtl }, this.opts.jwtSecret),
       refreshToken: `${sessionId}.${secret}`,
-      expiresIn: this.opts.accessTtlSeconds,
+      expiresIn: accessTtl,
       refreshExpiresIn: ttl,
       remember,
     };

@@ -2,10 +2,8 @@ import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ManageOrder, ManageShipping, OrderQuote, OrderReceipt } from '@saas/schema';
 import { randomUUID } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { Client } from 'pg';
-import { TEST_DB_ADMIN_URL, addMember, adminSql, appRoleClient, createTestApp, publishDraft, registerShop, resetDb, type Shop } from './helpers';
+import { testMigration } from './migration-fixture';
+import { addMember, adminSql, appRoleClient, createTestApp, publishDraft, registerShop, resetDb, type Shop } from './helpers';
 
 const ADDRESS = '12 Lê Lợi, Quận 1';
 const LAN = { name: 'Trần Lan', phone: '0901234567' };
@@ -271,41 +269,18 @@ describe('Phí giao và nhận tại cửa hàng (S193)', () => {
   });
 
   it('migration 037 giữ nguyên số của đơn có từ trước', async () => {
-    const dir = join(__dirname, '../src/db/migrations');
-    const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
-    const at = files.findIndex((f) => f.startsWith('037_'));
-    expect(at).toBeGreaterThan(0);
-    const run = async (url: string, fn: (c: Client) => Promise<unknown>) => {
-      const c = new Client({ connectionString: url });
-      await c.connect();
-      try {
-        await fn(c);
-      } finally {
-        await c.end();
-      }
-    };
-    const name = `saas_shipping_backfill_${process.pid}_test`;
-    const url = new URL(TEST_DB_ADMIN_URL);
-    url.pathname = `/${name}`;
-    await run(TEST_DB_ADMIN_URL, (c) => c.query(`CREATE DATABASE ${name}`));
-    try {
-      await run(url.toString(), async (c) => {
-        const sql = (f: string) => readFileSync(join(dir, f), 'utf8');
-        for (const f of files.slice(0, at)) await c.query(sql(f));
-        const m = randomUUID();
-        await c.query("INSERT INTO merchants (id, name) VALUES ($1, 'A')", [m]);
-        await c.query(
-          `INSERT INTO orders (id, merchant_id, code, client_ref, customer_name, customer_phone, customer_address, total, payment_method, paid_amount)
-           VALUES (gen_random_uuid(), $1, 'DH-CU', gen_random_uuid(), 'K', '0912345678', '12 Lê Lợi', 250000, 'bank', 100000)`,
-          [m],
-        );
-        await c.query(sql(files[at]!));
-        expect((await c.query('SELECT total, subtotal, discount, shipping_fee, fulfillment, pickup_branch, paid_amount, customer_address FROM orders')).rows).toEqual([
-          { total: '250000', subtotal: '250000', discount: '0', shipping_fee: null, fulfillment: 'delivery', pickup_branch: null, paid_amount: '100000', customer_address: '12 Lê Lợi' },
-        ]);
-      });
-    } finally {
-      await run(TEST_DB_ADMIN_URL, (c) => c.query(`DROP DATABASE ${name}`));
-    }
+    await testMigration('037', async (c, apply) => {
+      const m = randomUUID();
+      await c.query("INSERT INTO merchants (id, name) VALUES ($1, 'A')", [m]);
+      await c.query(
+        `INSERT INTO orders (id, merchant_id, code, client_ref, customer_name, customer_phone, customer_address, total, payment_method, paid_amount)
+         VALUES (gen_random_uuid(), $1, 'DH-CU', gen_random_uuid(), 'K', '0912345678', '12 Lê Lợi', 250000, 'bank', 100000)`,
+        [m],
+      );
+      await apply();
+      expect((await c.query('SELECT total, subtotal, discount, shipping_fee, fulfillment, pickup_branch, paid_amount, customer_address FROM orders')).rows).toEqual([
+        { total: '250000', subtotal: '250000', discount: '0', shipping_fee: null, fulfillment: 'delivery', pickup_branch: null, paid_amount: '100000', customer_address: '12 Lê Lợi' },
+      ]);
+    });
   }, 30_000);
 });

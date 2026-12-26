@@ -61,6 +61,10 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['phát hành Mini App', 'publishing the Mini App', '发布 Mini App'],
   ['bật xác thực 2 lớp', 'turning on two-step verification', '开启两步验证'],
   ['Tài khoản đã bật xác thực 2 lớp', 'Two-step verification is already on', '两步验证已开启'],
+  ['Bạn cần rời đội quản trị nền tảng trước khi tắt xác thực 2 lớp', 'Leave the platform team before turning off two-step verification', '请先退出平台管理团队，再关闭两步验证'],
+  ['Vào Cài đặt trên Portal và bật xác thực 2 lớp trước khi đăng nhập quản trị', 'Turn on two-step verification in Portal settings before signing in as an administrator', '请先在 Portal 设置中开启两步验证，再登录管理后台'],
+  ['Vui lòng đăng nhập trang quản trị nền tảng', 'Sign in to platform administration', '请登录平台管理后台'],
+  ['Vui lòng đăng nhập Portal', 'Sign in to Portal', '请登录 Portal'],
   ['Tài khoản chưa bật xác thực 2 lớp', 'Two-step verification is not on', '尚未开启两步验证'],
   ['Bấm "Bật xác thực 2 lớp" để lấy mã QR trước', 'Turn on two-step verification to get the QR code first', '请先开启两步验证以获取二维码'],
 

@@ -111,3 +111,10 @@ describe('checkConfig', () => {
     expect(checkConfig({ ...prod, rawZaloPay: 'sandbox' }).warnings.join()).toContain('tiền thử');
   });
 });
+
+it('ADMIN_URL tùy chọn, chỉ chấp nhận HTTPS ngoài máy local khi chạy production', () => {
+  expect(checkConfig({ ...prod, adminUrl: 'https://admin.example.vn' }).errors).toEqual([]);
+  for (const adminUrl of ['http://admin.example.vn', 'https://localhost:3400']) {
+    expect(checkConfig({ ...prod, adminUrl }).errors.join()).toContain('ADMIN_URL');
+  }
+});

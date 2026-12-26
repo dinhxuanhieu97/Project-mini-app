@@ -119,6 +119,9 @@ export class TwoFactorService {
     const email = await this.db.withContext({ userId }, async (c) => {
       const u = await this.lock(c, userId);
       if (!u.totp_enabled_at) throw new ApiError(HttpStatus.CONFLICT, 'TWO_FACTOR_NOT_ENABLED', 'Tài khoản chưa bật xác thực 2 lớp');
+      if ((await c.query('SELECT 1 FROM platform_admins WHERE user_id=$1', [userId])).rowCount) {
+        throw new ApiError(HttpStatus.CONFLICT, 'STAFF_NEEDS_2FA', 'Bạn cần rời đội quản trị nền tảng trước khi tắt xác thực 2 lớp');
+      }
       if (!(await this.consumeIn(c, u, code, ip))) throw invalidOtp();
       await c.query(
         'UPDATE users SET totp_secret_enc = NULL, totp_pending_enc = NULL, totp_enabled_at = NULL, totp_last_step = NULL WHERE id = $1',

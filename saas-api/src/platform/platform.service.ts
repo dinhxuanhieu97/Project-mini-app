@@ -1,3 +1,4 @@
+import { forbidden, type PlatformContext } from './platform-admin.guard';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { AuthService } from '../auth/auth.service';
@@ -66,6 +67,7 @@ function parse<T>(schema: z.ZodType<T>, body: unknown): T {
 }
 
 function mapDbError(e: any): never {
+  if (e?.code === '42501') throw forbidden();
   if (e?.code === 'CR002') throw new ApiError(HttpStatus.CONFLICT, 'ALREADY_HANDLED', 'Giao dịch này đã được xử lý');
   if (e?.code === 'CR003') throw new ApiError(HttpStatus.NOT_FOUND, 'WALLET_NOT_FOUND', 'Không có cửa hàng nào dùng mã nạp này');
   if (e?.code === 'CR004') throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'AMOUNT_TOO_SMALL', 'Số tiền dưới 1.000đ, không đổi được Credit nào. Hãy hoàn tiền hoặc bỏ qua.');
@@ -83,8 +85,8 @@ export class PlatformService {
   ) {}
 
   /** `open`: cần xem lại, chưa xử lý. `done`: đã xử lý tay. Mới nhất trước, tối đa 100. */
-  topups(userId: string, status: 'open' | 'done'): Promise<PlatformTopup[]> {
-    return this.db.withContext({ userId }, async (c) => {
+  topups(a: PlatformContext, status: 'open' | 'done'): Promise<PlatformTopup[]> {
+    return this.db.withPlatform(a.userId, a.ip, async (c) => {
       const r = await c.query(
         `SELECT t.*, m.name AS merchant_name, u.email AS resolver
          FROM platform_bank_transactions t
@@ -112,20 +114,20 @@ export class PlatformService {
   }
 
   /** Tra shop theo mã nạp để người duyệt nhìn tên shop trước khi gán. */
-  wallet(userId: string, code: string): Promise<{ topupCode: string; merchantName: string }> {
+  wallet(a: PlatformContext, code: string): Promise<{ topupCode: string; merchantName: string }> {
     if (!/^NAP[0-9A-F]{10}$/i.test(code.trim())) throw badRequest('Mã nạp có dạng NAP + 10 ký tự');
-    return this.db.withContext({ userId }, async (c) => {
+    return this.db.withPlatform(a.userId, a.ip, async (c) => {
       const r = await c.query('SELECT w.topup_code, m.name FROM wallets w JOIN merchants m ON m.id = w.merchant_id WHERE w.topup_code = $1', [code.trim().toUpperCase()]);
       if (!r.rows[0]) throw new ApiError(HttpStatus.NOT_FOUND, 'WALLET_NOT_FOUND', 'Không có cửa hàng nào dùng mã nạp này');
       return { topupCode: r.rows[0].topup_code, merchantName: r.rows[0].name };
     });
   }
 
-  async assign(userId: string, txId: string, body: unknown): Promise<{ merchantName: string; balance: number }> {
+  async assign(a: PlatformContext, txId: string, body: unknown): Promise<{ merchantName: string; balance: number }> {
     const d = parse(AssignInput, body);
-    await this.auth.confirmPassword(userId, d.password);
+    await this.auth.confirmPassword(a.userId, d.password);
     return this.db
-      .withContext({ userId }, async (c) => {
+      .withPlatform(a.userId, a.ip, async (c) => {
         const balance = Number((await c.query('SELECT platform_assign_topup($1, $2, $3, $4) AS b', [txId, d.code, d.note, this.walletOpts.vatRate])).rows[0].b);
         const name = (await c.query('SELECT m.name FROM wallets w JOIN merchants m ON m.id = w.merchant_id WHERE w.topup_code = $1', [d.code.toUpperCase()])).rows[0].name;
         return { merchantName: name, balance };
@@ -133,16 +135,16 @@ export class PlatformService {
       .catch(mapDbError);
   }
 
-  async close(userId: string, txId: string, body: unknown): Promise<{ ok: true }> {
+  async close(a: PlatformContext, txId: string, body: unknown): Promise<{ ok: true }> {
     const d = parse(CloseInput, body);
-    await this.auth.confirmPassword(userId, d.password);
-    await this.db.withContext({ userId }, (c) => c.query('SELECT platform_close_topup($1, $2, $3)', [txId, d.resolution, d.note])).catch(mapDbError);
+    await this.auth.confirmPassword(a.userId, d.password);
+    await this.db.withPlatform(a.userId, a.ip, (c) => c.query('SELECT platform_close_topup($1, $2, $3)', [txId, d.resolution, d.note])).catch(mapDbError);
     return { ok: true };
   }
 
   /** `pending`: chờ xuất, cũ nhất trước. `issued`: đã xuất, mới nhất trước. Tối đa 200. */
-  invoices(userId: string, status: 'pending' | 'issued'): Promise<PlatformInvoice[]> {
-    return this.db.withContext({ userId }, async (c) => {
+  invoices(a: PlatformContext, status: 'pending' | 'issued'): Promise<PlatformInvoice[]> {
+    return this.db.withPlatform(a.userId, a.ip, async (c) => {
       const r = await c.query(
         `SELECT i.*, i.issued_on::text AS issued_on, m.name AS merchant_name, u.email AS issuer, to_jsonb(b) AS profile,
                 i.status = 'PENDING' AND i.created_at <= now() - make_interval(hours => ${INVOICE_OVERDUE_HOURS}) AS overdue
@@ -177,12 +179,12 @@ export class PlatformService {
   }
 
   /** Ghi số hóa đơn đã xuất trên phần mềm hóa đơn điện tử. */
-  async issue(userId: string, id: string, body: unknown): Promise<{ ok: true }> {
+  async issue(a: PlatformContext, id: string, body: unknown): Promise<{ ok: true }> {
     const d = parse(IssueInput, body);
     if (Number.isNaN(Date.parse(`${d.issuedOn}T00:00:00Z`))) throw badRequest('Ngày xuất không hợp lệ');
-    await this.auth.confirmPassword(userId, d.password);
+    await this.auth.confirmPassword(a.userId, d.password);
     await this.db
-      .withContext({ userId }, (c) => c.query('SELECT platform_issue_invoice($1, $2, $3, $4)', [id, d.series, d.no, d.issuedOn]))
+      .withPlatform(a.userId, a.ip, (c) => c.query('SELECT platform_issue_invoice($1, $2, $3, $4)', [id, d.series, d.no, d.issuedOn]))
       .catch((e) => {
         if (e?.code === 'CR002') throw new ApiError(HttpStatus.CONFLICT, 'ALREADY_ISSUED', 'Hóa đơn này đã ghi số');
         if (e?.code === 'P0002') throw new ApiError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Không tìm thấy hóa đơn');
@@ -192,8 +194,8 @@ export class PlatformService {
   }
 
   /** Số hóa đơn chờ xuất, để hiện trên menu quản trị. */
-  invoiceSummary(userId: string): Promise<{ pending: number; overdue: number }> {
-    return this.db.withContext({ userId }, async (c) => {
+  invoiceSummary(a: PlatformContext): Promise<{ pending: number; overdue: number }> {
+    return this.db.withPlatform(a.userId, a.ip, async (c) => {
       const r = (
         await c.query(
           `SELECT count(*)::int AS pending, count(*) FILTER (WHERE created_at <= now() - make_interval(hours => ${INVOICE_OVERDUE_HOURS}))::int AS overdue
@@ -205,12 +207,12 @@ export class PlatformService {
   }
 
   /** Thay thế (đã xuất hóa đơn thay thế trên phần mềm hóa đơn) hoặc sửa số ghi nhầm. Số cũ vào nhật ký. */
-  async revise(userId: string, id: string, body: unknown): Promise<{ ok: true }> {
+  async revise(a: PlatformContext, id: string, body: unknown): Promise<{ ok: true }> {
     const d = parse(ReviseInput, body);
     if (Number.isNaN(Date.parse(`${d.issuedOn}T00:00:00Z`))) throw badRequest('Ngày xuất không hợp lệ');
-    await this.auth.confirmPassword(userId, d.password);
+    await this.auth.confirmPassword(a.userId, d.password);
     await this.db
-      .withContext({ userId }, (c) => c.query('SELECT platform_revise_invoice($1, $2, $3, $4, $5, $6)', [id, d.action, d.series, d.no, d.issuedOn, d.reason]))
+      .withPlatform(a.userId, a.ip, (c) => c.query('SELECT platform_revise_invoice($1, $2, $3, $4, $5, $6)', [id, d.action, d.series, d.no, d.issuedOn, d.reason]))
       .catch((e) => {
         if (e?.code === 'CR005') throw new ApiError(HttpStatus.CONFLICT, 'NOT_ISSUED', 'Hóa đơn chưa ghi số; dùng “Ghi số hóa đơn”');
         if (e?.code === 'CR006') throw badRequest('Số mới trùng số hiện tại');

@@ -39,6 +39,7 @@ export const config = {
   // Tách khỏi chu kỳ gửi thư: tắt thư báo thì vẫn phải hỏi lại tiền (S438). Không bắt buộc đặt ở production.
   paymentCheckIntervalMs: Number(process.env.PAYMENT_CHECK_INTERVAL_MS || 10000),
   portalUrl: env('PORTAL_URL', 'http://localhost:3200'),
+  adminUrl: process.env.ADMIN_URL || null,
   oauthProviders: {
     google: oauth('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'),
     facebook: oauth('FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET'),
