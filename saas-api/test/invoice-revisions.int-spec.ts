@@ -123,8 +123,6 @@ describe('Thay thế, sửa số và nhắc hóa đơn chờ xuất (S85)', () =
   it('nhắc quản trị viên: chỉ khi có hóa đơn chờ quá 1 ngày, tối đa một lần mỗi ngày, gửi lỗi thì thử lại sau 30 phút', async () => {
     const { op, a, b, issue } = await setup();
     await operator(http, 'SUPER', 'ops2@example.com');
-    await operator(http, 'SUPPORT', 'support@example.com');
-    await operator(http, 'VIEWER', 'viewer@example.com');
     mailer.sent.length = 0;
     expect(await reminders.run()).toBe(0); // chưa quá hạn
     clock.advance(25 * 3600_000);

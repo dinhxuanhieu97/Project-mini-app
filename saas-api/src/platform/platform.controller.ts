@@ -44,20 +44,26 @@ export class PlatformController {
   @PlatformCan('staff.manage')
   @Post('staff')
   addStaff(@Auth() a: PlatformContext, @Body() body: unknown) {
-    return this.access.change(a, 'add', body);
-  }
-
-  @PlatformCan('staff.manage')
-  @Put('staff/:userId')
-  changeStaff(@Auth() a: PlatformContext, @Param('userId') id: string, @Body() body: unknown) {
-    return this.access.change(a, 'change', body, assertUuid(id, 'userId'));
+    return this.access.addStaff(a, body);
   }
 
   @PlatformCan('staff.manage')
   @Post('staff/:userId/remove')
   @HttpCode(200)
   removeStaff(@Auth() a: PlatformContext, @Param('userId') id: string, @Body() body: unknown) {
-    return this.access.change(a, 'remove', body, assertUuid(id, 'userId'));
+    return this.access.removeStaff(a, assertUuid(id, 'userId'), body);
+  }
+
+  @PlatformCan('staff.manage')
+  @Get('security')
+  security(@Auth() a: PlatformContext) {
+    return this.access.security(a);
+  }
+
+  @PlatformCan('staff.manage')
+  @Put('security')
+  setSecurity(@Auth() a: PlatformContext, @Body() body: unknown) {
+    return this.access.setSecurity(a, body);
   }
 
   @PlatformCan('audit.read')

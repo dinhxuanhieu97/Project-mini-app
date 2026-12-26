@@ -185,7 +185,8 @@ export class AuthService {
     this.loginFails.check(pair);
     const found = await this.db.pool.query(
       `SELECT id, email, name, locale, password_hash, locked_until, totp_enabled_at,
-              EXISTS (SELECT 1 FROM platform_admins WHERE user_id=users.id) AS staff
+              EXISTS (SELECT 1 FROM platform_admins WHERE user_id=users.id) AS staff,
+              (SELECT require_2fa FROM platform_settings) AS require_2fa
        FROM users WHERE email = $1`,
       [b.email],
     );
@@ -203,7 +204,7 @@ export class AuthService {
       await this.countFailure(user.id, now);
       throw invalidCredentials();
     }
-    if (adminTx && !user.totp_enabled_at) {
+    if (adminTx && !user.totp_enabled_at && user.require_2fa !== false) {
       throw new ApiError(HttpStatus.FORBIDDEN, 'STAFF_2FA_REQUIRED', 'Vào Cài đặt trên Portal và bật xác thực 2 lớp trước khi đăng nhập quản trị');
     }
     if (user.totp_enabled_at) {
@@ -217,7 +218,7 @@ export class AuthService {
       if (!fresh || fresh.password_hash !== user.password_hash) throw invalidCredentials();
       if (fresh.locked_until && fresh.locked_until > now) throw invalidCredentials();
       if (fresh.totp_enabled_at && fresh.totp_enabled_at.getTime() !== user.totp_enabled_at?.getTime()) throw otpRequired();
-      if (adminTx && (!fresh.totp_enabled_at || !(await this.adminActive(c, user.id)))) throw invalidCredentials();
+      if (adminTx && !(await this.adminActive(c, user.id))) throw invalidCredentials();
       await c.query('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1', [user.id]);
       await onLogin?.(c, user.id);
       const deadline = adminTx ? new Date(this.now().getTime() + 8 * 3600_000) : null;
@@ -409,7 +410,7 @@ export class AuthService {
 
   private async adminActive(c: PoolClient, userId: string) {
     return (await c.query(`SELECT 1 FROM platform_admins a JOIN users u ON u.id=a.user_id
-      WHERE a.user_id=$1 AND u.totp_enabled_at IS NOT NULL`, [userId])).rowCount === 1;
+      WHERE a.user_id=$1 AND (u.totp_enabled_at IS NOT NULL OR (SELECT NOT s.require_2fa FROM platform_settings s))`, [userId])).rowCount === 1;
   }
 
   /** Scope lấy từ phiên còn hiệu lực trong DB, không nhận từ client. */

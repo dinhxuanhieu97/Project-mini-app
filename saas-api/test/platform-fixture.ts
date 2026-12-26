@@ -9,7 +9,7 @@ export async function enableOtp(http: ReturnType<typeof request>, shop: Shop, no
   return (await http.post('/v1/auth/2fa/enable').set(shop.h).send({ code }).expect(200)).body.recoveryCodes;
 }
 
-export async function operator(http: ReturnType<typeof request>, role = 'FINANCE', email = 'ops@example.com', now = new Date()) {
+export async function operator(http: ReturnType<typeof request>, role = 'ADMIN', email = 'ops@example.com', now = new Date()) {
   const shop = await registerShop(http, 'Nền tảng', email);
   const codes = await enableOtp(http, shop, now);
   await setPlatformAdmin(TEST_DB_ADMIN_URL, email, true, role);

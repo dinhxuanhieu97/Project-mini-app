@@ -114,6 +114,7 @@ export function resetDb(): Promise<void> {
   return admin(async (c) => {
     await c.query('TRUNCATE merchants, users, auth_sessions CASCADE');
     await c.query('UPDATE platform_reminders SET last_sent_at = NULL, last_error = NULL');
+    await c.query('UPDATE platform_settings SET require_2fa = false');
   });
 }
 

@@ -11,7 +11,7 @@ import { TEST_DB_ADMIN_URL, TestClock, adminSql, appRoleClient, createTestApp, r
 
 const routes = {
   'POST auth/login': 'public', 'POST auth/logout': 'session', 'GET me': 'session',
-  'GET staff': 'staff.manage', 'POST staff': 'staff.manage', 'PUT staff/:userId': 'staff.manage',
+  'GET staff': 'staff.manage', 'POST staff': 'staff.manage', 'GET security': 'staff.manage', 'PUT security': 'staff.manage',
   'POST staff/:userId/remove': 'staff.manage', 'GET audit': 'audit.read',
   'GET topups': 'money.read', 'GET wallets/:code': 'money.read', 'GET invoices': 'money.read',
   'GET invoices/summary': 'money.read', 'POST invoices/:id/revise': 'money.settle',
@@ -73,12 +73,12 @@ describe('S511 — phân quyền nền tảng', () => {
   const refresh = (refreshToken: string) => http.post('/v1/auth/refresh').send({ refreshToken });
   const auth = (t: string) => ({ authorization: 'Bearer ' + t });
 
-  it.each(['SUPER', 'FINANCE', 'SUPPORT', 'VIEWER', 'outside', 'portal'])('HTTP thật và quyền DB — %s', async (role) => {
+  it.each(['SUPER', 'ADMIN', 'outside', 'portal'])('HTTP thật và quyền DB — %s', async (role) => {
     const outside = role === 'outside';
     const portal = role === 'portal';
     const a = outside ? await registerShop(http) : await op(portal ? 'SUPER' : role);
     const headers = 'portal' in a && portal ? a.portal : a.h;
-    const money = role === 'SUPER' || role === 'FINANCE';
+    const money = role === 'SUPER' || role === 'ADMIN';
     if (!portal && !outside) {
       const me = (await http.get(root + 'me').set(headers).expect(200)).body;
       expect(me.role).toBe(role);
@@ -103,7 +103,7 @@ describe('S511 — phân quyền nền tảng', () => {
       const denied = [
         ...(!money ? ["platform_assign_topup($1,'X','x',10)", "platform_close_topup($1,'IGNORED','x')",
           "platform_issue_invoice($1,'X','1',current_date)", "platform_revise_invoice($1,'CORRECTED','X','1',current_date,'x')"] : []),
-        ...(role !== 'SUPER' ? ["platform_set_staff($1,'FINANCE','x')", "platform_remove_staff($1,'x')"] : []),
+        ...(role !== 'SUPER' ? ["platform_set_staff($1,'ADMIN','x')", "platform_set_require_2fa(false,$1::text)", "platform_remove_staff($1,'x')"] : []),
         "platform_note('other','user',$1,'x')", "platform_cli_staff($1,'SUPER','x')",
         "platform_change_staff($1,'SUPER','x',true)",
         "platform_log('auth.login','user',$1,'x',null,null,null,'x',true)",
@@ -141,7 +141,7 @@ describe('S511 — phân quyền nền tảng', () => {
   });
 
   it('xoay phiên vẫn hết sau 8 giờ, không thao tác hết sau 45 phút', async () => {
-    const a = await op('SUPPORT');
+    const a = await op('ADMIN');
     let token = a.refreshToken;
     const deadline = (await http.get(root + 'me').set(a.h)).body.absoluteExpiresAt;
     expect(Date.parse(deadline)).toBeGreaterThan(clock.now().getTime() + 28790_000);
@@ -158,34 +158,32 @@ describe('S511 — phân quyền nền tảng', () => {
     clock.advance(61_000);
     await refresh(last.refreshToken).expect(401);
     await http.get(root + 'me').set(auth(last.accessToken)).expect(401);
-    const b = await op('VIEWER');
+    const b = await operator(http, 'ADMIN', 'b@example.com', clock.now());
     clock.advance(45 * 60_000);
     await refresh(b.refreshToken).expect(401);
   });
 
-  it('thêm, đổi, gỡ cần xác nhận mới, chỉ thu hồi phiên Admin', async () => {
+  it('thêm, gỡ cần xác nhận mới, chỉ thu hồi phiên Admin', async () => {
     const a = await op('SUPER');
     const b = await registerShop(http);
     const codes = await enableOtp(http, b, clock.now());
     const confirm = () => ({ password: a.password, otp: a.codes.shift(), reason: 'Phân công' });
-    const add = { ...confirm(), role: 'VIEWER', email: b.email };
+    const add = { ...confirm(), email: b.email };
     await http.post(root + 'staff').set(a.h).send({ ...add, otp: undefined }).expect(400);
+    await http.post(root + 'staff').set(a.h).send({ ...add, role: 'SUPER' }).expect(400);
     await http.post(root + 'staff').set(a.h).send(add).expect(201);
+    await http.post(root + 'staff').set(a.h).send({ ...confirm(), email: b.email }).expect(400);
     const login = async () => (await http.post(root + 'auth/login').send({ email: b.email, password: b.password, otp: codes.shift() }).expect(200)).body;
     const first = await login();
     const url = root + 'staff/' + b.userId;
-    await http.put(url).set(a.h).send({ ...add, email: undefined, role: 'FINANCE' }).expect(400);
-    await http.put(url).set(a.h).send({ ...confirm(), role: 'FINANCE' }).expect(200);
-    await refresh(first.refreshToken).expect(401);
-    await http.get(root + 'me').set(auth(first.accessToken)).expect(401);
-    const next = await login();
+    await http.post(url + '/remove').set(a.h).send({ ...add, email: undefined }).expect(400);
     await http.post(url + '/remove').set(a.h).send(confirm()).expect(200);
-    await http.get(root + 'me').set(auth(next.accessToken)).expect(401);
-    await refresh(next.refreshToken).expect(401);
+    await http.get(root + 'me').set(auth(first.accessToken)).expect(401);
+    await refresh(first.refreshToken).expect(401);
     await http.get('/v1/auth/me').set(b.h).expect(200);
     const audit = (await http.get(root + 'audit').query({ actorId: a.userId, action: 'staff.remove' }).set(a.h).expect(200)).body;
     expect(audit.total).toBe(1);
-    expect(audit.items[0]).toMatchObject({ actorRole: 'SUPER', targetId: b.userId, before: { role: 'FINANCE' }, reason: 'Phân công' });
+    expect(audit.items[0]).toMatchObject({ actorRole: 'SUPER', targetId: b.userId, before: { role: 'ADMIN' }, reason: 'Phân công' });
     expect(JSON.stringify(audit)).not.toContain(a.password);
   });
 
@@ -193,10 +191,11 @@ describe('S511 — phân quyền nền tảng', () => {
     const a = await op('SUPER');
     const b = await registerShop(http);
     const confirm = () => ({ password: a.password, otp: a.codes.shift(), reason: 'Phân công' });
-    await http.put(root + 'staff/' + a.userId).set(a.h).send({ ...confirm(), role: 'FINANCE' }).expect(409);
-    await http.post(root + 'staff').set(a.h).send({ ...confirm(), email: b.email, role: 'SUPPORT' }).expect(422);
+    await http.post(root + 'staff/' + a.userId + '/remove').set(a.h).send(confirm()).expect(409);
+    await http.post(root + 'staff').set(a.h).send({ ...confirm(), email: a.email }).expect(409);
+    await adminSql('UPDATE platform_settings SET require_2fa=true');
+    await http.post(root + 'staff').set(a.h).send({ ...confirm(), email: b.email }).expect(422);
     await enableOtp(http, b, clock.now());
-    await http.post(root + 'staff').set(a.h).send({ ...confirm(), email: b.email, role: 'SUPER' }).expect(409);
     await setPlatformAdmin(TEST_DB_ADMIN_URL, b.email, true, 'SUPER');
     await http.post(root + 'staff/' + b.userId + '/remove').set(a.h).send(confirm()).expect(409);
     const result = await Promise.allSettled([a,b].map((s) => setPlatformAdmin(TEST_DB_ADMIN_URL, s.email, false)));
@@ -205,7 +204,8 @@ describe('S511 — phân quyền nền tảng', () => {
   });
 
   it('chặn tắt 2FA, thiếu mã, thành viên cũ chưa bật 2FA', async () => {
-    const a = await op('VIEWER');
+    const a = await op('ADMIN');
+    await adminSql('UPDATE platform_settings SET require_2fa=true');
     const r = await http.post('/v1/auth/2fa/disable').set(a.portal).send({ password: a.password, code: a.codes[0] }).expect(409);
     expect(r.body.code).toBe('STAFF_NEEDS_2FA');
     const login = () => http.post(root + 'auth/login').send({ email: a.email, password: a.password });
@@ -253,11 +253,16 @@ describe('S511 — phân quyền nền tảng', () => {
       expect((await c.query('SELECT role FROM platform_admins')).rows).toEqual([{ role: 'SUPER' }]);
       expect((await c.query('SELECT scope, absolute_expires_at FROM auth_sessions')).rows).toEqual([{ scope: 'portal', absolute_expires_at: null }]);
       await c.query("SELECT set_config('app.user_id',$1,true),set_config('app.platform','on',true)", [user.id]);
-      expect((await c.query("SELECT platform_can('money.settle') AS ok")).rows[0].ok).toBe(false);
+      const can = async () => (await c.query("SELECT platform_can('money.settle') AS ok")).rows[0].ok;
+      expect(await can()).toBe(true);
+      await c.query('UPDATE platform_settings SET require_2fa=true');
+      expect(await can()).toBe(false);
+      await c.query('DELETE FROM platform_settings');
+      expect(await can()).toBe(false);
     });
   }, 30000);
 
-  it.each(['SUPER', 'FINANCE'])('%s xử lý được cả bốn thao tác tiền, mỗi lần ghi đúng một dòng', async (role) => {
+  it.each(['SUPER', 'ADMIN'])('%s xử lý được cả bốn thao tác tiền, mỗi lần ghi đúng một dòng', async (role) => {
     const a = await op(role);
     const b = await registerShop(http);
     const code = (await http.get('/v1/manage/wallet').set(b.h)).body.topupCode;
@@ -274,6 +279,61 @@ describe('S511 — phân quyền nền tảng', () => {
     await http.post(url + '/revise').set(a.h).send({ ...issue, action: 'CORRECTED', no: '2', reason: 'Sửa số' }).expect(200);
     const r = await adminSql('SELECT action FROM platform_audit_log WHERE actor_id=$1 ORDER BY created_at', [a.userId]);
     expect(r.rows.map((x) => x.action)).toEqual(['auth.login', 'topup.assign', 'topup.close', 'invoice.issue', 'invoice.revise']);
+  });
+
+  describe('công tắc bắt buộc 2 lớp (S518)', () => {
+    /** Quản trị viên chưa bật 2 lớp. */
+    const plain = async (role: string, email: string) => {
+      const s = await registerShop(http, 'Đội', email);
+      await adminSql('UPDATE users SET email_verified_at=now() WHERE id=$1', [s.userId]);
+      await setPlatformAdmin(TEST_DB_ADMIN_URL, email, true, role);
+      const signIn = () => http.post(root + 'auth/login').send({ email, password: s.password });
+      const { body } = await signIn().expect(200);
+      return { ...s, signIn, h: auth(body.accessToken), refreshToken: body.refreshToken };
+    };
+    const set = (h: Record<string, string>, body: object) => http.put(root + 'security').set(h).send({ reason: 'Chính sách', ...body });
+
+    it('mặc định tắt: vào bằng mật khẩu, thêm người chỉ cần mật khẩu, ai đã bật vẫn phải nhập mã', async () => {
+      const a = await plain('SUPER', 'a@example.com');
+      expect((await http.get(root + 'me').set(a.h).expect(200)).body.twoFactorEnabled).toBe(false);
+      expect((await http.get(root + 'security').set(a.h).expect(200)).body).toMatchObject({ require2fa: false, without2fa: 1 });
+      const b = await registerShop(http, 'B', 'b@example.com');
+      await adminSql('UPDATE users SET email_verified_at=now() WHERE id=$1', [b.userId]);
+      const add = { email: b.email, reason: 'Thêm' };
+      await http.post(root + 'staff').set(a.h).send({ ...add, password: 'sai-mat-khau' }).expect(400);
+      await http.post(root + 'staff').set(a.h).send({ ...add, password: a.password }).expect(201);
+      const c = await op('ADMIN');
+      const r = await http.post(root + 'auth/login').send({ email: c.email, password: c.password }).expect(401);
+      expect(r.body.code).toBe('OTP_REQUIRED');
+      await http.post('/v1/auth/2fa/disable').set(c.portal).send({ password: c.password, code: c.codes[0] }).expect(200);
+    });
+
+    it('người chưa có 2 lớp không bật được; bật thì chặn ngay người chưa có, giữ người đã có, tắt lại thì vào được', async () => {
+      const p = await plain('SUPER', 'p@example.com');
+      const own = await set(p.h, { require2fa: true, password: p.password }).expect(422);
+      expect(own.body.code).toBe('STAFF_NOT_READY');
+      const a = await op('SUPER');
+      await set(a.h, { require2fa: true, password: a.password }).expect(400);
+      await set(a.h, { require2fa: true, password: a.password, otp: a.codes.shift() }).expect(200);
+      await http.get(root + 'me').set(p.h).expect(401);
+      await refresh(p.refreshToken).expect(401);
+      expect((await p.signIn().expect(403)).body.code).toBe('STAFF_2FA_REQUIRED');
+      await http.get(root + 'me').set(a.h).expect(200);
+      await set(a.h, { require2fa: false, password: a.password, otp: a.codes.shift() }).expect(200);
+      await p.signIn().expect(200);
+      const log = (await http.get(root + 'audit').query({ action: 'security.require_2fa' }).set(a.h).expect(200)).body.items;
+      expect(log.map((x: any) => x.after)).toEqual([{ require2fa: false }, { require2fa: true }]);
+    });
+
+    it('ADMIN không đổi được, saas_app không ghi thẳng được', async () => {
+      const a = await op('ADMIN');
+      await set(a.h, { require2fa: false, password: a.password }).expect(403);
+      const c = await appRoleClient();
+      try {
+        for (const sql of ['UPDATE platform_settings SET require_2fa=false', 'DELETE FROM platform_settings', 'INSERT INTO platform_settings DEFAULT VALUES'])
+          await expect(c.query(sql)).rejects.toMatchObject({ code: '42501' });
+      } finally { await c.end(); }
+    });
   });
 
   it('Admin dùng chung giới hạn đăng nhập với Portal', async () => {

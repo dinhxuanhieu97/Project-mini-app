@@ -1,19 +1,28 @@
--- S511 A1a. Những người đã có quyền từ 020 giữ quyền, phải bật 2FA để dùng.
+-- S511 A1a, S518. Những người đã có quyền từ 020 thành SUPER.
 ALTER TABLE platform_admins
-  ADD COLUMN role text NOT NULL DEFAULT 'SUPER' CHECK (role IN ('SUPER','FINANCE','SUPPORT','VIEWER')),
+  ADD COLUMN role text NOT NULL DEFAULT 'SUPER' CHECK (role IN ('SUPER','ADMIN')),
   ADD COLUMN created_by uuid REFERENCES users(id) ON DELETE SET NULL,
   ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE platform_admins ALTER COLUMN role DROP DEFAULT;
+
+-- Đúng một dòng. Mất dòng này thì platform_can trả NULL, tức là chặn.
+CREATE TABLE platform_settings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  require_2fa boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX platform_settings_one ON platform_settings ((true));
+INSERT INTO platform_settings DEFAULT VALUES;
+GRANT SELECT ON platform_settings TO saas_app;
 
 CREATE FUNCTION platform_can(p_perm text) RETURNS boolean
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT current_setting('app.platform', true) IS NOT DISTINCT FROM 'on' AND EXISTS (
     SELECT 1 FROM platform_admins a JOIN users u ON u.id = a.user_id
-    WHERE a.user_id = current_user_id() AND u.totp_enabled_at IS NOT NULL AND (
-      p_perm IN ('overview.read','customers.read','plans.read')
-      OR (a.role IN ('SUPER','FINANCE') AND p_perm IN ('money.read','money.settle','money.adjust'))
-      OR (a.role IN ('SUPER','SUPPORT') AND p_perm IN ('customers.support','customers.lock','plans.grant','data_requests.manage'))
-      OR (a.role IN ('SUPER','SUPPORT','VIEWER') AND p_perm = 'ops.read')
+    WHERE a.user_id = current_user_id()
+      AND (u.totp_enabled_at IS NOT NULL OR (SELECT NOT s.require_2fa FROM platform_settings s)) AND (
+      p_perm IN ('overview.read','customers.read','plans.read','ops.read','money.read','money.settle','money.adjust',
+                 'customers.support','customers.lock','plans.grant','data_requests.manage')
       OR (a.role = 'SUPER' AND p_perm IN ('customers.reset_2fa','plans.manage','staff.manage','audit.read','ops.notice'))
     )
   )
@@ -73,7 +82,7 @@ BEGIN
       FROM platform_admins a JOIN users u ON u.id = a.user_id WHERE a.user_id = actor FOR SHARE OF a;
     -- Kiểm lại sau khi khóa vai trò để không ghi theo quyền đã bị thu trong lúc chờ khóa.
     IF NOT platform_can(CASE p_type WHEN 'topup' THEN 'money.settle' WHEN 'invoice' THEN 'money.settle'
-      WHEN 'staff' THEN 'staff.manage' WHEN 'user' THEN 'overview.read' END) THEN
+      WHEN 'staff' THEN 'staff.manage' WHEN 'settings' THEN 'staff.manage' WHEN 'user' THEN 'overview.read' END) THEN
       RAISE EXCEPTION 'not platform admin' USING ERRCODE='42501';
     END IF;
     addr := coalesce(nullif(current_setting('app.ip', true), ''), 'unknown');
@@ -141,7 +150,7 @@ BEGIN
   ELSE
     IF u.email_verified_at IS NULL THEN RAISE EXCEPTION 'Tài khoản chưa xác minh email' USING ERRCODE = 'PA002'; END IF;
     IF u.password_hash IS NULL THEN RAISE EXCEPTION 'Tài khoản chưa đặt mật khẩu' USING ERRCODE = 'PA002'; END IF;
-    IF u.totp_enabled_at IS NULL THEN RAISE EXCEPTION 'Tài khoản chưa bật xác thực 2 lớp' USING ERRCODE = 'PA002'; END IF;
+    IF u.totp_enabled_at IS NULL AND (SELECT require_2fa FROM platform_settings) THEN RAISE EXCEPTION 'Tài khoản chưa bật xác thực 2 lớp' USING ERRCODE = 'PA002'; END IF;
     IF prev = p_role THEN RETURN; END IF;
     INSERT INTO platform_admins(user_id,role,created_by)
       VALUES (p_user,p_role,CASE WHEN NOT p_cli THEN current_user_id() END)
@@ -174,6 +183,29 @@ CREATE FUNCTION platform_cli_staff(p_user uuid, p_role text, p_reason text) RETU
 $$;
 REVOKE ALL ON FUNCTION platform_set_staff(uuid,text,text), platform_remove_staff(uuid,text), platform_cli_staff(uuid,text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION platform_set_staff(uuid,text,text), platform_remove_staff(uuid,text) TO saas_app;
+
+-- Bật thì người bật phải tự có 2 lớp, để không khóa cả đội ở ngoài. Khóa dòng users trước, cùng thứ tự với tắt 2FA.
+CREATE FUNCTION platform_set_require_2fa(p_on boolean, p_reason text) RETURNS void
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE has_2fa boolean; s platform_settings;
+BEGIN
+  IF p_on IS NULL OR NOT platform_can('staff.manage') THEN RAISE EXCEPTION 'not platform admin' USING ERRCODE='42501'; END IF;
+  SELECT totp_enabled_at IS NOT NULL INTO has_2fa FROM users WHERE id=current_user_id() FOR UPDATE;
+  SELECT * INTO STRICT s FROM platform_settings FOR UPDATE;
+  IF p_on AND NOT has_2fa THEN
+    RAISE EXCEPTION 'Bạn cần bật xác thực 2 lớp cho chính mình trước' USING ERRCODE='PA002';
+  END IF;
+  IF s.require_2fa = p_on THEN RETURN; END IF;
+  UPDATE platform_settings SET require_2fa=p_on, updated_at=clock_timestamp();
+  IF p_on THEN
+    UPDATE auth_sessions a SET revoked_at=clock_timestamp() FROM users u
+      WHERE u.id=a.user_id AND u.totp_enabled_at IS NULL AND a.scope='admin' AND a.revoked_at IS NULL;
+  END IF;
+  PERFORM platform_log('security.require_2fa','settings',s.id,'Bắt buộc xác thực 2 lớp',NULL,
+    jsonb_build_object('require2fa',s.require_2fa),jsonb_build_object('require2fa',p_on),p_reason);
+END $$;
+REVOKE ALL ON FUNCTION platform_set_require_2fa(boolean,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION platform_set_require_2fa(boolean,text) TO saas_app;
 
 ALTER POLICY platform_admin_read ON merchants USING (platform_can('customers.read'));
 ALTER POLICY platform_admin_read ON wallets USING (platform_can('money.read'));
@@ -265,20 +297,4 @@ BEGIN
   PERFORM platform_log('invoice.revise','invoice',i.id,s || '/' || n,i.merchant_id,
     jsonb_build_object('series',i.invoice_series,'no',i.invoice_no,'issuedOn',i.issued_on),
     jsonb_build_object('series',s,'no',n,'issuedOn',p_on,'action',p_action),p_reason);
-END $$;
-
-CREATE OR REPLACE FUNCTION claim_invoice_reminder(p_now timestamptz, p_overdue interval, p_every interval)
-  RETURNS TABLE (pending integer, overdue integer, oldest_paid_at timestamptz, emails text[])
-  LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
-DECLARE prev timestamptz; np integer; nov integer; oldest timestamptz; tos text[];
-BEGIN
-  SELECT last_sent_at INTO prev FROM platform_reminders WHERE kind = 'invoices_pending' FOR UPDATE;
-  IF prev IS NOT NULL AND prev > p_now - p_every THEN RETURN; END IF;
-  SELECT count(*), count(*) FILTER (WHERE created_at <= p_now - p_overdue), min(paid_at) FILTER (WHERE created_at <= p_now - p_overdue)
-    INTO np, nov, oldest FROM invoices WHERE status = 'PENDING';
-  IF nov = 0 THEN RETURN; END IF;
-  SELECT array_agg(u.email ORDER BY u.email) INTO tos FROM platform_admins a JOIN users u ON u.id = a.user_id WHERE a.role IN ('SUPER','FINANCE');
-  IF tos IS NULL THEN RETURN; END IF;
-  UPDATE platform_reminders SET last_sent_at = p_now, last_error = NULL WHERE kind = 'invoices_pending';
-  RETURN QUERY SELECT np, nov, oldest, tos;
 END $$;

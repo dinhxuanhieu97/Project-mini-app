@@ -3,7 +3,7 @@ import { PLATFORM_ROLES } from '@saas/schema';
 import { Client } from 'pg';
 import { adminUrl } from '../src/config';
 
-const usage = 'Cách dùng: pnpm platform-admin <email> --role SUPER|FINANCE|SUPPORT|VIEWER hoặc <email> --revoke hoặc --list';
+const usage = 'Cách dùng: pnpm platform-admin <email> --role SUPER|ADMIN hoặc <email> --revoke hoặc --list';
 
 export async function setPlatformAdmin(url: string, email: string, grant: boolean, role?: string): Promise<string> {
   if (grant && !PLATFORM_ROLES.some((r) => r === role)) throw new Error(usage);
