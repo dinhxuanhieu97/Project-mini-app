@@ -18,7 +18,7 @@ export class ShareCardService {
   ) {}
 
   async html(merchantId: unknown): Promise<string> {
-    return renderShareCard(isUuid(merchantId) ? await this.card(merchantId) : DEFAULT_SHARE_CARD);
+    return renderShareCard(isUuid(merchantId) ? await this.card(merchantId.toLowerCase()) : DEFAULT_SHARE_CARD);
   }
 
   private card(merchantId: string): Promise<ShareCard> {

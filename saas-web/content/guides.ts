@@ -107,7 +107,7 @@ export const guides: Guide[] = [
     group: 'Giao diện và hàng hóa',
     icon: 'box',
     title: 'Thêm sản phẩm và dịch vụ',
-    lead: 'Thêm từng món, hoặc đưa cả danh sách từ Excel lên một lần.',
+    lead: 'Thêm từng món, hoặc lưu danh sách từ Excel thành file CSV rồi nhập một lần.',
     shot: { kind: 'screen', name: 'products', alt: 'Trang Sản phẩm trong trang quản trị' },
     parts: [
       {

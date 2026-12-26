@@ -132,7 +132,7 @@ const base: Landing[] = [
       { title: 'Cửa hàng xử lý', body: 'Đơn hiện ở trang Đơn hàng để chuyển trạng thái.' },
     ],
     faq: [
-      { q: 'Có quản lý tồn kho không?', a: 'Chưa. Khi hết hàng bạn ẩn món đó đi.' },
+      { q: 'Có quản lý tồn kho không?', a: 'Có. Bạn bật theo dõi số lượng còn cho từng món. Đặt đơn thì tự trừ, hủy đơn thì cộng lại, hết thì khách không đặt được.' },
       { q: 'Có nối đơn vị giao hàng không?', a: 'Chưa. Cửa hàng tự giao hoặc tự gọi đơn vị vận chuyển.' },
       ZALO_FAQ,
     ],
@@ -228,7 +228,7 @@ const base: Landing[] = [
       { title: 'Xem thử', body: 'Đặt thử một đơn trước khi đưa cho khách.' },
     ],
     faq: [
-      { q: 'Hết cỡ thì làm sao?', a: 'Chưa có quản lý tồn kho. Bạn sửa sản phẩm và bỏ biến thể đã hết.' },
+      { q: 'Hết cỡ thì làm sao?', a: 'Bật theo dõi số lượng còn và nhập số cho từng cỡ, màu. Cỡ đã hết thì khách thấy “Hết hàng” và không thêm vào giỏ được.' },
       { q: 'Có đổi trả trong ứng dụng không?', a: 'Chưa có. Cửa hàng xử lý đổi trả trực tiếp với khách.' },
       ZALO_FAQ,
     ],
@@ -288,7 +288,7 @@ const base: Landing[] = [
       { title: 'Xem thử', body: 'Đặt thử một đơn trước khi đưa cho khách.' },
     ],
     faq: [
-      { q: 'Có quét mã vạch và trừ tồn kho không?', a: 'Chưa có.' },
+      { q: 'Có quét mã vạch và trừ tồn kho không?', a: 'Chưa quét được mã vạch. Tồn kho thì có: bật theo dõi số lượng cho từng món, đơn đặt sẽ tự trừ.' },
       { q: 'Gói miễn phí chứa được bao nhiêu sản phẩm?', a: 'Tối đa 500 sản phẩm.' },
       ZALO_FAQ,
     ],

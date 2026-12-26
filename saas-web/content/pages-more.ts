@@ -5,7 +5,7 @@ const ZALO_FAQ = {
   q: 'Khách đã dùng được trong Zalo chưa?',
   a: 'Bản chạy trong Zalo đang hoàn thiện. Hiện bạn dựng và xem thử trên web, nhận đơn và lịch thật khi bản Zalo phát hành.',
 };
-const NO_STOCK = { q: 'Có quản lý tồn kho không?', a: 'Chưa. Khi hết hàng bạn ẩn món đó đi.' };
+const STOCK = { q: 'Có quản lý tồn kho không?', a: 'Có. Bạn bật theo dõi số lượng còn cho từng món. Đặt đơn thì tự trừ, hủy đơn thì cộng lại, hết thì khách không đặt được.' };
 
 export const moreLandings: Landing[] = [
   {
@@ -131,7 +131,7 @@ export const moreLandings: Landing[] = [
       { title: 'Nhập hàng', body: 'Thêm từng món hoặc nhập file CSV.' },
       { title: 'Xem thử', body: 'Đặt thử một đơn trước khi đưa cho khách.' },
     ],
-    faq: [NO_STOCK, { q: 'Có cho thuê sân, đặt sân theo giờ không?', a: 'Mẫu này dành cho bán hàng. Cần nhận lịch theo giờ thì bạn thêm dịch vụ và bật đặt lịch.' }, ZALO_FAQ],
+    faq: [STOCK, { q: 'Có cho thuê sân, đặt sân theo giờ không?', a: 'Mẫu này dành cho bán hàng. Cần nhận lịch theo giờ thì bạn thêm dịch vụ và bật đặt lịch.' }, ZALO_FAQ],
   },
   {
     path: '/nganh/linh-kien-dien-tu',
@@ -140,14 +140,14 @@ export const moreLandings: Landing[] = [
     hint: 'Mạch, cảm biến, phụ kiện',
     title: 'Mini App cho cửa hàng linh kiện điện tử',
     lead: 'Nhiều mã hàng nhỏ, chia nhóm rõ để khách tìm đúng món.',
-    description: 'Mini App cho cửa hàng linh kiện điện tử: danh mục, tìm kiếm và nhập hàng từ Excel.',
+    description: 'Mini App cho cửa hàng linh kiện điện tử: danh mục, tìm kiếm và nhập danh sách hàng bằng file CSV.',
     shot: { kind: 'phone', name: 'linh-kien-dien-tu', alt: 'Mẫu Mini App linh kiện điện tử Bảng Mạch 68: banner, danh mục và linh kiện giá tốt' },
     template: 'linh-kien-dien-tu',
     featuresTitle: 'Phần cửa hàng linh kiện cần dùng',
     features: [
       { title: 'Ô tìm ở đầu trang', body: 'Khách gõ tên linh kiện để tìm.' },
       { title: 'Nhóm hàng rõ', body: 'Bo mạch, cảm biến, đèn LED, linh kiện rời.' },
-      { title: 'Nhập từ Excel', body: 'Tối đa 500 dòng mỗi lần.' },
+      { title: 'Nhập từ Excel', body: 'Lưu thành file CSV, tối đa 500 dòng mỗi lần.' },
       { title: 'Hàng giá tốt', body: 'Một hàng cuộn ngang ngay trang chủ.' },
     ],
     stepsTitle: 'Mở cửa hàng linh kiện',
@@ -157,7 +157,7 @@ export const moreLandings: Landing[] = [
       { title: 'Nhập và thêm ảnh', body: 'Thêm ảnh cho món bán chạy trước.' },
       { title: 'Xem thử', body: 'Tìm và đặt thử một món.' },
     ],
-    faq: [NO_STOCK, { q: 'Gói Miễn phí chứa được bao nhiêu mã hàng?', a: 'Tối đa 500 sản phẩm.' }, ZALO_FAQ],
+    faq: [STOCK, { q: 'Gói Miễn phí chứa được bao nhiêu mã hàng?', a: 'Tối đa 500 sản phẩm.' }, ZALO_FAQ],
   },
   {
     path: '/nganh/gao-thuc-pham',
@@ -183,7 +183,7 @@ export const moreLandings: Landing[] = [
       { title: 'Cài nhận tiền', body: 'Thêm tài khoản ngân hàng nếu cần.' },
       { title: 'Xem thử', body: 'Đặt thử một đơn từ điện thoại.' },
     ],
-    faq: [{ q: 'Có tự tính phí giao hàng không?', a: 'Chưa. Cửa hàng báo phí giao khi xác nhận đơn.' }, NO_STOCK, ZALO_FAQ],
+    faq: [{ q: 'Có tự tính phí giao hàng không?', a: 'Chưa. Cửa hàng báo phí giao khi xác nhận đơn.' }, STOCK, ZALO_FAQ],
   },
   {
     path: '/nganh/do-dung-gia-dinh',
@@ -209,6 +209,6 @@ export const moreLandings: Landing[] = [
       { title: 'Nhập hàng', body: 'Thêm từng món hoặc nhập file CSV.' },
       { title: 'Xem thử', body: 'Đặt thử một đơn nhiều món.' },
     ],
-    faq: [NO_STOCK, { q: 'Có mẫu khác cho ngành này không?', a: 'Có. Trong Kho mẫu còn Tiệm Lá Lành và các mẫu bán lẻ khác.' }, ZALO_FAQ],
+    faq: [STOCK, { q: 'Có mẫu khác cho ngành này không?', a: 'Có. Trong Kho mẫu còn Tiệm Lá Lành và các mẫu bán lẻ khác.' }, ZALO_FAQ],
   },
 ];

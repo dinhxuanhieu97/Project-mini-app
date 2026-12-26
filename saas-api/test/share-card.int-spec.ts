@@ -52,6 +52,14 @@ describe('thẻ xem trước link cửa hàng (S479)', () => {
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
   });
 
+  it('mã viết hoa trên link vẫn trỏ ảnh về đường dẫn chữ thường', async () => {
+    const s = await registerShop(http);
+    await saveBlocks(s, [header({ title: 'Viết hoa' }), slide]);
+    const url = await banner(s);
+    await publish(s);
+    expect(await card(s.merchantId.toUpperCase())).toContain(`<meta property="og:image" content="${url}">`);
+  });
+
   it('không lộ bản nháp sửa sau khi xuất bản', async () => {
     const s = await registerShop(http);
     await saveBlocks(s, [header({ title: 'Tên đã xuất bản' })]);
