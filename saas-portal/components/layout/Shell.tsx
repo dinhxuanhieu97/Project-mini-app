@@ -15,6 +15,9 @@ import { isGalleryPath, opensWithoutShop } from '../../lib/shell-paths';
 import { scrollToShow } from '../../lib/scrollToShow';
 import { ArrivalBanner, useNewBookings, useNewFeedback, useNewOrders, usePaymentChecks } from '../../features/alerts/components/NewOrders';
 import { NotificationBell } from '../../features/alerts/components/NotificationBell';
+import { useNotices } from '../../features/alerts/components/useNotices';
+import { menuCount } from '../../features/alerts/lib/notifications';
+import { CountBadge } from '../ui/CountBadge';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
 import { ErrorBox, StatusNotice } from '../ui/ui';
 import { LocaleMenuItems, LocalePicker } from '../ui/LocaleSwitch';
@@ -465,7 +468,9 @@ export function Shell({ children }: { children: ReactNode }) {
     if (!isPlatformAdmin) return;
     api<{ pending: number; overdue: number }>('/api/proxy/platform/invoices/summary').then(setInvoices).catch(() => undefined);
   }, [isPlatformAdmin, path]);
-  const waiting: Record<string, { count: number; label: string } | undefined> = {
+  // Chuông và menu cùng đọc một nguồn: `notices`. Mở một trang thì thông báo của trang đó thành đã đọc ở cả hai nơi.
+  const notices = useNotices(shopId, me?.user.id, notice, invoices);
+  const pending: Record<string, { count: number; label: string } | undefined> = {
     '/orders': { count: orders.count, label: t('waiting.orders', { n: orders.count }) },
     '/bookings': { count: bookings.count, label: t('waiting.bookings', { n: bookings.count }) },
     '/feedback': { count: feedback.count, label: t('waiting.feedback', { n: feedback.count }) },
@@ -475,6 +480,12 @@ export function Shell({ children }: { children: ReactNode }) {
       label: t(invoices.overdue ? 'waiting.invoicesOverdue' : 'waiting.invoices', { n: invoices.pending, overdue: invoices.overdue }),
     },
   };
+  const waiting: Record<string, { count: number; label: string } | undefined> = {};
+  for (const href of new Set([...Object.keys(pending), ...Object.keys(notices.unreadByHref)])) {
+    const unread = notices.unreadByHref[href] ?? 0;
+    const shown = menuCount(pending[href]?.count ?? 0, unread);
+    if (shown.count > 0) waiting[href] = { count: shown.count, label: shown.kind === 'unread' ? t('waiting.unread', { n: unread }) : pending[href]!.label };
+  }
   useEffect(() => {
     document.title = tabTitle(orders.count + bookings.count + feedback.count);
   }, [orders.count, bookings.count, feedback.count, path]);
@@ -551,11 +562,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   onClick={() => toggleGroup(g.key!)}
                 >
                   <span>{g.title}</span>
-                  {!open && count > 0 && (
-                    <span className="nav-count" aria-hidden="true">
-                      {count}
-                    </span>
-                  )}
+                  {!open && <CountBadge count={count} className="nav-count" />}
                   <Icon d={ICON.chevronUp} size={16} />
                 </button>
               )}
@@ -573,11 +580,7 @@ export function Shell({ children }: { children: ReactNode }) {
                       >
                         <NavIcon href={n.href} />
                         <span className="side__label">{n.label}</span>
-                        {!!w?.count && (
-                          <span className="nav-count" aria-hidden="true">
-                            {w.count}
-                          </span>
-                        )}
+                        <CountBadge count={w?.count ?? 0} className="nav-count" />
                       </Link>
                     );
                   })}
@@ -754,7 +757,7 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
         </div>
         <LocalePicker signedIn />
-        {shop && <NotificationBell key={`${me.user.id}:${shop.id}`} merchantId={shop.id} userId={me.user.id} plan={notice} invoices={invoices} />}
+        {shop && <NotificationBell key={`${me.user.id}:${shop.id}`} notices={notices} />}
         <div className="account" ref={accountRef}>
           <button type="button" className="account__btn" aria-label={t('account')} aria-haspopup="menu" aria-expanded={account} onClick={() => setAccount((a) => !a)}>
             <span className="avatar avatar--round">{initial(userName)}</span>

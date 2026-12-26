@@ -51,7 +51,8 @@
     "feedback": "{n, plural, one {# new feedback item} other {# new feedback items}}",
     "invoices": "{n, plural, one {# invoice} other {# invoices}} to issue",
     "invoicesOverdue": "{n, plural, one {# invoice} other {# invoices}} to issue, {overdue} over 1 day late",
-    "payments": "{n, plural, one {# payment} other {# payments}} to check"
+    "payments": "{n, plural, one {# payment} other {# payments}} to check",
+    "unread": "{n, plural, one {# unread notification} other {# unread notifications}}"
   },
   "menu": "Menu",
   "menuNav": "Main navigation",

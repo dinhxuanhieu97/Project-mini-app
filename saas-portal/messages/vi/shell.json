@@ -51,7 +51,8 @@
     "feedback": "{n} phản ánh mới",
     "invoices": "{n} hóa đơn chờ xuất",
     "invoicesOverdue": "{n} hóa đơn chờ xuất, {overdue} quá 1 ngày",
-    "payments": "{n} khoản tiền cần kiểm tra"
+    "payments": "{n} khoản tiền cần kiểm tra",
+    "unread": "{n} thông báo chưa đọc"
   },
   "menu": "Menu",
   "menuNav": "Điều hướng quản trị",

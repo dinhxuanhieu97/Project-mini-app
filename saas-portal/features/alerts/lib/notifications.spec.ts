@@ -1,4 +1,4 @@
-import { badgeText, buildNotices, markRead, parseRead, readKey, groupNotices, type NoticeHistoryItem } from './notifications';
+import { badgeText, idsOpenedBy, menuCount, unreadByHref, buildNotices, markRead, parseRead, readKey, groupNotices, type NoticeHistoryItem } from './notifications';
 import { translator } from '../../../lib/i18n/messages';
 
 const text = { alerts: translator('vi', 'alerts'), orders: translator('vi', 'orders'), bookings: translator('vi', 'bookings') };
@@ -62,9 +62,11 @@ describe('trạng thái đã đọc', () => {
     expect(parseRead('["a",1,"b"]')).toEqual(['a', 'b']);
   });
 
-  it('badgeText gộp từ 10 trở lên', () => {
+  it('badgeText gộp từ 100 trở lên', () => {
     expect(badgeText(4)).toBe('4');
-    expect(badgeText(12)).toBe('9+');
+    expect(badgeText(12)).toBe('12');
+    expect(badgeText(99)).toBe('99');
+    expect(badgeText(100)).toBe('99+');
   });
 });
 
@@ -73,4 +75,38 @@ it('chuông dẫn đến phản ánh và hiển thị đúng trạng thái', () 
   expect(buildNotices([item], text)).toEqual([expect.objectContaining({
     title: 'Phản ánh PA-234567', detail: 'Đã trả lời', href: '/feedback',
   })]);
+});
+
+const feedback = { id: 'feedback:3', entityId: '3', kind: 'feedback', code: 'PA-G7B2NS', status: 'answered', at: '2026-12-11T00:00:00.000Z' } as const;
+
+describe('đồng bộ chuông và menu', () => {
+  const items = buildNotices([order, { ...order, id: 'order:9', code: 'DH09' }, booking, feedback], text);
+
+  it('đếm chưa đọc theo trang đích', () => {
+    expect(unreadByHref(groupNotices(items, []).fresh)).toEqual({ '/orders': 2, '/bookings': 1, '/feedback': 1 });
+    expect(unreadByHref(groupNotices(items, ['order:1', 'feedback:3']).fresh)).toEqual({ '/orders': 1, '/bookings': 1 });
+  });
+
+  it('mở Phản ánh thì chỉ phản ánh thành đã đọc, chuông và menu giảm cùng lúc', () => {
+    const { fresh } = groupNotices(items, []);
+    const ids = idsOpenedBy('/feedback', fresh);
+    expect(ids).toEqual(['feedback:3']);
+    const after = groupNotices(items, markRead(items, [], ids)).fresh;
+    expect(after).toHaveLength(fresh.length - 1);
+    expect(unreadByHref(after)['/feedback']).toBeUndefined();
+    expect(unreadByHref(after)['/orders']).toBe(2);
+  });
+
+  it('trang con cũng tính, nhưng không nhầm tiền tố giống nhau', () => {
+    const { fresh } = groupNotices(items, []);
+    expect(idsOpenedBy('/orders/DH01', fresh)).toEqual(['order:1', 'order:9']);
+    expect(idsOpenedBy('/orders-archive', fresh)).toEqual([]);
+    expect(idsOpenedBy('/', fresh)).toEqual([]);
+  });
+
+  it('menu lấy số lớn hơn giữa việc chờ xử lý và chưa đọc', () => {
+    expect(menuCount(0, 2)).toEqual({ count: 2, kind: 'unread' });
+    expect(menuCount(3, 1)).toEqual({ count: 3, kind: 'waiting' });
+    expect(menuCount(0, 0)).toEqual({ count: 0, kind: 'waiting' });
+  });
 });

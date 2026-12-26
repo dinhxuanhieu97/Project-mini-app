@@ -77,4 +77,27 @@ export function parseRead(raw: string | null): string[] {
   }
 }
 
-export const badgeText = (n: number) => (n > 9 ? '9+' : String(n));
+export const badgeText = (n: number) => (n > 99 ? '99+' : String(n));
+
+/** Mục đang mở nằm trong trang `href` (kể cả trang con, ví dụ /orders/DH-1). */
+export const isUnder = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+
+/** Số thông báo chưa đọc theo trang đích: chuông và menu bên trái cùng đọc từ đây. */
+export function unreadByHref(fresh: PortalNotice[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const item of fresh) counts[item.href] = (counts[item.href] ?? 0) + 1;
+  return counts;
+}
+
+/** Mở một trang thì các thông báo trỏ tới trang đó thành đã đọc. Trả về ID cần ghi thêm, rỗng nếu không còn gì. */
+export function idsOpenedBy(path: string, fresh: PortalNotice[]): string[] {
+  return fresh.filter((item) => isUnder(path, item.href)).map((item) => item.id);
+}
+
+/**
+ * Số hiện ở một mục menu: lớn hơn của "việc đang chờ xử lý" và "thông báo chưa đọc".
+ * Mở mục thì thông báo thành đã đọc nên số giảm, nhưng việc chờ xác nhận vẫn còn đó cho tới khi xử lý xong.
+ */
+export function menuCount(waiting: number, unread: number): { count: number; kind: 'waiting' | 'unread' } {
+  return unread > waiting ? { count: unread, kind: 'unread' } : { count: waiting, kind: 'waiting' };
+}
