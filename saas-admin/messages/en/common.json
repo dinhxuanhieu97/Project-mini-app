@@ -17,7 +17,7 @@
   "reasonTeam": "e.g. Shift change",
   "reasonInvoice": "e.g. Entered 21 instead of 12",
   "password": "Sign-in password",
-  "passwordHint": "Enter your sign-in password",
+  "passwordHint": "Enter your password",
   "hide": "Hide password",
   "show": "Show password",
   "otp": "Two-step verification code",

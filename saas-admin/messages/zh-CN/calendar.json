@@ -1,0 +1,12 @@
+{
+  "placeholder": "请选择日期范围",
+  "today": "今天",
+  "week": "最近 7 天",
+  "month": "最近 30 天",
+  "thisMonth": "本月",
+  "previous": "上个月",
+  "next": "下个月",
+  "pickStart": "请选择开始日期",
+  "pickEnd": "请选择结束日期",
+  "clear": "清除日期"
+}

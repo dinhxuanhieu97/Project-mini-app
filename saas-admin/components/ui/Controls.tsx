@@ -120,7 +120,7 @@ export function Dialog({
       aria-labelledby={id}
       className={
         'max-h-dvh bg-surface p-4 text-ink shadow-xl ' +
-        (drawer ? 'm-0 h-dvh w-72 max-w-11/12' : 'm-auto w-lg max-w-11/12 rounded-panel sm:p-6')
+        (drawer ? 'm-0 flex h-dvh w-72 max-w-11/12 flex-col' : 'm-auto w-11/12 max-w-11/12 rounded-panel sm:p-6 md:w-3/4 lg:w-3/5 xl:w-1/2')
       }
       onKeyDown={(e) => {
         if (e.key !== 'Tab') return;
@@ -147,6 +147,13 @@ export function Dialog({
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) close?.();
+      }}
+      onClose={(e) => {
+        // Chrome cho Esc lần hai đóng thẳng, bỏ qua onCancel: mở lại nếu đang lưu hoặc hộp này không được tự đóng.
+        const el = e.currentTarget;
+        if (e.target !== el || el.open) return;
+        if (close && !busy) close();
+        else el.showModal();
       }}
       onClick={(e) => {
         if (e.target !== e.currentTarget || busy) return;

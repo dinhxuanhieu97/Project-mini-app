@@ -17,7 +17,7 @@
   "reasonTeam": "例如：值班安排变更",
   "reasonInvoice": "例如：把 12 误填为 21",
   "password": "登录密码",
-  "passwordHint": "请输入登录密码",
+  "passwordHint": "请输入密码",
   "hide": "隐藏密码",
   "show": "显示密码",
   "otp": "两步验证码",

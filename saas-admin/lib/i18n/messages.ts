@@ -9,6 +9,8 @@ import viTopups from '../../messages/vi/topups.json';
 import viInvoices from '../../messages/vi/invoices.json';
 import viStaff from '../../messages/vi/staff.json';
 import viAudit from '../../messages/vi/audit.json';
+import viCalendar from '../../messages/vi/calendar.json';
+import viAccount from '../../messages/vi/account.json';
 import enCommon from '../../messages/en/common.json';
 import enShell from '../../messages/en/shell.json';
 import enAuth from '../../messages/en/auth.json';
@@ -17,6 +19,8 @@ import enTopups from '../../messages/en/topups.json';
 import enInvoices from '../../messages/en/invoices.json';
 import enStaff from '../../messages/en/staff.json';
 import enAudit from '../../messages/en/audit.json';
+import enCalendar from '../../messages/en/calendar.json';
+import enAccount from '../../messages/en/account.json';
 import zhCommon from '../../messages/zh-CN/common.json';
 import zhShell from '../../messages/zh-CN/shell.json';
 import zhAuth from '../../messages/zh-CN/auth.json';
@@ -25,6 +29,8 @@ import zhTopups from '../../messages/zh-CN/topups.json';
 import zhInvoices from '../../messages/zh-CN/invoices.json';
 import zhStaff from '../../messages/zh-CN/staff.json';
 import zhAudit from '../../messages/zh-CN/audit.json';
+import zhCalendar from '../../messages/zh-CN/calendar.json';
+import zhAccount from '../../messages/zh-CN/account.json';
 
 const messages = {
   vi: {
@@ -36,6 +42,8 @@ const messages = {
     invoices: viInvoices,
     staff: viStaff,
     audit: viAudit,
+    calendar: viCalendar,
+    account: viAccount,
   },
   en: {
     common: enCommon,
@@ -46,6 +54,8 @@ const messages = {
     invoices: enInvoices,
     staff: enStaff,
     audit: enAudit,
+    calendar: enCalendar,
+    account: enAccount,
   },
   'zh-CN': {
     common: zhCommon,
@@ -56,6 +66,8 @@ const messages = {
     invoices: zhInvoices,
     staff: zhStaff,
     audit: zhAudit,
+    calendar: zhCalendar,
+    account: zhAccount,
   },
 };
 export type Messages = typeof messages.vi;

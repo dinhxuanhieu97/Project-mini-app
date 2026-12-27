@@ -22,6 +22,9 @@ importers:
       next:
         specifier: ^15.5.0
         version: 15.5.29(@babel/core@7.29.17)(@playwright/test@1.58.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      qrcode-generator:
+        specifier: ^2.0.4
+        version: 2.0.4
       react:
         specifier: ^19.1.0
         version: 19.3.1
