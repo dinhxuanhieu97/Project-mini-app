@@ -31,8 +31,6 @@ const PATHS: Record<string, string> = {
   '/minichat': 'M4 5h16v11H10l-4 4v-4H4V5Zm4 4h8',
   '/minigame': 'M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5 2l-1-1H9l-1 1a3 3 0 0 1-5-2v-2a4 4 0 0 1 4-4Zm1 3v3M6.5 12.5h3M16 12h.01M18 14h.01',
   '/domain': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
-  '/platform/topups': 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z',
-  '/platform/invoices': 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z',
 };
 
 export function NavIcon({ href, size = 20 }: { href: string; size?: number }) {

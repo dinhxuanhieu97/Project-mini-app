@@ -20,6 +20,9 @@ services:
   saas-portal:
     mem_limit: 384m
     networks: [default, edge]
+  saas-admin:
+    mem_limit: 384m
+    networks: [default, edge]
   saas-runtime:
     mem_limit: 64m
     networks: [default, edge]

@@ -79,9 +79,6 @@
   "notice": {
     "planExpired": "套餐已到期",
     "planExpiring": "套餐即将到期",
-    "invoices": "待开发票",
-    "invoicesDetail": "{n} 张发票待登记号码。",
-    "invoicesOverdue": "{n} 张发票待登记号码，{overdue} 张超过 1 天。",
     "order": "订单 {code}",
     "booking": "预约 {code}",
     "feedback": "反馈 {code}"

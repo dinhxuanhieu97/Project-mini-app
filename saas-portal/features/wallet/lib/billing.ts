@@ -1,7 +1,7 @@
 import type { Format } from '../../../lib/i18n/format';
 import type { T } from '../../../lib/i18n/messages';
 
-/** Thông tin xuất hóa đơn và hóa đơn tiền nạp (API `manage/billing`, `platform/invoices`). Mã thuần, có test. */
+/** Thông tin xuất hóa đơn và hóa đơn tiền nạp (API `manage/billing`). Mã thuần, có test. */
 
 export interface BillingProfile {
   buyerType: 'company' | 'personal';
@@ -27,16 +27,6 @@ export interface Invoice {
   replaces: { series: string; no: string; issuedOn: string }[];
 }
 
-export interface PlatformInvoice extends Invoice {
-  merchantName: string;
-  buyer: BillingProfile | null;
-  issuedBy: string | null;
-  overdue: boolean;
-  history: { action: RevisionAction; series: string; no: string; issuedOn: string; reason: string; by: string; at: string }[];
-}
-
-export type RevisionAction = 'REPLACED' | 'CORRECTED';
-
 export const vatText = (rate: number | null, t: T<'wallet'>, f: Format) => (rate === null ? t('billing.noTax') : t('billing.vat', { rate: f.number(rate) }));
 
 const TAX_CODE = /^([0-9]{10}(-[0-9]{3})?|[0-9]{12})$/;
@@ -56,9 +46,4 @@ export function validateBilling(p: BillingProfile, t: T<'wallet'>): BillingError
   if (!p.address.trim()) e.address = t('billing.error.address');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) e.email = t('billing.error.email');
   return e;
-}
-
-/** Ngày hôm nay theo giờ Việt Nam, dạng YYYY-MM-DD (ô ngày xuất hóa đơn). */
-export function todayVn(now = new Date()): string {
-  return new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
 }

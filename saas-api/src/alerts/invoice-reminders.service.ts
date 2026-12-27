@@ -13,9 +13,8 @@ const RETRY = '30 minutes';
 const vnDate = (d: Date) => new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
 
 /** Thư nhắc quản trị viên nền tảng. Không chứa tên hay thông tin của shop. */
-export function invoiceReminderMessage(pending: number, overdue: number, oldestPaidAt: Date, portalUrl: string | null, adminUrl?: string | null): Omit<MailMessage, 'to'> {
-  const base = adminUrl || portalUrl;
-  const link = base && base.replace(/\/+$/, '') + (adminUrl ? '/invoices' : '/platform/invoices');
+export function invoiceReminderMessage(pending: number, overdue: number, oldestPaidAt: Date, adminUrl?: string | null): Omit<MailMessage, 'to'> {
+  const link = adminUrl && adminUrl.replace(/\/+$/, '') + '/invoices';
   const subject = `[Mini App Portal] ${overdue} hóa đơn tiền nạp chờ xuất quá ${INVOICE_OVERDUE_HOURS / 24} ngày`;
   const text = [
     `Có ${pending} hóa đơn tiền nạp chờ xuất, trong đó ${overdue} hóa đơn đã chờ quá ${INVOICE_OVERDUE_HOURS / 24} ngày (cũ nhất nhận tiền ngày ${vnDate(oldestPaidAt)}).`,
@@ -45,7 +44,7 @@ export class InvoiceRemindersService {
     ).rows[0];
     if (!r) return 0;
     try {
-      await this.opts.mailer.send(smtp, { to: (r.emails as string[]).slice(0, 10), ...invoiceReminderMessage(r.pending, r.overdue, new Date(r.oldest_paid_at), this.opts.portalUrl, this.opts.adminUrl) });
+      await this.opts.mailer.send(smtp, { to: (r.emails as string[]).slice(0, 10), ...invoiceReminderMessage(r.pending, r.overdue, new Date(r.oldest_paid_at), this.opts.adminUrl) });
       return 1;
     } catch (e) {
       await this.db.pool.query('SELECT release_invoice_reminder($1, $2::interval, $3::interval, $4)', [now, EVERY, RETRY, e instanceof Error ? e.message : 'Gửi email thất bại.']);

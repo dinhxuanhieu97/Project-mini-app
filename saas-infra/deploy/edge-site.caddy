@@ -13,6 +13,16 @@ portal-dashboard.dienmaykimbien.com.vn {
 	reverse_proxy saas-portal:3200
 }
 
+direction-dashboard.dienmaykimbien.com.vn {
+	encode zstd gzip
+	import security_headers
+	header X-Robots-Tag "noindex, nofollow"
+	request_body {
+		max_size 64KB
+	}
+	reverse_proxy saas-admin:3400
+}
+
 api-saas.dienmaykimbien.com.vn {
 	encode zstd gzip
 	import security_headers

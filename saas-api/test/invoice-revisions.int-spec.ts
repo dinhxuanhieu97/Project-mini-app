@@ -136,7 +136,7 @@ describe('Thay thế, sửa số và nhắc hóa đơn chờ xuất (S85)', () =
     const m = mailer.sent.at(-1)!.message;
     expect([...m.to].sort()).toEqual(['ops2@example.com', 'ops@example.com']);
     expect(m.subject).toBe('[Mini App Portal] 2 hóa đơn tiền nạp chờ xuất quá 1 ngày');
-    expect(m.text).toContain('http://portal.test/platform/invoices');
+    expect(m.text).not.toContain('http://portal.test');
     expect(m.text).not.toContain('Luna Spa');
     expect(await reminders.run()).toBe(0); // đã gửi hôm nay
     clock.advance(24 * 3600_000);
@@ -166,7 +166,7 @@ describe('Thay thế, sửa số và nhắc hóa đơn chờ xuất (S85)', () =
 });
 
 it('ADMIN_URL trỏ đúng trang hóa đơn mới', () => {
-  const msg = invoiceReminderMessage(2, 1, new Date(), 'http://portal.test', 'https://admin.example.com/');
+  const msg = invoiceReminderMessage(2, 1, new Date(), 'https://admin.example.com/');
   expect(msg.text).toContain('https://admin.example.com/invoices');
   expect(msg.text).not.toContain('portal.test');
 });

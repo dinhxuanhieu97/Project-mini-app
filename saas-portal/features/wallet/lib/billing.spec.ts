@@ -1,6 +1,6 @@
 import { createFormat } from '../../../lib/i18n/format';
 import { translator } from '../../../lib/i18n/messages';
-import { normalizeTaxCode, todayVn, validateBilling as validate, vatText, type BillingProfile } from './billing';
+import { normalizeTaxCode, validateBilling as validate, vatText, type BillingProfile } from './billing';
 
 const t = translator('vi', 'wallet');
 const f = createFormat('vi');
@@ -18,9 +18,8 @@ describe('thông tin hóa đơn', () => {
     expect(Object.keys(validateBilling({ ...base, legalName: ' ', address: '', email: 'x' }))).toEqual(['legalName', 'address', 'email']);
     expect(normalizeTaxCode(' 0312 345 678 ')).toBe('0312345678');
   });
-  it('nhãn thuế và ngày theo giờ Việt Nam', () => {
+  it('nhãn thuế', () => {
     expect(vatText(10, t, f)).toBe('VAT 10%');
     expect(vatText(null, t, f)).toBe('Không chịu thuế');
-    expect(todayVn(new Date('2026-12-06T18:30:00Z'))).toBe('2026-12-07');
   });
 });

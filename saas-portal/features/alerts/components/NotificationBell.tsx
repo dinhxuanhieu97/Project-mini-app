@@ -6,12 +6,12 @@ import { useTranslations } from 'use-intl';
 import { useFormat } from '../../../lib/i18n/provider';
 import { NavIcon } from '../../../components/ui/NavIcon';
 import { api } from '../../../lib/client';
-import { badgeText, buildNotices, groupNotices, markRead, parseRead, readKey, type InvoiceReminder, type NoticeHistoryItem, type PlanReminder } from '../lib/notifications';
+import { badgeText, buildNotices, groupNotices, markRead, parseRead, readKey, type NoticeHistoryItem, type PlanReminder } from '../lib/notifications';
 
 type Permission = NotificationPermission | 'unsupported';
 const POLL_MS = 20_000;
 
-export function NotificationBell({ merchantId, userId, plan, invoices }: { merchantId: string; userId: string; plan?: PlanReminder | null; invoices?: InvoiceReminder }) {
+export function NotificationBell({ merchantId, userId, plan }: { merchantId: string; userId: string; plan?: PlanReminder | null }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [onlyUnread, setOnlyUnread] = useState(false);
@@ -95,7 +95,7 @@ export function NotificationBell({ merchantId, userId, plan, invoices }: { merch
     };
   }, [open]);
 
-  const items = buildNotices(history ?? [], { alerts: t, orders, bookings }, plan, invoices);
+  const items = buildNotices(history ?? [], { alerts: t, orders, bookings }, plan);
   const { fresh, seen } = groupNotices(items, read);
   const newCount = fresh.length;
   const groups = [{ title: t('bell.unread'), items: fresh, unread: true }];

@@ -1,4 +1,4 @@
-import { codesIn, invoiceRef, normalizeCode, vatText } from './platform';
+import { todayVn, codesIn, invoiceRef, normalizeCode, vatText } from './platform';
 
 describe('quản trị nạp tiền', () => {
   it('chuẩn hóa mã nạp gõ tay', () => {
@@ -15,3 +15,5 @@ describe('quản trị nạp tiền', () => {
     expect(invoiceRef('1C26TAA', '1', '2026-12-06')).toBe('số 1, ký hiệu 1C26TAA, ngày 6/12/2026');
   });
 });
+
+it('ngày theo giờ Việt Nam', () => expect(todayVn(new Date('2026-12-06T18:30:00Z'))).toBe('2026-12-07'));

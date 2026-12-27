@@ -5,8 +5,7 @@
     "design": "Giao diện",
     "shop": "Cửa hàng",
     "soon": "Sắp ra mắt",
-    "account": "Tài khoản & gói",
-    "platform": "Quản trị"
+    "account": "Tài khoản & gói"
   },
   "nav": {
     "overview": "Tổng quan",
@@ -32,15 +31,12 @@
     "members": "Thành viên",
     "usage": "Tài nguyên",
     "wallet": "Ví Credit",
-    "account": "Cài đặt",
-    "topups": "Nạp tiền",
-    "invoices": "Hóa đơn"
+    "account": "Cài đặt"
   },
   "role": {
     "OWNER": "Chủ cửa hàng",
     "ADMIN": "Quản lý",
     "STAFF": "Nhân viên",
-    "platform": "Quản trị nền tảng",
     "none": "Chưa có cửa hàng"
   },
   "help": "Trợ giúp",
@@ -49,8 +45,6 @@
     "orders": "{n} đơn chờ xác nhận",
     "bookings": "{n} lịch hẹn chờ xác nhận",
     "feedback": "{n} phản ánh mới",
-    "invoices": "{n} hóa đơn chờ xuất",
-    "invoicesOverdue": "{n} hóa đơn chờ xuất, {overdue} quá 1 ngày",
     "payments": "{n} khoản tiền cần kiểm tra"
   },
   "menu": "Menu",
@@ -72,7 +66,6 @@
   "more": "Thêm",
   "moreWaiting": "Thêm, {n} việc chờ",
   "firstSteps": "Xem các bước bắt đầu",
-  "platformOnly": "Chỉ quản trị viên nền tảng xem được trang này.",
   "seeUsage": "Xem tài nguyên",
   "staffNote": "Vai trò Nhân viên xử lý được đơn hàng; các phần khác chỉ xem.",
   "noShop": "Tài khoản chưa thuộc cửa hàng nào. <create>Tạo cửa hàng từ Kho mẫu</create>, hoặc nhờ chủ cửa hàng gửi lời mời vào email của bạn.",

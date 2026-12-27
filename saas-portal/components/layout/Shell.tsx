@@ -29,7 +29,7 @@ export interface ShopInfo {
   appId: string | null;
 }
 interface Me {
-  user: { id: string; email: string; name: string; isPlatformAdmin?: boolean; emailVerified?: boolean; twoFactorEnabled?: boolean };
+  user: { id: string; email: string; name: string; emailVerified?: boolean; twoFactorEnabled?: boolean };
   merchants: ShopInfo[];
 }
 
@@ -234,12 +234,6 @@ function AccountMenuBody({ name, email, roleLabel, manager, initial, flyout, onN
   );
 }
 
-/** Chỉ hiện với quản trị viên nền tảng, trong nhóm "Quản trị". */
-const PLATFORM_NAV: NavGroup['items'] = [
-  { href: '/platform/topups', label: 'nav.topups' },
-  { href: '/platform/invoices', label: 'nav.invoices' },
-];
-
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const t = useTranslations('shell');
@@ -268,7 +262,7 @@ export function Shell({ children }: { children: ReactNode }) {
   // Thu gọn từng nhóm menu. Mở trang nằm trong nhóm đang gọn thì nhóm đó tự mở để thấy mình đang ở đâu.
   const [closed, setClosed] = useState<string[]>([]);
   useEffect(() => {
-    const here = [...NAV_GROUPS, { title: 'group.platform' as const, items: PLATFORM_NAV }].find((g) => g.items.some((n) => isActive(n.href, path)))?.title;
+    const here = NAV_GROUPS.find((g) => g.items.some((n) => isActive(n.href, path)))?.title;
     const saved = readClosed();
     const next = saved.filter((k) => k !== here);
     if (next.length !== saved.length) localStorage.setItem(NAV_CLOSED_KEY, JSON.stringify(next));
@@ -458,22 +452,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const bookings = useNewBookings(shopId);
   const feedback = useNewFeedback(shopId);
   const payments = usePaymentChecks(shopId);
-  // Quản trị viên nền tảng: số hóa đơn chờ xuất, tải lại khi chuyển trang (vừa ghi số xong thì giảm).
-  const [invoices, setInvoices] = useState<{ pending: number; overdue: number }>();
-  const isPlatformAdmin = !!me?.user.isPlatformAdmin;
-  useEffect(() => {
-    if (!isPlatformAdmin) return;
-    api<{ pending: number; overdue: number }>('/api/proxy/platform/invoices/summary').then(setInvoices).catch(() => undefined);
-  }, [isPlatformAdmin, path]);
   const waiting: Record<string, { count: number; label: string } | undefined> = {
     '/orders': { count: orders.count, label: t('waiting.orders', { n: orders.count }) },
     '/bookings': { count: bookings.count, label: t('waiting.bookings', { n: bookings.count }) },
     '/feedback': { count: feedback.count, label: t('waiting.feedback', { n: feedback.count }) },
     '/payments': { count: payments.count, label: t('waiting.payments', { n: payments.count }) },
-    '/platform/invoices': invoices && {
-      count: invoices.pending,
-      label: t(invoices.overdue ? 'waiting.invoicesOverdue' : 'waiting.invoices', { n: invoices.pending, overdue: invoices.overdue }),
-    },
   };
   useEffect(() => {
     document.title = tabTitle(orders.count + bookings.count + feedback.count);
@@ -513,13 +496,13 @@ export function Shell({ children }: { children: ReactNode }) {
     );
   const shop = me.merchants.find((s) => s.id === shopId);
 
-  const groups: NavGroup[] = [...NAV_GROUPS, ...(me.user.isPlatformAdmin ? [{ title: 'group.platform' as const, items: PLATFORM_NAV }] : [])];
+  const groups: NavGroup[] = NAV_GROUPS;
   const allNav = groups.map((g) => ({ key: g.title, title: g.title && t(g.title), items: g.items.map((n) => ({ href: n.href, label: t(n.label), hidden: n.hidden })) }));
   const flatNav = allNav.flatMap((g) => g.items.map((n) => ({ ...n, group: g.title })));
   const current = flatNav.find((n) => n.href === path) ?? flatNav.find((n) => isActive(n.href, path));
   const shopName = shop?.name ?? 'Mini App Portal';
   const userName = me.user.name?.trim() || me.user.email;
-  const roleLabel = t(shop ? `role.${shop.role}` : me.user.isPlatformAdmin ? 'role.platform' : 'role.none');
+  const roleLabel = t(shop ? `role.${shop.role}` : 'role.none');
   const initial = (s: string) => s.trim().charAt(0).toUpperCase() || 'M';
   const quick = QUICK_NAV.map((href) => flatNav.find((n) => n.href === href)!).filter(Boolean);
   const moreCount = Object.entries(waiting).reduce((sum, [href, w]) => sum + (QUICK_NAV.includes(href) ? 0 : w?.count ?? 0), 0);
@@ -754,7 +737,7 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
         </div>
         <LocalePicker signedIn />
-        {shop && <NotificationBell key={`${me.user.id}:${shop.id}`} merchantId={shop.id} userId={me.user.id} plan={notice} invoices={invoices} />}
+        {shop && <NotificationBell key={`${me.user.id}:${shop.id}`} merchantId={shop.id} userId={me.user.id} plan={notice} />}
         <div className="account" ref={accountRef}>
           <button type="button" className="account__btn" aria-label={t('account')} aria-haspopup="menu" aria-expanded={account} onClick={() => setAccount((a) => !a)}>
             <span className="avatar avatar--round">{initial(userName)}</span>
@@ -774,10 +757,7 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
         {me.user.emailVerified === false && <VerifyEmailBanner email={me.user.email} />}
         {[orders, bookings, feedback].map((f) => f.arrived && <ArrivalBanner key={f.arrived.tag} arrival={f.arrived} onClose={f.dismiss} />)}
-        {path.startsWith('/platform/') ? (
-          // Trang quản trị nền tảng không gắn với cửa hàng nào.
-          me.user.isPlatformAdmin ? children : <div className="alert">{t('platformOnly')}</div>
-        ) : shop ? (
+        {shop ? (
           // key theo shop: đổi cửa hàng thì dựng lại toàn bộ trang, không lẫn dữ liệu.
           <ShopContext.Provider
             key={shop.id}

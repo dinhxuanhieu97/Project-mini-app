@@ -85,7 +85,7 @@ const AUTH_PATHS = new Set([
 /** Trình duyệt chỉ được đi tới Manage API, /auth/me và gửi lại thư xác minh. Đăng nhập/làm mới do máy chủ Portal tự gọi. */
 export function allowedPath(segments: string[]): boolean {
   if (!segments.length || !segments.every((s) => SEGMENT.test(s))) return false;
-  if (segments[0] === 'manage' || segments[0] === 'platform') return segments.length > 1;
+  if (segments[0] === 'manage') return segments.length > 1;
   return AUTH_PATHS.has(segments.join('/'));
 }
 

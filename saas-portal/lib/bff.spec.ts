@@ -38,7 +38,7 @@ describe('clientIp', () => {
 describe('allowedPath / sameOrigin', () => {
   it('chỉ cho Manage API, quản trị nền tảng và auth/me', () => {
     expect(allowedPath(['manage', 'content', 'service'])).toBe(true);
-    expect(allowedPath(['platform', 'topups'])).toBe(true);
+    expect(allowedPath(['platform', 'topups'])).toBe(false);
     expect(allowedPath(['auth', 'me'])).toBe(true);
     expect(allowedPath(['auth', 'locale'])).toBe(true);
     expect(allowedPath(['auth', 'email', 'resend'])).toBe(true);

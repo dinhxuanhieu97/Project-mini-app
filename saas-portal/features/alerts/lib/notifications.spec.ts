@@ -18,11 +18,10 @@ describe('buildNotices', () => {
     expect(items[1]).toMatchObject({ title: 'Lịch hẹn LH02', detail: 'Đã xác nhận', href: '/bookings' });
   });
 
-  it('giữ nhắc gói và hóa đơn từ dữ liệu Shell', () => {
-    const items = buildNotices([order], text, { tone: 'error', text: 'Gói đã hết hạn.' }, { pending: 2, overdue: 1 });
+  it('giữ nhắc gói từ dữ liệu Shell', () => {
+    const items = buildNotices([order], text, { tone: 'error', text: 'Gói đã hết hạn.' });
     expect(items[0]).toMatchObject({ title: 'Gói đã hết hạn', tone: 'error', href: '/usage' });
-    expect(items[1]).toMatchObject({ title: 'Hóa đơn chờ xuất', tone: 'warn', detail: '2 hóa đơn chờ ghi số, 1 quá 1 ngày.' });
-    expect(items[2]).toMatchObject({ id: order.id });
+    expect(items[1]).toMatchObject({ id: order.id });
   });
 });
 
@@ -35,11 +34,11 @@ describe('trạng thái đã đọc', () => {
     expect(groups.seen.map((item) => item.id)).toEqual([order.id]);
   });
 
-  it('lưu đủ 50 mục lịch sử cùng nhắc gói và hóa đơn', () => {
+  it('lưu đủ 50 mục lịch sử cùng nhắc gói', () => {
     const history: NoticeHistoryItem[] = Array.from({ length: 50 }, (_, i) => ({ ...order, id: `order:${i}` }));
-    const items = buildNotices(history, text, { tone: 'warn', text: 'Sắp hết hạn.' }, { pending: 1, overdue: 0 });
+    const items = buildNotices(history, text, { tone: 'warn', text: 'Sắp hết hạn.' });
     const read = markRead(items, Array.from({ length: 60 }, (_, i) => `old:${i}`), items.map((item) => item.id));
-    expect(read).toHaveLength(52);
+    expect(read).toHaveLength(51);
     expect(groupNotices(items, read).fresh).toEqual([]);
   });
 
@@ -47,7 +46,7 @@ describe('trạng thái đã đọc', () => {
     const items = buildNotices([order, booking], text);
     const stored = [order.id, ...Array.from({ length: 51 }, (_, i) => `old:${i}`)];
     const read = markRead(items, stored, [booking.id]);
-    expect(read).toHaveLength(52);
+    expect(read).toHaveLength(51);
     expect(groupNotices(items, read).fresh).toEqual([]);
   });
 

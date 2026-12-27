@@ -79,9 +79,6 @@
   "notice": {
     "planExpired": "Plan expired",
     "planExpiring": "Plan expiring soon",
-    "invoices": "Invoices to issue",
-    "invoicesDetail": "{n, plural, one {# invoice} other {# invoices}} waiting for a number.",
-    "invoicesOverdue": "{n, plural, one {# invoice} other {# invoices}} waiting for a number, {overdue} over 1 day.",
     "order": "Order {code}",
     "booking": "Booking {code}",
     "feedback": "Feedback {code}"
