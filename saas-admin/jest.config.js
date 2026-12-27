@@ -16,5 +16,11 @@ module.exports = {
   testMatch: ['<rootDir>/lib/**/*.spec.ts', '<rootDir>/features/**/*.spec.ts', '<rootDir>/components/**/*.spec.ts'],
   transform: {
     '^.+\\.tsx?$': ['ts-jest', { tsconfig: ts }],
+    // use-intl và gói nó dùng chỉ phát hành dạng ESM; Jest ở đây chạy CommonJS nên phải chuyển.
+    'node_modules/.+\\.js$': ['ts-jest', { tsconfig: { ...ts, allowJs: true, isolatedModules: true }, diagnostics: false }],
   },
+  transformIgnorePatterns: [
+    '/node_modules/(?!\\.pnpm/)(?!use-intl/|intl-messageformat/|@formatjs/|@eloqnt/|@schummar/)',
+    '/node_modules/\\.pnpm/(?!use-intl@|intl-messageformat@|@formatjs|@eloqnt|@schummar)',
+  ],
 };

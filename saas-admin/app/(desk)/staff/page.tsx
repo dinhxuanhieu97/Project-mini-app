@@ -1,3 +1,4 @@
 import { Staff } from '../../../features/team/Staff';
-export const metadata = { title: 'Đội ngũ' };
+import { pageTitle } from '../../../lib/i18n/server';
+export const generateMetadata = () => pageTitle('shell.staff');
 export default Staff;

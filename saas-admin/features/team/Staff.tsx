@@ -1,15 +1,29 @@
 'use client';
+import { useTranslations } from 'use-intl';
+import { useFormat } from '../../lib/i18n/provider';
 import { useState } from 'react';
 import { api, useData, useSession } from '../../lib/client';
-import { type Me, roles, time } from '../../lib/rules';
+import { type Me } from '../../lib/rules';
 import { Button, Field } from '../../components/ui/Controls';
 import { Icon } from '../../components/ui/Icon';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { type Page, Filters, Heading, Panel, StatusBadge, Table, useFilters, ErrorState, Skeleton } from '../../components/ui/List';
+import {
+  type Page,
+  Filters,
+  Heading,
+  Panel,
+  StatusBadge,
+  Table,
+  useFilters,
+  ErrorState,
+  Skeleton,
+} from '../../components/ui/List';
 import { Settings } from '../auth/Login';
 type Member = Pick<Me, 'id' | 'name' | 'email' | 'role' | 'twoFactorEnabled'> & { createdAt: string };
 type Security = { require2fa: boolean; without2fa: number };
 export function Staff() {
+  const t = useTranslations();
+  const { time } = useFormat();
   const { me } = useSession();
   const { page } = useFilters();
   const staff = useData<Page<Member>>('staff?page=' + page);
@@ -25,40 +39,38 @@ export function Staff() {
   const items = staff.data?.items.filter((m) => (m.name + ' ' + m.email).toLowerCase().includes(q.toLowerCase().trim()));
   return (
     <>
-      <Heading title="Đội ngũ" detail="Quản lý người có quyền truy cập trang quản trị nền tảng.">
+      <Heading title={t('staff.title')} detail={t('staff.intro')}>
         <Button onClick={() => open('add')}>
           <Icon name="plus" />
-          Thêm quản trị viên
+          {t('staff.add')}
         </Button>
       </Heading>
       <Panel>
         {policy ? (
           <div className="flex flex-wrap items-center justify-between gap-4 p-5">
             <div>
-              <h2 className="mb-1 text-base font-bold">Bắt buộc xác thực 2 lớp</h2>
+              <h2 className="mb-1 text-base font-bold">{t('staff.require')}</h2>
               <p className="text-muted">
                 {me.twoFactorEnabled ? (
                   policy.require2fa ? (
-                    'Mọi người phải có mã 2 lớp khi đăng nhập.'
+                    t('staff.everyone')
                   ) : (
-                    policy.without2fa + ' người chưa bật 2 lớp.'
+                    t('staff.without', { n: policy.without2fa })
                   )
                 ) : (
-                  <>
-                    Bật 2 lớp cho tài khoản của bạn trước. Mở <Settings />.
-                  </>
+                  <>{t.rich('staff.first', { settings: () => <Settings /> })}</>
                 )}
               </p>
             </div>
             <button
               role="switch"
-              aria-label="Bắt buộc xác thực 2 lớp"
+              aria-label={t('staff.require')}
               aria-checked={policy.require2fa}
               disabled={!me.twoFactorEnabled}
               className="flex min-h-11 items-center gap-3 font-semibold"
               onClick={() => open('policy')}
             >
-              {policy.require2fa ? 'Đang bật' : 'Đang tắt'}
+              {policy.require2fa ? t('staff.on') : t('staff.off')}
               <span className={'flex w-12 rounded-full p-1 ' + (policy.require2fa ? 'justify-end bg-primary' : 'bg-muted')}>
                 <span className="size-5 rounded-full bg-surface" />
               </span>
@@ -71,41 +83,43 @@ export function Staff() {
         )}
       </Panel>
       <Panel>
-        <Filters search={search} placeholder="Tìm trong trang này">
-          <strong>Thành viên {staff.data && '(' + staff.data.total + ')'}</strong>
+        <Filters search={search} placeholder={t('staff.search')}>
+          <strong>
+            {t('staff.members')} {staff.data && '(' + staff.data.total + ')'}
+          </strong>
         </Filters>
         <Table<Member>
           {...staff}
           data={items && staff.data ? { ...staff.data, items } : undefined}
-          empty={q ? 'Không có thành viên phù hợp trong trang này.' : 'Chưa có thành viên.'}
+          empty={q ? t('staff.noResults') : t('staff.empty')}
           cols={[
             {
-              label: 'Thành viên',
+              label: t('staff.members'),
               cell: (m) => (
                 <>
-                  <strong>{m.name || 'Chưa đặt tên'}</strong>
+                  <strong>{m.name || t('staff.unnamed')}</strong>
                   <div className="text-muted">{m.email}</div>
                 </>
               ),
             },
-            { label: 'Vai trò', cell: (m) => roles[m.role] },
+            { label: t('common.role'), cell: (m) => t(`common.${m.role}`) },
             {
-              label: 'Xác thực',
+              label: t('staff.verification'),
               cell: (m) => (
                 <StatusBadge tone={m.twoFactorEnabled ? 'success' : 'warning'}>
-                  {m.twoFactorEnabled ? 'Đã bật 2 lớp' : 'Chưa bật 2 lớp'}
+                  {m.twoFactorEnabled ? t('staff.enabled') : t('staff.disabled')}
                 </StatusBadge>
               ),
             },
-            { label: 'Ngày thêm', cell: (m) => time(m.createdAt) },
+            { label: t('staff.addedOn'), cell: (m) => time(m.createdAt) },
             {
-              label: 'Thao tác',
+              label: t('common.action'),
               cell: (m) =>
                 m.role === 'SUPER' ? (
-                  <span className="text-sm text-muted">Chỉ gỡ được bằng lệnh trên máy chủ.</span>
+                  <span className="text-sm text-muted">{t('staff.cli')}</span>
                 ) : (
                   <Button tone="plain" className="text-danger" onClick={() => open(m)}>
-                    Gỡ
+                    {t('staff.remove')}
                   </Button>
                 ),
             },
@@ -115,67 +129,58 @@ export function Staff() {
       {action === 'add' && (
         <ConfirmDialog
           level={3}
-          title="Thêm quản trị viên"
-          submit="Thêm quản trị viên"
+          title={t('staff.add')}
+          submit={t('staff.add')}
           close={close}
           save={async (input) => {
             await api('staff', input);
             reload();
-            return 'Đã thêm ' + input.email + '.';
+            return t('staff.added', { email: input.email! });
           }}
         >
-          <p>
-            Tài khoản Portal đã xác minh email, có mật khẩu{policy?.require2fa ? ' và đã bật 2 lớp' : ''} sẽ được cấp quyền Quản trị
-            viên, bao gồm xử lý tiền. Bạn có thể gỡ quyền ở đây.
-          </p>
+          <p>{t(policy?.require2fa ? 'staff.addSecure' : 'staff.addHelp')}</p>
           <Field
-            label="Email tài khoản Portal"
+            label={t('staff.email')}
             name="email"
             required
             type="email"
             maxLength={254}
-            placeholder="Ví dụ: an@example.com"
+            placeholder={t('common.emailHint')}
           />
         </ConfirmDialog>
       )}
       {action === 'policy' && policy && (
         <ConfirmDialog
           level={3}
-          title={(policy.require2fa ? 'Tắt' : 'Bật') + ' yêu cầu xác thực 2 lớp?'}
-          submit={policy.require2fa ? 'Tắt yêu cầu 2 lớp' : 'Bật yêu cầu 2 lớp'}
+          title={t(policy.require2fa ? 'staff.disableQuestion' : 'staff.enableQuestion')}
+          submit={policy.require2fa ? t('staff.disable') : t('staff.enable')}
           close={close}
           danger={policy.require2fa}
           save={async (input) => {
             await api('security', { ...input, require2fa: !policy.require2fa }, 'PUT');
             reload();
-            return policy.require2fa ? 'Đã tắt yêu cầu 2 lớp.' : 'Đã bật yêu cầu 2 lớp.';
+            return policy.require2fa ? t('staff.turnedOff') : t('staff.turnedOn');
           }}
         >
           <p>
-            {policy.require2fa
-              ? 'Chỉ cần lộ mật khẩu là người lạ vào được trang này. Ai đã bật 2 lớp vẫn phải nhập mã.'
-              : policy.without2fa + ' người chưa bật 2 lớp sẽ bị đăng xuất và phải bật ở Portal mới vào lại được.'}{' '}
-            Có thể đổi lại bằng công tắc này.
+            {policy.require2fa ? t('staff.risk') : t('staff.signOut', { n: policy.without2fa })} {t('staff.undo')}
           </p>
         </ConfirmDialog>
       )}
       {typeof action === 'object' && (
         <ConfirmDialog
           level={3}
-          title="Gỡ quản trị viên?"
-          submit="Gỡ quản trị viên"
+          title={t('staff.removeQuestion')}
+          submit={t('staff.removeAdmin')}
           danger
           close={close}
           save={async (input) => {
             await api('staff/' + action.id + '/remove', input);
             reload();
-            return 'Đã gỡ ' + action.email + '.';
+            return t('staff.removed', { email: action.email });
           }}
         >
-          <p>
-            <strong>{action.email}</strong> sẽ mất quyền quản trị và bị đăng xuất ngay khỏi trang này. Tài khoản Portal vẫn hoạt
-            động. Bạn có thể thêm lại người này.
-          </p>
+          <p>{t.rich('staff.removeHelp', { email: action.email, b: (text) => <strong>{text}</strong> })}</p>
         </ConfirmDialog>
       )}
     </>

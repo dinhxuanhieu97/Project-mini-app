@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'use-intl';
 import { useSearchParams } from 'next/navigation';
 import { type ReactNode } from 'react';
 import { Button } from './Controls';
@@ -37,6 +38,7 @@ export function Filters({
   search?: (s: string) => void;
   placeholder?: string;
 }) {
+  const t = useTranslations();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 p-4">
       {children}
@@ -47,7 +49,7 @@ export function Filters({
           </span>
           <input
             type="search"
-            aria-label="Tìm kiếm"
+            aria-label={t('common.search')}
             placeholder={placeholder}
             className="pl-10"
             onChange={(e) => search(e.target.value)}
@@ -89,19 +91,21 @@ export function EmptyState({ message }: { message: string }) {
   );
 }
 export function ErrorState({ error, reload }: { error: Error; reload: () => void }) {
+  const t = useTranslations();
   return (
     <div role="alert" className="grid min-h-56 place-content-center justify-items-center gap-4 p-6 text-center">
       <p className="text-danger">{error.message}</p>
       <Button tone="plain" onClick={reload}>
         <Icon name="reload" />
-        Thử lại
+        {t('common.retry')}
       </Button>
     </div>
   );
 }
 export function Skeleton() {
+  const t = useTranslations();
   return (
-    <div role="status" aria-label="Đang tải" className="grid animate-pulse gap-3 p-4">
+    <div role="status" aria-label={t('common.loading')} className="grid animate-pulse gap-3 p-4">
       {[1, 2, 3, 4].map((i) => (
         <div key={i} className="h-44 rounded-control bg-canvas md:h-16" />
       ))}
@@ -110,12 +114,16 @@ export function Skeleton() {
 }
 export type Page<T> = { items: T[]; total: number; page: number; size: number };
 export function Pagination({ total, page, size }: { total: number; page: number; size: number }) {
+  const t = useTranslations();
   const { change } = useFilters(),
     last = Math.ceil(total / size);
   if (!last) return null;
   const pages = [...new Set([1, page - 1, page, page + 1, last].filter((n) => n > 0 && n <= last))];
   return (
-    <nav aria-label="Phân trang" className="flex flex-wrap items-center justify-between gap-2 border-t border-line p-4 text-muted">
+    <nav
+      aria-label={t('common.pages')}
+      className="flex flex-wrap items-center justify-between gap-2 border-t border-line p-4 text-muted"
+    >
       <span>
         {(page - 1) * size + 1}–{Math.min(total, page * size)} / {total}
       </span>
@@ -124,7 +132,7 @@ export function Pagination({ total, page, size }: { total: number; page: number;
           <span className="flex items-center gap-1" key={n}>
             {i > 0 && n > pages[i - 1]! + 1 && '…'}
             <Button
-              aria-label={'Trang ' + n}
+              aria-label={t('common.page', { n })}
               aria-current={page === n ? 'page' : undefined}
               tone={page === n ? 'soft' : 'quiet'}
               onClick={() => {
@@ -176,7 +184,10 @@ export function Table<T extends { id: string }>({
               key={item.id}
             >
               {cols.map((c) => (
-                <td key={c.label} className={'min-w-0 align-middle md:px-4 md:py-4 ' + (c.right ? 'text-right tabular-nums' : '')}>
+                <td
+                  key={c.label}
+                  className={'min-w-0 align-middle md:px-4 md:py-4 ' + (c.right ? 'text-right tabular-nums' : '')}
+                >
                   <span aria-hidden className="mb-1 block text-xs font-medium text-muted md:hidden">
                     {c.label}
                   </span>

@@ -1,16 +1,25 @@
 'use client';
+import { useTranslations, useLocale } from 'use-intl';
+import { LocaleSwitch } from '../../components/ui/LocaleSwitch';
 import { useContext, useState } from 'react';
 import { api, Portal, RequestError } from '../../lib/client';
 import { Field, PasswordField, Button, OtpField, ErrorBox } from '../../components/ui/Controls';
 import { Brand } from '../../components/ui/Icon';
 export function Settings() {
+  const t = useTranslations();
   return (
     <a href={useContext(Portal)} target="_blank" rel="noreferrer" className="font-semibold text-primary underline">
-      Cài đặt trên Portal
+      {t('auth.settings')}
     </a>
   );
 }
-export function Login({ email, success }: { email?: string; success?: () => void | Promise<void> }) {
+type LoginProps = { email?: string; success?: () => void | Promise<void> };
+export function Login(props: LoginProps) {
+  const [draft, setDraft] = useState('');
+  return <LoginForm key={useLocale()} {...props} draft={draft} setDraft={setDraft} />;
+}
+function LoginForm({ email, success, draft, setDraft }: LoginProps & { draft: string; setDraft: (value: string) => void }) {
+  const t = useTranslations();
   const [otp, step] = useState(false),
     [busy, setBusy] = useState(false),
     [error, fail] = useState<RequestError>();
@@ -39,39 +48,34 @@ export function Login({ email, success }: { email?: string; success?: () => void
       }}
     >
       <fieldset className="grid min-w-0 gap-5" disabled={busy}>
-        {otp && (
-          <p>
-            Nhập mã xác thực của <strong>{email || 'tài khoản vừa nhập'}</strong>.
-          </p>
-        )}
+        {otp && <p>{t.rich('auth.verify', { account: email || t('auth.account'), b: (text) => <strong>{text}</strong> })}</p>}
         <div className={otp ? 'hidden' : 'grid gap-4'}>
           <Field
-            label="Email"
+            label={t('auth.email')}
             name="email"
             type="email"
             autoComplete="username"
-            placeholder="Ví dụ: an@example.com"
+            placeholder={t('common.emailHint')}
             required
             maxLength={254}
-            defaultValue={email}
+            defaultValue={email ?? draft}
+            onChange={(e) => setDraft(e.currentTarget.value)}
             readOnly={!!email}
           />
-          <PasswordField label="Mật khẩu" />
+          <PasswordField label={t('auth.password')} />
         </div>
         {otp && <OtpField />}
         {error && (
           <ErrorBox>
             {error.code === 'STAFF_2FA_REQUIRED' ? (
-              <>
-                Đội ngũ yêu cầu xác thực 2 lớp. Mở <Settings />, bật xác thực 2 lớp rồi đăng nhập lại.
-              </>
+              <>{t.rich('auth.required', { settings: () => <Settings /> })}</>
             ) : (
               error.message
             )}
           </ErrorBox>
         )}
         <Button type="submit" disabled={busy}>
-          {busy ? 'Đang kiểm tra…' : otp ? 'Xác nhận mã' : 'Đăng nhập'}
+          {busy ? t('auth.checking') : otp ? t('auth.confirm') : t('common.login')}
         </Button>
         {otp && (
           <Button
@@ -81,20 +85,22 @@ export function Login({ email, success }: { email?: string; success?: () => void
               fail(undefined);
             }}
           >
-            Quay lại
+            {t('auth.back')}
           </Button>
         )}
+        <LocaleSwitch disabled={busy} />
       </fieldset>
     </form>
   );
 }
 export function LoginPage() {
+  const t = useTranslations();
   return (
     <main className="grid min-h-dvh place-items-center p-4">
-      <section className="w-full max-w-md rounded-panel border border-line bg-surface p-6 shadow-sm sm:p-9">
+      <section className="min-w-0 w-full max-w-md rounded-panel border border-line bg-surface p-4 shadow-sm sm:p-9">
         <Brand />
-        <h1 className="mt-8 text-2xl font-bold">Đăng nhập</h1>
-        <p className="mt-1 mb-6 text-muted">Dành cho đội vận hành nền tảng.</p>
+        <h1 className="mt-8 text-2xl font-bold">{t('common.login')}</h1>
+        <p className="mt-1 mb-6 text-muted">{t('auth.intro')}</p>
         <Login />
       </section>
     </main>

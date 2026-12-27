@@ -42,3 +42,53 @@ it('đăng nhập chỉ trả cookie phiên HttpOnly riêng, chuyển đúng IP 
   expect(api.mock.calls[0]?.[0]).toMatch(/\/v1\/platform\/auth\/login$/);
   expect(new Headers(api.mock.calls[0]?.[1]?.headers).get('x-forwarded-for')).toBe('192.0.2.1');
 });
+
+it.each([
+  ['en', 'en'],
+  ['zh-CN', 'zh-CN'],
+  ['bad', 'vi'],
+  [undefined, 'vi'],
+])('đăng nhập với cookie %s chỉ gửi x-locale đã kiểm', async (cookie, locale) => {
+  const api = jest.spyOn(global, 'fetch').mockResolvedValue(
+    Response.json({
+      accessToken: randomUUID(),
+      refreshToken: randomUUID(),
+      user: { locale: 'zh-CN' },
+    }),
+  );
+  const req = new NextRequest('https://admin.test/api/auth/login', {
+    method: 'POST',
+    body: '{}',
+    headers: {
+      origin: 'https://admin.test',
+      host: 'admin.test',
+      cookie: 'portal.locale=en' + (cookie ? '; admin.locale=' + cookie : ''),
+    },
+  });
+  const res = await handle(req, 'platform/auth/login');
+  expect(new Headers(api.mock.calls[0]?.[1]?.headers).get('x-locale')).toBe(locale);
+  expect(api).toHaveBeenCalledTimes(1);
+  expect(await res.json()).toEqual({ ok: true });
+  if (!cookie)
+    expect(res.cookies.get('admin.locale')).toMatchObject({
+      value: 'zh-CN',
+      maxAge: 31536000,
+      sameSite: 'lax',
+      secure: true,
+      path: '/',
+    });
+  else expect(res.cookies.get('admin.locale')).toBeUndefined();
+});
+
+it('hai yêu cầu song song nhận câu lỗi BFF riêng theo cookie', async () => {
+  const messages = await Promise.all(
+    ['en', 'zh-CN'].map(async (locale) => {
+      const req = new NextRequest('https://admin.test/api/auth/login', {
+        method: 'POST',
+        headers: { cookie: 'admin.locale=' + locale },
+      });
+      return (await (await handle(req, 'platform/auth/login')).json()).message;
+    }),
+  );
+  expect(messages).toEqual(['Invalid request origin.', '请求来源无效。']);
+});

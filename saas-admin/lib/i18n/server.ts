@@ -1,0 +1,8 @@
+import { cookies } from 'next/headers';
+import { LOCALE_COOKIE, pickLocale } from './locales';
+import { translator } from './messages';
+
+export const getLocale = async () => pickLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+export async function pageTitle(key: 'common.login' | 'shell.topups' | 'shell.invoices' | 'shell.staff' | 'shell.audit') {
+  return { title: translator(await getLocale())(key) };
+}

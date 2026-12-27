@@ -1,44 +1,51 @@
 'use client';
+import { useTranslations, useLocale } from 'use-intl';
+import { useFormat } from '../../lib/i18n/provider';
+import { LocalePicker } from '../ui/LocaleSwitch';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, type ReactNode } from 'react';
 import { Session, api, useData } from '../../lib/client';
-import { type Me, menuFor, roles, time } from '../../lib/rules';
+import { type Me, menuFor } from '../../lib/rules';
 import { Login } from '../../features/auth/Login';
 import { Button, Dialog, Toast } from '../ui/Controls';
 import { ErrorState, Skeleton, EmptyState } from '../ui/List';
 import { Icon, Brand } from '../ui/Icon';
 
 function Clock() {
+  const t = useTranslations();
+  const { time } = useFormat();
   const [date, set] = useState('');
   useEffect(() => {
     const tick = () => set(time(new Date().toISOString()));
     tick();
     const timer = setInterval(tick, 10000);
     return () => clearInterval(timer);
-  }, []);
+  }, [time]);
   return (
     <span className="hidden items-center gap-2 tabular-nums text-muted sm:flex">
       <Icon name="history" />
-      {date} · Việt Nam
+      {date} · {t('shell.country')}
     </span>
   );
 }
 function Counts({ version, href }: { version: number; href: string }) {
+  const t = useTranslations();
   const topups = href === '/payments/review';
   const { data, error } = useData<unknown[] | { pending: number; overdue: number }>(
     topups ? 'topups?status=open' : 'invoices/summary',
     version,
   );
-  if (error) return <span title="Chưa tải được số lượng">—</span>;
+  if (error) return <span title={t('shell.noCounts')}>—</span>;
   if (!data) return null;
   const n = Array.isArray(data) ? data.length : data.pending,
     overdue = !Array.isArray(data) && data.overdue;
   return (
     <span
-      title={overdue ? overdue + ' hóa đơn quá 1 ngày' : undefined}
+      title={overdue ? t('shell.late', { n: overdue }) : undefined}
       className={
-        'ml-auto rounded-full px-2 py-0.5 text-xs font-bold ' + (overdue ? 'bg-warning-soft text-warning' : 'bg-canvas text-muted')
+        'ml-auto rounded-full px-2 py-0.5 text-xs font-bold ' +
+        (overdue ? 'bg-warning-soft text-warning' : 'bg-canvas text-muted')
       }
     >
       {n}
@@ -47,6 +54,7 @@ function Counts({ version, href }: { version: number; href: string }) {
   );
 }
 export function Shell({ children }: { children: ReactNode }) {
+  const t = useTranslations();
   const path = usePathname();
   const [me, set] = useState<Me>(),
     [error, fail] = useState<Error>(),
@@ -55,6 +63,10 @@ export function Shell({ children }: { children: ReactNode }) {
     [open, drawer] = useState(false),
     [message, notify] = useState(''),
     [version, bump] = useState(0);
+  const locale = useLocale();
+  useEffect(() => {
+    notify('');
+  }, [locale]);
   function load() {
     fail(undefined);
     api<Me>('me')
@@ -70,7 +82,10 @@ export function Shell({ children }: { children: ReactNode }) {
         else fail(err);
       });
   }
-  useEffect(load, []);
+  useEffect(() => {
+    if (!me) load();
+    else fail(undefined);
+  }, [locale]);
   useEffect(() => {
     if (!me) return;
     const end = () => expire(true);
@@ -89,10 +104,10 @@ export function Shell({ children }: { children: ReactNode }) {
     return (
       <div className="flex min-h-full flex-col gap-8">
         <Brand compact={small} />
-        <nav className="grid gap-6" aria-label="Điều hướng chính">
+        <nav className="grid gap-6" aria-label={t('shell.nav')}>
           {[...new Set(nav.map((n) => n.group))].map((group) => (
             <div key={group} className="grid gap-1">
-              {!small && <h2 className="mb-1 px-3 text-xs font-semibold tracking-wider text-muted uppercase">{group}</h2>}
+              {!small && <h2 className="mb-1 px-3 text-xs font-semibold tracking-wider text-muted uppercase">{t(group)}</h2>}
               {nav
                 .filter((n) => n.group === group)
                 .map((n) => (
@@ -100,8 +115,8 @@ export function Shell({ children }: { children: ReactNode }) {
                     key={n.href}
                     href={n.href}
                     prefetch={false}
-                    title={n.label}
-                    aria-label={n.label}
+                    title={t(n.label)}
+                    aria-label={t(n.label)}
                     onClick={() => drawer(false)}
                     aria-current={n === here ? 'page' : undefined}
                     className={
@@ -112,8 +127,8 @@ export function Shell({ children }: { children: ReactNode }) {
                     <Icon name={n.icon} />
                     {!small && (
                       <>
-                        {n.label}
-                        {group === 'Tiền' && <Counts version={version} href={n.href} />}
+                        {t(n.label)}
+                        {group === 'shell.money' && <Counts version={version} href={n.href} />}
                       </>
                     )}
                   </Link>
@@ -130,8 +145,8 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
           <Button
             tone="quiet"
-            aria-label="Đăng xuất"
-            title="Đăng xuất"
+            aria-label={t('common.logout')}
+            title={t('common.logout')}
             onClick={async () => {
               try {
                 await api('auth/logout', {});
@@ -143,7 +158,7 @@ export function Shell({ children }: { children: ReactNode }) {
             }}
           >
             <Icon name="logout" />
-            {!small && 'Đăng xuất'}
+            {!small && t('common.logout')}
           </Button>
         </div>
       </div>
@@ -168,7 +183,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {side(compact)}
       </aside>
       {open && (
-        <Dialog drawer title="Menu" close={() => drawer(false)}>
+        <Dialog drawer title={t('shell.menu')} close={() => drawer(false)}>
           {side(false)}
         </Dialog>
       )}
@@ -177,38 +192,39 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2">
             <Button
               tone="plain"
-              aria-label={compact ? 'Mở rộng menu' : 'Thu gọn menu'}
+              aria-label={compact ? t('shell.expand') : t('shell.collapse')}
               className="max-lg:hidden"
               onClick={() => collapse(!compact)}
             >
               <Icon name="menu" />
             </Button>
-            <Button tone="plain" className="lg:hidden" aria-label="Mở menu" onClick={() => drawer(true)}>
+            <Button tone="plain" className="lg:hidden" aria-label={t('shell.open')} onClick={() => drawer(true)}>
               <Icon name="menu" />
             </Button>
-            <span className="hidden text-muted sm:inline">{here?.group || 'Quản trị'} /</span>
-            <strong className="hidden sm:inline">{here?.label || 'Phân quyền'}</strong>
+            <span className="hidden text-muted sm:inline">{t(here?.group ?? 'shell.admin')} /</span>
+            <strong className="hidden sm:inline">{t(here?.label ?? 'shell.access')}</strong>
             <div className="sm:hidden">
               <Brand />
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
             <Clock />
             <span className="flex items-center gap-2 font-semibold text-primary">
               <Icon name="shield" />
-              {roles[me.role]}
+              {t(`common.${me.role}`)}
             </span>
+            <LocalePicker />
           </div>
         </header>
         <main className="mx-auto grid max-w-screen-2xl min-w-0 gap-5 px-3 pt-3 pb-12 sm:px-6">
           {error && <ErrorState error={error} reload={() => fail(undefined)} />}
-          {here ? children : <EmptyState message="Bạn cần vai trò Quản trị cao nhất để xem trang này." />}
+          {here ? children : <EmptyState message={t('shell.restricted')} />}
         </main>
       </div>
       {message && <Toast message={message} close={() => notify('')} />}
       {expired && (
-        <Dialog title="Phiên đã hết">
-          <p className="mb-4">Đăng nhập lại để tiếp tục. Nội dung đang nhập vẫn được giữ.</p>
+        <Dialog title={t('shell.expired')}>
+          <p className="mb-4">{t('shell.resume')}</p>
           <Login
             email={me.email}
             success={async () => {
@@ -222,7 +238,7 @@ export function Shell({ children }: { children: ReactNode }) {
             }}
           />
           <Button tone="quiet" className="mt-3" onClick={() => location.replace('/login')}>
-            Bỏ bản nháp và thoát
+            {t('shell.discard')}
           </Button>
         </Dialog>
       )}

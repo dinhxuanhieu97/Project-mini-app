@@ -53,6 +53,14 @@
   input::placeholder {
     color: var(--color-muted);
   }
+  @media (width < 400px) {
+    input::placeholder {
+      font-size: 14px;
+    }
+    select {
+      text-overflow: ellipsis;
+    }
+  }
   input[type='date'] {
     display: block;
     appearance: none;

@@ -1,0 +1,22 @@
+{
+  "topups": "Khoản nạp",
+  "invoices": "Hóa đơn",
+  "staff": "Đội ngũ",
+  "audit": "Nhật ký",
+  "money": "Tiền",
+  "internal": "Nội bộ",
+  "country": "Việt Nam",
+  "noCounts": "Chưa tải được số lượng",
+  "late": "{n} hóa đơn quá 1 ngày",
+  "nav": "Điều hướng chính",
+  "menu": "Menu",
+  "expand": "Mở rộng menu",
+  "collapse": "Thu gọn menu",
+  "open": "Mở menu",
+  "admin": "Quản trị",
+  "access": "Phân quyền",
+  "restricted": "Bạn cần vai trò Quản trị cao nhất để xem trang này.",
+  "expired": "Phiên đã hết",
+  "resume": "Đăng nhập lại để tiếp tục. Nội dung đang nhập vẫn được giữ.",
+  "discard": "Bỏ bản nháp và thoát"
+}

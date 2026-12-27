@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl';
 const paths = {
   wallet: 'M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8m0 4h-5v4h5',
   invoice: 'M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21V3Zm4 5h6m-6 4h5',
@@ -31,6 +32,7 @@ export function Icon({ name }: { name: keyof typeof paths }) {
   );
 }
 export function Brand({ compact = false }: { compact?: boolean }) {
+  const t = useTranslations();
   return (
     <div className="flex items-center gap-3">
       <span className="grid size-11 shrink-0 place-items-center rounded-card bg-primary text-surface">
@@ -39,7 +41,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <div>
           <strong className="text-base">Mini App</strong>
-          <div className="text-xs font-semibold text-primary">Quản trị nền tảng</div>
+          <div className="text-xs font-semibold text-primary">{t('common.title')}</div>
         </div>
       )}
     </div>

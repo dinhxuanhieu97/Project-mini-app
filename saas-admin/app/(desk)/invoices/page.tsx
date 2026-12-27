@@ -1,3 +1,4 @@
 import { Invoices } from '../../../features/money/Invoices';
-export const metadata = { title: 'Hóa đơn' };
+import { pageTitle } from '../../../lib/i18n/server';
+export const generateMetadata = () => pageTitle('shell.invoices');
 export default Invoices;

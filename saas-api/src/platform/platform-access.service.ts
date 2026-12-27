@@ -34,10 +34,10 @@ export class PlatformAccessService {
   constructor(private readonly db: DbService, private readonly auth: AuthService, private readonly twoFactor: TwoFactorService) {}
 
   async login(body: unknown, ip: string, ua?: string) {
-    const { accessToken, refreshToken, expiresIn, refreshExpiresIn, remember } = await this.auth.login(body, ua, ip,
+    const { user, accessToken, refreshToken, expiresIn, refreshExpiresIn, remember } = await this.auth.login(body, ua, ip,
       async (c, id) => { await c.query("SELECT platform_note('auth.login','user',$1,'Đăng nhập quản trị')", [id]); },
       (id, fn) => this.db.withPlatform(id, ip, fn));
-    return { accessToken, refreshToken, expiresIn, refreshExpiresIn, remember };
+    return { user: { locale: user.locale }, accessToken, refreshToken, expiresIn, refreshExpiresIn, remember };
   }
 
   logout(a: PlatformContext) {

@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'use-intl';
 import { useState } from 'react';
 import { useData } from '../../lib/client';
 import { Button } from '../../components/ui/Controls';
@@ -20,6 +21,7 @@ export function MoneyList<T extends { id: string }>({
   empty: string;
   notice?: (rows: T[]) => React.ReactNode;
 }) {
+  const t = useTranslations();
   const { params, page, change } = useFilters();
   const status = tabs.find(([k]) => k === params.get('status'))?.[0] ?? tabs[0]![0];
   const [q, set] = useState('');
@@ -51,13 +53,13 @@ export function MoneyList<T extends { id: string }>({
         </div>
       </Filters>
       {data && notice?.(data)}
-      {data?.length === limit && <p className="px-4 pb-3 text-muted">Danh sách tải tối đa {limit} dòng, tìm kiếm cũng chỉ trong số này.</p>}
+      {data?.length === limit && <p className="px-4 pb-3 text-muted">{t('common.limit', { limit })}</p>}
       <Table
         cols={cols(reload)}
         data={data && { items: rows.slice((current - 1) * size, current * size), total: rows.length, page: current, size }}
         error={error}
         reload={reload}
-        empty={q ? 'Không tìm thấy kết quả. Hãy thử từ khóa khác.' : empty}
+        empty={q ? t('common.noMatch') : empty}
       />
     </Panel>
   );

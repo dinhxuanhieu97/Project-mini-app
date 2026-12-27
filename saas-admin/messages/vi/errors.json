@@ -1,0 +1,13 @@
+{
+  "signIn": "Vui lòng đăng nhập lại",
+  "upstream": "Không kết nối được với máy chủ",
+  "unavailable": "Không kết nối được với máy chủ. Vui lòng thử lại.",
+  "origin": "Nguồn yêu cầu không hợp lệ.",
+  "large": "Nội dung quá dài.",
+  "network": "Mất kết nối. Kiểm tra mạng rồi thử lại.",
+  "noResponse": "Máy chủ không trả lời. Vui lòng thử lại.",
+  "expired": "Phiên đã hết. Đăng nhập lại để tiếp tục.",
+  "read": "Không tải được dữ liệu. Vui lòng thử lại.",
+  "write": "Chưa xác định được kết quả. Kiểm tra danh sách trước khi gửi lại.",
+  "failed": "Không thực hiện được. Vui lòng thử lại."
+}

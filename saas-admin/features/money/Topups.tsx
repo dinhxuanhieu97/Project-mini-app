@@ -1,14 +1,18 @@
 'use client';
+import { useTranslations, useLocale } from 'use-intl';
+import { useFormat } from '../../lib/i18n/provider';
 import { useEffect, useState } from 'react';
 import { api, useSession } from '../../lib/client';
-import { number, time, vnd } from '../../lib/rules';
 import { Button, Field, Label, ErrorBox } from '../../components/ui/Controls';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Heading, StatusBadge } from '../../components/ui/List';
-import { codesIn, normalizeCode, type PlatformTopup as Tx, REVIEW_TEXT, RESOLUTION_TEXT } from './platform';
+import { codesIn, normalizeCode, type PlatformTopup as Tx } from './platform';
 import { MoneyList } from './List';
 type Wallet = { topupCode: string; merchantName: string };
 function Resolve({ t, reload, close }: { t: Tx; reload: () => void; close: () => void }) {
+  const text = useTranslations();
+  const { time, number, vnd } = useFormat();
+  const locale = useLocale();
   const codes = codesIn(t.content);
   const [mode, choose] = useState('assign'),
     [code, set] = useState(codes.length === 1 ? codes[0]! : '');
@@ -37,56 +41,56 @@ function Resolve({ t, reload, close }: { t: Tx; reload: () => void; close: () =>
       active = false;
       clearTimeout(timer);
     };
-  }, [normalized, assign]);
+  }, [normalized, assign, locale]);
   const ready = shop && shop.topupCode === normalized;
-  const verb = assign ? 'Cộng' : mode === 'REFUNDED' ? 'Ghi đã hoàn' : 'Bỏ qua';
+  const amount = vnd(t.amount);
+  const submit =
+    assign && ready
+      ? text('topups.addShop', { amount, name: shop.merchantName })
+      : text(assign ? 'topups.add' : mode === 'REFUNDED' ? 'topups.refund' : 'topups.ignore', { amount });
   return (
     <ConfirmDialog
       level={2}
       kind="note"
-      title="Xử lý khoản nạp"
-      submit={verb + ' ' + vnd(t.amount) + (assign && ready ? ' cho ' + shop.merchantName : '')}
+      title={text('topups.resolve')}
+      submit={submit}
       disabled={assign && !ready}
       close={close}
       save={async (input) => {
         const url = 'topups/' + t.id + '/';
         if (assign) {
-          if (!ready) throw Error('Kiểm tra lại mã nạp.');
+          if (!ready) throw Error(text('topups.check'));
           const r = await api<{ merchantName: string; balance: number }>(url + 'assign', { ...input, code: shop.topupCode });
           reload();
-          return 'Đã cộng ' + vnd(t.amount) + ' cho ' + r.merchantName + '. Số dư mới ' + number(r.balance) + ' Credit.';
+          return text('topups.added', { amount, name: r.merchantName, balance: number(r.balance) });
         }
         await api(url + 'close', { ...input, resolution: mode });
         reload();
-        return 'Đã xử lý ' + vnd(t.amount) + ' · ' + (mode === 'REFUNDED' ? 'Đã hoàn tiền' : 'Bỏ qua');
+        return text('topups.closed', { amount, result: text(mode === 'REFUNDED' ? 'topups.REFUNDED' : 'topups.IGNORED') });
       }}
     >
       <div className="rounded-control bg-canvas p-3">
         <strong>{vnd(t.amount)}</strong> · {time(t.transactionAt)}
-        <p>{t.content || '(trống)'}</p>
+        <p>{t.content || text('topups.blank')}</p>
         {t.referenceCode}
       </div>
-      <Label title="Cách xử lý">
+      <Label title={text('topups.method')}>
         <select value={mode} onChange={(e) => choose(e.target.value)}>
-          <option value="assign">Cộng vào ví cửa hàng</option>
-          <option value="REFUNDED">Đã hoàn tiền cho người chuyển</option>
-          <option value="IGNORED">Bỏ qua (không phải tiền nạp)</option>
+          <option value="assign">{text('topups.assign')}</option>
+          <option value="REFUNDED">{text('topups.refunded')}</option>
+          <option value="IGNORED">{text('topups.ignoreOption')}</option>
         </select>
       </Label>
       {assign ? (
         <>
           <Field
-            label="Mã nạp của cửa hàng"
+            label={text('topups.code')}
             required
             value={code}
             onChange={(e) => set(e.target.value)}
-            placeholder="Ví dụ: NAP1A2B3C4D5E"
+            placeholder={text('topups.example')}
           />
-          {codes.length > 1 && (
-            <p>
-              Có {codes.length} mã · {codes.join(', ')}. Hỏi cửa hàng để chọn đúng mã.
-            </p>
-          )}
+          {codes.length > 1 && <p>{text('topups.codes', { n: codes.length, list: codes.join(', ') })}</p>}
           {error ? (
             <ErrorBox>{error}</ErrorBox>
           ) : (
@@ -96,71 +100,67 @@ function Resolve({ t, reload, close }: { t: Tx; reload: () => void; close: () =>
                   {shop.merchantName} · +{number(Math.floor(t.amount / 1000))} Credit
                 </strong>
               ) : normalized ? (
-                'Đang tra ví…'
+                text('topups.lookup')
               ) : (
-                'Nhập NAP và 10 ký tự của mã nạp.'
+                text('topups.enter')
               )}
             </div>
           )}
-          <p>
-            Khoản nạp sẽ chuyển sang Đã xử lý. Không thể đảo trực tiếp. Nếu gán nhầm, báo kế toán và điều chỉnh riêng ở hai cửa
-            hàng.
-          </p>
+          <p>{text('topups.warning')}</p>
         </>
       ) : (
-        <p>
-          Khoản nạp sẽ đóng, không cộng vào ví. Thao tác này không chuyển tiền và không thể mở lại ở đây. Nếu ghi nhầm, liên hệ kế
-          toán.
-        </p>
+        <p>{text('topups.closeWarning')}</p>
       )}
     </ConfirmDialog>
   );
 }
 export function Topups() {
+  const text = useTranslations();
+  const { time, vnd } = useFormat();
   const { me } = useSession();
   const [selected, select] = useState<{ t: Tx; reload: () => void }>();
   return (
     <>
-      <Heading title="Khoản nạp cần xử lý" detail="Tiền đã nhận nhưng chưa tự động khớp với ví cửa hàng." />
+      <Heading title={text('topups.title')} detail={text('topups.intro')} />
       <MoneyList<Tx>
         resource="topups"
         tabs={[
-          ['open', 'Cần xử lý'],
-          ['done', 'Đã xử lý'],
+          ['open', text('topups.open')],
+          ['done', text('topups.done')],
         ]}
         match={(t) => [t.content, t.referenceCode, t.accountNumber, t.amount, t.merchantName, t.note, t.resolvedBy].join(' ')}
-        placeholder="Tìm nội dung, mã…"
-        empty="Không có khoản nạp trong mục này."
+        placeholder={text('topups.find')}
+        empty={text('topups.empty')}
         cols={(reload) => [
           {
-            label: 'Giao dịch',
+            label: text('topups.transaction'),
             cell: (t) => (
               <>
                 <strong>{time(t.transactionAt)}</strong>
-                <p className="text-muted">{t.referenceCode || 'Không có mã tham chiếu'}</p>
+                <p className="text-muted">{t.referenceCode || text('topups.noRef')}</p>
               </>
             ),
           },
           {
-            label: 'Nội dung',
+            label: text('topups.content'),
             cell: (t) => (
               <>
-                {t.content || '(trống)'}
-                <p className="text-muted">TK nhận · {t.accountNumber}</p>
+                {t.content || text('topups.blank')}
+                <p className="text-muted">{text('topups.account', { account: t.accountNumber })}</p>
               </>
             ),
           },
-          { label: 'Số tiền', right: true, cell: (t) => <strong>{vnd(t.amount)}</strong> },
+          { label: text('topups.amount'), right: true, cell: (t) => <strong>{vnd(t.amount)}</strong> },
           {
-            label: 'Trạng thái',
+            label: text('common.status'),
             cell: (t) => (
               <StatusBadge tone={t.resolution ? 'success' : 'warning'}>
-                {t.resolution ? RESOLUTION_TEXT[t.resolution] : REVIEW_TEXT[t.review]}
+                {text(`topups.${t.resolution ?? t.review}`)}
               </StatusBadge>
             ),
           },
           {
-            label: 'Xử lý',
+            label: text('topups.process'),
             cell: (t) =>
               t.resolution ? (
                 <>
@@ -173,7 +173,7 @@ export function Topups() {
               ) : (
                 me.permissions.includes('money.settle') && (
                   <Button tone="soft" onClick={() => select({ t, reload })}>
-                    Xử lý
+                    {text('topups.process')}
                   </Button>
                 )
               ),

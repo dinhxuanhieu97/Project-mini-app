@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations, useLocale } from 'use-intl';
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { useSession } from '../../lib/client';
 import { confirmation } from '../../lib/rules';
@@ -25,19 +26,22 @@ export function ConfirmDialog({
   disabled?: boolean;
   danger?: boolean;
 }) {
+  const t = useTranslations();
   const { me, done } = useSession();
   const fields = confirmation(level, me.twoFactorEnabled, kind);
   const [busy, setBusy] = useState(false),
     [error, fail] = useState('');
+  const locale = useLocale();
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
+    fail('');
     function clear() {
       fail('');
       for (const field of ref.current!.querySelectorAll<HTMLInputElement>('[name=password],[name=otp]')) field.value = '';
     }
     window.addEventListener('expired', clear);
     return () => window.removeEventListener('expired', clear);
-  }, []);
+  }, [locale]);
   return (
     <Dialog title={title} close={close} busy={busy}>
       <form
@@ -64,22 +68,22 @@ export function ConfirmDialog({
           {children}
           {fields.includes('reason') && (
             <Field
-              label="Lý do"
+              label={t('common.reason')}
               name="reason"
               required
               pattern=".*\S.*"
               maxLength={300}
-              placeholder={level === 3 ? 'Ví dụ: thay đổi phân công trực' : 'Ví dụ: ghi nhầm số 12 thành 21'}
+              placeholder={level === 3 ? t('common.reasonTeam') : t('common.reasonInvoice')}
             />
           )}
           {fields.includes('note') && (
             <Field
-              label="Ghi chú"
+              label={t('common.note')}
               name="note"
               required
               pattern=".*\S.*"
               maxLength={300}
-              placeholder="Ví dụ: đã đối chiếu biên lai"
+              placeholder={t('common.noteExample')}
             />
           )}
           {fields.includes('password') && <PasswordField />}
@@ -87,10 +91,10 @@ export function ConfirmDialog({
           {error && <ErrorBox>{error}</ErrorBox>}
           <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
             <Button tone="plain" onClick={close}>
-              Giữ nguyên
+              {t('common.keep')}
             </Button>
             <Button type="submit" tone={danger ? 'danger' : 'primary'} disabled={disabled || busy}>
-              {busy ? 'Đang lưu…' : submit}
+              {busy ? t('common.save') : submit}
             </Button>
           </div>
         </fieldset>

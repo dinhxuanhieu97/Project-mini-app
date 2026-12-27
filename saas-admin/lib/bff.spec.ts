@@ -94,3 +94,17 @@ it('làm mới xong mà lệnh sau lỗi mạng vẫn trả token mới để gh
   expect(r.status).toBe(502);
   expect(r.tokens).toEqual(pair);
 });
+
+it.each(['vi', 'en', 'zh-CN'] as const)('proxy, làm mới, thử lại và đăng xuất đều gửi %s', async (locale) => {
+  const seen: (string | null)[] = [];
+  const fetchFn: typeof fetch = async (url, init) => {
+    seen.push(new Headers(init?.headers).get('x-locale'));
+    if (String(url).endsWith('refresh')) return Response.json({ accessToken: randomUUID(), refreshToken: randomUUID() });
+    return seen.length === 1 ? Response.json({ code: 'UNAUTHENTICATED' }, { status: 401 }) : Response.json({ ok: true });
+  };
+  const deps = { apiUrl, fetchFn, refresh: createRefresher(apiUrl, fetchFn) };
+  const input = { locale, accessToken: randomUUID(), refreshToken: randomUUID() };
+  await forward(deps, { ...input, method: 'GET', path: 'platform/me' });
+  await forward(deps, { ...input, method: 'POST', path: 'platform/auth/logout' });
+  expect(seen).toEqual([locale, locale, locale, locale]);
+});

@@ -1,0 +1,22 @@
+{
+  "topups": "充值",
+  "invoices": "发票",
+  "staff": "团队",
+  "audit": "操作日志",
+  "money": "资金",
+  "internal": "内部管理",
+  "country": "越南",
+  "noCounts": "无法加载数量",
+  "late": "{n} 张发票已等待超过一天",
+  "nav": "主导航",
+  "menu": "菜单",
+  "expand": "展开菜单",
+  "collapse": "收起菜单",
+  "open": "打开菜单",
+  "admin": "管理",
+  "access": "权限",
+  "restricted": "只有超级管理员才能查看此页面。",
+  "expired": "登录已过期",
+  "resume": "请重新登录以继续。已保留您输入的内容。",
+  "discard": "放弃草稿并退出"
+}

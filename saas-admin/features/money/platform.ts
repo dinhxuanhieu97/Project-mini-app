@@ -1,3 +1,5 @@
+import type { Translate } from '../../lib/i18n/messages';
+import type { Format } from '../../lib/i18n/format';
 export interface BillingProfile {
   buyerType: 'company' | 'personal';
   taxCode: string | null;
@@ -32,10 +34,6 @@ export interface PlatformInvoice extends Invoice {
 
 export type RevisionAction = 'REPLACED' | 'CORRECTED';
 
-/** Ngày hôm nay theo giờ Việt Nam, dạng YYYY-MM-DD (ô ngày xuất hóa đơn). */
-export function todayVn(now = new Date()): string {
-  return new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
-}
 export interface PlatformTopup {
   id: string;
   amount: number;
@@ -52,19 +50,6 @@ export interface PlatformTopup {
   note: string | null;
 }
 
-export const REVIEW_TEXT: Record<PlatformTopup['review'], string> = {
-  UNMATCHED: 'Không có mã nạp',
-  AMBIGUOUS: 'Chứa mã của nhiều cửa hàng',
-  OTHER_ACCOUNT: 'Vào tài khoản khác',
-  TOO_SMALL: 'Dưới 1.000đ, không đổi được Credit',
-};
-
-export const RESOLUTION_TEXT: Record<NonNullable<PlatformTopup['resolution']>, string> = {
-  ASSIGNED: 'Đã cộng cho cửa hàng',
-  REFUNDED: 'Đã hoàn tiền',
-  IGNORED: 'Bỏ qua',
-};
-
 /** Mã nạp gõ tay: bỏ khoảng trắng và dấu, viết hoa. null nếu không đúng dạng NAP + 10 ký tự. */
 export function normalizeCode(input: string): string | null {
   const t = input.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -77,13 +62,8 @@ export function codesIn(content: string): string[] {
   return [...new Set([...compact.matchAll(/(?=NAP([0-9A-F]{10}))/g)].map((m) => `NAP${m[1]}`))];
 }
 
-export const REVISION_TEXT: Record<RevisionAction, string> = {
-  REPLACED: 'Bị thay thế bởi hóa đơn hiện tại',
-  CORRECTED: 'Sửa số ghi nhầm',
-};
+export const invoiceRef = (t: Translate, f: Format, series: string, no: string, issuedOn: string) =>
+  t('invoices.ref', { no, series, date: f.day(issuedOn) });
 
-/** "số 1, ký hiệu 1C26TAA, ngày 06/12/2026". */
-export const invoiceRef = (series: string, no: string, issuedOn: string) =>
-  `số ${no}, ký hiệu ${series}, ngày ${new Date(issuedOn).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`;
-
-export const vatText = (rate: number | null) => (rate === null ? 'Không chịu thuế' : `VAT ${rate.toLocaleString('vi-VN')}%`);
+export const vatText = (t: Translate, f: Format, rate: number | null) =>
+  rate === null ? t('invoices.noTax') : t('invoices.vat', { rate: f.number(rate) });
