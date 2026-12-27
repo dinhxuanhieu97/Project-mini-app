@@ -54,18 +54,21 @@ export function createRefresher(
   };
 }
 
-// Chỉ mở các cặp phương thức và đường dẫn của A1. Không cho đi vòng qua đăng nhập.
+/** Lệnh trên tài khoản của chính mình (S538). */
+const OWN =
+  /^account\/(password|2fa\/(setup|enable|disable|recovery-codes)|sessions\/(revoke-others|[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}\/revoke))$/;
+// Chỉ mở các cặp phương thức và đường dẫn đã khai. Không cho đi vòng qua đăng nhập.
 export function allowedPath(method: string, segments: string[]) {
   if (segments[0] !== 'platform' || segments.some((x) => !/^[a-zA-Z0-9_-]+$/.test(x))) return false;
   const path = segments.slice(1).join('/');
   if (method === 'GET')
     return (
-      ['me', 'staff', 'security', 'audit', 'topups', 'invoices', 'invoices/summary'].includes(path) ||
+      ['me', 'account/sessions', 'staff', 'security', 'audit', 'topups', 'invoices', 'invoices/summary'].includes(path) ||
       /^wallets\/NAP[A-F0-9]{10}$/.test(path)
     );
-  if (method === 'PUT') return path === 'security';
+  if (method === 'PUT') return path === 'security' || path === 'account';
   if (method !== 'POST') return false;
-  if (path === 'staff') return true;
+  if (path === 'staff' || OWN.test(path)) return true;
   if (segments.length !== 4 || !/^[a-f0-9-]{36}$/i.test(segments[2]!)) return false;
   return ['staff/remove', 'topups/assign', 'topups/close', 'invoices/issue', 'invoices/revise'].includes(
     segments[1] + '/' + segments[3],

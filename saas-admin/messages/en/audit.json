@@ -2,8 +2,7 @@
   "title": "Activity log",
   "intro": "Review team activity in Vietnam time.",
   "all": "All",
-  "from": "From",
-  "to": "To",
+  "range": "Date range",
   "actorId": "Operator ID",
   "merchantId": "Shop ID",
   "example": "e.g. 08c2a703-…",
@@ -35,5 +34,12 @@
   "CORRECTED": "Correct number",
   "PENDING": "Not issued yet",
   "true": "On",
-  "false": "Off"
+  "false": "Off",
+  "ownName": "Change name",
+  "ownPassword": "Change password",
+  "ownSession": "Sign out a device",
+  "ownSessions": "Sign out other devices",
+  "own2faOn": "Turn on own two-step verification",
+  "own2faOff": "Turn off own two-step verification",
+  "ownCodes": "Create backup codes"
 }

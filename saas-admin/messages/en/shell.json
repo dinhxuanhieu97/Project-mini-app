@@ -3,9 +3,9 @@
   "invoices": "Invoices",
   "staff": "Team",
   "audit": "Activity log",
-  "money": "Payments",
+  "money": "Finance",
   "internal": "Internal",
-  "country": "Vietnam",
+  "timezone": "Vietnam time (UTC+7)",
   "noCounts": "Couldn’t load the count",
   "late": "{n, plural, one {# invoice overdue by more than a day} other {# invoices overdue by more than a day}}",
   "nav": "Main navigation",
@@ -18,5 +18,8 @@
   "restricted": "Only super administrators can view this page.",
   "expired": "Session expired",
   "resume": "Sign in again to continue. Your draft will be kept.",
-  "discard": "Discard draft and exit"
+  "discard": "Discard draft and exit",
+  "account": "Account",
+  "accountOf": "Account: {name}",
+  "profile": "Account details"
 }

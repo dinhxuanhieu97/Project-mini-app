@@ -2,8 +2,7 @@
   "title": "Nhật ký",
   "intro": "Tra cứu thao tác của đội ngũ theo giờ Việt Nam.",
   "all": "Tất cả",
-  "from": "Từ ngày",
-  "to": "Đến ngày",
+  "range": "Khoảng ngày",
   "actorId": "Mã người thực hiện",
   "merchantId": "Mã cửa hàng",
   "example": "Ví dụ: 08c2a703-…",
@@ -35,5 +34,12 @@
   "CORRECTED": "Sửa số",
   "PENDING": "Chờ xuất",
   "true": "Bật",
-  "false": "Tắt"
+  "false": "Tắt",
+  "ownName": "Sửa họ tên",
+  "ownPassword": "Đổi mật khẩu",
+  "ownSession": "Đăng xuất một thiết bị",
+  "ownSessions": "Đăng xuất thiết bị khác",
+  "own2faOn": "Bật 2 lớp cho mình",
+  "own2faOff": "Tắt 2 lớp của mình",
+  "ownCodes": "Tạo mã dự phòng"
 }

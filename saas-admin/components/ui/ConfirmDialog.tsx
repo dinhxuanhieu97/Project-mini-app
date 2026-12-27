@@ -19,7 +19,8 @@ export function ConfirmDialog({
   title: string;
   submit: string;
   level: 1 | 2 | 3;
-  kind?: 'issue' | 'note';
+  /** `own`: thao tác trên tài khoản của chính mình, không hỏi lý do. */
+  kind?: 'issue' | 'note' | 'own';
   children: ReactNode;
   close: () => void;
   save: (input: Record<string, string>) => Promise<string>;
@@ -37,7 +38,7 @@ export function ConfirmDialog({
     fail('');
     function clear() {
       fail('');
-      for (const field of ref.current!.querySelectorAll<HTMLInputElement>('[name=password],[name=otp]')) field.value = '';
+      for (const field of ref.current!.querySelectorAll<HTMLInputElement>('[name=password],[name=current],[name=otp]')) field.value = '';
     }
     window.addEventListener('expired', clear);
     return () => window.removeEventListener('expired', clear);

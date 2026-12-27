@@ -3,12 +3,12 @@ import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import type { AlertOptions } from '../alerts/alerts.service';
 import { SecretBox } from '../alerts/secret-box';
-import { ApiError, badRequest, emailNotVerified } from '../common/errors';
+import { ApiError, badRequest, emailNotVerified, passwordNotSet } from '../common/errors';
 import { MAIL, localeOfEmail, type UserLocale } from '../common/mail-text';
 import { DbService } from '../db/db.service';
 import { ALERT_OPTIONS, AUTH_OPTIONS } from '../tokens';
 import type { AuthOptions } from './auth.service';
-import { lockUser, type LockedUser } from './user-lock';
+import { lockUser, type InSameTx, type LockedUser } from './user-lock';
 import { RECOVERY_CODE, newRecoveryCode, newTotpSecret, otpauthUri, recoveryHash, verifyTotp } from './totp';
 
 export const TOTP_ISSUER = 'Mini App Portal';
@@ -20,7 +20,8 @@ export const OtpInput = z
   .trim()
   .toLowerCase()
   .refine((s) => /^\d{6}$/.test(s) || RECOVERY_CODE.test(s), 'Nhập mã 6 số trong ứng dụng xác thực hoặc một mã dự phòng');
-const CodeBody = z.object({ code: z.string().trim().regex(/^\d{6}$/, 'Mã xác thực gồm 6 chữ số') }).strict();
+/** Bật 2FA: chỉ nhận mã 6 số của khóa vừa quét, chưa có mã dự phòng. */
+export const EnableBody = z.object({ password: z.string().min(1).max(128), code: z.string().trim().regex(/^\d{6}$/, 'Mã xác thực gồm 6 chữ số') }).strict();
 export const PasswordCodeBody = z.object({ password: z.string().min(1).max(128), code: OtpInput }).strict();
 
 export function parse<T>(schema: z.ZodType<T>, body: unknown): T {
@@ -46,7 +47,7 @@ export const twoFactorMessage = (kind: 'enabled' | 'disabled', locale: UserLocal
 /**
  * Xác thực 2 lớp bằng TOTP (S15, T5). Bí mật mã hóa bằng SecretBox; mã đã dùng không dùng lại được
  * (`totp_last_step`); mã dự phòng chỉ lưu băm, dùng một lần.
- * Kiểm mật khẩu trước thao tác nhạy cảm do controller gọi `AuthService.withPasswordAndOtp`.
+ * Nơi gọi phải kiểm mật khẩu trước: bật thì `AuthService.confirmPassword` (S539), tắt và tạo lại mã thì `withPasswordAndOtp`.
  */
 @Injectable()
 export class TwoFactorService {
@@ -79,18 +80,19 @@ export class TwoFactorService {
    * Cần email đã xác minh (S211): nếu không, người đăng ký trước bằng email của người khác khóa được chủ hộp thư ở ngoài.
    */
   async setup(userId: string) {
-    const u = (await this.db.pool.query('SELECT email, email_verified_at, totp_enabled_at FROM users WHERE id = $1', [userId])).rows[0];
+    const u = (await this.db.pool.query('SELECT email, email_verified_at, totp_enabled_at, password_hash FROM users WHERE id = $1', [userId])).rows[0];
     if (!u) throw invalidSession();
     if (u.totp_enabled_at) throw alreadyEnabled();
     if (!u.email_verified_at) throw needVerifiedEmail();
+    // Bước bật sẽ hỏi mật khẩu: báo ngay, đừng để người dùng quét mã xong mới biết.
+    if (!u.password_hash) throw passwordNotSet();
     const secret = newTotpSecret();
     await this.db.pool.query('UPDATE users SET totp_pending_enc = $2 WHERE id = $1', [userId, this.box.seal(secret)]);
     return { secret, otpauthUri: otpauthUri(secret, u.email, TOTP_ISSUER) };
   }
 
-  /** Bước 2: nhập đúng một mã thì bật; trả mã dự phòng (hiện một lần) và đăng xuất các phiên khác. */
-  async enable(userId: string, sessionId: string, body: unknown, ip: string) {
-    const { code } = parse(CodeBody, body);
+  /** Bước 2 (mật khẩu đã kiểm ở nơi gọi): nhập đúng một mã thì bật; trả mã dự phòng (hiện một lần) và đăng xuất các phiên khác. */
+  async enable(userId: string, sessionId: string, code: string, ip: string, also?: InSameTx) {
     const { email, codes } = await this.db.withContext({ userId }, async (c) => {
       const u = await this.lock(c, userId);
       // Mật khẩu vừa được đặt lại thì phiên này đã bị thu hồi: không cho yêu cầu đang dở bật 2FA (S211).
@@ -108,6 +110,7 @@ export class TwoFactorService {
       const list = await this.replaceCodes(c, userId);
       await c.query('UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL', [userId, sessionId]);
       await this.event(c, userId, 'totp_enabled', ip);
+      await also?.(c);
       return { email: u.email, codes: list };
     });
     await this.notify(email, 'enabled');
@@ -115,7 +118,7 @@ export class TwoFactorService {
   }
 
   /** Tắt 2FA (mật khẩu đã kiểm ở controller); cần thêm một mã hợp lệ. */
-  async disable(userId: string, code: string, ip: string) {
+  async disable(userId: string, code: string, ip: string, also?: InSameTx) {
     const email = await this.db.withContext({ userId }, async (c) => {
       const u = await this.lock(c, userId);
       if (!u.totp_enabled_at) throw new ApiError(HttpStatus.CONFLICT, 'TWO_FACTOR_NOT_ENABLED', 'Tài khoản chưa bật xác thực 2 lớp');
@@ -129,6 +132,7 @@ export class TwoFactorService {
       );
       await c.query('DELETE FROM recovery_codes WHERE user_id = $1', [userId]);
       await this.event(c, userId, 'totp_disabled', ip);
+      await also?.(c);
       return u.email;
     });
     await this.notify(email, 'disabled');
@@ -136,13 +140,14 @@ export class TwoFactorService {
   }
 
   /** Tạo bộ mã dự phòng mới (mật khẩu đã kiểm ở controller); bộ cũ hết hiệu lực. */
-  regenerate(userId: string, code: string, ip: string) {
+  regenerate(userId: string, code: string, ip: string, also?: InSameTx) {
     return this.db.withContext({ userId }, async (c) => {
       const u = await this.lock(c, userId);
       if (!u.totp_enabled_at) throw new ApiError(HttpStatus.CONFLICT, 'TWO_FACTOR_NOT_ENABLED', 'Tài khoản chưa bật xác thực 2 lớp');
       if (!(await this.consumeIn(c, u, code, ip))) throw invalidOtp();
       const list = await this.replaceCodes(c, userId);
       await this.event(c, userId, 'recovery_codes_regenerated', ip);
+      await also?.(c);
       return { recoveryCodes: list };
     });
   }

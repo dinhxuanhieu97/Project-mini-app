@@ -53,8 +53,8 @@ export function TwoFactorSettings() {
 
   async function enable(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const code = String(new FormData(e.currentTarget).get('code') ?? '');
-    const r = await call(() => api<{ recoveryCodes: string[] }>('/api/proxy/auth/2fa/enable', { method: 'POST', json: { code } }));
+    const json = Object.fromEntries(new FormData(e.currentTarget));
+    const r = await call(() => api<{ recoveryCodes: string[] }>('/api/proxy/auth/2fa/enable', { method: 'POST', json }));
     if (!r) return;
     setSetup(undefined);
     setCodes(r.recoveryCodes);
@@ -141,8 +141,12 @@ export function TwoFactorSettings() {
             {t.rich('manual', { secret: setup.secret, code: (text) => <code>{text}</code> })}
           </small>
           <label className="field">
+            <span>{auth('password')}</span>
+            <PasswordInput name="password" placeholder={ex('password')} required autoComplete="current-password" />
+          </label>
+          <label className="field">
             <span>{t('code')}</span>
-            <input name="code" placeholder={ex('otp')} inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required autoFocus />
+            <input name="code" placeholder={ex('otp')} inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required />
           </label>
           <div className="actions">
             <button className="btn" disabled={busy}>

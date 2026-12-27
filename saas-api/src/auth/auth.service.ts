@@ -4,7 +4,7 @@ import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { TemplateSlug } from '@saas/schema';
 import { z } from 'zod';
-import { ApiError, badRequest } from '../common/errors';
+import { ApiError, badRequest, passwordNotSet } from '../common/errors';
 import { UserLocale } from '../common/mail-text';
 import type { IpLimiter } from '../common/ip-limiter';
 import { DbService } from '../db/db.service';
@@ -111,6 +111,11 @@ export class AuthService {
 
   private now(): Date {
     return this.opts.now?.() ?? new Date();
+  }
+
+  /** Giờ dùng để xét hạn phiên. */
+  clock(): Date {
+    return this.now();
   }
 
   /** Đăng ký: tạo tài khoản + shop đầu tiên (OWNER) + Mini App + bản nháp, trong một transaction. */
@@ -272,7 +277,7 @@ export class AuthService {
   async confirmPassword(userId: string, password: string): Promise<void> {
     const user = (await this.db.pool.query('SELECT password_hash, locked_until FROM users WHERE id = $1', [userId])).rows[0];
     if (user && !user.password_hash) {
-      throw new ApiError(HttpStatus.BAD_REQUEST, 'PASSWORD_NOT_SET', 'Tài khoản của bạn chưa có mật khẩu. Vào Cài đặt, mục Cách đăng nhập, bấm "Đặt mật khẩu" rồi làm lại bước này.');
+      throw passwordNotSet();
     }
     const now = this.now();
     const ok = !!user && (await verifyPassword(password, user.password_hash));
@@ -349,7 +354,7 @@ export class AuthService {
       const owner = (await c.query('SELECT user_id FROM auth_sessions WHERE id = $1', [sessionId])).rows[0];
       if (!owner || !(await lockUser(c, owner.user_id))) return { error: 'invalid' as const };
       const r = await c.query(
-        'SELECT id, user_id, family_id, refresh_hash, expires_at, revoked_at, replaced_by, remember, scope, absolute_expires_at FROM auth_sessions WHERE id = $1 FOR UPDATE',
+        'SELECT id, user_id, family_id, refresh_hash, expires_at, revoked_at, replaced_by, remember, user_agent, scope, absolute_expires_at FROM auth_sessions WHERE id = $1 FOR UPDATE',
         [sessionId],
       );
       const s = r.rows[0];
@@ -368,7 +373,8 @@ export class AuthService {
       if (s.scope === 'admin' && (s.absolute_expires_at <= this.now() || !(await this.adminActive(c, s.user_id)))) {
         return { error: 'invalid' as const };
       }
-      const tokens = await this.openSession(c, s.user_id, s.remember, userAgent, s.family_id, s.absolute_expires_at);
+      // Portal và Admin làm mới từ máy chủ nên header lúc này là tên của máy chủ: giữ tên thiết bị lúc đăng nhập (S538).
+      const tokens = await this.openSession(c, s.user_id, s.remember, s.user_agent ?? userAgent, s.family_id, s.absolute_expires_at);
       await c.query('UPDATE auth_sessions SET revoked_at = now(), replaced_by = $2 WHERE id = $1', [s.id, tokens.sessionId]);
       return { tokens };
     });

@@ -11,7 +11,7 @@ import { DbService } from '../db/db.service';
 import { ALERT_OPTIONS, AUTH_OPTIONS, RATE_LIMITS } from '../tokens';
 import type { AuthOptions } from './auth.service';
 import { PASSWORD_RULE, hashPassword } from './password';
-import { lockUser } from './user-lock';
+import { lockUser, type InSameTx } from './user-lock';
 
 /** Liên kết đặt lại mật khẩu sống 30 phút; liên kết xác minh email sống 3 ngày. */
 export const RESET_TTL_MINUTES = 30;
@@ -194,14 +194,35 @@ export class AccountService implements OnModuleDestroy {
       return u.email;
     });
     if (!email) throw invalidLink('đặt lại mật khẩu');
-    // Báo cho chủ tài khoản; lỗi gửi không làm hỏng việc đổi mật khẩu.
-    if (this.alerts.platformSmtp) {
-      const smtp = this.alerts.platformSmtp;
-      await localeOfEmail(this.db.pool, email)
-        .then((locale) => this.alerts.mailer.send(smtp, { to: [email], ...accountMessage('password_changed', null, locale) }))
-        .catch(() => undefined);
-    }
+    await this.tellPasswordChanged(email);
     return { ok: true };
+  }
+
+  /** Đổi mật khẩu khi đang đăng nhập (nơi gọi đã kiểm mật khẩu cũ): giữ phiên này, thu hồi mọi phiên khác và liên kết đặt lại đã gửi. */
+  async changePassword(userId: string, sessionId: string, password: string, also?: InSameTx) {
+    const passwordHash = await hashPassword(password);
+    const email = await this.db.withContext({ userId }, async (c) => {
+      const u = await lockUser(c, userId);
+      // Mật khẩu vừa được đặt lại qua thư thì phiên này đã bị thu hồi: không được ghi đè mật khẩu đó (S211).
+      const alive = await c.query('SELECT 1 FROM auth_sessions WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL', [sessionId, userId]);
+      if (!u || !alive.rowCount) throw new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_SESSION', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
+      await c.query('UPDATE users SET password_hash = $2 WHERE id = $1', [userId, passwordHash]);
+      await c.query("UPDATE account_tokens SET used_at = $2 WHERE user_id = $1 AND kind = 'reset_password' AND used_at IS NULL", [userId, this.now()]);
+      await c.query('UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL', [userId, sessionId]);
+      await also?.(c);
+      return u.email;
+    });
+    await this.tellPasswordChanged(email);
+    return { ok: true };
+  }
+
+  /** Báo cho chủ tài khoản; lỗi gửi không làm hỏng việc đổi mật khẩu. */
+  private async tellPasswordChanged(email: string): Promise<void> {
+    const smtp = this.alerts.platformSmtp;
+    if (!smtp) return;
+    await localeOfEmail(this.db.pool, email)
+      .then((locale) => this.alerts.mailer.send(smtp, { to: [email], ...accountMessage('password_changed', null, locale) }))
+      .catch(() => undefined);
   }
 
   /**

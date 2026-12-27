@@ -6,7 +6,7 @@ import { TEST_DB_ADMIN_URL, registerShop, type Shop } from './helpers';
 export async function enableOtp(http: ReturnType<typeof request>, shop: Shop, now = new Date()): Promise<string[]> {
   const setup = await http.post('/v1/auth/2fa/setup').set(shop.h).expect(200);
   const code = totpNow(setup.body.secret, Math.floor(now.getTime() / 1000));
-  return (await http.post('/v1/auth/2fa/enable').set(shop.h).send({ code }).expect(200)).body.recoveryCodes;
+  return (await http.post('/v1/auth/2fa/enable').set(shop.h).send({ password: shop.password, code }).expect(200)).body.recoveryCodes;
 }
 
 export async function operator(http: ReturnType<typeof request>, role = 'ADMIN', email = 'ops@example.com', now = new Date()) {

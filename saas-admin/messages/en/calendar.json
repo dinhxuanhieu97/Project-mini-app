@@ -1,0 +1,12 @@
+{
+  "placeholder": "Select dates",
+  "today": "Today",
+  "week": "Last 7 days",
+  "month": "Last 30 days",
+  "thisMonth": "This month",
+  "previous": "Previous month",
+  "next": "Next month",
+  "pickStart": "Select a start date",
+  "pickEnd": "Select an end date",
+  "clear": "Clear dates"
+}

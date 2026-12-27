@@ -15,6 +15,10 @@ export const badRequest = (message: string, issues?: ConfigIssue[]) =>
 export const emailNotVerified = (action: string) =>
   new ApiError(HttpStatus.FORBIDDEN, 'EMAIL_NOT_VERIFIED', `Xác minh email trước khi ${action}. Mở thư xác minh hoặc bấm "Gửi lại thư xác minh" ở đầu trang.`);
 
+/** Tài khoản tạo bằng Google, Facebook chưa đặt mật khẩu. */
+export const passwordNotSet = () =>
+  new ApiError(HttpStatus.BAD_REQUEST, 'PASSWORD_NOT_SET', 'Tài khoản của bạn chưa có mật khẩu. Vào Cài đặt, mục Cách đăng nhập, bấm "Đặt mật khẩu" rồi làm lại bước này.');
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (value: unknown): value is string => typeof value === 'string' && UUID_RE.test(value);
 

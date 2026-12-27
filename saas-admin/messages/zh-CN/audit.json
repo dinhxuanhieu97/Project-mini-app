@@ -2,8 +2,7 @@
   "title": "操作日志",
   "intro": "按越南时间查看团队操作记录。",
   "all": "全部",
-  "from": "开始日期",
-  "to": "结束日期",
+  "range": "日期范围",
   "actorId": "操作人 ID",
   "merchantId": "店铺 ID",
   "example": "例如：08c2a703-…",
@@ -35,5 +34,12 @@
   "CORRECTED": "更正号码",
   "PENDING": "待开具",
   "true": "开启",
-  "false": "关闭"
+  "false": "关闭",
+  "ownName": "修改姓名",
+  "ownPassword": "修改密码",
+  "ownSession": "退出一台设备",
+  "ownSessions": "退出其他设备",
+  "own2faOn": "开启本人两步验证",
+  "own2faOff": "关闭本人两步验证",
+  "ownCodes": "生成备用码"
 }

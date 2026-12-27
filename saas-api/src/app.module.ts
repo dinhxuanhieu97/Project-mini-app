@@ -67,6 +67,8 @@ import { ShopPurgeService } from './templates/shop-purge.service';
 import { TemplatesService } from './templates/templates.service';
 import { DraftTemplateController } from './templates/draft-template.controller';
 import { DraftTemplateService } from './templates/draft-template.service';
+import { PlatformAccountController } from './platform/platform-account.controller';
+import { PlatformAccountService } from './platform/platform-account.service';
 import { PlatformAccessService } from './platform/platform-access.service';
 import { PlatformController, PlatformLoginController } from './platform/platform.controller';
 import { PlatformAdminGuard } from './platform/platform-admin.guard';
@@ -140,7 +142,7 @@ export class AppModule {
   static forRoot(opts: AppOptions): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, FeedbackController, PublicFeedbackController, DossiersController, PublicDossiersController, CustomersController, PaymentsController, PublicPaymentsController, GatewaysController, PublicGatewaysController, ZaloCheckoutController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, ShippingController, VouchersController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, PlatformLoginController, MembersController],
+      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, FeedbackController, PublicFeedbackController, DossiersController, PublicDossiersController, CustomersController, PaymentsController, PublicPaymentsController, GatewaysController, PublicGatewaysController, ZaloCheckoutController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, ShippingController, VouchersController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, PlatformLoginController, PlatformAccountController, MembersController],
       providers: [
         { provide: DbService, useFactory: () => new DbService(opts.databaseUrl) },
         { provide: RUNTIME_VERSION, useValue: opts.runtimeVersion },
@@ -172,6 +174,7 @@ export class AppModule {
         BillingService,
         PlatformService,
         PlatformAccessService,
+        PlatformAccountService,
         PlatformAdminGuard,
         { provide: WALLET_OPTIONS, useValue: { account: opts.wallet?.account ?? null, vatRate: opts.wallet?.vatRate === undefined ? 10 : opts.wallet.vatRate } satisfies WalletOptions },
         EntitlementsService,

@@ -137,7 +137,7 @@ describe('Đăng nhập, phiên và liên kết khi chạy đồng thời', () =
     await closeGate('auth_sessions');
     const refresh = start(http.post('/v1/auth/refresh').send({ refreshToken: other.refreshToken }));
     await blocked(1);
-    const enable = start(http.post('/v1/auth/2fa/enable').set(bearer(s)).send({ code: totpNow(secret, Math.floor(clock.now().getTime() / 1000)) }));
+    const enable = start(http.post('/v1/auth/2fa/enable').set(bearer(s)).send({ password: s.password, code: totpNow(secret, Math.floor(clock.now().getTime() / 1000)) }));
     await blocked(2);
     await openGate();
     await refresh;
@@ -150,7 +150,7 @@ describe('Đăng nhập, phiên và liên kết khi chạy đồng thời', () =
     const { secret } = (await http.post('/v1/auth/2fa/setup').set(bearer(s)).expect(200)).body;
     await db.query('BEGIN');
     await db.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [s.userId]);
-    const enable = start(http.post('/v1/auth/2fa/enable').set(bearer(s)).send({ code: totpNow(secret, Math.floor(clock.now().getTime() / 1000)) }));
+    const enable = start(http.post('/v1/auth/2fa/enable').set(bearer(s)).send({ password: s.password, code: totpNow(secret, Math.floor(clock.now().getTime() / 1000)) }));
     await blocked(1);
     await db.query('UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1', [s.userId]);
     await db.query('COMMIT');

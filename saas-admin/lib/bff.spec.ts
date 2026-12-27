@@ -3,10 +3,17 @@ import { buildCsp } from './csp';
 import { randomUUID } from 'node:crypto';
 const apiUrl = 'https://api.test',
   id = randomUUID();
-it('chỉ chuyển đúng 15 đường nội bộ, tách đăng nhập và đăng xuất', () => {
+it('chỉ chuyển đúng các đường nội bộ đã khai, tách đăng nhập và đăng xuất', () => {
   for (const [method, paths] of Object.entries({
-    GET: ['me', 'topups', 'invoices', 'invoices/summary', 'wallets/NAP0123456789', 'staff', 'security', 'audit'],
+    GET: ['me', 'account/sessions', 'topups', 'invoices', 'invoices/summary', 'wallets/NAP0123456789', 'staff', 'security', 'audit'],
     POST: [
+      'account/password',
+      'account/sessions/revoke-others',
+      'account/sessions/' + id + '/revoke',
+      'account/2fa/setup',
+      'account/2fa/enable',
+      'account/2fa/disable',
+      'account/2fa/recovery-codes',
       'staff',
       'staff/' + id + '/remove',
       'topups/' + id + '/assign',
@@ -14,7 +21,7 @@ it('chỉ chuyển đúng 15 đường nội bộ, tách đăng nhập và đăn
       'invoices/' + id + '/issue',
       'invoices/' + id + '/revise',
     ],
-    PUT: ['security'],
+    PUT: ['security', 'account'],
   }))
     for (const path of paths) expect(allowedPath(method, ['platform', ...path.split('/')])).toBe(true);
   for (const path of [
@@ -27,6 +34,11 @@ it('chỉ chuyển đúng 15 đường nội bộ, tách đăng nhập và đăn
     'platform/%2e',
     'platform/staff/x/remove',
     'platform/staff/role',
+    'platform/account',
+    'platform/account/sessions',
+    'platform/account/sessions/x/revoke',
+    'platform/account/2fa',
+    'platform/account/password/x',
     'platform/security',
   ])
     expect(allowedPath('POST', path.split('/'))).toBe(false);

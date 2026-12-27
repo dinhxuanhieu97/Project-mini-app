@@ -115,37 +115,39 @@ function RecordInvoice({ i, reload, close }: { i: Invoice; reload: () => void; c
       ) : (
         <p>{t('invoices.issueHint')}</p>
       )}
-      <Field
-        name="series"
-        autoComplete="off"
-        label={t('invoices.series')}
-        required
-        pattern=".*\S.*"
-        maxLength={20}
-        defaultValue={i.invoiceSeries ?? lastSeries()}
-        placeholder={t('invoices.seriesExample')}
-      />
-      <Field
-        name="no"
-        label={t('invoices.no')}
-        required
-        value={no}
-        onChange={(e) => setNo(e.target.value)}
-        inputMode="numeric"
-        pattern="[0-9]{1,8}"
-        title={t('invoices.noHint')}
-        maxLength={8}
-        placeholder={t('invoices.noExample')}
-      />
+      <div className="grid items-start gap-4 md:grid-cols-3">
+        <Field
+          name="series"
+          autoComplete="off"
+          label={t('invoices.series')}
+          required
+          pattern=".*\S.*"
+          maxLength={20}
+          defaultValue={i.invoiceSeries ?? lastSeries()}
+          placeholder={t('invoices.seriesExample')}
+        />
+        <Field
+          name="no"
+          label={t('invoices.no')}
+          required
+          value={no}
+          onChange={(e) => setNo(e.target.value)}
+          inputMode="numeric"
+          pattern="[0-9]{1,8}"
+          title={t('invoices.noHint')}
+          maxLength={8}
+          placeholder={t('invoices.noExample')}
+        />
+        <Field
+          name="issuedOn"
+          label={t('common.issuedOn')}
+          required
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+      </div>
       {no && !/^[0-9]{1,8}$/.test(no) && <span className="text-danger">{t('invoices.noError')}</span>}
-      <Field
-        name="issuedOn"
-        label={t('common.issuedOn')}
-        required
-        type="date"
-        value={date}
-        onChange={(e) => setDate(e.target.value)}
-      />
     </ConfirmDialog>
   );
 }
