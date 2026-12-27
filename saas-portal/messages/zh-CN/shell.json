@@ -45,7 +45,8 @@
     "orders": "{n} 个订单待确认",
     "bookings": "{n} 个预约待确认",
     "feedback": "{n} 条新反馈",
-    "payments": "{n} 笔款项需要核对"
+    "payments": "{n} 笔款项需要核对",
+    "unread": "{n} 条未读通知"
   },
   "menu": "菜单",
   "menuNav": "主导航",
