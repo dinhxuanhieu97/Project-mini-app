@@ -109,6 +109,12 @@ describe('forward', () => {
     expect(r.status).toBe(502);
     expect(r.clear).toBeUndefined();
   });
+
+  it('làm mới xong mà lệnh sau lỗi mạng: vẫn trả token mới để ghi cookie (S530)', async () => {
+    const f = jest.fn().mockResolvedValueOnce(res(401)).mockRejectedValueOnce(new TypeError('down'));
+    const r = await forward(deps(f, jest.fn(async () => T)), { method: 'GET', path: 'auth/me', accessToken: 'old', refreshToken: 'r' });
+    expect(r).toMatchObject({ status: 502, tokens: T });
+  });
 });
 
 describe('Ghi nhớ tài khoản (S279)', () => {

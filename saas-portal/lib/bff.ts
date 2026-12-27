@@ -169,8 +169,9 @@ export async function forward(
     });
   };
 
+  // API đã thu hồi token cũ ngay khi làm mới: lệnh sau đó lỗi vẫn phải trả token mới, không thì lần sau mất phiên.
+  let tokens: Tokens | undefined;
   try {
-    let tokens: Tokens | undefined;
     let res = input.accessToken ? await call(input.accessToken) : null;
     if (!res || res.status === 401) {
       if (!input.refreshToken) return expired();
@@ -187,6 +188,6 @@ export async function forward(
       tokens,
     };
   } catch {
-    return json(502, { code: 'UPSTREAM', message: t('upstream') });
+    return json(502, { code: 'UPSTREAM', message: t('upstream') }, { tokens });
   }
 }
