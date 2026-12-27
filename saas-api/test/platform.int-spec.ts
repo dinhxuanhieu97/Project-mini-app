@@ -321,7 +321,7 @@ describe('S511 — phân quyền nền tảng', () => {
       await http.get(root + 'me').set(a.h).expect(200);
       await set(a.h, { require2fa: false, password: a.password, otp: a.codes.shift() }).expect(200);
       await p.signIn().expect(200);
-      const log = (await http.get(root + 'audit').query({ action: 'security.require_2fa' }).set(a.h).expect(200)).body.items;
+      const log = (await http.get(root + 'audit').query({ action: 'security.require_2fa', actorId: a.userId }).set(a.h).expect(200)).body.items;
       expect(log.map((x: any) => x.after)).toEqual([{ require2fa: false }, { require2fa: true }]);
     });
 

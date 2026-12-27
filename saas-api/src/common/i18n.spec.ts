@@ -7,8 +7,8 @@ import { SENTENCES } from './i18n-sentences';
 const API = resolve(__dirname, '..');
 const SCHEMA = resolve(__dirname, '../../../saas-shared/schema/src');
 
-/** Không dịch có chủ đích (ADR-006): quản trị nền tảng, nội dung mẫu, văn bản pháp lý, nội dung thư, lỗi lúc khởi động. */
-const SKIP_FILES = /\.(spec|expected)\.ts$|^(platform|db)\/|^(config|config-check|legal|default-config)\.ts$|oauth-providers|sepay|reminders|common\/(i18n|mail-text)|^templates\/(?!.*(service|controller)\.ts$)/;
+/** Không dịch có chủ đích (ADR-006): nội dung mẫu, văn bản pháp lý, nội dung thư, lỗi lúc khởi động. */
+const SKIP_FILES = /\.(spec|expected)\.ts$|^db\/|^(config|config-check|legal|default-config)\.ts$|oauth-providers|sepay|reminders|common\/(i18n|mail-text)|^templates\/(?!.*(service|controller)\.ts$)/;
 const CALLS = new Set(
   'ApiError badRequest notFound forbidden conflict tooManyRequests emailNotVerified invalidLink changed parentError parse fail bad issue super refine regex min max email enum literal date optionalText Error withDeadline'.split(' '),
 );
@@ -68,7 +68,7 @@ const COMPOSED = new Set(['Tối thiểu {}{}', 'Tối đa {}{}', 'Gửi email t
 const holes = (s: string) => [...s.matchAll(/\{[#@]?(\w+)\}/g)].map((m) => m[1]!).sort();
 
 describe('Bảng dịch câu lỗi', () => {
-  it('mọi câu lỗi Portal có thể gặp đều có trong bảng', () => {
+  it('mọi câu lỗi Admin và Portal có thể gặp đều có trong bảng', () => {
     const have = new Set(SENTENCES.map(([vi]) => shapeOf(vi)));
     const found = [...sentencesIn(API), ...sentencesIn(SCHEMA)];
     expect(found.length).toBeGreaterThan(300);
@@ -111,4 +111,12 @@ describe('Bảng dịch câu lỗi', () => {
     expect(translateBody(data, 200, 'en')).toBe(data);
     expect(translateBody([1], 500, 'en')).toEqual([1]);
   });
+});
+
+it('dịch đủ các câu báo lỗi tiếng Việt của hàm nền tảng 050', () => {
+  const dir = join(API, 'db/migrations');
+  const sql = readFileSync(join(dir, readdirSync(dir).find((name) => name.startsWith('050_'))!), 'utf8');
+  const messages = [...sql.matchAll(/RAISE EXCEPTION '([^']+)'/g)].map((m) => m[1]!).filter((s) => VIET.test(s));
+  expect(messages.length).toBeGreaterThan(5);
+  expect(messages.filter((text) => !SENTENCES.some(([vi]) => vi === text))).toEqual([]);
 });

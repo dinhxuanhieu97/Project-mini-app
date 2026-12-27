@@ -1,5 +1,8 @@
 'use client';
 import { createContext, useContext, useEffect, useState } from 'react';
+import { useLocale } from 'use-intl';
+import { pickLocale } from './i18n/locales';
+import { errorText } from './i18n/errors';
 import type { Me } from './rules';
 export const Portal = createContext('');
 export const Session = createContext<{ me: Me; done: (message: string) => void } | null>(null);
@@ -13,6 +16,7 @@ export class RequestError extends Error {
   }
 }
 export async function api<T>(path: string, body?: object, method = body ? 'POST' : 'GET'): Promise<T> {
+  const t = errorText(pickLocale(document.documentElement.lang));
   const auth = path.startsWith('auth/');
   const url = auth ? '/api/' + path : '/api/proxy/platform/' + path;
   let response: Response;
@@ -23,42 +27,41 @@ export async function api<T>(path: string, body?: object, method = body ? 'POST'
       ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
     });
   } catch {
-    throw new RequestError('Mất kết nối. Kiểm tra mạng rồi thử lại.');
+    throw new RequestError(t('network'));
   }
   const data = await response.json().catch(() => null);
-  if (!data) throw new RequestError('Máy chủ không trả lời. Vui lòng thử lại.');
+  if (!data) throw new RequestError(t('noResponse'));
   if (data.signedOut || data.code === 'UNAUTHENTICATED') {
     window.dispatchEvent(new Event('expired'));
-    throw new RequestError('Phiên đã hết. Đăng nhập lại để tiếp tục.', 'EXPIRED');
+    throw new RequestError(t('expired'), 'EXPIRED');
   }
-  if (response.status >= 500)
-    throw new RequestError(
-      method === 'GET'
-        ? 'Không tải được dữ liệu. Vui lòng thử lại.'
-        : 'Chưa xác định được kết quả. Kiểm tra danh sách trước khi gửi lại.',
-    );
-  if (!response.ok || data.code === 'OTP_REQUIRED')
-    throw new RequestError(data.message || 'Không thực hiện được. Vui lòng thử lại.', data.code);
+  if (response.status >= 500) throw new RequestError(method === 'GET' ? t('read') : t('write'));
+  if (!response.ok || data.code === 'OTP_REQUIRED') throw new RequestError(data.message || t('failed'), data.code);
   return data;
 }
 export function useData<T>(path: string | null, version = 0) {
   const [retry, setRetry] = useState(0);
+  const locale = useLocale();
   const key = JSON.stringify([path, retry, version]);
-  const [state, set] = useState<{ key: string; data?: T; error?: Error }>();
+  const [state, set] = useState<{ key: string; data?: T; error?: Error; locale?: string }>();
   useEffect(() => {
-    if (!path) return;
+    // Dữ liệu đã lưu không phụ thuộc ngôn ngữ. Chỉ tải lại lỗi hoặc yêu cầu đang chờ.
+    if (!path || (state?.key === key && state.data !== undefined)) return;
     let active = true;
     api<T>(path).then(
       (data) => {
         if (active) set({ key, data });
       },
       (error) => {
-        if (active) set({ key, error });
+        if (active) set({ key, error, locale });
       },
     );
     return () => {
       active = false;
     };
-  }, [key, path]);
-  return { ...(state?.key === key ? state : {}), reload: () => setRetry((n) => n + 1) };
+  }, [key, path, locale]);
+  return {
+    ...(state?.key === key && (!state.error || state.locale === locale) ? state : {}),
+    reload: () => setRetry((n) => n + 1),
+  };
 }

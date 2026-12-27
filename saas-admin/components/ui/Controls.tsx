@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'use-intl';
 import { useId, useState, useLayoutEffect, useRef, type ReactNode, type ComponentProps } from 'react';
 import { Icon } from './Icon';
 const styles = {
@@ -8,7 +9,11 @@ const styles = {
   danger: 'bg-danger text-surface hover:bg-ink',
   quiet: 'hover:bg-primary-soft hover:text-primary',
 };
-export function Button({ tone = 'primary', className = '', ...props }: ComponentProps<'button'> & { tone?: keyof typeof styles }) {
+export function Button({
+  tone = 'primary',
+  className = '',
+  ...props
+}: ComponentProps<'button'> & { tone?: keyof typeof styles }) {
   return (
     <button
       type="button"
@@ -37,28 +42,29 @@ export function Field({ label, ...props }: ComponentProps<'input'> & { label: st
     </Label>
   );
 }
-export function PasswordField({ label = 'Mật khẩu của bạn', ...props }: ComponentProps<'input'> & { label?: string }) {
+export function PasswordField({ label, ...props }: ComponentProps<'input'> & { label?: string }) {
+  const t = useTranslations();
   const [show, toggle] = useState(false);
   const id = useId();
   return (
     <div className="relative">
       <Field
         id={id}
-        label={label}
+        label={label ?? t('common.password')}
         type={show ? 'text' : 'password'}
         name="password"
         required
         maxLength={128}
         autoComplete="current-password"
-        placeholder="Nhập mật khẩu đăng nhập"
-        className="pr-14"
+        placeholder={t('common.passwordHint')}
+        className="pr-12"
         {...props}
       />
       <button
         type="button"
         className="absolute right-1 bottom-0 grid size-11 place-items-center text-muted"
         aria-controls={id}
-        aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+        aria-label={show ? t('common.hide') : t('common.show')}
         onClick={() => toggle(!show)}
       >
         <Icon name={show ? 'hide' : 'eye'} />
@@ -67,18 +73,19 @@ export function PasswordField({ label = 'Mật khẩu của bạn', ...props }: 
   );
 }
 export function OtpField() {
+  const t = useTranslations();
   return (
     <div>
       <Field
-        label="Mã 2 lớp"
+        label={t('common.otp')}
         name="otp"
         required
-        placeholder="6 số hoặc mã dự phòng"
+        placeholder={t('common.otpHint')}
         autoComplete="one-time-code"
         maxLength={9}
         pattern="[0-9]{6}|[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}"
       />
-      <p className="mt-1 text-sm text-muted">Mỗi mã chỉ dùng một lần. Nếu vừa đăng nhập hoặc xác nhận, hãy chờ mã mới.</p>
+      <p className="mt-1 text-sm text-muted">{t('common.otpHelp')}</p>
     </div>
   );
 }
@@ -95,6 +102,7 @@ export function Dialog({
   busy?: boolean;
   drawer?: boolean;
 }) {
+  const t = useTranslations();
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useLayoutEffect(() => {
@@ -111,7 +119,7 @@ export function Dialog({
       ref={ref}
       aria-labelledby={id}
       className={
-        'max-h-dvh bg-surface p-5 text-ink shadow-xl ' +
+        'max-h-dvh bg-surface p-4 text-ink shadow-xl ' +
         (drawer ? 'm-0 h-dvh w-72 max-w-11/12' : 'm-auto w-lg max-w-11/12 rounded-panel sm:p-6')
       }
       onKeyDown={(e) => {
@@ -151,7 +159,7 @@ export function Dialog({
           {title}
         </h2>
         {close && (
-          <Button tone="quiet" aria-label="Đóng" disabled={busy} onClick={close}>
+          <Button tone="quiet" aria-label={t('common.close')} disabled={busy} onClick={close}>
             <Icon name="close" />
           </Button>
         )}
@@ -168,6 +176,7 @@ export function ErrorBox({ children }: { children: ReactNode }) {
   );
 }
 export function Toast({ message, close }: { message: string; close: () => void }) {
+  const t = useTranslations();
   return (
     <div
       role="status"
@@ -175,7 +184,7 @@ export function Toast({ message, close }: { message: string; close: () => void }
     >
       <Icon name="check" />
       <span className="grow">{message}</span>
-      <Button tone="quiet" aria-label="Đóng thông báo" onClick={close}>
+      <Button tone="quiet" aria-label={t('common.dismiss')} onClick={close}>
         <Icon name="close" />
       </Button>
     </div>

@@ -2,6 +2,8 @@
  * Lớp trung gian (BFF) giữa trình duyệt và API: trình duyệt không bao giờ thấy token.
  * Mã thuần (không phụ thuộc Next) để kiểm thử được.
  */
+import { pickLocale, type Locale } from './i18n/locales';
+import { translator } from './i18n/messages';
 import type { RefreshLock } from './refresh-lock';
 import { InMemoryLock } from './refresh-lock';
 export interface Tokens {
@@ -11,7 +13,7 @@ export interface Tokens {
 }
 export class UpstreamError extends Error {}
 
-type Refresher = (refreshToken: string, ip?: string | null) => Promise<Tokens | null>;
+type Refresher = (refreshToken: string, ip?: string | null, locale?: Locale) => Promise<Tokens | null>;
 
 /**
  * API xoay vòng refresh token và thu hồi cả nhóm phiên nếu token cũ bị dùng lại. Nhiều request
@@ -25,7 +27,7 @@ export function createRefresher(
   ttlMs = 30_000,
   lock: RefreshLock = new InMemoryLock(),
 ): Refresher {
-  return (refreshToken, ip) => {
+  return (refreshToken, ip, locale) => {
     const hit = lock.get(refreshToken);
     if (hit) return hit;
     const p = (async () => {
@@ -33,17 +35,17 @@ export function createRefresher(
       try {
         res = await fetchFn(`${apiUrl}/v1/auth/refresh`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', ...(ip && { 'x-forwarded-for': ip }) },
+          headers: { 'content-type': 'application/json', 'x-locale': pickLocale(locale), ...(ip && { 'x-forwarded-for': ip }) },
           body: JSON.stringify({ refreshToken }),
           cache: 'no-store',
           redirect: 'error',
           signal: AbortSignal.timeout(15000),
         });
       } catch {
-        throw new UpstreamError('Không gọi được API');
+        throw new UpstreamError('API unavailable');
       }
       if (res.status === 401 || res.status === 400) return null;
-      if (!res.ok) throw new UpstreamError(`API lỗi ${res.status}`);
+      if (!res.ok) throw new UpstreamError(`API status ${res.status}`);
       return (await res.json()) as Tokens;
     })();
     lock.set(refreshToken, p, ttlMs);
@@ -86,6 +88,7 @@ export function sameOrigin(method: string, origin: string | null, expected: stri
 }
 
 export interface ForwardInput {
+  locale?: Locale;
   method: string;
   /** Đường dẫn sau /v1/, ví dụ "platform/me". */
   path: string;
@@ -124,9 +127,11 @@ export async function forward(
   input: ForwardInput,
 ): Promise<ForwardResult> {
   const fetchFn = deps.fetchFn ?? fetch;
-  const expired = () => json(401, { code: 'UNAUTHENTICATED', message: 'Vui lòng đăng nhập lại' }, { clear: true });
+  const locale = pickLocale(input.locale);
+  const t = translator(locale);
+  const expired = () => json(401, { code: 'UNAUTHENTICATED', message: t('errors.signIn') }, { clear: true });
   const call = (accessToken: string) => {
-    const headers: Record<string, string> = { authorization: `Bearer ${accessToken}` };
+    const headers: Record<string, string> = { 'x-locale': locale, authorization: `Bearer ${accessToken}` };
     if (input.contentType) headers['content-type'] = input.contentType;
     if (input.clientIp) headers['x-forwarded-for'] = input.clientIp;
     return fetchFn(`${deps.apiUrl}/v1/${input.path}${input.search ?? ''}`, {
@@ -145,7 +150,7 @@ export async function forward(
     let res = input.accessToken ? await call(input.accessToken) : null;
     if (!res || (await unauthorized(res))) {
       if (!input.refreshToken) return expired();
-      const next = await deps.refresh(input.refreshToken, input.clientIp);
+      const next = await deps.refresh(input.refreshToken, input.clientIp, locale);
       if (!next) return expired();
       tokens = next;
       res = await call(next.accessToken);
@@ -158,6 +163,6 @@ export async function forward(
       tokens,
     };
   } catch {
-    return json(502, { code: 'UPSTREAM', message: 'Không kết nối được với máy chủ' }, { tokens });
+    return json(502, { code: 'UPSTREAM', message: t('errors.upstream') }, { tokens });
   }
 }

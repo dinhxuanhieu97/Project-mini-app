@@ -1,0 +1,22 @@
+{
+  "topups": "Top-ups",
+  "invoices": "Invoices",
+  "staff": "Team",
+  "audit": "Activity log",
+  "money": "Payments",
+  "internal": "Internal",
+  "country": "Vietnam",
+  "noCounts": "Couldn’t load the count",
+  "late": "{n, plural, one {# invoice overdue by more than a day} other {# invoices overdue by more than a day}}",
+  "nav": "Main navigation",
+  "menu": "Menu",
+  "expand": "Expand menu",
+  "collapse": "Collapse menu",
+  "open": "Open menu",
+  "admin": "Administration",
+  "access": "Permissions",
+  "restricted": "Only super administrators can view this page.",
+  "expired": "Session expired",
+  "resume": "Sign in again to continue. Your draft will be kept.",
+  "discard": "Discard draft and exit"
+}

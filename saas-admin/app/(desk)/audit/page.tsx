@@ -1,3 +1,4 @@
 import { Audit } from '../../../features/team/Audit';
-export const metadata = { title: 'Nhật ký' };
+import { pageTitle } from '../../../lib/i18n/server';
+export const generateMetadata = () => pageTitle('shell.audit');
 export default Audit;

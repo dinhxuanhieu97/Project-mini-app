@@ -36,6 +36,39 @@ describe('Quản trị nền tảng: tiền nạp không khớp', () => {
   }
   const balance = async (s: Shop) => (await http.get('/v1/manage/wallet').set(s.h).expect(200)).body;
 
+  it('đăng nhập chỉ chuyển ngôn ngữ của tài khoản cho BFF, không ghi theo x-locale', async () => {
+    const op = await operator(http);
+    await http.post('/v1/auth/locale').set(op.portal).send({ locale: 'zh-CN' }).expect(200);
+    const res = await http.post('/v1/platform/auth/login').set('x-locale', 'en')
+      .send({ email: op.email, password: op.password, otp: op.codes.shift() }).expect(200);
+    expect(res.body.user).toEqual({ locale: 'zh-CN' });
+    expect((await http.get('/v1/auth/me').set(op.portal).expect(200)).body.user.locale).toBe('zh-CN');
+  });
+
+  it('lỗi đăng nhập, thiếu lý do và giao dịch đã xử lý theo từng phiên', async () => {
+    const { op, tx } = await setup();
+    const close = (locale: string, note: string) => http.post('/v1/platform/topups/' + tx.id + '/close')
+      .set(op.h).set('x-locale', locale).send({ resolution: 'IGNORED', password: op.password, note });
+    await close('en', 'Đối chiếu').expect(200);
+    const results = await Promise.all([
+      ['vi', 'Email hoặc mật khẩu', 'Ghi chú lý do', 'Giao dịch này đã được xử lý'],
+      ['en', 'Wrong email or password', 'Enter a reason', 'This transaction has already been processed'],
+      ['zh-CN', '邮箱或密码', '请填写原因', '该交易已处理'],
+    ].map(async ([locale, wrong, reason, handled]) => {
+      const r = await http.post('/v1/platform/auth/login').set('x-locale', locale!)
+        .send({ email: op.email, password: op.password + 'x' }).expect(401);
+      const missing = await close(locale!, ' ').expect(400);
+      const duplicate = await close(locale!, 'x').expect(409);
+      return { wrong, reason, handled, login: r.body.message, issue: missing.body.issues[0].message, conflict: duplicate.body.message };
+    }));
+    for (const result of results) {
+      expect(result.login).toContain(result.wrong);
+      expect(result.issue).toBe(result.reason);
+      expect(result.conflict).toBe(result.handled);
+    }
+    expect((await http.get('/v1/platform/topups?status=done').set(op.h).set('x-locale', 'en')).body[0].note).toBe('Đối chiếu');
+  });
+
   it('danh sách cần xem lại; tra mã nạp ra đúng shop; gán thì cộng đủ tiền, ghi sổ, lưu người duyệt', async () => {
     const { op, shop, code, tx } = await setup();
     expect(tx).toMatchObject({ amount: 300000, content: 'chuyen tien nap vi', review: 'UNMATCHED', resolution: null });

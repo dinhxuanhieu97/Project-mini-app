@@ -1,4 +1,6 @@
-import { todayVn, codesIn, invoiceRef, normalizeCode, vatText } from './platform';
+import { translator } from '../../lib/i18n/messages';
+import { createFormat, todayVn } from '../../lib/i18n/format';
+import { codesIn, invoiceRef, normalizeCode, vatText } from './platform';
 
 describe('quản trị nạp tiền', () => {
   it('chuẩn hóa mã nạp gõ tay', () => {
@@ -11,8 +13,10 @@ describe('quản trị nạp tiền', () => {
     expect(codesIn('chuyen tien')).toEqual([]);
   });
   it('nhãn thuế và số hóa đơn', () => {
-    expect([vatText(10), vatText(null)]).toEqual(['VAT 10%', 'Không chịu thuế']);
-    expect(invoiceRef('1C26TAA', '1', '2026-12-06')).toBe('số 1, ký hiệu 1C26TAA, ngày 6/12/2026');
+    const t = translator('vi'),
+      f = createFormat('vi');
+    expect([vatText(t, f, 10), vatText(t, f, null)]).toEqual(['VAT 10%', 'Không chịu thuế']);
+    expect(invoiceRef(t, f, '1C26TAA', '1', '2026-12-06')).toBe('số 1, ký hiệu 1C26TAA, ngày 6/12/2026');
   });
 });
 
