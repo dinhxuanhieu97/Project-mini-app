@@ -38,7 +38,7 @@ describe('clientIp', () => {
 describe('allowedPath / sameOrigin', () => {
   it('chỉ cho Manage API, quản trị nền tảng và auth/me', () => {
     expect(allowedPath(['manage', 'content', 'service'])).toBe(true);
-    expect(allowedPath(['platform', 'topups'])).toBe(true);
+    expect(allowedPath(['platform', 'topups'])).toBe(false);
     expect(allowedPath(['auth', 'me'])).toBe(true);
     expect(allowedPath(['auth', 'locale'])).toBe(true);
     expect(allowedPath(['auth', 'email', 'resend'])).toBe(true);
@@ -108,6 +108,12 @@ describe('forward', () => {
     const r = await forward(deps(jest.fn().mockRejectedValue(new TypeError('down')), jest.fn()), { method: 'GET', path: 'auth/me', accessToken: 'x' });
     expect(r.status).toBe(502);
     expect(r.clear).toBeUndefined();
+  });
+
+  it('làm mới xong mà lệnh sau lỗi mạng: vẫn trả token mới để ghi cookie (S530)', async () => {
+    const f = jest.fn().mockResolvedValueOnce(res(401)).mockRejectedValueOnce(new TypeError('down'));
+    const r = await forward(deps(f, jest.fn(async () => T)), { method: 'GET', path: 'auth/me', accessToken: 'old', refreshToken: 'r' });
+    expect(r).toMatchObject({ status: 502, tokens: T });
   });
 });
 

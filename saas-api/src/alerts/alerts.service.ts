@@ -19,6 +19,7 @@ export interface AlertOptions {
   intervalMs: number;
   /** Địa chỉ Portal để gắn vào thư. */
   portalUrl: string | null;
+  adminUrl?: string | null;
   secretKey: string;
   mailer: MailSender;
   /** SMTP của nền tảng cho thư hệ thống (nhắc gia hạn). Không đặt = không gửi thư hệ thống. */

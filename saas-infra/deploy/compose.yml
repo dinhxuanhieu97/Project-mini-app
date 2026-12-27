@@ -12,6 +12,7 @@ x-api-env: &api-env
   SECRET_KEY: ${SECRET_KEY}
   PUBLIC_BASE_URL: https://${API_DOMAIN}
   PORTAL_URL: https://${PORTAL_DOMAIN}
+  ADMIN_URL: ${ADMIN_URL:-https://direction-dashboard.dienmaykimbien.com.vn}
   CORS_ORIGINS: ${CORS_ORIGINS}
   RUNTIME_VERSION: ${RUNTIME_VERSION:-1}
   ALERT_INTERVAL_MS: ${ALERT_INTERVAL_MS:-10000}
@@ -89,6 +90,15 @@ services:
       PORTAL_LOCALES: ${PORTAL_LOCALES:-}
     depends_on: [saas-api]
 
+  saas-admin:
+    image: saas-admin:${IMAGE_TAG:-latest}
+    build: { context: ../.., dockerfile: saas-infra/docker/admin.Dockerfile }
+    restart: unless-stopped
+    environment:
+      API_URL: http://saas-api:4100
+      PORTAL_URL: https://${PORTAL_DOMAIN}
+    depends_on: [saas-api]
+
   saas-runtime:
     image: saas-runtime:${IMAGE_TAG:-latest}
     build:
@@ -107,6 +117,7 @@ services:
     restart: unless-stopped
     ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
     environment:
+      ADMIN_URL: ${ADMIN_URL:-https://direction-dashboard.dienmaykimbien.com.vn}
       PORTAL_DOMAIN: ${PORTAL_DOMAIN:?Thiếu PORTAL_DOMAIN}
       API_DOMAIN: ${API_DOMAIN:?Thiếu API_DOMAIN}
       RUNTIME_DOMAIN: ${RUNTIME_DOMAIN:?Thiếu RUNTIME_DOMAIN}
@@ -115,7 +126,7 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
-    depends_on: [saas-portal, saas-api, saas-runtime, saas-web]
+    depends_on: [saas-portal, saas-admin, saas-api, saas-runtime, saas-web]
 
   # Sao lưu hằng ngày + diễn tập khôi phục (saas-infra/deploy/backup). Bản sao nằm ở ./backups trên máy chủ:
   # phải chép thêm ra nơi khác (S90).

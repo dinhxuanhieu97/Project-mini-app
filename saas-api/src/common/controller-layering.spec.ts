@@ -24,3 +24,14 @@ describe('phân lớp controller/service', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+it('chỉ module platform được dùng withPlatform', () => {
+  const scan = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return scan(p);
+    return name.endsWith('.ts') && !name.endsWith('.spec.ts') && /\bwithPlatform\b/.test(readFileSync(p, 'utf8')) ? [relative(SRC, p)] : [];
+  });
+  const callers = scan(SRC).filter((p) => p !== 'db/db.service.ts');
+  expect(callers.length).toBeGreaterThan(0);
+  expect(callers.filter((p) => !p.startsWith('platform/'))).toEqual([]);
+});

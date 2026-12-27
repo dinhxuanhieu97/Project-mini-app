@@ -1,7 +1,7 @@
+import { operator } from './platform-fixture';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { setPlatformAdmin } from '../scripts/platform-admin';
-import { TEST_DB_ADMIN_URL, addMember, adminSql, appRoleClient, createTestApp, platformTransfer, registerShop, resetDb, topUp, type Shop } from './helpers';
+import { addMember, adminSql, appRoleClient, createTestApp, platformTransfer, registerShop, resetDb, topUp, type Shop } from './helpers';
 
 const FIVE_GB = 'storage-5gb'; // 149 Credit
 const BRANCH = 'branch-1'; // 499 Credit
@@ -222,8 +222,7 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
 
   it('quản trị gán tay khoản nạp ghi sai nội dung thì đơn đang chờ cũng được mua', async () => {
     const { s, order } = await waiting();
-    const op = await registerShop(http, 'Nền tảng', 'ops-addon@example.com');
-    await setPlatformAdmin(TEST_DB_ADMIN_URL, 'ops-addon@example.com', true);
+    const op = await operator(http);
     await platformTransfer(http, { content: 'mua dung luong', amount: 150_000 }).expect(200);
     const tx = (await http.get('/v1/platform/topups').set(op.h).expect(200)).body[0];
     const r = await http.post(`/v1/platform/topups/${tx.id}/assign`).set(op.h).send({ code: order.payment.content, note: 'x', password: op.password }).expect(200);

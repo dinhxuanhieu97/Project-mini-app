@@ -3,8 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { CustomerDetail, CustomerOverview, CustomerPage } from '@saas/schema';
 import { vnDate } from '@saas/schema';
 import { randomUUID } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { testMigration } from './migration-fixture';
 import { Client } from 'pg';
 import { TEST_DB_ADMIN_URL, addMember, appRoleClient, createTestApp, publishDraft, registerShop, resetDb, type Shop } from './helpers';
 
@@ -22,8 +21,8 @@ describe('Khách hàng', () => {
   afterAll(async () => app.close());
   beforeEach(resetDb);
 
-  async function admin<T>(fn: (c: Client) => Promise<T>, url = TEST_DB_ADMIN_URL): Promise<T> {
-    const c = new Client({ connectionString: url });
+  async function admin<T>(fn: (c: Client) => Promise<T>): Promise<T> {
+    const c = new Client({ connectionString: TEST_DB_ADMIN_URL });
     await c.connect();
     try {
       return await fn(c);
@@ -398,47 +397,33 @@ describe('Khách hàng', () => {
   });
 
   it('migration 036 điền lại khách từ đơn và lịch có từ trước', async () => {
-    const dir = join(__dirname, '../src/db/migrations');
-    const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
-    const sql = (f: string) => readFileSync(join(dir, f), 'utf8');
-    const at = files.findIndex((f) => f.startsWith('036_'));
-    expect(at).toBeGreaterThan(0);
-    const name = `saas_customers_backfill_${process.pid}_test`;
-    const url = new URL(TEST_DB_ADMIN_URL);
-    url.pathname = `/${name}`;
-    await admin((c) => c.query(`CREATE DATABASE ${name}`));
-    try {
-      await admin(async (c) => {
-        for (const f of files.slice(0, at)) await c.query(sql(f));
-        const [a, b] = [randomUUID(), randomUUID()];
-        await c.query("INSERT INTO merchants (id, name) VALUES ($1, 'A'), ($2, 'B')", [a, b]);
-        const o = (m: string, phone: string, who: string, days: number) =>
-          c.query(
-            `INSERT INTO orders (id, merchant_id, code, client_ref, customer_name, customer_phone, customer_address, total, created_at)
-             VALUES ($1, $2, $3, $4, $5, $6, '12 Lê Lợi', 1000, now() - make_interval(days => $7))`,
-            [randomUUID(), m, `DH-${randomUUID().slice(0, 6)}`, randomUUID(), who, phone, days],
-          );
-        const l = (m: string, phone: string | null, who: string, days: number) =>
-          c.query(
-            `INSERT INTO bookings (id, merchant_id, code, client_ref, source, service_id, service_name, price, duration_min, starts_at, ends_at, customer_name, customer_phone, created_at)
-             VALUES ($1, $2, $3, $4, 'shop', $5, 'Gội', 1000, 30, now(), now() + interval '30 minutes', $6, $7, now() - make_interval(days => $8))`,
-            [randomUUID(), m, `LH-${randomUUID().slice(0, 6)}`, randomUUID(), randomUUID(), who, phone, days],
-          );
-        await o(a, '0901234567', 'Tên cũ', 40);
-        await l(a, '0901234567', 'Tên mới', 2);
-        await l(a, null, 'Khách lẻ', 1);
-        await o(b, '0901234567', 'Lan shop B', 5);
-        await c.query(sql(files[at]!));
-        const rows = (await c.query('SELECT merchant_id, phone, name, round(extract(epoch FROM now() - created_at) / 86400)::int AS days FROM customers ORDER BY days DESC')).rows;
-        expect(rows).toEqual([
-          { merchant_id: a, phone: '0901234567', name: 'Tên mới', days: 40 },
-          { merchant_id: b, phone: '0901234567', name: 'Lan shop B', days: 5 },
-        ]);
-        const orphans = await c.query(`SELECT (SELECT count(*) FROM orders WHERE customer_id IS NULL)::int AS orders, (SELECT count(*) FROM bookings WHERE customer_id IS NULL)::int AS bookings`);
-        expect(orphans.rows[0]).toEqual({ orders: 0, bookings: 1 });
-      }, url.toString());
-    } finally {
-      await admin((c) => c.query(`DROP DATABASE ${name}`));
-    }
-  }, 30_000); // dựng một DB mới và chạy mọi migration nên lâu hơn hạn 5 giây mặc định
+    await testMigration('036', async (c, apply) => {
+      const [a, b] = [randomUUID(), randomUUID()];
+      await c.query("INSERT INTO merchants (id, name) VALUES ($1, 'A'), ($2, 'B')", [a, b]);
+      const o = (m: string, phone: string, who: string, days: number) =>
+        c.query(
+          `INSERT INTO orders (id, merchant_id, code, client_ref, customer_name, customer_phone, customer_address, total, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, '12 Lê Lợi', 1000, now() - make_interval(days => $7))`,
+          [randomUUID(), m, `DH-${randomUUID().slice(0, 6)}`, randomUUID(), who, phone, days],
+        );
+      const l = (m: string, phone: string | null, who: string, days: number) =>
+        c.query(
+          `INSERT INTO bookings (id, merchant_id, code, client_ref, source, service_id, service_name, price, duration_min, starts_at, ends_at, customer_name, customer_phone, created_at)
+           VALUES ($1, $2, $3, $4, 'shop', $5, 'Gội', 1000, 30, now(), now() + interval '30 minutes', $6, $7, now() - make_interval(days => $8))`,
+          [randomUUID(), m, `LH-${randomUUID().slice(0, 6)}`, randomUUID(), randomUUID(), who, phone, days],
+        );
+      await o(a, '0901234567', 'Tên cũ', 40);
+      await l(a, '0901234567', 'Tên mới', 2);
+      await l(a, null, 'Khách lẻ', 1);
+      await o(b, '0901234567', 'Lan shop B', 5);
+      await apply();
+      const rows = (await c.query('SELECT merchant_id, phone, name, round(extract(epoch FROM now() - created_at) / 86400)::int AS days FROM customers ORDER BY days DESC')).rows;
+      expect(rows).toEqual([
+        { merchant_id: a, phone: '0901234567', name: 'Tên mới', days: 40 },
+        { merchant_id: b, phone: '0901234567', name: 'Lan shop B', days: 5 },
+      ]);
+      const orphans = await c.query(`SELECT (SELECT count(*) FROM orders WHERE customer_id IS NULL)::int AS orders, (SELECT count(*) FROM bookings WHERE customer_id IS NULL)::int AS bookings`);
+      expect(orphans.rows[0]).toEqual({ orders: 0, bookings: 1 });
+    });
+  }, 30_000);
 });

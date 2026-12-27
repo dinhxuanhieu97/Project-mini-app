@@ -12,6 +12,16 @@
 	reverse_proxy saas-portal:3200
 }
 
+{$ADMIN_URL} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header X-Robots-Tag "noindex, nofollow"
+	request_body {
+		max_size 64KB
+	}
+	reverse_proxy saas-admin:3400
+}
+
 {$API_DOMAIN} {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000"

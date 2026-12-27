@@ -57,6 +57,7 @@ async function bootstrap() {
         secretKey: config.secretKey,
         intervalMs: config.alertIntervalMs,
         portalUrl: config.portalUrl,
+        adminUrl: config.adminUrl,
         platformSmtp: config.platformSmtp,
         ...(config.mailLog ? { mailer: new LogMailSender() } : {}),
       },

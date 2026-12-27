@@ -3,7 +3,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
-import { buildNotices, groupNotices, idsOpenedBy, markRead, parseRead, readKey, unreadByHref, type InvoiceReminder, type NoticeHistoryItem, type PlanReminder } from '../lib/notifications';
+import { buildNotices, groupNotices, idsOpenedBy, markRead, parseRead, readKey, unreadByHref, type NoticeHistoryItem, type PlanReminder } from '../lib/notifications';
 
 const POLL_MS = 20_000;
 
@@ -12,7 +12,7 @@ const POLL_MS = 20_000;
  * nên đánh dấu đã đọc ở đâu thì cả hai giảm ngay, không cần tải lại trang.
  * Mở một trang (Đơn hàng, Lịch hẹn, Phản ánh...) thì các thông báo trỏ tới trang đó thành đã đọc.
  */
-export function useNotices(merchantId: string | undefined, userId: string | undefined, plan?: PlanReminder | null, invoices?: InvoiceReminder) {
+export function useNotices(merchantId: string | undefined, userId: string | undefined, plan?: PlanReminder | null) {
   const path = usePathname();
   const t = useTranslations('alerts');
   const orders = useTranslations('orders');
@@ -72,7 +72,7 @@ export function useNotices(merchantId: string | undefined, userId: string | unde
     };
   }, [merchantId, path, refresh]);
 
-  const items = buildNotices(history ?? [], { alerts: t, orders, bookings }, plan, invoices);
+  const items = buildNotices(history ?? [], { alerts: t, orders, bookings }, plan);
   const { fresh, seen } = groupNotices(items, read);
 
   const latest = useRef({ items, fresh, read });

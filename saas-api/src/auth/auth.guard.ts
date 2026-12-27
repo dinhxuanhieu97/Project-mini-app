@@ -42,7 +42,8 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest();
-    const auth: AuthContext | null = await this.auth.identify(req.headers.authorization);
+    const platform = this.reflector.get<string>('platformCan', ctx.getHandler());
+    const auth: AuthContext | null = await this.auth.identify(req.headers.authorization, platform ? 'admin' : 'portal');
     if (!auth) throw unauthenticated();
 
     const roles = this.reflector.getAllAndOverride<Role[] | undefined>(MERCHANT_ROLES, [ctx.getHandler(), ctx.getClass()]);

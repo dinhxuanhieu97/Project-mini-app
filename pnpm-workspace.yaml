@@ -1,5 +1,6 @@
 packages:
   - saas-api
+  - saas-admin
   - saas-portal
   - saas-apps
   - saas-web

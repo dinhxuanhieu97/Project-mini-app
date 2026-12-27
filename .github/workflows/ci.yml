@@ -118,6 +118,8 @@ jobs:
       - name: Build ảnh portal (chỉ kiểm dựng được, không push)
         run: docker build -f saas-infra/docker/portal.Dockerfile -t saas-portal:ci .
 
+      - name: Build ảnh admin (chỉ kiểm dựng được, không push)
+        run: docker build -f saas-infra/docker/admin.Dockerfile -t saas-admin:ci .
       - name: Build ảnh web (chỉ kiểm dựng được, không push)
         run: docker build -f saas-infra/docker/web.Dockerfile -t saas-web:ci .
 

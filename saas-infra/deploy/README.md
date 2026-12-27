@@ -1,6 +1,6 @@
 # Triển khai thử nghiệm (T3)
 
-Một máy chủ Linux có Docker. Caddy là cổng duy nhất mở ra Internet (80/443), tự lấy chứng chỉ HTTPS. API, Portal, DB không mở cổng ra ngoài.
+Một máy chủ Linux có Docker. Caddy là cổng duy nhất mở ra Internet (80/443), tự lấy chứng chỉ HTTPS. API, Portal, Admin, DB không mở cổng ra ngoài.
 
 | Dịch vụ | Ảnh | Việc |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ Một máy chủ Linux có Docker. Caddy là cổng duy nhất mở ra Internet 
 | `migrate` | saas-api | Chạy migration bằng role quản trị rồi thoát; `saas-api` và `backup` chỉ chạy khi bước này xong |
 | `saas-api` | saas-api | Kiểm cấu hình và role DB lúc khởi động, sai thì dừng |
 | `saas-portal` | saas-portal | Kiểm `API_URL`, `PUBLIC_API_URL`, `RUNTIME_URL` lúc khởi động; CSP có nonce mỗi lần tải trang |
+| `saas-admin` | saas-admin | Quản trị nền tảng trên cổng nội bộ 3400. BFF dùng API_URL và liên kết Cài đặt dùng PORTAL_URL |
 | `saas-runtime` | saas-runtime | Mini App bản web (xem trước, thử trên trình duyệt). Trong Zalo thì deploy qua zmp (T4). nginx gọi nội bộ `saas-api:4100` để chèn thẻ xem trước link cửa hàng; API không trả lời thì trang vẫn mở với thẻ mặc định |
 | `caddy` | caddy:2 | HTTPS, ghi X-Forwarded-For (giới hạn theo IP) |
 | `backup` | postgres:16 | Hằng ngày lúc `BACKUP_HOUR`: sao lưu DB + ảnh, rồi diễn tập khôi phục vào DB tạm |
@@ -28,9 +29,9 @@ Pilot chạy trên VPS `157.10.200.117` cùng PNTicket và các site khác. Cổ
 - Site SaaS trên edge: `~/edge/conf/sites/saas-miniapp.caddy`, bản chuẩn là [`edge-site.caddy`](edge-site.caddy). Sửa ở repo rồi chép lên, `docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile`, rồi `caddy reload`. Chỉ sửa file của SaaS.
 - Máy chủ RAM nhỏ: build ảnh ở máy local rồi chép lên:
   ```sh
-  docker buildx build --platform linux/amd64 --load -f saas-infra/docker/api.Dockerfile -t saas-api:<ngày> .     # tương tự portal
+  docker buildx build --platform linux/amd64 --load -f saas-infra/docker/api.Dockerfile -t saas-api:<ngày> .     # tương tự portal, admin và web
   docker buildx build --platform linux/amd64 --load -f saas-infra/docker/runtime.Dockerfile --build-arg VITE_API_URL=https://<API_DOMAIN> -t saas-runtime:<ngày> .
-  docker save saas-api:<ngày> saas-portal:<ngày> saas-runtime:<ngày> | gzip -1 | ssh deploy@<vps> 'gunzip | docker load'
+  docker save saas-api:<ngày> saas-portal:<ngày> saas-admin:<ngày> saas-web:<ngày> saas-runtime:<ngày> | gzip -1 | ssh deploy@<vps> 'gunzip | docker load'
   ```
   Trên máy chủ: gắn tag `prev` cho ảnh `latest` cũ, gắn `latest` cho ảnh mới, rồi `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`.
 - Hoàn tác: gắn lại `latest` cho ảnh `prev` rồi `up -d --no-build` (migration đã chạy thì không lùi được, xem mục Khôi phục).
@@ -38,7 +39,7 @@ Pilot chạy trên VPS `157.10.200.117` cùng PNTicket và các site khác. Cổ
 
 ## Triển khai qua GitHub Actions (tuỳ chọn, thay cho build/chép ảnh tay)
 
-Workflow `.github/workflows/deploy.yml`: build 4 ảnh trên GitHub Actions (không build trên VPS vì RAM nhỏ), chép lên VPS bằng `docker save | ssh | docker load` (đúng cách tay ở trên), chép `compose.yml` + `compose.shared.yml` của bản `ref` (S335), gắn tag `prev`/`latest`, `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`, rồi health check; health check fail thì tự gắn lại `prev` → `latest` và chạy lại. **Không đụng `~/edge`** — sửa Caddy site vẫn làm tay như trên.
+Workflow `.github/workflows/deploy.yml`: build 5 ảnh trên GitHub Actions (không build trên VPS vì RAM nhỏ), chép lên VPS bằng `docker save | ssh | docker load` (đúng cách tay ở trên), chép `compose.yml` + `compose.shared.yml` của bản `ref` (S335), gắn tag `prev`/`latest`, `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`, rồi health check; health check fail thì tự gắn lại `prev` → `latest` và chạy lại. **Không đụng `~/edge`** — sửa Caddy site vẫn làm tay như trên.
 
 **Đồng bộ compose (`sync-compose.sh`):** file mới vào `~/saas-miniapp/incoming/`, được `docker compose config` kiểm với `.env` đang dùng rồi mới thay; thiếu biến bắt buộc hoặc file hỏng thì deploy dừng, chưa đổi gì. Bản cũ giữ ở `compose-prev/` (chỉ một lượt gần nhất), hoàn tác tự trả lại. Sửa tay `compose*.yml` trên máy chủ sẽ bị ghi đè: sửa trong repo. `.env`, `edge-site.caddy`, `postgres/` và các script `set-*.sh` vẫn chép tay.
 
@@ -58,6 +59,13 @@ Deploy đạt thì bước cuối gỡ các ảnh `saas-*` cũ trên VPS, chỉ 
 **Chạy:** tab Actions → Deploy (production) → Run workflow → chọn nhánh → Approve khi được hỏi.
 
 **Hoàn tác thủ công nếu auto-rollback cũng fail:** xem mục "VPS dùng chung" ở trên (gắn lại `prev` → `latest`, `up -d --no-build`); nếu migration đã chạy xa hơn bản cũ thì đổi tag không đủ, phải khôi phục từ bản sao lưu — xem mục "Khôi phục thật".
+
+## Bật Admin lần đầu
+
+1. Kiểm RAM trống trên VPS dùng chung trước khi chạy thêm dịch vụ giới hạn 384 MiB. Đặt `ADMIN_URL=https://direction-dashboard.dienmaykimbien.com.vn` trong .env, không thêm đường dẫn. API dùng biến này trong thư nhắc hóa đơn. Khi thử Caddy riêng ở local, đổi sang URL HTTPS thử nghiệm.
+2. Triển khai cùng phiên bản API, Admin và Portal. Kiểm tra dịch vụ healthy. Chủ dự án chép cấu hình site SaaS từ `edge-site.caddy` và kiểm tra Caddy theo mục VPS dùng chung. Mở `/login`, kiểm tra `X-Robots-Tag`, đăng nhập và kiểm tra hai trang tiền. Sau đó đặt biến GitHub `ADMIN_URL` cùng giá trị để kiểm tra tự động từ lần kế tiếp.
+3. Tài khoản quản trị cũ nhận SUPER. Công tắc bắt buộc 2 lớp mặc định tắt. Nên bật 2 lớp cho chính mình ở Cài đặt trên Portal trước khi bật yêu cầu cho cả đội tại Đội ngũ.
+4. Quay lui ảnh sau migration 050 không lùi DB. API cũ thiếu ngữ cảnh `app.platform` nên không gán hoặc đóng khoản nạp, không ghi hoặc sửa số hóa đơn được. Nạp tự động vẫn chạy. Ở lần đầu chưa có ảnh Admin trước đó, kiểm tra dịch vụ mồ côi sau khi khôi phục compose cũ.
 
 ## Bật trang giới thiệu (`saas-web`) lần đầu
 
@@ -83,12 +91,12 @@ Workflow Deploy chỉ chép ảnh, nên làm tay một lần **sau khi** deploy 
 
 ## Lần đầu
 
-1. Trỏ DNS ba tên miền (Portal, API, runtime) về máy chủ.
+1. Trỏ DNS các tên miền (Portal, Admin, API, runtime, web) về máy chủ.
 2. Trong `saas-infra/deploy`: `cp env.example .env`, điền giá trị (khóa sinh bằng `openssl rand -base64 48`). Không commit `.env`.
 3. `docker compose up -d --build`
-4. Kiểm: `docker compose ps` (saas-api, saas-portal healthy; migrate exited 0), `curl https://<API_DOMAIN>/health/ready`.
+4. Kiểm: `docker compose ps` (saas-api, saas-portal, saas-admin healthy; migrate exited 0), `curl https://<API_DOMAIN>/health/ready`.
 5. Đăng ký tài khoản quản trị trên Portal, rồi cấp quyền quản trị nền tảng:
-   `docker compose run --rm --no-deps migrate node dist/scripts/platform-admin.js <email>`
+   `docker compose run --rm --no-deps migrate node dist/scripts/platform-admin.js <email> --role SUPER`
    Dùng dịch vụ `migrate` vì chỉ nó có quyền quản trị DB; `saas-api` không giữ mật khẩu đó.
 
 ## Xác nhận đơn qua Zalo Checkout
@@ -116,7 +124,7 @@ Workflow Deploy chỉ chép ảnh, nên làm tay một lần **sau khi** deploy 
 ## Khôi phục thật (mất dữ liệu)
 
 ```sh
-docker compose stop saas-api saas-portal backup
+docker compose stop saas-api saas-portal saas-admin backup
 docker compose exec -T db dropdb -U postgres saas
 docker compose exec -T db createdb -U postgres saas
 docker compose exec -T db pg_restore -U postgres --exit-on-error -d saas < backups/db-<thời điểm>.dump

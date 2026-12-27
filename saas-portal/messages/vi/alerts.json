@@ -79,9 +79,6 @@
   "notice": {
     "planExpired": "Gói đã hết hạn",
     "planExpiring": "Gói sắp hết hạn",
-    "invoices": "Hóa đơn chờ xuất",
-    "invoicesDetail": "{n} hóa đơn chờ ghi số.",
-    "invoicesOverdue": "{n} hóa đơn chờ ghi số, {overdue} quá 1 ngày.",
     "order": "Đơn hàng {code}",
     "booking": "Lịch hẹn {code}",
     "feedback": "Phản ánh {code}"

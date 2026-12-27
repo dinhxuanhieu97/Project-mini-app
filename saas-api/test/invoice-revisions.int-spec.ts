@@ -1,3 +1,4 @@
+import { operator, enableOtp } from './platform-fixture';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Client } from 'pg';
@@ -37,8 +38,7 @@ describe('Thay thế, sửa số và nhắc hóa đơn chờ xuất (S85)', () =
 
   const company = { buyerType: 'company', taxCode: '0312345678', legalName: 'Công ty A', address: 'Q1', email: 'ketoan@a.vn' };
   async function setup() {
-    const op = await registerShop(http, 'Nền tảng', 'ops@example.com');
-    await setPlatformAdmin(TEST_DB_ADMIN_URL, 'ops@example.com', true);
+    const op = await operator(http);
     const s = await registerShop(http, 'Luna Spa');
     await http.put('/v1/manage/billing').set(s.h).send(company).expect(200);
     await topUp(http, s, 300000);
@@ -122,8 +122,8 @@ describe('Thay thế, sửa số và nhắc hóa đơn chờ xuất (S85)', () =
 
   it('nhắc quản trị viên: chỉ khi có hóa đơn chờ quá 1 ngày, tối đa một lần mỗi ngày, gửi lỗi thì thử lại sau 30 phút', async () => {
     const { op, a, b, issue } = await setup();
-    await registerShop(http, 'Nền tảng 2', 'ops2@example.com');
-    await setPlatformAdmin(TEST_DB_ADMIN_URL, 'ops2@example.com', true);
+    await operator(http, 'SUPER', 'ops2@example.com');
+    mailer.sent.length = 0;
     expect(await reminders.run()).toBe(0); // chưa quá hạn
     clock.advance(25 * 3600_000);
     mailer.failWith = 'SMTP từ chối';
@@ -136,7 +136,7 @@ describe('Thay thế, sửa số và nhắc hóa đơn chờ xuất (S85)', () =
     const m = mailer.sent.at(-1)!.message;
     expect([...m.to].sort()).toEqual(['ops2@example.com', 'ops@example.com']);
     expect(m.subject).toBe('[Mini App Portal] 2 hóa đơn tiền nạp chờ xuất quá 1 ngày');
-    expect(m.text).toContain('http://portal.test/platform/invoices');
+    expect(m.text).not.toContain('http://portal.test');
     expect(m.text).not.toContain('Luna Spa');
     expect(await reminders.run()).toBe(0); // đã gửi hôm nay
     clock.advance(24 * 3600_000);
@@ -154,7 +154,8 @@ describe('Thay thế, sửa số và nhắc hóa đơn chờ xuất (S85)', () =
     expect(await reminders.run()).toBe(0);
     const off = await createTestApp({ mailer, alertClock: clock });
     try {
-      await setPlatformAdmin(TEST_DB_ADMIN_URL, s.email, true);
+      await enableOtp(request(off.getHttpServer()), s);
+      await setPlatformAdmin(TEST_DB_ADMIN_URL, s.email, true, 'SUPER');
       expect(await off.get(InvoiceRemindersService).run()).toBe(0);
     } finally {
       await off.close();
@@ -162,4 +163,10 @@ describe('Thay thế, sửa số và nhắc hóa đơn chờ xuất (S85)', () =
     expect(mailer.sent).toHaveLength(0);
     expect(invoiceReminderMessage(3, 1, new Date('2026-12-06T03:00:00Z'), null).text).toContain('06/12/2026');
   });
+});
+
+it('ADMIN_URL trỏ đúng trang hóa đơn mới', () => {
+  const msg = invoiceReminderMessage(2, 1, new Date(), 'https://admin.example.com/');
+  expect(msg.text).toContain('https://admin.example.com/invoices');
+  expect(msg.text).not.toContain('portal.test');
 });

@@ -1,0 +1,183 @@
+'use client';
+import { useId, useState, useLayoutEffect, useRef, type ReactNode, type ComponentProps } from 'react';
+import { Icon } from './Icon';
+const styles = {
+  primary: 'bg-primary text-surface hover:bg-ink',
+  plain: 'bg-surface border border-line hover:bg-canvas',
+  soft: 'bg-primary-soft text-primary hover:bg-primary hover:text-surface',
+  danger: 'bg-danger text-surface hover:bg-ink',
+  quiet: 'hover:bg-primary-soft hover:text-primary',
+};
+export function Button({ tone = 'primary', className = '', ...props }: ComponentProps<'button'> & { tone?: keyof typeof styles }) {
+  return (
+    <button
+      type="button"
+      className={
+        'inline-flex min-h-11 min-w-11 max-w-full items-center justify-center gap-2 rounded-control px-3 py-2 font-semibold transition-colors ' +
+        styles[tone] +
+        ' ' +
+        className
+      }
+      {...props}
+    />
+  );
+}
+export function Label({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <label className="grid min-w-0 gap-1.5">
+      <span className="font-medium">{title}</span>
+      {children}
+    </label>
+  );
+}
+export function Field({ label, ...props }: ComponentProps<'input'> & { label: string }) {
+  return (
+    <Label title={label}>
+      <input {...props} />
+    </Label>
+  );
+}
+export function PasswordField({ label = 'Mật khẩu của bạn', ...props }: ComponentProps<'input'> & { label?: string }) {
+  const [show, toggle] = useState(false);
+  const id = useId();
+  return (
+    <div className="relative">
+      <Field
+        id={id}
+        label={label}
+        type={show ? 'text' : 'password'}
+        name="password"
+        required
+        maxLength={128}
+        autoComplete="current-password"
+        placeholder="Nhập mật khẩu đăng nhập"
+        className="pr-14"
+        {...props}
+      />
+      <button
+        type="button"
+        className="absolute right-1 bottom-0 grid size-11 place-items-center text-muted"
+        aria-controls={id}
+        aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+        onClick={() => toggle(!show)}
+      >
+        <Icon name={show ? 'hide' : 'eye'} />
+      </button>
+    </div>
+  );
+}
+export function OtpField() {
+  return (
+    <div>
+      <Field
+        label="Mã 2 lớp"
+        name="otp"
+        required
+        placeholder="6 số hoặc mã dự phòng"
+        autoComplete="one-time-code"
+        maxLength={9}
+        pattern="[0-9]{6}|[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}"
+      />
+      <p className="mt-1 text-sm text-muted">Mỗi mã chỉ dùng một lần. Nếu vừa đăng nhập hoặc xác nhận, hãy chờ mã mới.</p>
+    </div>
+  );
+}
+export function Dialog({
+  title,
+  close,
+  children,
+  busy = false,
+  drawer = false,
+}: {
+  title: string;
+  close?: () => void;
+  children: ReactNode;
+  busy?: boolean;
+  drawer?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const opener = document.activeElement;
+    el.showModal();
+    return () => {
+      el.close();
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={id}
+      className={
+        'max-h-dvh bg-surface p-5 text-ink shadow-xl ' +
+        (drawer ? 'm-0 h-dvh w-72 max-w-11/12' : 'm-auto w-lg max-w-11/12 rounded-panel sm:p-6')
+      }
+      onKeyDown={(e) => {
+        if (e.key !== 'Tab') return;
+        const controls = Array.from(
+          e.currentTarget.querySelectorAll<HTMLElement>(
+            'a[href],button:enabled,input:enabled,select:enabled,textarea:enabled,[tabindex="0"]',
+          ),
+        ).filter((el) => el.getClientRects().length);
+        const first = controls[0],
+          last = controls.at(-1);
+        if (!first || !last) {
+          e.preventDefault();
+          return;
+        }
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        }
+        if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) close?.();
+      }}
+      onClick={(e) => {
+        if (e.target !== e.currentTarget || busy) return;
+        const b = e.currentTarget.getBoundingClientRect();
+        if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) close?.();
+      }}
+    >
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 id={id} className="text-lg font-bold">
+          {title}
+        </h2>
+        {close && (
+          <Button tone="quiet" aria-label="Đóng" disabled={busy} onClick={close}>
+            <Icon name="close" />
+          </Button>
+        )}
+      </div>
+      {children}
+    </dialog>
+  );
+}
+export function ErrorBox({ children }: { children: ReactNode }) {
+  return (
+    <div role="alert" className="rounded-control bg-danger/5 p-3 text-danger">
+      {children}
+    </div>
+  );
+}
+export function Toast({ message, close }: { message: string; close: () => void }) {
+  return (
+    <div
+      role="status"
+      className="fixed right-3 bottom-4 left-3 z-30 flex items-center gap-3 rounded-card border border-line bg-surface p-3 text-success shadow-lg sm:left-auto sm:max-w-md"
+    >
+      <Icon name="check" />
+      <span className="grow">{message}</span>
+      <Button tone="quiet" aria-label="Đóng thông báo" onClick={close}>
+        <Icon name="close" />
+      </Button>
+    </div>
+  );
+}

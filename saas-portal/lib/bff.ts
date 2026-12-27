@@ -85,7 +85,7 @@ const AUTH_PATHS = new Set([
 /** Trình duyệt chỉ được đi tới Manage API, /auth/me và gửi lại thư xác minh. Đăng nhập/làm mới do máy chủ Portal tự gọi. */
 export function allowedPath(segments: string[]): boolean {
   if (!segments.length || !segments.every((s) => SEGMENT.test(s))) return false;
-  if (segments[0] === 'manage' || segments[0] === 'platform') return segments.length > 1;
+  if (segments[0] === 'manage') return segments.length > 1;
   return AUTH_PATHS.has(segments.join('/'));
 }
 
@@ -169,8 +169,9 @@ export async function forward(
     });
   };
 
+  // API đã thu hồi token cũ ngay khi làm mới: lệnh sau đó lỗi vẫn phải trả token mới, không thì lần sau mất phiên.
+  let tokens: Tokens | undefined;
   try {
-    let tokens: Tokens | undefined;
     let res = input.accessToken ? await call(input.accessToken) : null;
     if (!res || res.status === 401) {
       if (!input.refreshToken) return expired();
@@ -187,6 +188,6 @@ export async function forward(
       tokens,
     };
   } catch {
-    return json(502, { code: 'UPSTREAM', message: t('upstream') });
+    return json(502, { code: 'UPSTREAM', message: t('upstream') }, { tokens });
   }
 }

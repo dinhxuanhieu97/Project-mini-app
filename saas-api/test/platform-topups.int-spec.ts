@@ -1,3 +1,4 @@
+import { operator } from './platform-fixture';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Client } from 'pg';
@@ -26,8 +27,7 @@ describe('Quản trị nền tảng: tiền nạp không khớp', () => {
   beforeEach(resetDb);
 
   async function setup() {
-    const op = await registerShop(http, 'Nền tảng', 'ops@example.com');
-    await setPlatformAdmin(TEST_DB_ADMIN_URL, 'ops@example.com', true);
+    const op = await operator(http);
     const shop = await registerShop(http, 'Luna Spa');
     const code = (await http.get('/v1/manage/wallet').set(shop.h).expect(200)).body.topupCode as string;
     await platformTransfer(http, { content: 'chuyen tien nap vi', amount: 300000 }).expect(200);
@@ -88,14 +88,14 @@ describe('Quản trị nền tảng: tiền nạp không khớp', () => {
     const staff = await registerShop(http);
     await addMember(shop.merchantId, staff.userId, 'STAFF');
     for (const h of [shop.h, staff.h]) {
-      expect((await http.get('/v1/platform/topups').set(h).expect(403)).body.code).toBe('NOT_PLATFORM_ADMIN');
+      expect((await http.get('/v1/platform/topups').set(h).expect(403)).body.code).toBe('ADMIN_SESSION_REQUIRED');
       await http.post(`/v1/platform/topups/${tx.id}/assign`).set(h).send({ code, note: 'x', password: shop.password }).expect(403);
     }
     await http.get('/v1/platform/topups').expect(401);
-    expect((await http.get('/v1/auth/me').set(op.h).expect(200)).body.user.isPlatformAdmin).toBe(true);
+    expect((await http.get('/v1/auth/me').set(op.portal).expect(200)).body.user.isPlatformAdmin).toBe(true);
     expect((await http.get('/v1/auth/me').set(shop.h).expect(200)).body.user.isPlatformAdmin).toBe(false);
     await setPlatformAdmin(TEST_DB_ADMIN_URL, 'ops@example.com', false);
-    await http.get('/v1/platform/topups').set(op.h).expect(403);
+    await http.get('/v1/platform/topups').set(op.h).expect(401);
   });
 
   it('role ứng dụng: không tự cấp quyền quản trị, không gọi hàm gán khi không phải quản trị, shop không thấy giao dịch chưa khớp', async () => {

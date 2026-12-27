@@ -5,8 +5,7 @@
     "design": "Design",
     "shop": "Shop",
     "soon": "Coming soon",
-    "account": "Account & plan",
-    "platform": "Administration"
+    "account": "Account & plan"
   },
   "nav": {
     "overview": "Overview",
@@ -32,15 +31,12 @@
     "members": "Members",
     "usage": "Usage",
     "wallet": "Credit wallet",
-    "account": "Settings",
-    "topups": "Top-ups",
-    "invoices": "Invoices"
+    "account": "Settings"
   },
   "role": {
     "OWNER": "Owner",
     "ADMIN": "Manager",
     "STAFF": "Staff",
-    "platform": "Platform admin",
     "none": "No shop yet"
   },
   "help": "Help",
@@ -49,8 +45,6 @@
     "orders": "{n, plural, one {# order} other {# orders}} to confirm",
     "bookings": "{n, plural, one {# booking} other {# bookings}} to confirm",
     "feedback": "{n, plural, one {# new feedback item} other {# new feedback items}}",
-    "invoices": "{n, plural, one {# invoice} other {# invoices}} to issue",
-    "invoicesOverdue": "{n, plural, one {# invoice} other {# invoices}} to issue, {overdue} over 1 day late",
     "payments": "{n, plural, one {# payment} other {# payments}} to check",
     "unread": "{n, plural, one {# unread notification} other {# unread notifications}}"
   },
@@ -73,7 +67,6 @@
   "more": "More",
   "moreWaiting": "More, {n} waiting",
   "firstSteps": "See the first steps",
-  "platformOnly": "Only platform administrators can view this page.",
   "seeUsage": "See usage",
   "staffNote": "As Staff you can handle orders; everything else is view only.",
   "noShop": "This account doesn’t belong to a shop yet. <create>Create a shop from a template</create>, or ask a shop owner to send an invitation to your email.",

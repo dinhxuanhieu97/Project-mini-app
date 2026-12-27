@@ -22,22 +22,12 @@ export interface PortalNotice {
 }
 
 export type PlanReminder = { tone: 'warn' | 'error'; text: string };
-export type InvoiceReminder = { pending: number; overdue: number };
 
-export function buildNotices(history: NoticeHistoryItem[], text: NoticeText, plan?: PlanReminder | null, invoices?: InvoiceReminder): PortalNotice[] {
+export function buildNotices(history: NoticeHistoryItem[], text: NoticeText, plan?: PlanReminder | null): PortalNotice[] {
   const t = text.alerts;
   const items: PortalNotice[] = [];
   if (plan) {
     items.push({ id: `plan:${plan.tone}:${plan.text}`, title: t(plan.tone === 'error' ? 'notice.planExpired' : 'notice.planExpiring'), detail: plan.text, href: '/usage', tone: plan.tone });
-  }
-  if (invoices && invoices.pending > 0) {
-    items.push({
-      id: `invoices:${invoices.pending}:${invoices.overdue}`,
-      title: t('notice.invoices'),
-      detail: invoices.overdue ? t('notice.invoicesOverdue', { n: invoices.pending, overdue: invoices.overdue }) : t('notice.invoicesDetail', { n: invoices.pending }),
-      href: '/platform/invoices',
-      tone: invoices.overdue ? 'warn' : 'info',
-    });
   }
   for (const item of history) {
     const notice = item.kind === 'feedback'
@@ -51,8 +41,8 @@ export function buildNotices(history: NoticeHistoryItem[], text: NoticeText, pla
 }
 
 export const readKey = (userId: string, merchantId: string) => `portal.notices.read:${userId}:${merchantId}`;
-// API trả tối đa 50 mục. Giữ thêm chỗ cho một nhắc gói và một nhắc hóa đơn.
-const KEEP = 52;
+// API trả tối đa 50 mục. Giữ thêm chỗ cho một nhắc gói.
+const KEEP = 51;
 
 export function groupNotices(items: PortalNotice[], read: string[]) {
   const readIds = new Set(read);

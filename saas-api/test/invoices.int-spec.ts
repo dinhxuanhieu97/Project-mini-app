@@ -1,8 +1,8 @@
+import { operator } from './platform-fixture';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { setPlatformAdmin } from '../scripts/platform-admin';
 import { parseVatRate } from '../src/wallet/wallet.service';
-import { TEST_DB_ADMIN_URL, addMember, appRoleClient, createTestApp, platformTransfer, registerShop, resetDb, topUp, type Shop } from './helpers';
+import { addMember, appRoleClient, createTestApp, platformTransfer, registerShop, resetDb, topUp, type Shop } from './helpers';
 
 describe('Hóa đơn tiền nạp và thông tin xuất hóa đơn (S84)', () => {
   let app: NestExpressApplication;
@@ -18,8 +18,7 @@ describe('Hóa đơn tiền nạp và thông tin xuất hóa đơn (S84)', () =>
   const billing = async (s: Shop) => (await http.get('/v1/manage/billing').set(s.h).expect(200)).body;
   const company = { buyerType: 'company', taxCode: '0312345678', legalName: 'Công ty TNHH Luna Spa', address: '12 Lê Lợi, Quận 1, TP.HCM', email: 'KeToan@luna.vn' };
   async function ops() {
-    const op = await registerShop(http, 'Nền tảng', 'ops@example.com');
-    await setPlatformAdmin(TEST_DB_ADMIN_URL, 'ops@example.com', true);
+    const op = await operator(http);
     return op;
   }
   const pending = async (op: Shop) => (await http.get('/v1/platform/invoices').set(op.h).expect(200)).body;

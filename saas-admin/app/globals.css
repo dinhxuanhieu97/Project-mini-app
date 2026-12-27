@@ -1,0 +1,76 @@
+@import 'tailwindcss';
+@theme {
+  --color-surface: #ffffff;
+  --color-canvas: #f4f6f8;
+  --color-ink: #172b4d;
+  --color-primary: #175cd3;
+  --color-danger: #b42318;
+  --color-muted: color-mix(in srgb, #172b4d 76%, #ffffff);
+  --color-line: color-mix(in srgb, #172b4d 14%, #ffffff);
+  --color-primary-soft: color-mix(in srgb, #175cd3 8%, #ffffff);
+  --color-success: #126344;
+  --color-warning: #8f4806;
+  --color-warning-soft: #fff3df;
+  --color-success-soft: #e4f7ed;
+  --radius-panel: 22px;
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --spacing-side: 260px;
+  --spacing-rail: 84px;
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  button,
+  select {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  :is(input, select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    background: var(--color-surface);
+    border: 1px solid color-mix(in srgb, var(--color-ink) 34%, transparent);
+    border-radius: var(--radius-control);
+    min-height: 44px;
+    padding: 9px 12px;
+    font-size: 16px;
+  }
+  input::placeholder {
+    color: var(--color-muted);
+  }
+  input[type='date'] {
+    display: block;
+    appearance: none;
+  }
+  label:has(:required) > span:first-child::after {
+    content: ' *';
+    color: var(--color-danger);
+  }
+  dialog::backdrop {
+    background: color-mix(in srgb, var(--color-ink) 48%, transparent);
+  }
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
