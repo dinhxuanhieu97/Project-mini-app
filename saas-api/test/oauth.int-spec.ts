@@ -90,6 +90,17 @@ describe('Đăng nhập bằng Google, Facebook (S279)', () => {
   };
   const bearer = (t: string) => ({ authorization: `Bearer ${t}` });
 
+  it.each(['google', 'facebook'] as const)('khóa tài khoản đã nối %s thì không cấp phiên', async (provider) => {
+    const s = await registerShop(http);
+    fake.google = gmail(s.email, '99');
+    fake.facebook = { id: '99', name: 'Lan' };
+    await sql("INSERT INTO user_identities(id,user_id,provider,subject) VALUES(gen_random_uuid(),$1,$2,'99')", [s.userId, provider]);
+    await sql("UPDATE users SET disabled_at=now() WHERE id=$1", [s.userId]);
+    const { r } = await via(provider);
+    expect([r.status, r.body.code]).toEqual([403, 'ACCOUNT_DISABLED']);
+    expect((await sql('SELECT id FROM auth_sessions WHERE user_id=$1', [s.userId]))).toHaveLength(1);
+  });
+
   describe('bắt đầu', () => {
     it('chỉ báo nhà cung cấp đã có khóa; URL có state, nonce, PKCE và redirect về Portal cấu hình', async () => {
       expect((await http.get('/v1/auth/oauth/providers').expect(200)).body).toEqual({ providers: ['google', 'facebook'] });

@@ -9,8 +9,9 @@ import { ErrorBox } from '../../components/ui/ui';
 import { api } from '../../lib/client';
 import { takeToken } from '../../features/auth/lib/account';
 
-type Answer = { email: string; verified: true } | { email: string; verified: false; needs: 'password' | 'login' };
-type State = { kind: 'loading' } | { kind: 'ok' | 'password' | 'login'; email: string } | { kind: 'error'; error: unknown };
+/** `change`: liên kết đổi email đăng nhập do đội hỗ trợ đề nghị (S546). `email` là địa chỉ mới. */
+type Answer = { email: string; change?: boolean } & ({ verified: true } | { verified: false; needs: 'password' | 'login' });
+type State = { kind: 'loading' } | { kind: 'ok' | 'password' | 'login'; email: string; change?: boolean } | { kind: 'error'; error: unknown };
 
 /**
  * Mở liên kết xác minh trong thư (T2): tự gửi mã một lần khi trang tải. Đang đăng nhập đúng tài khoản thì xong ngay;
@@ -28,7 +29,7 @@ export default function VerifyEmailPage() {
   const started = useRef(false);
   const token = useRef<string | null>(null);
   const send = (password?: string) =>
-    api<Answer>('/api/auth/verify', { method: 'POST', json: { token: token.current, password } }).then((r) => setState({ kind: r.verified ? 'ok' : r.needs, email: r.email }));
+    api<Answer>('/api/auth/verify', { method: 'POST', json: { token: token.current, password } }).then((r) => setState({ kind: r.verified ? 'ok' : r.needs, email: r.email, change: r.change }));
 
   useEffect(() => {
     if (started.current) return;
@@ -51,16 +52,16 @@ export default function VerifyEmailPage() {
     <div className="center">
       <form className="card auth" onSubmit={submit} method="post">
         <ProductBrand />
-        <h1>{t('title')}</h1>
+        <h1>{t('change' in state && state.change ? 'changeTitle' : 'title')}</h1>
         {state.kind === 'loading' && <p role="status">{t('busy')}</p>}
         {state.kind === 'ok' && (
           <div className="alert alert--ok" role="status">
-            {t('done', { email: state.email })}
+            {t(state.change ? 'changeDone' : 'done', { email: state.email })}
           </div>
         )}
         {state.kind === 'password' && (
           <>
-            <p>{t('askPassword', { email: state.email })}</p>
+            <p>{t(state.change ? 'changePassword' : 'askPassword', { email: state.email })}</p>
             <label className="field">
               <span>{auth('password')}</span>
               <InputIcon icon="password">
@@ -69,15 +70,17 @@ export default function VerifyEmailPage() {
             </label>
             <ErrorBox error={wrong} />
             <button className="btn" disabled={busy}>
-              {t(busy ? 'busy' : 'confirm')}
+              {t(busy ? 'busy' : state.change ? 'changeConfirm' : 'confirm')}
             </button>
-            <p className="muted">{t('notMe')}</p>
-            <Link className="auth__gallery" href="/forgot-password">
-              {t('reset')}
-            </Link>
+            <p className="muted">{t(state.change ? 'changeNotMe' : 'notMe')}</p>
+            {!state.change && (
+              <Link className="auth__gallery" href="/forgot-password">
+                {t('reset')}
+              </Link>
+            )}
           </>
         )}
-        {state.kind === 'login' && <p>{t('askLogin', { email: state.email })}</p>}
+        {state.kind === 'login' && <p>{t(state.change ? 'changeLogin' : 'askLogin', { email: state.email })}</p>}
         {state.kind === 'error' && (
           <>
             <ErrorBox error={state.error} />

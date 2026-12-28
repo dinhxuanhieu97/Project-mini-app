@@ -1,3 +1,4 @@
+import { setMerchantStatus } from './helpers';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { BankTransaction, GatewayPayment, ManageOrder, OrderReceipt } from '@saas/schema';
@@ -110,6 +111,16 @@ describe('Trả qua ZaloPay', () => {
       await c.end();
     }
   }
+
+  it('A2: tạm ngưng giữa lúc thanh toán vẫn ghi tiền đơn đang chờ', async () => {
+    const s = await zaloShop();
+    const o = await order(s, 100000);
+    const body = zalo.pay((await pay(s,o.clientRef).expect(200)).body.qrContent.slice(3));
+    await setMerchantStatus(s.merchantId, 'suspended');
+    expect(await notify(s,body)).toBe(1);
+    await setMerchantStatus(s.merchantId, 'active');
+    expect(await receipt(s, o.clientRef)).toMatchObject({paymentStatus:'paid', paidAmount:100000});
+  });
 
   describe('kết nối', () => {
     it('chỉ mời khách khi shop đã nối; khóa không bao giờ trả lại và nằm trong DB ở dạng mã hóa', async () => {

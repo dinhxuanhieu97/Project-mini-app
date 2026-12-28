@@ -92,7 +92,7 @@ export class PlatformAccessService {
   }
 
   /** Mức 3 (BR-A04): mật khẩu, thêm mã 2 lớp nếu người làm đã bật. */
-  private confirmed<T>(a: PlatformContext, input: { password: string; otp?: string }, run: () => Promise<T>): Promise<T> {
+  confirmed<T>(a: PlatformContext, input: { password: string; otp?: string }, run: () => Promise<T>): Promise<T> {
     return this.auth.withPasswordAndOtp(a.userId, input.password, a.ip, async () => {
       if (await this.twoFactor.enabled(a.userId)) {
         if (!input.otp) throw badRequest('Nhập mã xác thực 2 lớp', [{ path: ['otp'], message: 'Nhập mã xác thực 2 lớp' }]);

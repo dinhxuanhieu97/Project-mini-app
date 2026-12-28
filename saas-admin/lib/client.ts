@@ -40,7 +40,8 @@ export async function api<T>(path: string, body?: object, method = body ? 'POST'
     window.dispatchEvent(new Event('expired'));
     throw new RequestError(t('expired'), 'EXPIRED');
   }
-  if (response.status >= 500) throw new RequestError(method === 'GET' ? t('read') : t('write'));
+  if (data.code === 'MAIL_FAILED' || data.code === 'MAIL_UNAVAILABLE') throw new RequestError(data.message, data.code);
+  if (response.status >= 500) throw new RequestError(method === 'GET' || path.endsWith('/search') ? t('read') : t('write'));
   if (!response.ok || data.code === 'OTP_REQUIRED') throw new RequestError(data.message || t('failed'), data.code);
   return data;
 }

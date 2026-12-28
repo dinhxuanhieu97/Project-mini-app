@@ -1,5 +1,19 @@
 import type { Translate } from '../../lib/i18n/messages';
 export const actions = {
+  'user.delete': 'customers.delete',
+  'user.lock': 'customers.lock',
+  'user.unlock': 'customers.unlock',
+  'user.reset_2fa': 'customers.reset',
+  'user.revoke_sessions': 'customers.revoke',
+  'user.resend_verification': 'customers.verify',
+  'user.send_password_reset': 'customers.send',
+  'user.note': 'customers.noteAdded',
+  'user.rename': 'customers.renamedAction',
+  'user.request_email': 'customers.emailRequested',
+  'user.resend_email': 'customers.emailResent',
+  'user.cancel_email': 'customers.emailCanceled',
+  'shop.suspend': 'customers.suspend',
+  'shop.resume': 'customers.resume',
   'auth.login': 'common.login',
   'auth.logout': 'common.logout',
   'account.name': 'audit.ownName',
@@ -19,11 +33,12 @@ export const actions = {
   'topup.close': 'audit.close',
 } as const;
 const labels = {
+  disabled: 'customers.locked', name: 'customers.fullName', email: 'customers.email', pendingEmail: 'customers.newEmail', sessions: 'customers.sessions', twoFactor: 'customers.twoFactor',
+  active: 'customers.active', suspended: 'customers.suspended',
   SUPER: 'common.SUPER',
   ADMIN: 'common.ADMIN',
   CLI: 'audit.CLI',
   role: 'common.role',
-  name: 'account.name',
   require2fa: 'audit.require2fa',
   resolution: 'audit.resolution',
   merchantId: 'audit.merchantId',
@@ -51,5 +66,5 @@ export const labelName = (t: Translate, code: string) => display(t, labels, code
 export function auditValue(t: Translate, key: string, value: string | number | boolean | null) {
   if (value == null) return '—';
   // Ký hiệu hóa đơn, mã và dữ liệu khác có thể vô tình trùng một khóa.
-  return ['role', 'require2fa', 'resolution', 'action', 'status'].includes(key) ? labelName(t, String(value)) : String(value);
+  return ['disabled', 'twoFactor', 'role', 'require2fa', 'resolution', 'action', 'status'].includes(key) ? labelName(t, String(value)) : String(value);
 }

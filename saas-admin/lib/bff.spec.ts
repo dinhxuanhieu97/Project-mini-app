@@ -120,3 +120,25 @@ it.each(['vi', 'en', 'zh-CN'] as const)('proxy, làm mới, thử lại và đă
   await forward(deps, { ...input, method: 'POST', path: 'platform/auth/logout' });
   expect(seen).toEqual([locale, locale, locale, locale]);
 });
+it('A2 và M1 chỉ mở 14 cặp phương thức và đường dẫn', () => {
+  for (const [method, paths] of Object.entries({
+    GET: ['overview', 'users/'+id, 'shops/'+id],
+    POST: ['users/search','shops/search',...['resend-verification','send-password-reset','revoke-sessions','lock','unlock','reset-2fa','delete'].map(k=>'users/'+id+'/'+k),
+      'shops/'+id+'/suspend','shops/'+id+'/resume'],
+  })) for (const path of paths) for (const verb of ['GET','POST','PUT','DELETE']) {
+    expect(allowedPath(verb,['platform',...path.split('/')])).toBe(method===verb);
+  }
+  for (const path of ['users/search/lock','shops/'+id+'/delete','users/'+id+'/delete/extra','users/'+id+'/suspend','shops/'+id+'/lock','users/'+id+'/reset-2fa/extra','shops/'+id+'/ledger','users/'+'-'.repeat(36)+'/lock'])
+    expect(allowedPath('POST',['platform',...path.split('/')])).toBe(false);
+});
+
+it('A2b: chỉ mở ghi chú, lịch sử, sửa tên và email của người dùng', () => {
+  const user = ['platform', 'users', randomUUID()];
+  const allowed = (method: string, path: string) => allowedPath(method, [...user, path]);
+  for (const path of ['notes', 'history']) expect(allowed('GET', path)).toBe(true);
+  for (const path of ['notes', 'rename', 'request-email', 'resend-email', 'cancel-email']) expect(allowed('POST', path)).toBe(true);
+  for (const path of ['history', 'email']) expect(allowed('POST', path)).toBe(false);
+  expect(allowed('GET', 'rename')).toBe(false);
+  expect(allowedPath('GET', ['platform', 'shops', randomUUID(), 'notes'])).toBe(false);
+  expect(allowedPath('DELETE', [...user, 'notes'])).toBe(false);
+});

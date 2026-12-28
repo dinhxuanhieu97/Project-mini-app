@@ -61,9 +61,20 @@ const OWN =
 export function allowedPath(method: string, segments: string[]) {
   if (segments[0] !== 'platform' || segments.some((x) => !/^[a-zA-Z0-9_-]+$/.test(x))) return false;
   const path = segments.slice(1).join('/');
+  if (segments[1] === 'users' || segments[1] === 'shops') {
+    if (segments.length === 3 && segments[2] === 'search') return method === 'POST';
+    if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(segments[2] ?? '')) return false;
+    if (method === 'GET')
+      return segments.length === 3 || (segments[1] === 'users' && segments.length === 4 && ['notes','history'].includes(segments[3]!));
+    if (method !== 'POST' || segments.length !== 4) return false;
+    return (segments[1] === 'users'
+      ? ['resend-verification','send-password-reset','revoke-sessions','lock','unlock','reset-2fa','delete',
+         'notes','rename','request-email','resend-email','cancel-email']
+      : ['suspend','resume']).includes(segments[3]!);
+  }
   if (method === 'GET')
     return (
-      ['me', 'account/sessions', 'staff', 'security', 'audit', 'topups', 'invoices', 'invoices/summary'].includes(path) ||
+      ['overview', 'me', 'account/sessions', 'staff', 'security', 'audit', 'topups', 'invoices', 'invoices/summary'].includes(path) ||
       /^wallets\/NAP[A-F0-9]{10}$/.test(path)
     );
   if (method === 'PUT') return path === 'security' || path === 'account';

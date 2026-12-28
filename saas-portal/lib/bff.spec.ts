@@ -76,13 +76,13 @@ describe('forward', () => {
     expect(text(r.body)).toEqual([1]);
   });
 
-  it('gửi ngôn ngữ đang chọn để API trả câu lỗi đúng tiếng; tiếng Việt thì không gửi', async () => {
+  it('gửi ngôn ngữ đang chọn để API trả câu lỗi và gửi thư đúng tiếng, kể cả tiếng Việt', async () => {
     const sent = async (locale?: 'vi' | 'en' | 'zh-CN') => {
       const f = jest.fn(async () => res(200));
       await forward(deps(f, jest.fn()), { method: 'GET', path: 'auth/me', accessToken: 'a', locale });
       return ((f.mock.calls as unknown as [string, RequestInit][])[0]![1].headers as Record<string, string>)['x-locale'];
     };
-    expect([await sent(), await sent('vi'), await sent('en'), await sent('zh-CN')]).toEqual([undefined, undefined, 'en', 'zh-CN']);
+    expect([await sent(), await sent('vi'), await sent('en'), await sent('zh-CN')]).toEqual([undefined, 'vi', 'en', 'zh-CN']);
   });
 
   it('chuyển IP trình duyệt sang API qua X-Forwarded-For', async () => {

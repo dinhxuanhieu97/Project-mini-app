@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import type { AlertOptions } from '../alerts/alerts.service';
+import { lockUser } from '../auth/user-lock';
 import type { AuthContext } from '../auth/auth.guard';
 import type { AuthOptions, Role } from '../auth/auth.service';
 import { parse } from '../auth/two-factor.service';
@@ -243,6 +244,8 @@ export class MembersService {
 
   /** Dùng chung cho nhận lời mời và đăng ký kèm lời mời. Chạy trong ngữ cảnh RLS của shop được mời. */
   async acceptInTx(c: PoolClient, i: PendingInvite, userId: string, ip: string) {
+    const user = await lockUser(c, userId);
+    if (!user || user.disabled_at) throw new ApiError(HttpStatus.UNAUTHORIZED, 'INVALID_SESSION', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
     const r = await c.query(
       `UPDATE merchant_invites SET accepted_at = $2, accepted_by = $3
        WHERE id = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > $2 RETURNING role`,

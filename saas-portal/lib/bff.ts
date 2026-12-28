@@ -112,8 +112,8 @@ export function sameOrigin(method: string, origin: string | null, host: string |
   }
 }
 
-/** API chỉ dịch câu lỗi khi có header này; tiếng Việt là mặc định nên không gửi. */
-export const localeHeader = (locale: Locale | undefined): Record<string, string> => (locale && locale !== DEFAULT_LOCALE ? { 'x-locale': locale } : {});
+/** API dịch câu lỗi và chọn ngôn ngữ thư theo header này. Gửi cả `vi`, để phân biệt với nơi không nói gì (S547). */
+export const localeHeader = (locale: Locale | undefined): Record<string, string> => (locale ? { 'x-locale': locale } : {});
 
 export interface ForwardInput {
   method: string;

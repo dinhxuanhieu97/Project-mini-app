@@ -4,6 +4,7 @@
  */
 import type { NextFunction, Request, Response } from 'express';
 import { SENTENCES } from './i18n-sentences';
+import { UserLocale, requestLocale } from './mail-text';
 
 export type ApiLocale = 'en' | 'zh-CN';
 const COLUMN: Record<ApiLocale, 1 | 2> = { en: 1, 'zh-CN': 2 };
@@ -74,5 +75,7 @@ export function localizeErrors(req: Request, res: Response, next: NextFunction) 
     const json = res.json.bind(res);
     res.json = (body: unknown) => json(translateBody(body, res.statusCode, locale));
   }
-  next();
+  const asked = UserLocale.safeParse(req.headers['x-locale']);
+  if (asked.success) requestLocale.run(asked.data, next);
+  else next();
 }

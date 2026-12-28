@@ -352,7 +352,8 @@ export class AuthService {
     const outcome = await this.db.withContext({}, async (c) => {
       // Khóa tài khoản trước phiên: đặt lại mật khẩu chạy xen giữa phải chờ, rồi thu hồi cả phiên mới tạo ở đây (S212).
       const owner = (await c.query('SELECT user_id FROM auth_sessions WHERE id = $1', [sessionId])).rows[0];
-      if (!owner || !(await lockUser(c, owner.user_id))) return { error: 'invalid' as const };
+      const user = owner && await lockUser(c, owner.user_id);
+      if (!user || user.disabled_at) return { error: 'invalid' as const };
       const r = await c.query(
         'SELECT id, user_id, family_id, refresh_hash, expires_at, revoked_at, replaced_by, remember, user_agent, scope, absolute_expires_at FROM auth_sessions WHERE id = $1 FOR UPDATE',
         [sessionId],
@@ -416,13 +417,14 @@ export class AuthService {
 
   private async adminActive(c: PoolClient, userId: string) {
     return (await c.query(`SELECT 1 FROM platform_admins a JOIN users u ON u.id=a.user_id
-      WHERE a.user_id=$1 AND (u.totp_enabled_at IS NOT NULL OR (SELECT NOT s.require_2fa FROM platform_settings s))`, [userId])).rowCount === 1;
+      WHERE a.user_id=$1 AND u.disabled_at IS NULL AND (u.totp_enabled_at IS NOT NULL OR (SELECT NOT s.require_2fa FROM platform_settings s))`, [userId])).rowCount === 1;
   }
 
   /** Scope lấy từ phiên còn hiệu lực trong DB, không nhận từ client. */
   async sessionActive(userId: string, sessionId: string): Promise<'portal' | 'admin' | null> {
     const r = await this.db.pool.query(
       `SELECT scope FROM auth_sessions WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at > $3
+         AND EXISTS (SELECT FROM users WHERE id=$2 AND disabled_at IS NULL)
          AND (scope='portal' OR absolute_expires_at > $3)`,
       [sessionId, userId, this.now().toISOString()],
     );
@@ -456,10 +458,19 @@ export class AuthService {
 
   /** Cấp phiên mới. Nơi gọi phải đang giữ khóa dòng `users` (lockUser) hoặc vừa tạo tài khoản trong cùng transaction. */
   async openSession(c: PoolClient, userId: string, remember: boolean, userAgent?: string, familyId: string = uuidv7(), deadline: Date | null = null) {
+    const user = await lockUser(c, userId);
+    if (!user) throw invalidSession();
+    if (user.disabled_at) throw new ApiError(HttpStatus.FORBIDDEN, 'ACCOUNT_DISABLED', 'Tài khoản của bạn bị khóa. Vui lòng liên hệ hỗ trợ.');
     const sessionId = uuidv7();
     const secret = randomBytes(32).toString('base64url');
     const now = this.now();
     const iat = Math.floor(now.getTime() / 1000);
+    // Ngày dùng gần nhất (S546): chỉ phiên Portal, chỉ ghi khi sang ngày mới theo giờ Việt Nam.
+    const vnDay = (d: Date) => new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+    if (!deadline && (!user.last_seen_at || vnDay(user.last_seen_at) < vnDay(now))) {
+      await c.query("SELECT set_config('app.user_id', $1, true)", [userId]);
+      await c.query('SELECT account_seen($1)', [now]);
+    }
     // Xoay mỗi 15 phút khi đang dùng, còn 30–45 phút sau lần thao tác cuối.
     const ttl = deadline ? Math.min(45 * 60, Math.floor((deadline.getTime() - now.getTime()) / 1000))
       : remember ? this.opts.refreshTtlSeconds : this.opts.shortSessionTtlSeconds;

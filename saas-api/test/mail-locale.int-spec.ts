@@ -6,7 +6,7 @@ import { CapturingMailSender } from '../src/alerts/mail-sender';
 import { AccountService } from '../src/auth/account.service';
 import { TestClock, addMember, adminSql, createTestApp, publishDraft, registerShop, resetDb, type Shop } from './helpers';
 
-/** ADR-006, bước 7: thư theo ngôn ngữ của tài khoản. */
+/** ADR-006, bước 7: thư theo ngôn ngữ của tài khoản; thư do chính người nhận thao tác theo trình duyệt (S547). */
 describe('Thư theo ngôn ngữ', () => {
   let app: NestExpressApplication;
   let http: ReturnType<typeof request>;
@@ -50,12 +50,12 @@ describe('Thư theo ngôn ngữ', () => {
     expect([await localeOf(a), await localeOf(b)]).toEqual(['zh-CN', 'vi']);
   });
 
-  it('quên mật khẩu và báo đổi mật khẩu theo ngôn ngữ của tài khoản, không theo người gõ email', async () => {
+  it('quên mật khẩu theo trình duyệt đang gõ; không có header thì theo tài khoản', async () => {
     const a = await registerShop(http, 'A', 'a@example.com');
     await setLocale(a, 'en').expect(200);
     await http.post('/v1/auth/password/forgot').set('x-locale', 'zh-CN').send({ email: 'a@example.com' }).expect(202);
     await app.get(AccountService).idle();
-    expect(last().subject).toBe('[Mini App Portal] Reset your password');
+    expect(last().subject).toBe('[Mini App Portal] 重置密码');
     const token = /token=([\w-]+)/.exec(last().text)![1];
     await http.post('/v1/auth/password/reset').send({ token, password: 'mat-khau-moi-dai-2' }).expect(200);
     expect(last().subject).toBe('[Mini App Portal] Your password was changed');

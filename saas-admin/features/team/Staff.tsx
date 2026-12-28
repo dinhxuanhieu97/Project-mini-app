@@ -95,6 +95,7 @@ export function Staff() {
           cols={[
             {
               label: t('staff.members'),
+              wide: true,
               cell: (m) => (
                 <>
                   <strong>{m.name || t('staff.unnamed')}</strong>

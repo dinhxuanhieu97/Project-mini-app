@@ -10,15 +10,18 @@ export function ConfirmDialog({
   submit,
   level,
   kind,
+  reasonHint,
   children,
   close,
   save,
   disabled = false,
   danger = false,
+  instead,
 }: {
   title: string;
   submit: string;
   level: 1 | 2 | 3;
+  reasonHint?: string;
   /** `own`: thao tác trên tài khoản của chính mình, không hỏi lý do. */
   kind?: 'issue' | 'note' | 'own';
   children: ReactNode;
@@ -26,6 +29,8 @@ export function ConfirmDialog({
   save: (input: Record<string, string>) => Promise<string>;
   disabled?: boolean;
   danger?: boolean;
+  /** Thay nút gửi khi việc này không làm được và có việc khác nên làm. */
+  instead?: ReactNode;
 }) {
   const t = useTranslations();
   const { me, done } = useSession();
@@ -74,7 +79,7 @@ export function ConfirmDialog({
               required
               pattern=".*\S.*"
               maxLength={300}
-              placeholder={level === 3 ? t('common.reasonTeam') : t('common.reasonInvoice')}
+              placeholder={reasonHint ?? (level === 3 ? t('common.reasonTeam') : t('common.reasonInvoice'))}
             />
           )}
           {fields.includes('note') && (
@@ -94,9 +99,11 @@ export function ConfirmDialog({
             <Button tone="plain" onClick={close}>
               {t('common.keep')}
             </Button>
-            <Button type="submit" tone={danger ? 'danger' : 'primary'} disabled={disabled || busy}>
-              {busy ? t('common.save') : submit}
-            </Button>
+            {instead || (
+              <Button type="submit" tone={danger ? 'danger' : 'primary'} disabled={disabled || busy}>
+                {busy ? t('common.save') : submit}
+              </Button>
+            )}
           </div>
         </fieldset>
       </form>

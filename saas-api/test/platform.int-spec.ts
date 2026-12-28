@@ -10,6 +10,19 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { TEST_DB_ADMIN_URL, TestClock, adminSql, appRoleClient, createTestApp, registerShop, resetDb, topUp, platformTransfer } from './helpers';
 
 const routes = {
+  'GET users/:id/notes': 'customers.read', 'GET users/:id/history': 'customers.read',
+  'POST users/:id/notes': 'customers.support',
+  'POST users/:id/rename': 'customers.support',
+  'POST users/:id/request-email': 'customers.support',
+  'POST users/:id/resend-email': 'customers.support',
+  'POST users/:id/cancel-email': 'customers.support',
+  'GET overview': 'overview.read', 'POST users/search': 'customers.read', 'GET users/:id': 'customers.read',
+  'POST shops/search': 'customers.read', 'GET shops/:id': 'customers.read',
+  'POST users/:id/delete': 'customers.delete',
+  'POST users/:id/lock': 'customers.lock', 'POST users/:id/unlock': 'customers.lock',
+  'POST shops/:id/suspend': 'customers.lock', 'POST shops/:id/resume': 'customers.lock',
+  'POST users/:id/revoke-sessions': 'customers.support', 'POST users/:id/reset-2fa': 'customers.reset_2fa',
+  'POST users/:id/resend-verification': 'customers.support', 'POST users/:id/send-password-reset': 'customers.support',
   'POST auth/login': 'public', 'POST auth/logout': 'session', 'GET me': 'session',
   'GET staff': 'staff.manage', 'POST staff': 'staff.manage', 'GET security': 'staff.manage', 'PUT security': 'staff.manage',
   'POST staff/:userId/remove': 'staff.manage', 'GET audit': 'audit.read',
@@ -96,9 +109,9 @@ describe('S511 — phân quyền nền tảng', () => {
     for (const [key, perm] of Object.entries(routes)) {
       if (perm === 'public' || key === 'POST auth/logout') continue;
       const [method, path] = key.split(' ') as [string, string];
-      const url = root + path.replace(/:(id|userId)/, a.userId).replace(':code', 'NAP0000000000');
+      const url = root + path.replace(/:(id|userId)/, path.startsWith('shops/') ? a.merchantId : a.userId).replace(':code', 'NAP0000000000');
       const r = await (method === 'GET' ? http.get(url) : method === 'PUT' ? http.put(url) : http.post(url)).set(headers);
-      const allowed = perm === 'session' || (perm.startsWith('money') ? money : role === 'SUPER');
+      const allowed = perm === 'session' || (money && (PLATFORM_PERMISSIONS[role as PlatformRole] as readonly string[]).includes(perm));
       const status = outside || portal || !allowed ? 403 : noBody[key] ?? (method !== 'GET' ? 400 : path.includes(':code') ? 404 : 200);
       expect([key, r.status]).toEqual([key, status]);
       if (status === 403) expect(r.body.code).toBe(outside || portal ? 'ADMIN_SESSION_REQUIRED' : 'PLATFORM_FORBIDDEN');
@@ -110,6 +123,10 @@ describe('S511 — phân quyền nền tảng', () => {
       const db = await c.query('SELECT perm FROM unnest($1::text[]) perm WHERE platform_can(perm)', [perms]);
       expect(db.rows.map((x) => x.perm).sort()).toEqual(outside || portal ? [] : [...PLATFORM_PERMISSIONS[role as PlatformRole]].sort());
       const denied = [
+        ...(!money ? ["platform_reset_2fa($1,'x')", "platform_delete_member($1,'x','x')"] : []),
+        ...(!money ? ["platform_lock_user($1,'x')","platform_unlock_user($1,'x')","platform_revoke_sessions($1,'x')",
+          "platform_suspend_shop($1,'x')","platform_resume_shop($1,'x')","platform_note('user.resend_verification','user',$1,'x')",
+          "platform_note('user.send_password_reset','user',$1,'x')","platform_providers($1)"] : []),
         ...(!money ? ["platform_assign_topup($1,'X','x',10)", "platform_close_topup($1,'IGNORED','x')",
           "platform_issue_invoice($1,'X','1',current_date)", "platform_revise_invoice($1,'CORRECTED','X','1',current_date,'x')"] : []),
         ...(role !== 'SUPER' ? ["platform_set_staff($1,'ADMIN','x')", "platform_set_require_2fa(false,$1::text)", "platform_remove_staff($1,'x')"] : []),
@@ -144,6 +161,8 @@ describe('S511 — phân quyền nền tảng', () => {
     try {
       await c.query("SELECT set_config('app.user_id',$1,false)", [a.userId]);
       expect((await c.query('SELECT id FROM merchants')).rows).toEqual([{ id: a.merchantId }]);
+      for (const table of ['apps','merchant_members'])
+        expect((await c.query('SELECT merchant_id FROM '+table)).rows).toEqual([{merchant_id:a.merchantId}]);
       for (const table of ['invoices','wallets','platform_bank_transactions','platform_audit_log'])
         expect((await c.query('SELECT 1 FROM ' + table)).rows).toEqual([]);
     } finally { await c.end(); }

@@ -33,11 +33,8 @@ export class PlatformAccountService {
   rename(a: PlatformContext, body: unknown) {
     const { name } = parse(NameBody, body);
     return this.db.withPlatform(a.userId, a.ip, async (c) => {
-      const before = (await c.query('SELECT name FROM users WHERE id = $1 FOR UPDATE', [a.userId])).rows[0].name;
-      if (before !== name) {
-        await c.query('UPDATE users SET name = $2 WHERE id = $1', [a.userId, name]);
-        await this.note(a, 'name', { name: before }, { name })(c);
-      }
+      const before = (await c.query('SELECT account_rename($1) AS name', [name])).rows[0].name;
+      if (before !== name) await this.note(a, 'name', { name: before }, { name })(c);
       return { name };
     });
   }

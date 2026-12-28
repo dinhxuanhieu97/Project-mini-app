@@ -1,3 +1,4 @@
+import { setMerchantStatus } from './helpers';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { BankTransaction, GatewayPayment, OrderReceipt } from '@saas/schema';
@@ -97,6 +98,16 @@ describe('Trả qua MoMo', () => {
   const transactions = async (s: Shop) => (await http.get('/v1/manage/payments/transactions').set(s.h).expect(200)).body.items;
   const gateways = async (s: Shop) => (await http.get('/v1/manage/payments/gateways').set(s.h).expect(200)).body;
   const sweep = () => app.get(GatewaysService).checkDue();
+
+  it('A2: tạm ngưng giữa lúc thanh toán vẫn ghi tiền đơn đang chờ', async () => {
+    const s = await momoShop();
+    const o = await order(s, 100000);
+    const body = momo.finish(await code(s,o.ref));
+    await setMerchantStatus(s.merchantId, 'suspended');
+    await ipn(s, body).expect(204);
+    await setMerchantStatus(s.merchantId, 'active');
+    expect(await receipt(s, o.ref)).toMatchObject({paymentStatus:'paid', paidAmount:100000});
+  });
 
   it('nối cùng lúc với ZaloPay; chỉ cổng đang chạy thử bị gắn nhãn thử; khóa không trả lại', async () => {
     const s = await momoShop();

@@ -6,8 +6,11 @@ export type InSameTx = (c: PoolClient) => Promise<void>;
 export interface LockedUser {
   id: string;
   email: string;
+  pending_email: string | null;
+  last_seen_at: Date | null;
   /** NULL: tài khoản tạo bằng Google/Facebook, chưa đặt mật khẩu. */
   password_hash: string | null;
+  disabled_at: Date | null;
   locked_until: Date | null;
   email_verified_at: Date | null;
   totp_secret_enc: string | null;
@@ -24,7 +27,7 @@ export interface LockedUser {
  */
 export async function lockUser(c: PoolClient, userId: string): Promise<LockedUser | undefined> {
   const r = await c.query<LockedUser>(
-    `SELECT id, email, password_hash, locked_until, email_verified_at, totp_secret_enc, totp_pending_enc, totp_enabled_at, totp_last_step
+    `SELECT id, email, pending_email, last_seen_at, password_hash, disabled_at, locked_until, email_verified_at, totp_secret_enc, totp_pending_enc, totp_enabled_at, totp_last_step
      FROM users WHERE id = $1 FOR UPDATE`,
     [userId],
   );

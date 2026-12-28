@@ -10,8 +10,8 @@ import { usePopover } from './MenuButton';
 
 const KEYS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
-/** Một ô cho cả khoảng ngày. Gửi theo biểu mẫu bằng hai ô ẩn `from` và `to`; ngày sau hôm nay không chọn được. */
-export function DateRange({ label, from, to }: { label: string } & Range) {
+/** Một ô cho cả khoảng ngày. Gửi theo biểu mẫu bằng hai ô ẩn `from` và `to`, hoặc báo ngay qua `onPick`; ngày sau hôm nay không chọn được. */
+export function DateRange({ label, from, to, onPick }: { label: string; onPick?: (next: Range) => void } & Range) {
   const t = useTranslations('calendar');
   const { day, month: monthName, weekday, longDay } = useFormat();
   const id = useId();
@@ -19,6 +19,8 @@ export function DateRange({ label, from, to }: { label: string } & Range) {
   const grid = useRef<HTMLDivElement>(null);
   const today = todayVn();
   const [value, setValue] = useState<Range>({ from, to });
+  // Xóa bộ lọc hay bấm lùi: ô nhận lại giá trị từ địa chỉ trang.
+  useEffect(() => setValue({ from, to }), [from, to]);
   const [start, setStart] = useState('');
   const [hover, setHover] = useState('');
   const [cursor, setCursor] = useState(today);
@@ -44,6 +46,7 @@ export function DateRange({ label, from, to }: { label: string } & Range) {
   }
   function apply(next: Range) {
     setValue(next);
+    onPick?.(next);
     setStart('');
     close();
   }

@@ -3,7 +3,7 @@
   "title": "平台管理后台",
   "login": "登录",
   "logout": "退出登录",
-  "SUPER": "超级管理员",
+  "SUPER": "平台所有者",
   "ADMIN": "管理员",
   "retry": "重试",
   "loading": "加载中",

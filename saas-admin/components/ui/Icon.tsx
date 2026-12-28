@@ -1,5 +1,8 @@
 import { useTranslations } from 'use-intl';
 const paths = {
+  dashboard: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  people: 'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
+  store: 'M4 12v9h16v-9M3 9l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM9 21v-6h6v6',
   wallet: 'M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8m0 4h-5v4h5',
   invoice: 'M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21V3Zm4 5h6m-6 4h5',
   team: 'M15 20v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2m9-13a3 3 0 1 0-6 0 3 3 0 0 0 6 0Zm4-3a3 3 0 0 1 0 6m1 4q4 1 4 6',

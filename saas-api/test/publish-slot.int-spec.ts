@@ -1,3 +1,4 @@
+import { setMerchantStatus } from './helpers';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { addMember, createTestApp, registerShop, resetDb, unlimitedShops, publishDraft, type Shop } from './helpers';
@@ -24,6 +25,15 @@ describe('Chỉ một cửa hàng được xuất bản', () => {
   const publish = async (s: Shop, extra: object = {}, h = s.h) =>
     http.post(`/v1/manage/apps/${s.appId}/releases`).set(h).send({ revision: await revision(s), ...extra });
   const live = async (s: Shop) => (await http.get('/v1/public/content').query({ merchantId: s.merchantId })).status;
+
+  it('A2: ghi nhận hành vi 033, mở lại sau khi xuất bản cửa hàng khác còn hai bản chạy', async () => {
+    const { a, b } = await twoShops();
+    await publishDraft(http, a.appId, a.h);
+    await setMerchantStatus(a.merchantId, 'suspended');
+    expect((await publish(b)).status).toBe(201);
+    await setMerchantStatus(a.merchantId, 'active');
+    expect([await live(a),await live(b)]).toEqual([200,200]);
+  });
 
   it('xuất bản cửa hàng thứ hai phải xác nhận; xác nhận rồi thì cửa hàng kia về bản nháp', async () => {
     const { a, b } = await twoShops();
