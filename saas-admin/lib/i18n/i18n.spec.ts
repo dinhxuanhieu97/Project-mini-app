@@ -64,3 +64,7 @@ it('mã nhật ký lạ giữ nguyên, không dịch dữ liệu trùng tên kh�
   expect(auditValue(t, 'series', 'ADMIN')).toBe('ADMIN');
   expect(auditValue(t, 'require2fa', false)).toBe('Off');
 });
+it.each(LOCALES)('A2 %s có tên thao tác', (locale) => {
+  for (const action of ['user.lock','user.unlock','user.reset_2fa','user.revoke_sessions','user.send_password_reset','user.resend_verification','shop.suspend','shop.resume'])
+    expect(actionName(translator(locale),action)).not.toBe(action);
+});

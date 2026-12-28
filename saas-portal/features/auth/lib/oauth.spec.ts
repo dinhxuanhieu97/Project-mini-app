@@ -26,6 +26,7 @@ describe('đăng nhập Google, Facebook ở Portal (S279)', () => {
   });
 
   it('câu báo lỗi: mã lạ ra câu chung', () => {
+    expect(errorText('login', 'ACCOUNT_DISABLED', t)).toContain('bị khóa');
     expect(errorText('login', null, t)).toBeUndefined();
     expect(errorText('login', 'CANCELLED', t)).toBeUndefined();
     expect(errorText('login', 'constructor', t)).toMatch(/^Chưa đăng nhập được/);

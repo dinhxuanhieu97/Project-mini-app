@@ -70,13 +70,7 @@ export function Shell({ children }: { children: ReactNode }) {
   function load() {
     fail(undefined);
     api<Me>('me')
-      .then((profile) => {
-        if (path === '/') {
-          location.replace(menuFor(profile.permissions)[0]!.href);
-          return;
-        }
-        set(profile);
-      })
+      .then(set)
       .catch((err) => {
         if (err.code === 'EXPIRED') location.replace('/login');
         else fail(err);
@@ -99,7 +93,7 @@ export function Shell({ children }: { children: ReactNode }) {
   if (error && !me) return <ErrorState error={error} reload={load} />;
   if (!me) return <Skeleton />;
   const nav = menuFor(me.permissions),
-    here = nav.find((n) => n.href === path);
+    here = nav.find((n) => n.href === path || (n.group === 'customers.group' && path.startsWith(n.href + '/')));
   function side(small: boolean) {
     return (
       <div className="flex min-h-full flex-col gap-8">
@@ -107,7 +101,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav className="grid gap-6" aria-label={t('shell.nav')}>
           {[...new Set(nav.map((n) => n.group))].map((group) => (
             <div key={group} className="grid gap-1">
-              {!small && <h2 className="mb-1 px-3 text-xs font-semibold tracking-wider text-muted uppercase">{t(group)}</h2>}
+              {!small && group !== 'shell.admin' && <h2 className="mb-1 px-3 text-xs font-semibold tracking-wider text-muted uppercase">{t(group)}</h2>}
               {nav
                 .filter((n) => n.group === group)
                 .map((n) => (

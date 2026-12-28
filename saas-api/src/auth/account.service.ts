@@ -4,7 +4,7 @@ import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import type { AlertOptions } from '../alerts/alerts.service';
 import { ApiError, badRequest } from '../common/errors';
-import { MAIL, localeOfEmail, type UserLocale } from '../common/mail-text';
+import { MAIL, localeForRequester, requestLocale, type UserLocale } from '../common/mail-text';
 import type { IpLimiter } from '../common/ip-limiter';
 import { limiter, tooManyRequests, type RateLimits } from '../common/rate-limits';
 import { DbService } from '../db/db.service';
@@ -43,12 +43,13 @@ const mailFailed = () => new ApiError(HttpStatus.BAD_GATEWAY, 'MAIL_FAILED', 'Ch
 const invalidLink = (what: string) =>
   new ApiError(HttpStatus.BAD_REQUEST, 'INVALID_TOKEN', `Liên kết ${what} không hợp lệ, đã dùng hoặc đã hết hạn. Hãy yêu cầu liên kết mới.`);
 
-type Kind = 'reset_password' | 'verify_email';
+type Kind = 'reset_password' | 'verify_email' | 'change_email';
 
 /** Thư tài khoản. Không chứa mật khẩu; liên kết chỉ dùng được một lần. */
 export function accountMessage(kind: Kind | 'password_changed', link: string | null, locale: UserLocale = 'vi') {
   const text = MAIL[locale];
   if (kind === 'reset_password') return text.reset(link, RESET_TTL_MINUTES);
+  if (kind === 'change_email') return text.changeEmail(link, VERIFY_TTL_HOURS / 24);
   return kind === 'verify_email' ? text.verify(link, VERIFY_TTL_HOURS / 24) : text.passwordChanged;
 }
 
@@ -93,15 +94,17 @@ export class AccountService implements OnModuleDestroy {
   }
 
   /** Tạo mã mới (mã cùng loại chưa dùng bị hủy) và gửi thư. */
-  private async issue(userId: string, email: string, kind: Kind): Promise<void> {
+  private async issue(userId: string, email: string, kind: Kind, asked: UserLocale | null | undefined = requestLocale.getStore()): Promise<void> {
     const smtp = this.alerts.platformSmtp;
     if (!smtp) throw mailUnavailable();
     const token = randomBytes(32).toString('base64url');
     const now = this.now();
     const ttlMs = kind === 'reset_password' ? RESET_TTL_MINUTES * 60_000 : VERIFY_TTL_HOURS * 3600_000;
-    await this.db.withContext({ userId }, async (c) => {
+    const locale = await this.db.withContext({ userId }, async (c) => {
       // Hai yêu cầu cùng lúc phải lần lượt: yêu cầu sau hủy được mã của yêu cầu trước (S213).
-      await lockUser(c, userId);
+      const u = await lockUser(c, userId);
+      // Đề nghị đổi email vừa bị hủy hoặc thay: không tạo mã cho địa chỉ cũ.
+      if (kind === 'change_email' && u?.pending_email !== email) return null;
       await c.query('UPDATE account_tokens SET used_at = $3 WHERE user_id = $1 AND kind = $2 AND used_at IS NULL', [userId, kind, now]);
       await c.query('INSERT INTO account_tokens (user_id, kind, token_hash, email, expires_at) VALUES ($1, $2, $3, $4, $5)', [
         userId,
@@ -110,13 +113,14 @@ export class AccountService implements OnModuleDestroy {
         email,
         new Date(now.getTime() + ttlMs),
       ]);
+      return asked ?? ((await c.query('SELECT locale FROM users WHERE id = $1', [userId])).rows[0].locale as UserLocale);
     });
-    const locale = await localeOfEmail(this.db.pool, email);
+    if (!locale) return;
     const msg = accountMessage(kind, this.link(kind === 'reset_password' ? '/reset-password' : '/verify-email', token), locale);
     try {
       await this.alerts.mailer.send(smtp, { to: [email], ...msg });
     } catch (e) {
-      this.log.warn(`Gửi thư ${kind} lỗi: ${e instanceof Error ? e.message : e}`);
+      this.log.warn(`Gửi thư ${kind} lỗi`);
       throw mailFailed();
     }
   }
@@ -141,6 +145,22 @@ export class AccountService implements OnModuleDestroy {
       .finally(() => this.background.delete(job));
     this.background.add(job);
     return { ok: true };
+  }
+
+  /** Hỗ trợ đã kiểm quyền và ghi nhật ký. Không tiêu hạn mức IP của khách. */
+  async supportMail(userId: string, email: string, kind: Kind) {
+    this.reserveMail(email);
+    await this.issue(userId, email, kind, null);
+  }
+
+  /** Kiểm SMTP và hạn mức thư TRƯỚC khi ghi đề nghị đổi email, rồi mới gửi bằng `sendReserved`. */
+  reserveMail(email: string) {
+    if (!this.alerts.platformSmtp) throw mailUnavailable();
+    this.mailEmail.hit(email);
+  }
+
+  sendReserved(userId: string, email: string, kind: Kind) {
+    return this.issue(userId, email, kind, null);
   }
 
   private async sendReset(email: string): Promise<void> {
@@ -197,7 +217,7 @@ export class AccountService implements OnModuleDestroy {
     // Báo cho chủ tài khoản; lỗi gửi không làm hỏng việc đổi mật khẩu.
     if (this.alerts.platformSmtp) {
       const smtp = this.alerts.platformSmtp;
-      await localeOfEmail(this.db.pool, email)
+      await localeForRequester(this.db.pool, email)
         .then((locale) => this.alerts.mailer.send(smtp, { to: [email], ...accountMessage('password_changed', null, locale) }))
         .catch(() => undefined);
     }
@@ -213,24 +233,38 @@ export class AccountService implements OnModuleDestroy {
     this.tokenIp.hit(ip);
     const { token, password } = parse(VerifyBody, body);
     const now = this.now();
-    const userId = await this.tokenOwner(token, 'verify_email');
-    if (!userId) throw invalidLink('xác minh email');
+    const found = await this.db.pool.query(
+      "SELECT user_id, kind FROM account_tokens WHERE token_hash = $1 AND kind IN ('verify_email', 'change_email')",
+      [sha256(token)],
+    );
+    if (!found.rows[0]) throw invalidLink('xác minh email');
+    const { user_id: userId, kind } = found.rows[0] as { user_id: string; kind: Kind };
+    const change = kind === 'change_email';
+    // Liên kết đổi email so với địa chỉ đang chờ, liên kết xác minh so với email hiện tại: không áp chéo được.
+    const target = (u: { email: string; pending_email: string | null }) => (change ? u.pending_email : u.email);
     if (signedInAs !== userId) {
-      const u = (await this.db.pool.query('SELECT email, password_hash IS NOT NULL AS pw FROM users WHERE id = $1', [userId])).rows[0];
-      const usable = !!u && (await this.db.withContext({ userId }, (c) => this.usableToken(c, token, 'verify_email', u.email, now)));
+      const u = (await this.db.pool.query('SELECT email, pending_email, password_hash IS NOT NULL AS pw FROM users WHERE id = $1', [userId])).rows[0];
+      const address = u && target(u);
+      const usable = !!address && (await this.db.withContext({ userId }, (c) => this.usableToken(c, token, kind, address, now)));
       if (!usable) throw invalidLink('xác minh email');
-      if (!u.pw || !password) return { email: u.email as string, verified: false, needs: u.pw ? ('password' as const) : ('login' as const) };
+      // Chỉ trả địa chỉ nhận thư: người cầm thư có thể không phải chủ tài khoản, không lộ email đang đăng nhập.
+      if (!u.pw || !password) return { email: address as string, verified: false, needs: u.pw ? ('password' as const) : ('login' as const), ...(change && { change }) };
       await confirmPassword(userId, password);
     }
     const email = await this.db.withContext({ userId }, async (c) => {
       const u = await lockUser(c, userId);
-      if (!u || !(await this.usableToken(c, token, 'verify_email', u.email, now))) return null;
+      const address = u && target(u);
+      if (!u || !address || !(await this.usableToken(c, token, kind, address, now))) return null;
+      if (change) return (await c.query('SELECT account_apply_email($1, $2, $3) AS e', [sha256(token), now, ip])).rows[0].e as string | null;
       await c.query("UPDATE account_tokens SET used_at = $2 WHERE user_id = $1 AND kind = 'verify_email' AND used_at IS NULL", [userId, now]);
       await c.query('UPDATE users SET email_verified_at = coalesce(email_verified_at, $2) WHERE id = $1', [userId, now]);
       return u.email;
+    }).catch((e) => {
+      if (e.code === 'PA005') throw new ApiError(HttpStatus.CONFLICT, 'EMAIL_TAKEN', 'Email đã được đăng ký');
+      throw e;
     });
     if (!email) throw invalidLink('xác minh email');
-    return { email, verified: true };
+    return { email, verified: true, ...(change && { change }) };
   }
 
   /** Gửi lại thư xác minh cho người đang đăng nhập. */

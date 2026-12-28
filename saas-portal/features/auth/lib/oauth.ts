@@ -28,7 +28,7 @@ export function landing(kind: FlowKind, r: { ok: boolean; body: Record<string, u
 /** Mẫu đã chọn ở Kho mẫu trước khi sang trang đăng nhập. */
 export const templateOf = (next: string | null | undefined) => /^\/(?:kho-mau|mau)\/([a-z0-9-]{1,40})\/tao$/.exec(next ?? '')?.[1];
 
-const LOGIN_CODES = ['OAUTH_EXPIRED', 'OAUTH_FAILED', 'IDENTITY_EXISTS', 'TOO_MANY_REQUESTS', 'UPSTREAM'] as const;
+const LOGIN_CODES = ['ACCOUNT_DISABLED', 'OAUTH_EXPIRED', 'OAUTH_FAILED', 'IDENTITY_EXISTS', 'TOO_MANY_REQUESTS', 'UPSTREAM'] as const;
 /** Khi nối thêm từ trang Cài đặt, các mã này có câu riêng; mã còn lại dùng câu của đăng nhập. */
 const LINK_CODES = ['CANCELLED', 'OAUTH_EXPIRED', 'OAUTH_FAILED', 'IDENTITY_TAKEN', 'IDENTITY_EXISTS'] as const;
 

@@ -10,6 +10,7 @@ export function ConfirmDialog({
   submit,
   level,
   kind,
+  reasonHint,
   children,
   close,
   save,
@@ -19,6 +20,7 @@ export function ConfirmDialog({
   title: string;
   submit: string;
   level: 1 | 2 | 3;
+  reasonHint?: string;
   kind?: 'issue' | 'note';
   children: ReactNode;
   close: () => void;
@@ -73,7 +75,7 @@ export function ConfirmDialog({
               required
               pattern=".*\S.*"
               maxLength={300}
-              placeholder={level === 3 ? t('common.reasonTeam') : t('common.reasonInvoice')}
+              placeholder={reasonHint ?? (level === 3 ? t('common.reasonTeam') : t('common.reasonInvoice'))}
             />
           )}
           {fields.includes('note') && (

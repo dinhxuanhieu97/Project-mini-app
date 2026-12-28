@@ -6,7 +6,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import type { AlertOptions } from '../alerts/alerts.service';
 import { ApiError, badRequest } from '../common/errors';
-import { MAIL, localeOfEmail, type UserLocale } from '../common/mail-text';
+import { MAIL, localeForRequester, type UserLocale } from '../common/mail-text';
 import type { IpLimiter } from '../common/ip-limiter';
 import { limiter, type RateLimits } from '../common/rate-limits';
 import { DbService } from '../db/db.service';
@@ -369,8 +369,8 @@ export class OAuthService {
     const smtp = this.alerts.platformSmtp;
     if (!smtp) return;
     const name = PROVIDER_NAME[p];
-    await localeOfEmail(this.db.pool, email)
-      .then((locale = 'vi') => this.alerts.mailer.send(smtp, { to: [email], ...MAIL[locale][kind](name) }))
+    await localeForRequester(this.db.pool, email)
+      .then((locale) => this.alerts.mailer.send(smtp, { to: [email], ...MAIL[locale][kind](name) }))
       .catch((e) => this.log.warn(`Gửi thư nối tài khoản lỗi: ${e instanceof Error ? e.message : e}`));
   }
 }

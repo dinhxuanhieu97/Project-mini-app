@@ -1,3 +1,4 @@
+import { setMerchantStatus } from './helpers';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { BankTransaction, ManageOrder, OrderReceipt } from '@saas/schema';
@@ -49,6 +50,15 @@ describe('Chuyển khoản tự đối soát', () => {
       .send({ id: ++txn, gateway: 'MBBank', transactionDate: '2026-01-05 10:00:00', accountNumber: ACCOUNT, content: '', transferType: 'in', transferAmount: 1000, ...patch });
   const receipt = async (s: Shop, ref: string) => (await http.get(`/v1/public/orders/${ref}`).query({ merchantId: s.merchantId }).expect(200)).body;
   const transactions = async (s: Shop) => (await http.get('/v1/manage/payments/transactions').set(s.h).expect(200)).body.items;
+
+  it('A2: tạm ngưng giữa lúc thanh toán vẫn ghi tiền đơn đang chờ', async () => {
+    const s = await bankShop();
+    const o = await order(s, 100000);
+    await setMerchantStatus(s.merchantId, 'suspended');
+    await hook(s, s.key, {content:o.res.body.transfer.content,transferAmount:100000}).expect(200);
+    await setMerchantStatus(s.merchantId, 'active');
+    expect(await receipt(s, o.clientRef)).toMatchObject({paymentStatus:'paid', paidAmount:100000});
+  });
 
   it('chỉ mời chuyển khoản khi shop đã cài tài khoản; khóa webhook chỉ trả một lần', async () => {
     const s = await openShop();

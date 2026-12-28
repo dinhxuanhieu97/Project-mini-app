@@ -1,8 +1,9 @@
 /**
- * Chữ của thư gửi người dùng Portal (ADR-006). Thư đi theo ngôn ngữ đã lưu ở tài khoản, không theo header:
- * phần lớn thư do tác vụ nền gửi. Tên cửa hàng, sản phẩm, khách giữ nguyên như dữ liệu.
+ * Chữ của thư gửi người dùng Portal (ADR-006). Thư do chính người nhận vừa thao tác đi theo ngôn ngữ trình duyệt của họ (S547);
+ * thư nền và thư người khác bấm gửi đi theo ngôn ngữ đã lưu ở tài khoản. Tên cửa hàng, sản phẩm, khách giữ nguyên như dữ liệu.
  */
 import type { PaymentReview } from '@saas/schema';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import { apiLocale } from './i18n';
@@ -18,6 +19,13 @@ type Queryable = Pick<Pool | PoolClient, 'query'>;
 /** Ngôn ngữ của người có tài khoản dùng email này; chưa có tài khoản thì undefined. */
 export const localeOfEmail = async (q: Queryable, email: string): Promise<UserLocale | undefined> =>
   (await q.query('SELECT locale FROM users WHERE email = $1', [email])).rows[0]?.locale;
+
+/** `x-locale` của yêu cầu đang xử lý, do `localizeErrors` đặt. */
+export const requestLocale = new AsyncLocalStorage<UserLocale>();
+
+/** Ngôn ngữ cho thư gửi người đang thao tác: trình duyệt của họ, không có thì tài khoản, cuối cùng là tiếng Anh. */
+export const localeForRequester = async (q: Queryable, email: string): Promise<UserLocale> =>
+  requestLocale.getStore() ?? (await localeOfEmail(q, email)) ?? 'en';
 
 /** Thư của cửa hàng gửi chung một lần tới nhiều email nên dùng một ngôn ngữ: của chủ vào cửa hàng sớm nhất. Gọi trong ngữ cảnh RLS của shop. */
 export const localeOfShop = async (c: Queryable, merchantId: string): Promise<UserLocale> =>
@@ -44,9 +52,12 @@ type Role = 'OWNER' | 'ADMIN' | 'STAFF';
 export interface MailText {
   reset(link: string | null, minutes: number): Mail;
   verify(link: string | null, days: number): Mail;
+  changeEmail(link: string | null, days: number): Mail;
   passwordChanged: Mail;
   twoFactorOn: Mail;
   twoFactorOff: Mail;
+  supportReset: Mail;
+  shopStatus(name: string, suspended: boolean, reason: string): Mail;
   linked(provider: string): Mail;
   unlinked(provider: string): Mail;
   invite(p: { shop: string; inviter: string; role: Role; link: string; days: number }): Mail;
@@ -122,6 +133,16 @@ export const MAIL: Record<UserLocale, MailText> = {
         `Liên kết dùng được trong ${days} ngày. Không phải bạn đăng ký thì đừng bấm liên kết: ai đó đã dùng email của bạn. Bạn có thể bỏ qua thư này.`,
       ),
     }),
+    changeEmail: (link, days) => ({
+      subject: '[Mini App Portal] Xác nhận email đăng nhập',
+      text: lines(
+        'Đội hỗ trợ Mini App Portal đề nghị dùng địa chỉ này làm email đăng nhập cho một tài khoản.',
+        '',
+        `Xác nhận tại: ${link}`,
+        '',
+        `Liên kết dùng được trong ${days} ngày và chỉ có tác dụng khi bạn đăng nhập đúng tài khoản đó. Bạn không yêu cầu thì đừng bấm, có thể bỏ qua thư này.`,
+      ),
+    }),
     passwordChanged: {
       subject: '[Mini App Portal] Mật khẩu đã được đổi',
       text: lines(
@@ -134,6 +155,11 @@ export const MAIL: Record<UserLocale, MailText> = {
       subject: '[Mini App Portal] Đã bật xác thực 2 lớp',
       text: 'Tài khoản Mini App Portal của bạn vừa bật xác thực 2 lớp. Các phiên đăng nhập khác đã bị đăng xuất.\n\nKhông phải bạn làm thì dùng "Quên mật khẩu" ngay và liên hệ hỗ trợ.',
     },
+    shopStatus: (name, suspended, reason) => ({
+      subject: suspended ? 'Tạm ngưng cửa hàng' : 'Mở lại cửa hàng',
+      text: `Cửa hàng “${name}” đã được ${suspended ? "tạm ngưng" : "mở lại"}.\nLý do: ${reason}`,
+    }),
+    supportReset: { subject: 'Đội hỗ trợ đã tắt xác thực 2 lớp', text: 'Bạn đã được đăng xuất trên mọi thiết bị. Hãy đăng nhập Portal và bật lại xác thực 2 lớp. Nếu bạn không yêu cầu thay đổi này, hãy liên hệ hỗ trợ ngay.' },
     twoFactorOff: {
       subject: '[Mini App Portal] Đã tắt xác thực 2 lớp',
       text: 'Tài khoản Mini App Portal của bạn vừa tắt xác thực 2 lớp. Nếu bạn là chủ cửa hàng, bạn sẽ không sửa được cửa hàng cho đến khi bật lại.\n\nKhông phải bạn làm thì dùng "Quên mật khẩu" ngay và liên hệ hỗ trợ.',
@@ -256,6 +282,16 @@ export const MAIL: Record<UserLocale, MailText> = {
         `The link works for ${days} days. If you didn’t sign up, don’t open the link: someone else used your email address. You can ignore this email.`,
       ),
     }),
+    changeEmail: (link, days) => ({
+      subject: '[Mini App Portal] Confirm your sign-in email',
+      text: lines(
+        'Mini App Portal support proposed this address as the sign-in email of an account.',
+        '',
+        `Confirm here: ${link}`,
+        '',
+        `The link works for ${days} days and only after signing in to that account. If you didn’t ask for this, don’t open it; you can ignore this email.`,
+      ),
+    }),
     passwordChanged: {
       subject: '[Mini App Portal] Your password was changed',
       text: lines(
@@ -268,6 +304,11 @@ export const MAIL: Record<UserLocale, MailText> = {
       subject: '[Mini App Portal] Two-step verification is on',
       text: 'Two-step verification was just turned on for your Mini App Portal account. All other sessions have been signed out.\n\nIf this wasn’t you, use “Forgot password” now and contact support.',
     },
+    shopStatus: (name, suspended, reason) => ({
+      subject: suspended ? 'Shop suspended' : 'Shop reopened',
+      text: `Your shop “${name}” has been ${suspended ? "suspended" : "reopened"}.\nReason: ${reason}`,
+    }),
+    supportReset: { subject: 'Support turned off two-step verification', text: 'You have been signed out on all devices. Sign in to Portal and turn two-step verification back on. If you did not request this change, contact support immediately.' },
     twoFactorOff: {
       subject: '[Mini App Portal] Two-step verification is off',
       text: 'Two-step verification was just turned off for your Mini App Portal account. If you own a shop, you can’t edit it until you turn this back on.\n\nIf this wasn’t you, use “Forgot password” now and contact support.',
@@ -384,6 +425,16 @@ export const MAIL: Record<UserLocale, MailText> = {
       subject: '[Mini App Portal] 验证邮箱',
       text: lines('欢迎使用 Mini App Portal。', '', `请在此验证邮箱：${link}`, '', `链接 ${days} 天内有效。如非您本人注册，请勿点击链接：有人使用了您的邮箱。您可以忽略本邮件。`),
     }),
+    changeEmail: (link, days) => ({
+      subject: '[Mini App Portal] 确认登录邮箱',
+      text: lines(
+        'Mini App Portal 支持团队提议将此地址用作某个账号的登录邮箱。',
+        '',
+        `请在此确认：${link}`,
+        '',
+        `链接在 ${days} 天内有效，且仅在登录该账号后生效。如果这不是你的请求，请不要打开链接，忽略本邮件即可。`,
+      ),
+    }),
     passwordChanged: {
       subject: '[Mini App Portal] 密码已更改',
       text: lines('您的 Mini App Portal 账号密码刚刚被重置，之前的所有登录均已退出。', '', '如非您本人操作，请立即使用“忘记密码”找回账号，并联系客服。'),
@@ -392,6 +443,11 @@ export const MAIL: Record<UserLocale, MailText> = {
       subject: '[Mini App Portal] 已开启两步验证',
       text: '您的 Mini App Portal 账号刚刚开启了两步验证，其他登录均已退出。\n\n如非您本人操作，请立即使用“忘记密码”，并联系客服。',
     },
+    shopStatus: (name, suspended, reason) => ({
+      subject: suspended ? '店铺已暂停' : '店铺已恢复',
+      text: `店铺“${name}”已${suspended ? "暂停营业" : "恢复营业"}。\n原因：${reason}`,
+    }),
+    supportReset: { subject: '支持团队已关闭两步验证', text: '你的所有设备均已退出登录。请登录 Portal 重新开启两步验证。如果你未申请此更改，请立即联系支持团队。' },
     twoFactorOff: {
       subject: '[Mini App Portal] 已关闭两步验证',
       text: '您的 Mini App Portal 账号刚刚关闭了两步验证。如果您是店主，重新开启之前将无法编辑店铺。\n\n如非您本人操作，请立即使用“忘记密码”，并联系客服。',

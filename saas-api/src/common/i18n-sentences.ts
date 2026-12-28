@@ -387,6 +387,14 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Tối đa {#n} email nhận', 'At most {n} recipient emails', '最多 {n} 个收件邮箱'],
   ['Email nhận bị trùng', 'A recipient email is repeated', '收件邮箱重复'],
 
+  ['Tài khoản của bạn bị khóa. Vui lòng liên hệ hỗ trợ.', 'Your account is locked. Please contact support.', '你的账号已被锁定。请联系支持团队。'],
+  ['Mở khóa tài khoản trước khi thêm vào đội', 'Unlock this account before adding it to the team', '请先解锁账号，再加入团队'],
+  ['Gỡ người này khỏi đội trước khi khóa tài khoản', 'Remove this person from the team before locking the account', '请先将此人移出团队，再锁定账号'],
+  ['Trạng thái đã thay đổi. Tải lại trang để kiểm tra.', 'The status has changed. Reload the page to check.', '状态已更改，请刷新页面查看。'],
+  ['Email đã xác minh, không sửa hộ được', 'This email is already verified and cannot be changed by support', '该邮箱已验证，支持人员无法代为修改'],
+  ['Người trong đội tự sửa hồ sơ của mình ở trang Tài khoản', 'Team members edit their own profile on the Account page', '团队成员请在“账号”页面修改自己的资料'],
+  ['Không sửa email của người trong đội', 'A team member’s email cannot be changed here', '无法在此修改团队成员的邮箱'],
+  ['Hãy tắt xác thực 2 lớp của bạn trong Portal', 'Turn off your own two-step verification in Portal', '请在 Portal 中关闭自己的两步验证'],
   // Quản trị nền tảng, gồm lỗi từ các hàm của migration 050.
   ['Không tìm thấy tài khoản Portal', 'Portal account not found', '未找到 Portal 账号'],
   ['Tài khoản đã có trong đội', 'This account is already on the team', '该账号已加入团队'],

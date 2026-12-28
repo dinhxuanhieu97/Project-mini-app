@@ -37,7 +37,7 @@ function Values({ value }: { value: Snapshot }) {
   );
 }
 const fields = ['action', 'from', 'to', 'actorId', 'merchantId'];
-export function Audit() {
+export function Audit({ shopId }: { shopId?: string } = {}) {
   const t = useTranslations();
   const { time } = useFormat();
   const { params, page, change } = useFilters();
@@ -47,6 +47,7 @@ export function Audit() {
     const value = params.get(key);
     if (value) query.set(key, value);
   }
+  if (shopId) query.set('merchantId', shopId);
   const data = useData<Page<Entry>>('audit?' + query);
   const actor = (m: Entry) => (
     <>
@@ -57,9 +58,9 @@ export function Audit() {
   const clear = () => change(Object.fromEntries(fields.map((k) => [k, ''])));
   return (
     <>
-      <Heading title={t('audit.title')} detail={t('audit.intro')} />
+      {!shopId && <Heading title={t('audit.title')} detail={t('audit.intro')} />}
       <Panel>
-        <Filters>
+        {!shopId && <Filters>
           <form
             key={query.toString()}
             className="grid w-full min-w-0 items-end gap-3 sm:grid-cols-2 xl:grid-cols-3"
@@ -105,10 +106,10 @@ export function Audit() {
               </Button>
             </div>
           </form>
-        </Filters>
+        </Filters>}
         <Table<Entry>
-          {...data}
-          empty={t('audit.empty')}
+          data={data.data} error={data.error} reload={data.reload}
+          empty={t(shopId?'customers.emptyAudit':'audit.empty')}
           cols={[
             { label: t('audit.time'), cell: (m) => time(m.createdAt) },
             { label: t('audit.actor'), cell: actor },

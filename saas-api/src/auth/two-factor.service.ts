@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { AlertOptions } from '../alerts/alerts.service';
 import { SecretBox } from '../alerts/secret-box';
 import { ApiError, badRequest, emailNotVerified } from '../common/errors';
-import { MAIL, localeOfEmail, type UserLocale } from '../common/mail-text';
+import { MAIL, localeForRequester, type UserLocale } from '../common/mail-text';
 import { DbService } from '../db/db.service';
 import { ALERT_OPTIONS, AUTH_OPTIONS } from '../tokens';
 import type { AuthOptions } from './auth.service';
@@ -197,7 +197,7 @@ export class TwoFactorService {
   private async notify(email: string, kind: 'enabled' | 'disabled') {
     const smtp = this.alerts.platformSmtp;
     if (!smtp) return;
-    await localeOfEmail(this.db.pool, email)
+    await localeForRequester(this.db.pool, email)
       .then((locale) => this.alerts.mailer.send(smtp, { to: [email], ...twoFactorMessage(kind, locale) }))
       .catch((e) => {
         this.log.warn(`Gửi thư 2FA lỗi: ${e instanceof Error ? e.message : e}`);
