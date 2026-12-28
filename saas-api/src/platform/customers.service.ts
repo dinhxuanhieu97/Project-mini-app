@@ -1,3 +1,4 @@
+import { FEATURES, type FeatureDecisions, type FeatureKey, type PlatformFeatures } from '@saas/schema';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { AuthService } from '../auth/auth.service';
@@ -14,6 +15,20 @@ import { forbidden, type PlatformContext } from './platform-admin.guard';
 
 const Reason = z.object({ reason: z.string().trim().min(1).max(300) }).strict();
 const Password = Reason.extend({ password: z.string().min(1).max(128) });
+const FeatureInput = Password.extend({ enabled: z.boolean().nullable(), expiresAt: z.iso.datetime({ offset: true }).nullable().optional() });
+const invalidExpiry = () => badRequest('Chọn thời điểm hết hạn trong tương lai.');
+
+function decisions(rows: Partial<FeatureDecisions> | null): FeatureDecisions {
+  const result = {} as FeatureDecisions;
+  for (const key of Object.keys(FEATURES) as FeatureKey[]) {
+    const item = rows?.[key];
+    result[key] = item
+      ? { ...item, expiresAt: item.expiresAt ? new Date(item.expiresAt).toISOString() : null }
+      : { enabled: FEATURES[key], source: 'default', expiresAt: null };
+  }
+  return result;
+}
+
 const Note = z.object({ body: z.string().trim().min(1).max(500), clientRef: z.uuid() }).strict();
 const Rename = Reason.extend({ name: z.string().trim().min(1).max(120) });
 const WithEmail = Password.extend({ email: z.string().trim().toLowerCase().pipe(z.email('Email không hợp lệ').max(254)) });
@@ -21,6 +36,7 @@ const WithEmail = Password.extend({ email: z.string().trim().toLowerCase().pipe(
 function customerError(e: { code?: string; message: string }): never {
   if (e.code === '42501') throw forbidden();
   if (e.code === 'P0002') throw notFound();
+  if (e.code === 'PA008') throw invalidExpiry();
   if (e.code === 'PA001') throw new ApiError(HttpStatus.CONFLICT, 'STAFF_PROTECTED', e.message);
   if (e.code === 'PA003')
     throw new ApiError(HttpStatus.CONFLICT, 'ALREADY_IN_STATE', 'Trạng thái đã thay đổi. Tải lại trang để kiểm tra.');
@@ -41,6 +57,32 @@ export class PlatformCustomersService {
     private readonly access: PlatformAccessService,
     @Inject(ALERT_OPTIONS) private readonly alerts: AlertOptions,
   ) {}
+
+  features(a: PlatformContext, target: 'shop' | 'user', id: string): Promise<PlatformFeatures> {
+    return this.db.withPlatform(a.userId, a.ip, async (c) => {
+      const { rows } = await c.query('SELECT * FROM platform_features($1,$2)', target === 'shop' ? [id,null] : [null,id]);
+      const shops = rows.map(r => ({ id: r.id, name: r.name, features: decisions(r.decisions) }));
+      if (target === 'shop') return { features: shops[0]!.features, shops: [] };
+      const grants = await c.query(`SELECT feature,enabled,expires_at FROM feature_grants
+        WHERE user_id=$1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>now())`, [id]);
+      const features = decisions(Object.fromEntries(grants.rows.map(r => [r.feature,
+        { enabled: r.enabled, expiresAt: r.expires_at, source: 'user' }])));
+      return { features, shops };
+    }).catch(customerError);
+  }
+
+  async setFeature(a: PlatformContext, target: 'shop' | 'user', id: string, key: string, body: unknown) {
+    if (!Object.hasOwn(FEATURES,key)) throw notFound();
+    const input = parse(FeatureInput,body);
+    if (input.expiresAt && Date.parse(input.expiresAt) <= Date.now()) throw invalidExpiry();
+    await this.auth.confirmPassword(a.userId, input.password);
+    await this.db.withPlatform(a.userId, a.ip, async (c) => {
+      await c.query('SELECT platform_set_feature($1,$2,$3,$4,$5,$6)', [
+        target === 'shop' ? id : null, target === 'user' ? id : null, key, input.enabled, input.expiresAt ?? null, input.reason,
+      ]);
+    }).catch(customerError);
+    return { ok: true };
+  }
 
   async change(a: PlatformContext, id: string, action: 'lock' | 'unlock' | 'suspend' | 'resume', body: unknown) {
     const input = action === 'lock' || action === 'suspend' ? parse(Password, body) : parse(Reason, body);

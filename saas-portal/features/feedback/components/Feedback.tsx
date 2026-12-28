@@ -9,7 +9,7 @@ import { confirmDiscard } from '../../../lib/dirty';
 import type { ListState } from '../../../lib/pagination';
 import { usePagedList } from '../../../lib/usePagedList';
 import { useWide } from '../../../lib/useWide';
-import { useShop } from '../../../components/layout/Shell';
+import { FeatureOff, useShop } from '../../../components/layout/Shell';
 import { FilterTabs } from '../../../components/ui/FilterTabs';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
@@ -323,7 +323,7 @@ function Detail({ merchantId, ticket, manager, onBack, onChanged }: { merchantId
 export function Feedback() {
   const t = useTranslations('feedback');
   const when = useFormat().dateMinute;
-  const { shop } = useShop();
+  const { shop, features } = useShop();
   const m = shop.id;
   const manager = canHandle(shop.role);
   const wide = useWide();
@@ -378,7 +378,7 @@ export function Feedback() {
       <div className="head">
         <h1>{t('title')}</h1>
         <div className="actions">
-          {manager && settings && !editSettings && (
+          {features.feedback && manager && settings && !editSettings && (
             <button type="button" className="btn btn--ghost" onClick={() => setEditSettings('open')}>
               {t('list.settings')}
             </button>
@@ -389,9 +389,10 @@ export function Feedback() {
           </button>
         </div>
       </div>
+      <FeatureOff name="feedback" />
       {settingsError ? <LoadError error={settingsError} onRetry={loadSettings} /> : null}
       {saved && <StatusNotice onDismiss={() => setSaved(false)}>{t('list.settingsSaved')}</StatusNotice>}
-      {editSettings && settings ? (
+      {features.feedback && editSettings && settings ? (
         <Settings
           merchantId={m}
           settings={settings}
@@ -406,7 +407,7 @@ export function Feedback() {
       ) : (
         shown &&
         settings &&
-        !settings.enabled && (
+        features.feedback && !settings.enabled && (
           <div className="alert alert--warn">
             {t('list.off')}{' '}
             {manager ? (
@@ -490,7 +491,7 @@ export function Feedback() {
       {page && (
         <Pagination page={page.page} size={page.size} total={page.total} noun="feedback" disabled={list.stale} onPage={list.goTo} onSize={(size) => list.change({ size })} />
       )}
-      {settings && !editSettings && settings.enabled && (
+      {features.feedback && settings && !editSettings && settings.enabled && (
         <p className="muted">
           {t('list.receiving', { n: settings.topics.length, topics: settings.topics.join(', ') })}
           {settings.topics.join('|') === DEFAULT_FEEDBACK_TOPICS.join('|') && manager ? ` ${t('list.ownTopics')}` : ''}

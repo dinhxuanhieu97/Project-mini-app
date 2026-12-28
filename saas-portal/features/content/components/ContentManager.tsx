@@ -18,7 +18,7 @@ import { ProductTrash, StatusField, StatusSwitch, StatusTabs } from './ProductSt
 import { ProductStock } from './ProductStock';
 import { ProductVariants } from './ProductVariants';
 import { StockEditor } from './StockEditor';
-import { useShop } from '../../../components/layout/Shell';
+import { FeatureOff, useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 import { Loading } from '../../../components/ui/Loading';
@@ -55,7 +55,7 @@ interface Editing {
 }
 
 export function ContentManager({ kind }: { kind: ContentKind }) {
-  const { shop, canEdit } = useShop();
+  const { shop, canEdit, features } = useShop();
   const t = useTranslations('content');
   const common = useTranslations('common');
   const ex = useTranslations('common.example');
@@ -331,7 +331,8 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
               ),
             )}
             {kind === 'product' && <ProductVariants rows={editing.variants} onChange={(variants) => set({ variants })} stock={editing.stock.track ? editing.stock : undefined} onStock={(stock) => set({ stock })} />}
-            {kind === 'product' && <ProductStock form={editing.stock} hasVariants={editing.variants.length > 0} onChange={(stock) => set({ stock })} />}
+            {kind === 'product' && !editing.stock.saved && <FeatureOff name="stock" />}
+            {kind === 'product' && (editing.stock.saved || features.stock) && <ProductStock form={editing.stock} hasVariants={editing.variants.length > 0} onChange={(stock) => set({ stock })} />}
             <ImagePicker label={t('form.image')} url={editing.imageUrl} onPick={(m) => set({ imageId: m?.id ?? null, imageUrl: m?.url ?? null })} />
             {def.gallery && <GalleryPicker label={t('form.gallery')} items={editing.gallery} max={MAX_GALLERY} onChange={(gallery) => set({ gallery })} />}
             <label className="field">

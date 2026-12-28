@@ -1,3 +1,4 @@
+import { disableFeature } from './feature-fixture';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { BookingReceipt, ManageBooking, vnDate, vnInstant } from '@saas/schema';
@@ -62,6 +63,18 @@ describe('Đặt lịch dịch vụ', () => {
       .set(s.h)
       .send({ enabled: true, smtpHost: 'smtp.gmail.com', smtpPort: 465, smtpUser: 'shop@example.com', smtpPassword: 'abcd', recipients: ['chu@example.com'], onNewOrder: true, onPaid: true, password: s.password })
       .expect(200);
+
+  it('tắt đặt lịch vẫn xem và xử lý lịch đã đặt', async () => {
+    const s = await openShop();
+    await save(s).expect(200);
+    const b = body(s, '09:00');
+    await book(s,b).expect(201);
+    await disableFeature(s,'bookings');
+    for (const r of [save(s),http.post('/v1/manage/bookings').set(s.h),book(s,body(s,'10:00'))])
+      expect((await r.expect(403)).body.code).toBe('FEATURE_DISABLED');
+    await book(s,b).expect(201);
+    await setStatus(s,(await list(s))[0].id,'confirmed').expect(200);
+  });
 
   it('chưa bật thì không nhận đặt', async () => {
     const s = await openShop();

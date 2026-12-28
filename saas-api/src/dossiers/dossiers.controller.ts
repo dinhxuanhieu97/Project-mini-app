@@ -1,3 +1,4 @@
+import { RequiresFeature } from '../auth/auth.guard';
 import { ArgumentsHost, Body, Catch, Controller, Delete, Get, Header, HttpCode, Ip, Param, Post, Put, Query, UseFilters, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { ALL_ROLES, Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
@@ -25,12 +26,14 @@ export class DossiersController {
   }
 
   @Post()
+  @RequiresFeature('dossiers')
   @MerchantRoles('OWNER', 'ADMIN')
   create(@Auth() auth: AuthContext, @Body() body: unknown) {
     return this.dossiers.create(auth.merchantId!, auth.userId, body);
   }
 
   @Post('import')
+  @RequiresFeature('dossiers')
   @HttpCode(200)
   @MerchantRoles('OWNER', 'ADMIN')
   import(@Auth() auth: AuthContext, @Body() body: unknown) {

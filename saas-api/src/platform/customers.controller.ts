@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { Auth, AuthGuard } from '../auth/auth.guard';
 import { assertUuid } from '../common/errors';
 import { PlatformAdminGuard, PlatformCan, PlatformContext } from './platform-admin.guard';
@@ -12,6 +12,30 @@ export class PlatformCustomersController {
     private readonly customers: PlatformCustomersService,
     private readonly directory: PlatformDirectoryService,
   ) {}
+
+  @PlatformCan('plans.read')
+  @Get('shops/:id/features')
+  shopFeatures(@Auth() a: PlatformContext, @Param('id') id: string) {
+    return this.customers.features(a, 'shop', assertUuid(id, 'id'));
+  }
+
+  @PlatformCan('plans.grant')
+  @Put('shops/:id/features/:key')
+  setShopFeature(@Auth() a: PlatformContext, @Param('id') id: string, @Param('key') key: string, @Body() body: unknown) {
+    return this.customers.setFeature(a, 'shop', assertUuid(id, 'id'), key, body);
+  }
+
+  @PlatformCan('plans.read')
+  @Get('users/:id/features')
+  userFeatures(@Auth() a: PlatformContext, @Param('id') id: string) {
+    return this.customers.features(a, 'user', assertUuid(id, 'id'));
+  }
+
+  @PlatformCan('plans.grant')
+  @Put('users/:id/features/:key')
+  setUserFeature(@Auth() a: PlatformContext, @Param('id') id: string, @Param('key') key: string, @Body() body: unknown) {
+    return this.customers.setFeature(a, 'user', assertUuid(id, 'id'), key, body);
+  }
 
   @PlatformCan('customers.lock')
   @Post('users/:id/lock')

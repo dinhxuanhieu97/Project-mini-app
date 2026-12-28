@@ -48,6 +48,7 @@ export async function lookupDossier(apiUrl: string, merchantId: string, d: Looku
         ? { ok: false, kind: 'not_found', message: typeof body.message === 'string' ? body.message : NOT_FOUND, errors: {} }
         : { ok: false, kind: 'closed', message: CLOSED, errors: {} };
     }
+    if (body.code === 'FEATURE_DISABLED') return { ok: false, kind: 'closed', message: CLOSED, errors: {} };
     if (res.status === 429) return { ok: false, kind: 'limited', message: typeof body.message === 'string' ? body.message : OFFLINE, errors: {} };
     if (res.status === 400 && Array.isArray(body.issues)) {
       const errors: LookupErrors = {};

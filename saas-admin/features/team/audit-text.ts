@@ -1,5 +1,7 @@
+import { FEATURES, type FeatureKey } from '@saas/schema';
 import type { Translate } from '../../lib/i18n/messages';
 export const actions = {
+  'feature.set': 'customers.features.audit',
   'user.delete': 'customers.delete',
   'user.lock': 'customers.lock',
   'user.unlock': 'customers.unlock',
@@ -33,6 +35,7 @@ export const actions = {
   'topup.close': 'audit.close',
 } as const;
 const labels = {
+  feature: 'customers.features.title', enabled: 'customers.features.enabled', expiresAt: 'customers.features.expiresAt',
   disabled: 'customers.locked', name: 'customers.fullName', email: 'customers.email', pendingEmail: 'customers.newEmail', sessions: 'customers.sessions', twoFactor: 'customers.twoFactor',
   active: 'customers.active', suspended: 'customers.suspended',
   SUPER: 'common.SUPER',
@@ -64,7 +67,10 @@ function display(t: Translate, map: Record<string, Parameters<Translate>[0]>, co
 export const actionName = (t: Translate, code: string) => display(t, actions, code);
 export const labelName = (t: Translate, code: string) => display(t, labels, code);
 export function auditValue(t: Translate, key: string, value: string | number | boolean | null) {
+  if (key === 'feature' && typeof value === 'string' && Object.hasOwn(FEATURES, value))
+    return t(`customers.features.${value as FeatureKey}`);
+  if (key === 'enabled' && value === null) return t('customers.features.clear');
   if (value == null) return '—';
   // Ký hiệu hóa đơn, mã và dữ liệu khác có thể vô tình trùng một khóa.
-  return ['disabled', 'twoFactor', 'role', 'require2fa', 'resolution', 'action', 'status'].includes(key) ? labelName(t, String(value)) : String(value);
+  return ['enabled', 'disabled', 'twoFactor', 'role', 'require2fa', 'resolution', 'action', 'status'].includes(key) ? labelName(t, String(value)) : String(value);
 }

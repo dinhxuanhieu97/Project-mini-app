@@ -1,3 +1,4 @@
+import { disableFeature } from './feature-fixture';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -37,6 +38,17 @@ describe('Phản ánh, kiến nghị', () => {
   const upload = (s: Shop, data = png) =>
     http.post(publicPath + '/images').query({ merchantId: s.merchantId }).type('image/png').send(data);
   const list = (s: Shop) => http.get(manage).set(s.h);
+
+  it('tắt phản ánh vẫn xem phiếu cũ', async () => {
+    await settings(owner).expect(200);
+    const data = input();
+    await send(owner,data).expect(201);
+    await disableFeature(owner,'feedback');
+    for (const r of [settings(owner),send(owner),upload(owner)])
+      expect((await r.expect(403)).body.code).toBe('FEATURE_DISABLED');
+    await receipt(owner,data.clientRef).expect(200);
+    await list(owner).expect(200);
+  });
 
   it('nhận mã PA, gửi đồng thời cùng mã chỉ tạo một phiếu, xem lại không lộ tên và số điện thoại', async () => {
     await settings(owner).expect(200);

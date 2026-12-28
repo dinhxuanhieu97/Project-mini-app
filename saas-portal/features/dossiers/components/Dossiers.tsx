@@ -10,7 +10,7 @@ import type { ListState } from '../../../lib/pagination';
 import { usePagedList } from '../../../lib/usePagedList';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { useWide } from '../../../lib/useWide';
-import { useShop } from '../../../components/layout/Shell';
+import { FeatureOff, useShop } from '../../../components/layout/Shell';
 import { FilterTabs } from '../../../components/ui/FilterTabs';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
@@ -347,7 +347,7 @@ export function Dossiers() {
   const content = useTranslations('content');
   const { dayMonth } = useFormat();
   const day = (ymd: string) => dayMonth(ymd, true);
-  const { shop } = useShop();
+  const { shop, features } = useShop();
   const m = shop.id;
   const manager = canHandle(shop.role);
   const wide = useWide();
@@ -404,7 +404,7 @@ export function Dossiers() {
     <div className="stack stack--wide dossier-page">
       <div className="head">
         <h1>{t('title')}</h1>
-        {manager && mode.kind === 'list' && (
+        {features.dossiers && manager && mode.kind === 'list' && (
           <div className="actions">
             <button type="button" className="btn btn--ghost" onClick={() => { setNotice(undefined); setMode({ kind: 'import' }); }}>
               {t('import.title')}
@@ -415,9 +415,10 @@ export function Dossiers() {
           </div>
         )}
       </div>
-      <p className="muted">
+      <FeatureOff name="dossiers" />
+      {features.dossiers && <p className="muted">
         {t.rich('list.intro', { design: (c) => <Link href="/builder">{c}</Link> })}
-      </p>
+      </p>}
       {notice && <StatusNotice onDismiss={() => setNotice(undefined)}>{notice}</StatusNotice>}
       {mode.kind === 'import' && (
         <ImportPanel merchantId={m} onClose={() => setMode({ kind: 'list' })} onImported={(r) => backToList(t('import.done', { summary: importSummary(r, t, content).replace(/^./, (c) => c.toLowerCase()) }), true)} />

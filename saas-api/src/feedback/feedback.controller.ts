@@ -1,3 +1,4 @@
+import { RequiresFeature } from '../auth/auth.guard';
 import { ArgumentsHost, Body, Catch, Controller, Get, Header, Ip, Param, Post, Put, Query, StreamableFile, UseFilters, UseGuards } from '@nestjs/common';
 import { FeedbackStatus } from '@saas/schema';
 import type { Response } from 'express';
@@ -37,6 +38,7 @@ export class FeedbackController {
   }
 
   @Put('settings')
+  @RequiresFeature('feedback')
   @MerchantRoles('OWNER', 'ADMIN')
   saveSettings(@Auth() auth: AuthContext, @Body() body: unknown) {
     return this.feedback.saveSettings(auth.merchantId!, body);

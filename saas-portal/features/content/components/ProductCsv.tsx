@@ -4,7 +4,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { api, failMessage } from '../../../lib/client';
 import { SAMPLE_CSV, ignoredText, importSummary, shownErrors } from '../lib/product-csv';
-import { useShop } from '../../../components/layout/Shell';
+import { FeatureOff, useShop } from '../../../components/layout/Shell';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 
 const ENDPOINT = '/api/proxy/manage/products';
@@ -20,7 +20,8 @@ function download(text: string, name: string) {
 
 /** Nút xuất, nhập CSV ở trang Sản phẩm. Nhập luôn xem trước rồi mới ghi. */
 export function ProductCsv({ onImported }: { onImported: () => void }) {
-  const { shop, canEdit } = useShop();
+  const { shop, canEdit: editor, features } = useShop();
+  const canEdit = editor && features.product_csv;
   const t = useTranslations('content');
   const common = useTranslations('common');
   const errorText = useTranslations('errors');
@@ -112,6 +113,7 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
           </button>
         )}
       </div>
+      {editor && <FeatureOff name="product_csv" />}
       <ErrorBox error={exportError} />
       {done && (
         <StatusNotice>

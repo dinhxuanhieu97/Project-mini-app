@@ -87,7 +87,7 @@ export function Actions({
         <div className="grid gap-5">
           <div>
             <h2 className="mb-3 text-lg font-bold">{t('support')}</h2>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid gap-2 sm:flex sm:flex-wrap">
               {me.permissions.includes('customers.support') && (
                 <>
                   {!item.verified && button('verify')}

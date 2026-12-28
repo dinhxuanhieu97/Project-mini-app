@@ -1,3 +1,4 @@
+import { disableFeature } from './feature-fixture';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ManageOrder, ManageVoucher, OrderQuote, OrderReceipt, PublicContent } from '@saas/schema';
@@ -51,6 +52,23 @@ describe('Mã giảm giá (S195)', () => {
   const orders = async (s: Shop): Promise<ManageOrder[]> => (await http.get('/v1/manage/orders').set(s.h).expect(200)).body.items;
   const setStatus = (s: Shop, id: string, status: string) => http.put(`/v1/manage/orders/${id}/status`).set(s.h).send({ status });
   const count = async (table: string) => (await adminSql(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n as number;
+
+  it('tắt mã vẫn đọc, dừng mã và đặt đơn không mã', async () => {
+    const s = await openShop();
+    const v = await make(s);
+    await disableFeature(s,'vouchers');
+    for (const r of [create(s),update(s,v.id,body())])
+      expect((await r.expect(403)).body.code).toBe('FEATURE_DISABLED');
+    expect((await one(s,v.id)).code).toBe(v.code);
+    // Khách đã lưu mã từ trước: thấy lý do, giỏ vẫn tính tiền và đặt được khi bỏ mã.
+    const kept = (await quote(s,{voucherCode:v.code}).expect(200)).body, plain = (await quote(s).expect(200)).body;
+    expect(kept).toMatchObject({voucherError:'Cửa hàng đang tạm ngừng áp dụng mã giảm giá.',total:plain.total});
+    expect(plain.vouchers).toBeUndefined();
+    expect((await place(s,160000,{voucherCode:v.code}).expect(409)).body.code).toBe('VOUCHER_INVALID');
+    expect((await http.get('/v1/public/content').query({merchantId:s.merchantId}).expect(200)).body.vouchers).toEqual([]);
+    await stop(s,v.id).expect(200);
+    await place(s,200000).expect(201);
+  });
 
   describe('quản lý', () => {
     it('tạo, đọc lại, lọc theo tình trạng, tìm theo mã hoặc tên', async () => {

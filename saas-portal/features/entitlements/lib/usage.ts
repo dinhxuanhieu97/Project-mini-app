@@ -1,3 +1,4 @@
+import type { FeatureFlags } from '@saas/schema';
 import type { Format } from '../../../lib/i18n/format';
 import type { T } from '../../../lib/i18n/messages';
 
@@ -29,6 +30,7 @@ export interface PlanInfo {
   locked: boolean;
 }
 export interface UsageSummary {
+  features?: FeatureFlags;
   plan: PlanInfo;
   limits: UsageRow[];
   grants: GrantRow[];

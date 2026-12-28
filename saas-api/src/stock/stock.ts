@@ -2,6 +2,7 @@
  * Tồn kho (S194, BR-081). Số còn là số bán được: trừ lúc đặt, cộng lại lúc hủy, trong cùng transaction với đơn.
  * Thứ tự khóa cố định để không khóa chéo: sản phẩm (hoặc đơn) trước, rồi các dòng tồn theo id tăng dần.
  */
+import { requireFeature } from '../common/features';
 import { HttpStatus } from '@nestjs/common';
 import { MAX_QUANTITY, type StockInput, type StockLevel } from '@saas/schema';
 import type { PoolClient } from 'pg';
@@ -59,6 +60,8 @@ export async function saveStock(c: PoolClient, merchantId: string, productId: st
     'SELECT id, variant_id, quantity FROM stock_levels WHERE product_id = $1 ORDER BY id FOR UPDATE',
     [productId],
   );
+  // Đang theo dõi thì sửa số và biến thể bình thường; chỉ chặn bật mới (BR-A10).
+  if (input?.track && !rows.length) await requireFeature(c, 'stock', true);
   const names = new Map<string | null, string | null>(variants.length ? variants.map((v) => [v.id, v.name]) : [[null, null]]);
   const drop = rows.filter((r) => input?.track === false || !names.has(r.variant_id)).map((r) => r.id);
   if (drop.length) await c.query('DELETE FROM stock_levels WHERE id = ANY($1::uuid[])', [drop]);
