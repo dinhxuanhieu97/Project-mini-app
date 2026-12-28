@@ -9,11 +9,11 @@
 .g-lead { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
 .g-filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; position: sticky; top: 0; z-index: 4; background: var(--bg); padding: 10px 0; }
 .g-filters input.g-search { width: 300px; height: 36px; }
-.g-chips { display: flex; gap: 8px; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
-.g-chips::-webkit-scrollbar { display: none; }
-.g-chip { flex: none; height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: rgb(15 23 42 / .05); color: #334155; font-family: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
-.g-chip:hover { background: rgb(15 23 42 / .1); }
-.g-chip[aria-pressed='true'] { background: var(--primary); color: #fff; }
+.g-chips { max-width: 100%; }
+.g-chips .tabs { gap: 8px; }
+.g-chips .tabs button { height: 36px; padding: 0 14px; border: 0; background: rgb(15 23 42 / .05); color: #334155; font-size: 14px; font-weight: 500; }
+.g-chips .tabs button:hover { background: rgb(15 23 42 / .1); }
+.g-chips .tabs button[aria-pressed='true'] { background: var(--primary); color: #fff; }
 .g-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .g-phone { margin: 0 auto; overflow: hidden; text-align: left; }
 /* Thu bằng `transform`, không dùng `zoom`: WebKit ép chữ thu bằng `zoom` về tối thiểu 9px, chữ nhỏ bị phóng to và cắt (S416). */
@@ -105,7 +105,7 @@
 .g-switch { display: flex; align-items: center; gap: 8px; }
 /* Vùng chạm tối thiểu 44px trên màn cảm ứng và màn hẹp (S289, design_rules mục UX). Thẻ mẫu và khung điện thoại nằm ở @saas/ui. */
 @media (pointer: coarse), (max-width: 640px) {
-  .g-chip { height: 44px; padding: 0 16px; }
+  .g-chips .tabs button { height: 44px; padding: 0 16px; }
   .g-filters input.g-search { height: 44px; }
   .g-empty .btn { min-height: 44px; }
 }

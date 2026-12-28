@@ -2,6 +2,7 @@
 import type { TemplateView } from '@saas/schema';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
+import { FilterTabs } from '../../../components/ui/FilterTabs';
 import { filterTemplates, industries } from '../lib/templates';
 import { useTemplateText } from './useTemplateText';
 import { TemplateCard } from './TemplateCard';
@@ -24,13 +25,13 @@ export function Gallery({ templates }: { templates: TemplateView[] }) {
     <>
       <div className="g-filters">
         <input className="g-search" type="search" aria-label={t('search')} placeholder={t('searchHint')} value={query} onChange={(e) => setQuery(e.target.value)} />
-        <div className="g-chips" role="group" aria-label={t('industries')}>
-          {[null, ...industries(templates)].map((i) => (
-            <button key={i ?? ''} type="button" className="g-chip" aria-pressed={industry === i} onClick={() => setIndustry(i)}>
-              {i === null ? t('all') : industryName(i)}
-            </button>
-          ))}
-        </div>
+        <FilterTabs
+          className="g-chips"
+          label={t('industries')}
+          tabs={[{ value: '', label: t('all') }, ...industries(templates).map((i) => ({ value: i, label: industryName(i) }))]}
+          value={industry ?? ''}
+          onChange={(i) => setIndustry(i || null)}
+        />
       </div>
       {shown.length ? (
         <div className="g-grid">

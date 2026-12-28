@@ -65,8 +65,9 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .variant-row__stock:has(:required) > span::after,
 .feedback-settings__topics:has([aria-required='true']) > legend::after { content: ' *'; content: ' *' / ''; color: var(--danger); }
 :where(input, select, textarea) { font: inherit; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; width: 100%; }
-/* iPhone tự phóng to cả trang khi chạm vào ô có chữ dưới 16px (S553). Không đặt cỡ chữ nhỏ hơn cho ô nhập ở màn hẹp. */
-@media (max-width: 767px) { input, select, textarea { font-size: var(--font-body); } }
+/* iPhone tự phóng to cả trang khi chạm vào ô có chữ dưới 16px (S553). Không đặt cỡ chữ nhỏ hơn cho ô nhập ở màn hẹp hay
+   màn cảm ứng: điện thoại xoay ngang rộng hơn 767px, iPad cũng phóng to. */
+@media (max-width: 767px), (pointer: coarse) { input, select, textarea { font-size: var(--font-body); } }
 :where(input[type='color']) { width: 64px; height: 38px; padding: 3px; }
 :where(input[type='checkbox']) { width: auto; }
 .check { display: flex; gap: 8px; align-items: center; }
@@ -458,13 +459,14 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .filter-tabs__row:is(.filter-tabs__row--left, .filter-tabs__row--right) { mask-image: linear-gradient(to right, transparent, black var(--fade-left), black calc(100% - var(--fade-right)), transparent); }
 .filter-tabs__row > button { flex: none; white-space: nowrap; }
 /* Khung cuộn cắt phần nằm ngoài, nên viền focus vẽ vào trong. */
-.shell .filter-tabs__row > button:focus-visible { outline-offset: -3px; }
+.filter-tabs .filter-tabs__row > button:focus-visible { outline-offset: -3px; }
 .filter-tabs__arrow { display: none; position: absolute; inset-block: 0; right: 0; place-items: center; width: 44px; padding: 0; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
 .filter-tabs__arrow--left { right: auto; left: 0; }
 .filter-tabs__arrow:hover { background: var(--primary-soft); color: var(--primary); }
 .filter-tabs__arrow svg { rotate: -90deg; }
 .filter-tabs__arrow--left svg { rotate: 90deg; }
-@media (any-pointer: fine) { .filter-tabs__arrow { display: grid; } }
+/* Chỉ xét con trỏ chính: điện thoại có bút vẫn vuốt được, hiện mũi tên thì che mất mục. */
+@media (hover: hover) and (pointer: fine) { .filter-tabs__arrow { display: grid; } }
 .block-item { background: #fff; border: 1px solid var(--border); border-radius: 16px; }
 .block-item--open { border-color: var(--primary); }
 .block-item--error { border-color: #f87171; }
@@ -1026,8 +1028,8 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 /* S181: thanh menu trong khung xem trước đang được chọn để sửa. */
 .phone__nav--selected > .blk-nav { outline: 2px solid var(--primary); outline-offset: -2px; }
 /* Hàng chọn trang dưới khung xem trước: một hàng, cuộn ngang (S185). */
-.phone__pages.tabs { flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
-.phone__pages.tabs button { flex: none; white-space: nowrap; font-size: 13px; }
+.phone__pages { flex: none; }
+.phone__pages .tabs button { font-size: 13px; }
 
 /* HoverActionCard: CSS ở @saas/ui (saas-shared/ui/src/hover-action-card.css), nạp trong app/layout.tsx (S327). */
 
@@ -1406,7 +1408,8 @@ button.pager__cell:hover:not(:disabled) { background: var(--primary-soft); color
 .voucher-form .field > label:not(.check) { font-size: 13px; font-weight: 600; }
 .voucher-form .field > input { min-height: 44px; width: 100%; min-width: 0; }
 .voucher-form__grid { display: grid; gap: 14px 20px; align-items: start; }
-.voucher-form__grid--time { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+/* Cột ngày rộng hơn cột giờ: ở 320px chia đều thì biểu tượng lịch che số cuối của năm. */
+.voucher-form__grid--time { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px 12px; }
 .voucher-form__code { display: grid; gap: 8px; align-items: start; }
 .voucher-form__code:has(.btn) { grid-template-columns: minmax(0, 1fr) auto; }
 .voucher-form__code .btn { margin-top: 25px; min-height: 44px; }
