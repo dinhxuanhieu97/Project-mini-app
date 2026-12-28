@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useData, useSession } from '../../lib/client';
 import { useFormat } from '../../lib/i18n/provider';
@@ -17,7 +17,13 @@ export function UserDetail() {
   const t = useTranslations('customers');
   const [failed, warning] = useState(false);
   const [version, bump] = useState(0);
-  const { data: u, error, reload: load } = useData<Profile>('users/' + id);
+  const { data, error, reload: load } = useData<Profile>('users/' + id);
+  // Đang tải lại thì giữ hồ sơ cũ trên màn hình, để ghi chú đang gõ dở không bị mất.
+  const last = useRef<Profile>(undefined);
+  useEffect(() => {
+    if (data) last.current = data;
+  }, [data]);
+  const u = data ?? (last.current?.id === id ? last.current : undefined);
   const reload = () => {
     bump((n) => n + 1);
     load();
@@ -30,12 +36,13 @@ export function UserDetail() {
           {t('mailError')}
         </p>
       )}
-      {error ? (
-        <ErrorState error={error} reload={reload} />
-      ) : !u ? (
-        <Panel>
-          <Skeleton />
-        </Panel>
+      {error && <ErrorState error={error} reload={reload} />}
+      {!u ? (
+        !error && (
+          <Panel>
+            <Skeleton />
+          </Panel>
+        )
       ) : (
         <>
           <Panel>
