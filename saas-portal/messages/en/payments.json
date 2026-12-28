@@ -53,6 +53,7 @@
     "keyHidden": "The webhook key is only shown when created. If you lose it, create a new one and update it on SePay."
   },
   "gateway": {
+    "off": "Turned off",
     "loading": "Loading payment options…",
     "title": "Get paid with {name}",
     "ownerOnly": "Only the shop owner can change this.",

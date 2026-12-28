@@ -162,7 +162,8 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
       if (kind === 'product') {
         const variants = toVariantData(editing.variants);
         data.variants = variants;
-        stock = toStockInput(editing.stock, variants.map((v) => v.id));
+        // Tính năng bị tắt giữa lúc đang điền: không gửi phần tồn kho đã ẩn, không thì không lưu được nữa (S557).
+        stock = editing.stock.saved || features.stock ? toStockInput(editing.stock, variants.map((v) => v.id)) : undefined;
         // Có biến thể thì giá do biến thể quyết định.
         if (variants.length) {
           delete data.price;
@@ -330,7 +331,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
               </label>
               ),
             )}
-            {kind === 'product' && <ProductVariants rows={editing.variants} onChange={(variants) => set({ variants })} stock={editing.stock.track ? editing.stock : undefined} onStock={(stock) => set({ stock })} />}
+            {kind === 'product' && <ProductVariants rows={editing.variants} onChange={(variants) => set({ variants })} stock={editing.stock.track && (editing.stock.saved || features.stock) ? editing.stock : undefined} onStock={(stock) => set({ stock })} />}
             {kind === 'product' && !editing.stock.saved && <FeatureOff name="stock" />}
             {kind === 'product' && (editing.stock.saved || features.stock) && <ProductStock form={editing.stock} hasVariants={editing.variants.length > 0} onChange={(stock) => set({ stock })} />}
             <ImagePicker label={t('form.image')} url={editing.imageUrl} onPick={(m) => set({ imageId: m?.id ?? null, imageUrl: m?.url ?? null })} />

@@ -91,6 +91,8 @@
     "done": "File imported: {summary}"
   },
   "list": {
+    "savedOff": "Record {code} saved. Lookup is turned off, so people cannot find it yet.",
+    "emptyOff": "No records yet.",
     "intro": "People look up their application in the Mini App with the receipt code and the last 4 digits of their phone number. To show them where, go to <design>Design</design> and add the application lookup page to the bottom bar or to a button on the home page.",
     "added": "Application {code} added. The applicant can look it up now.",
     "saved": "Application {code} saved. The applicant can look it up now.",

@@ -91,7 +91,7 @@ export function UserDetail() {
           <div className="grid min-w-0 gap-5 xl:grid-cols-2">
             <Panel>
               <h2 className="p-5 text-lg font-bold">
-                {t('shops')} · {u.shops.length}
+                {t('shops')} · {u.shops.filter((s) => s.status !== 'deleted').length}
               </h2>
               {!u.shops.length ? (
                 <EmptyState message={t('emptyShops')} />

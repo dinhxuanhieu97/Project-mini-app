@@ -25,7 +25,9 @@ export function FilterTabs<T extends string>({ label, tabs, value, onChange, cla
   const [more, setMore] = useState({ left: false, right: false });
 
   const measure = () => {
-    const next = hiddenSides(row.current!);
+    // Rời trang: trình quan sát kích thước còn gọi một lượt khi hàng đã gỡ khỏi trang (S559).
+    if (!row.current) return;
+    const next = hiddenSides(row.current);
     setMore((m) => (m.left === next.left && m.right === next.right ? m : next));
   };
   const smooth = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
@@ -36,7 +38,7 @@ export function FilterTabs<T extends string>({ label, tabs, value, onChange, cla
     return left;
   };
   const show = (behavior: ScrollBehavior) => {
-    const tab = row.current!.querySelector<HTMLElement>('[aria-pressed="true"]');
+    const tab = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (tab) placed.current = center(tab, behavior);
   };
 
@@ -50,7 +52,7 @@ export function FilterTabs<T extends string>({ label, tabs, value, onChange, cla
     const el = row.current!;
     // Xoay máy, hoặc số đếm tải xong làm mục rộng ra: căn lại, trừ khi người dùng đang xem chỗ khác trong hàng.
     const seen = new ResizeObserver(() => {
-      if (stillPlaced(el, placed.current)) show('instant');
+      if (row.current && stillPlaced(el, placed.current)) show('instant');
       measure();
     });
     seen.observe(el);
