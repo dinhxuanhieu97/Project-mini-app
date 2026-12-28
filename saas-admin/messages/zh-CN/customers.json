@@ -157,6 +157,7 @@
   "confirmEmail": "再次输入会员邮箱",
   "memberDeleted": "已删除会员 {email}。",
   "features": {
+    "result": "店铺当前",
     "title": "功能",
     "bookings": "预约",
     "vouchers": "优惠码",

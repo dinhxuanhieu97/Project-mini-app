@@ -1,5 +1,6 @@
 'use client';
 import { Features } from './Features';
+import { TabNav } from '../../components/ui/TabNav';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -88,22 +89,15 @@ export function ShopDetail() {
               </dl>
             </div>
           </Panel>
-          <nav className="flex flex-wrap gap-2" aria-label={t('customers.detail')}>
-            {tabs.map((k) => (
-              <Link
-                key={k}
-                href={'/shops/' + id + '?tab=' + k}
-                scroll={false}
-                aria-current={tab === k ? 'page' : undefined}
-                className={
-                  'inline-flex min-h-11 items-center rounded-control px-4 font-semibold ' +
-                  (tab === k ? 'bg-primary text-surface' : 'bg-surface hover:bg-primary-soft')
-                }
-              >
-                {k === 'features' ? t('customers.features.title') : k === 'audit' ? t('shell.audit') : t(`customers.${k}`)}
-              </Link>
-            ))}
-          </nav>
+          <TabNav
+            label={t('customers.detail')}
+            current={tab}
+            tabs={tabs.map((k) => ({
+              key: k,
+              href: '/shops/' + id + '?tab=' + k,
+              label: k === 'features' ? t('customers.features.title') : k === 'audit' ? t('shell.audit') : t(`customers.${k}`),
+            }))}
+          />
           {tab === 'features' ? (
             <Features key={id} target="shops" id={id} name={s.name} readOnly={s.status === 'deleted'} />
           ) : tab === 'audit' ? (

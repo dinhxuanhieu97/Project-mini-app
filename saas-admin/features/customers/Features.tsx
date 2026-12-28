@@ -24,8 +24,11 @@ export function Features({ target, id, name, readOnly, changed }: Props) {
   const member = target === 'users';
   const canChange = !readOnly && me.permissions.includes('plans.grant');
   const action = (value: boolean | null) => t(value === null ? 'clear' : value ? 'enable' : 'disable');
+  // Mặc định và theo gói thì không có hạn, khỏi ghi.
+  const reason = (d: FeatureDecisions[FeatureKey], source: string = t(d.source)) =>
+    [source, ...(d.expiresAt ? [t('until', { time: time(d.expiresAt) })] : d.source === 'shop' || d.source === 'user' ? [t('forever')] : [])].join(' · ');
   const describe = (d: FeatureDecisions[FeatureKey]) =>
-    [t(d.enabled ? 'on' : 'off'), t(d.source), d.expiresAt ? t('until', { time: time(d.expiresAt) }) : t('forever')].join(' · ');
+    [t(d.enabled ? 'on' : 'off'), reason(d)].join(' · ');
   const affected = view?.shops.map(s => s.name).join(', ');
   return (
     <Panel>
@@ -44,10 +47,11 @@ export function Features({ target, id, name, readOnly, changed }: Props) {
                 {member && !own ? <p className="text-muted">{t('inherit')}</p> : (
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge tone={d.enabled ? 'success' : 'warning'}>{t(d.enabled ? 'on' : 'off')}</StatusBadge>
-                    <span className="text-muted">{t(own ? 'shop' : d.source)} · {d.expiresAt ? t('until', { time: time(d.expiresAt) }) : t('forever')}</span>
+                    <span className="text-muted">{reason(d, t(own ? 'shop' : d.source))}</span>
                   </div>
                 )}
-                {view.shops.map(s => <p key={s.id} className="text-sm">{s.name} · {describe(s.features[key])}</p>)}
+                {/* Một cửa hàng thì tên đã nằm ở đầu thẻ, không lặp ở từng dòng. */}
+                {view.shops.map(s => <p key={s.id} className="text-sm">{view.shops.length > 1 ? s.name : t('result')} · {describe(s.features[key])}</p>)}
               </div>
               {canChange && (
                 <div className="flex flex-wrap gap-2">

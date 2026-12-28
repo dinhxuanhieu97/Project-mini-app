@@ -157,6 +157,7 @@
   "confirmEmail": "Nhập lại email của member",
   "memberDeleted": "Đã xóa member {email}.",
   "features": {
+    "result": "Tại cửa hàng",
     "title": "Tính năng",
     "bookings": "Đặt lịch",
     "vouchers": "Mã giảm giá",
