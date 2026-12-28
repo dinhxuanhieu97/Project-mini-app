@@ -2,6 +2,7 @@
 import { GATEWAY_LABELS, type AssignableOrder, type BankTransaction } from '@saas/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
+import { FilterTabs } from '../../../components/ui/FilterTabs';
 import { Icon } from '../../../components/ui/IconButton';
 import { Loading } from '../../../components/ui/Loading';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
@@ -94,13 +95,12 @@ export function Transactions({ merchantId }: { merchantId: string }) {
         </button>
       </div>
       {data && (
-        <div className="tabs">
-          {(['check', 'all'] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => { setPicking(undefined); setView(v); }}>
-              {v === 'check' ? tr('txns.check', { n: data.checkCount }) : tr('txns.all')}
-            </button>
-          ))}
-        </div>
+        <FilterTabs
+          label={tr('txns.title')}
+          tabs={[{ value: 'check', label: tr('txns.check', { n: data.checkCount }) }, { value: 'all', label: tr('txns.all') }]}
+          value={view}
+          onChange={(v) => { setPicking(undefined); setView(v); }}
+        />
       )}
       <StatusNotice onDismiss={() => setDone(undefined)}>{done}</StatusNotice>
       {error !== undefined && !data ? <LoadError error={error} onRetry={() => { setError(undefined); void load(); }} /> : <ErrorBox error={error} />}

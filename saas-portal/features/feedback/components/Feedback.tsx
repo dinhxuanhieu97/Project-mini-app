@@ -10,6 +10,7 @@ import type { ListState } from '../../../lib/pagination';
 import { usePagedList } from '../../../lib/usePagedList';
 import { useWide } from '../../../lib/useWide';
 import { useShop } from '../../../components/layout/Shell';
+import { FilterTabs } from '../../../components/ui/FilterTabs';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { FEEDBACK_SUMMARY_URL } from '../../alerts/components/NewOrders';
@@ -419,13 +420,14 @@ export function Feedback() {
         )
       )}
       {shown && newCount > 0 && <div className="alert">{t('list.waiting', { n: newCount })}</div>}
-      {shown && <div className="tabs list-top" ref={list.top} role="group" aria-label={t('filter.label')}>
-        {STATUS_FILTERS.map((f) => (
-          <button key={f} type="button" aria-pressed={filter === f} onClick={() => list.change({ filter: f })}>
-            {filterLabel(f, t)}
-          </button>
-        ))}
-      </div>}
+      {shown && <FilterTabs
+        className="list-top"
+        ref={list.top}
+        label={t('filter.label')}
+        tabs={STATUS_FILTERS.map((f) => ({ value: f, label: filterLabel(f, t) }))}
+        value={filter}
+        onChange={(f) => list.change({ filter: f })}
+      />}
       <ErrorBox error={error} />
       {!page || !shown ? (
         !error && <Loading label={t('list.loading')} />

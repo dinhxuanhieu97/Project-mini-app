@@ -10,6 +10,7 @@ import { feedChanged } from '../../alerts/lib/alerts';
 import { STATUS_FILTERS, canReceive, cancelQuestion, emptyOrders, filterLabel, orderActions, orderPlace, paymentBadge } from '../lib/orders';
 import { OrderMoney } from './OrderMoney';
 import { useShop } from '../../../components/layout/Shell';
+import { FilterTabs } from '../../../components/ui/FilterTabs';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox, LoadError } from '../../../components/ui/ui';
 import { useFormat } from '../../../lib/i18n/provider';
@@ -85,13 +86,14 @@ export function Orders() {
           {t('reload')}
         </button>
       </div>
-      <div className="tabs list-top" ref={list.top}>
-        {STATUS_FILTERS.map((f) => (
-          <button key={f} type="button" aria-pressed={filter === f} onClick={() => list.change({ filter: f })}>
-            {filterLabel(f, t)}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        className="list-top"
+        ref={list.top}
+        label={t('title')}
+        tabs={STATUS_FILTERS.map((f) => ({ value: f, label: filterLabel(f, t) }))}
+        value={filter}
+        onChange={(f) => list.change({ filter: f })}
+      />
       {/* Nằm dưới hàng lọc: số đơn về sau hàng lọc, đặt ở trên thì hàng lọc bị đẩy xuống. */}
       {!!page?.newCount && <div className="alert">{t('waiting', { n: page.newCount })}</div>}
       {/* Chưa có đơn nào để xem mà lỗi là lỗi tải: cho thử lại ngay tại chỗ. */}

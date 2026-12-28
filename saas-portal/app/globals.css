@@ -65,6 +65,8 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .variant-row__stock:has(:required) > span::after,
 .feedback-settings__topics:has([aria-required='true']) > legend::after { content: ' *'; content: ' *' / ''; color: var(--danger); }
 :where(input, select, textarea) { font: inherit; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; width: 100%; }
+/* iPhone tự phóng to cả trang khi chạm vào ô có chữ dưới 16px (S553). Không đặt cỡ chữ nhỏ hơn cho ô nhập ở màn hẹp. */
+@media (max-width: 767px) { input, select, textarea { font-size: var(--font-body); } }
 :where(input[type='color']) { width: 64px; height: 38px; padding: 3px; }
 :where(input[type='checkbox']) { width: auto; }
 .check { display: flex; gap: 8px; align-items: center; }
@@ -447,6 +449,22 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
 .tabs button { font: inherit; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: #fff; cursor: pointer; }
 .tabs button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: #fff; }
+/* Hàng lọc luôn một hàng (`components/ui/FilterTabs`, S553): thiếu chỗ thì vuốt ngang, mép mờ ở phía còn mục. */
+.filter-tabs { position: relative; min-width: 0; }
+.filter-tabs__row { --fade-left: 0px; --fade-right: 0px; position: relative; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.filter-tabs__row::-webkit-scrollbar { display: none; }
+.filter-tabs__row--left { --fade-left: 32px; }
+.filter-tabs__row--right { --fade-right: 32px; }
+.filter-tabs__row:is(.filter-tabs__row--left, .filter-tabs__row--right) { mask-image: linear-gradient(to right, transparent, black var(--fade-left), black calc(100% - var(--fade-right)), transparent); }
+.filter-tabs__row > button { flex: none; white-space: nowrap; }
+/* Khung cuộn cắt phần nằm ngoài, nên viền focus vẽ vào trong. */
+.shell .filter-tabs__row > button:focus-visible { outline-offset: -3px; }
+.filter-tabs__arrow { display: none; position: absolute; inset-block: 0; right: 0; place-items: center; width: 44px; padding: 0; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; }
+.filter-tabs__arrow--left { right: auto; left: 0; }
+.filter-tabs__arrow:hover { background: var(--primary-soft); color: var(--primary); }
+.filter-tabs__arrow svg { rotate: -90deg; }
+.filter-tabs__arrow--left svg { rotate: 90deg; }
+@media (any-pointer: fine) { .filter-tabs__arrow { display: grid; } }
 .block-item { background: #fff; border: 1px solid var(--border); border-radius: 16px; }
 .block-item--open { border-color: var(--primary); }
 .block-item--error { border-color: #f87171; }
@@ -1090,7 +1108,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .feedback__img img { width: 100%; height: 100%; object-fit: cover; }
 .feedback__reply { padding: 12px; border-radius: 10px; background: var(--bg); }
 .feedback__reply p { margin: 4px 0 0; }
-.feedback__reply-form textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.feedback__reply-form textarea { width: 100%; box-sizing: border-box; }
 .feedback__count { align-self: flex-end; font-size: var(--font-small, 12px); }
 .btn--danger-text { color: var(--danger); border-color: var(--danger); }
 .feedback-settings h2 { margin: 0; font-size: 16px; }

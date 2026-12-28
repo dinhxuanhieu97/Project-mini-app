@@ -14,6 +14,7 @@ import { PublishConfirm } from './PublishConfirm';
 import { PublishedDialog } from './PublishedDialog';
 import { PublishWarning } from '../../setup/components/PublishWarning';
 import { useShop } from '../../../components/layout/Shell';
+import { FilterTabs } from '../../../components/ui/FilterTabs';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { BlockList } from './BlockList';
 import { NavBlock } from './NavBlock';
@@ -350,13 +351,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
             ))}
           </div>
         )}
-        <div className="tabs">
-          {TABS.map((key) => (
-            <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>
-              {t(`tab.${key}`)}
-            </button>
-          ))}
-        </div>
+        <FilterTabs label={t('title')} tabs={TABS.map((key) => ({ value: key, label: t(`tab.${key}`) }))} value={tab} onChange={setTab} />
         {tab === 'blocks' && (
           <CatalogOptions.Provider value={{ ...catalog, phone: data?.profile?.phone, profileLoaded: data !== undefined }}>
           <BlockList

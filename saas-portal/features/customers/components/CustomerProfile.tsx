@@ -7,6 +7,7 @@ import { useFormat } from '../../../lib/i18n/provider';
 import { ApiFail, api } from '../../../lib/client';
 import { hasSpot, markReturn } from '../../../lib/returnSpot';
 import { useShop } from '../../../components/layout/Shell';
+import { FilterTabs } from '../../../components/ui/FilterTabs';
 import { Icon } from '../../../components/ui/IconButton';
 import { LoadError } from '../../../components/ui/ui';
 import { OrderMoney } from '../../orders/components/OrderMoney';
@@ -155,10 +156,15 @@ export function CustomerProfile({ id }: { id: string }) {
             <CustomerNote url={url} merchantId={m} initial={customer.note} />
           </section>
           <section className="card customer__history" aria-label={t('profile.history')}>
-            <div className="tabs" role="group" aria-label={t('profile.historyView')}>
-              <button type="button" aria-pressed={view === 'orders'} onClick={() => setView('orders')}>{t('profile.orders')} <span className="customers__count">{customer.orderTotal}</span></button>
-              <button type="button" aria-pressed={view === 'bookings'} onClick={() => setView('bookings')}>{t('profile.bookings')} <span className="customers__count">{customer.bookingTotal}</span></button>
-            </div>
+            <FilterTabs
+              label={t('profile.historyView')}
+              tabs={[
+                { value: 'orders', label: <>{t('profile.orders')} <span className="customers__count">{customer.orderTotal}</span></> },
+                { value: 'bookings', label: <>{t('profile.bookings')} <span className="customers__count">{customer.bookingTotal}</span></> },
+              ]}
+              value={view}
+              onChange={setView}
+            />
             {view === 'orders' ? (
               customer.orders.length ? <ul className="customer-rows">{customer.orders.map((o) => <OrderLine key={o.id} order={o} />)}</ul> : <p className="muted">{t('profile.noOrders')}</p>
             ) : customer.bookings.length ? (
