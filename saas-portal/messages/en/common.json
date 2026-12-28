@@ -1,4 +1,14 @@
 {
+  "featureOff": {
+    "bookings": "Bookings are off. You can still view and manage existing appointments.",
+    "feedback": "New feedback is off. You can still reply to previous messages.",
+    "dossiers": "Public lookup is off. You can still view and update existing records.",
+    "vouchers": "Discount codes are off. You can still view and stop existing codes.",
+    "stock": "Stock tracking is off for new products.",
+    "product_csv": "Adding products from Excel is off. You can still add products one at a time.",
+    "customers_export": "Customer downloads are off. You can still view the list here.",
+    "wallet_gateways": "New connections and payment codes for ZaloPay and MoMo are off. Pending payments will still be recorded."
+  },
   "crash": {
     "title": "Something went wrong",
     "body": "This page could not be shown. Press Try again to reload it."

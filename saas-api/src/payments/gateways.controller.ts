@@ -1,3 +1,4 @@
+import { RequiresFeature } from '../auth/auth.guard';
 import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Ip, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { GatewayProvider } from '@saas/schema';
 import { Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
@@ -26,6 +27,7 @@ export class GatewaysController {
   }
 
   @Put(':provider')
+  @RequiresFeature('wallet_gateways')
   @MerchantRoles('OWNER')
   connect(@Auth() a: AuthContext, @Param('provider') provider: string, @Body() body: unknown) {
     return this.gateways.connect(a.merchantId!, a.userId, known(provider), body);

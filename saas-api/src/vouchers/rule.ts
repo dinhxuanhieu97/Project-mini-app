@@ -4,6 +4,7 @@
  */
 import { VOUCHER_CODE, tidyVoucherCode, type PublicVoucher, type VoucherStatus, type VoucherStyle, type VoucherTerms } from '@saas/schema';
 import type { PoolClient } from 'pg';
+import { shopFeatures } from '../common/features';
 
 /** Tình trạng của mã, dùng chung cho danh sách quản trị, trang Ưu đãi và lúc đặt đơn. `u` là phần đếm lượt. */
 export const VOUCHER_STATUS_SQL = `CASE
@@ -62,12 +63,12 @@ export async function runningVouchers(c: PoolClient): Promise<VoucherRow[]> {
     `SELECT * FROM (${VOUCHER_SELECT} WHERE v.listed AND v.stopped_at IS NULL AND v.starts_at <= now() AND v.ends_at > now()) x
      WHERE x.status = 'running' ORDER BY x.id DESC LIMIT ${SHOWN_VOUCHERS}`,
   );
-  return rows.map(voucherRow);
+  return rows.length && (await shopFeatures(c)).vouchers ? rows.map(voucherRow) : [];
 }
 
 /** Cửa hàng có mã nào khách dùng được không, kể cả mã phải tự gõ. Không có thì Mini App không hiện dòng chọn mã. */
 export async function anyRunningVoucher(c: PoolClient): Promise<boolean> {
-  return !!(await c.query(`SELECT 1 FROM (${VOUCHER_SELECT}) x WHERE x.status = 'running' LIMIT 1`)).rowCount;
+  return !!(await c.query(`SELECT 1 FROM (${VOUCHER_SELECT}) x WHERE x.status = 'running' LIMIT 1`)).rowCount && (await shopFeatures(c)).vouchers;
 }
 
 export const publicVoucher = (v: VoucherRow): PublicVoucher => ({
@@ -112,6 +113,8 @@ export function refusal(v: VoucherRow, reason: string): VoucherRefusal {
 
 /** Tìm mã khách gửi lên và xét hạn dùng, số lượt. `hold` khóa dòng mã tới hết transaction, để lượt cuối chỉ về một đơn. */
 export async function findVoucher(c: PoolClient, ask: VoucherAsk, hold: boolean): Promise<{ voucher?: VoucherRow; refused?: VoucherRefusal }> {
+  // Khách có thể đã lưu mã từ trước: báo như mã hết dùng, giỏ vẫn tính tiền và đặt được.
+  if (!(await shopFeatures(c)).vouchers) return { refused: { error: 'Cửa hàng đang tạm ngừng áp dụng mã giảm giá.', guess: false } };
   const missing = { refused: ask.listedOnly ? BLOCKED : UNKNOWN };
   const code = tidyVoucherCode(ask.code);
   if (!VOUCHER_CODE.test(code)) return missing;

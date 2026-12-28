@@ -39,6 +39,7 @@ describe('tra cứu hồ sơ: gọi máy chủ', () => {
     expect(await lookupDossier('', 'm1', query, reply(429, { code: 'TOO_MANY_LOOKUPS', message: 'Bạn đã tra quá nhiều lần.' })))
       .toMatchObject({ kind: 'limited', message: 'Bạn đã tra quá nhiều lần.' });
     expect(await lookupDossier('', 'm1', query, reply(404, { code: 'NOT_FOUND' }))).toMatchObject({ kind: 'closed', message: CLOSED });
+    expect(await lookupDossier('', 'm1', query, reply(403, { code: 'FEATURE_DISABLED' }))).toMatchObject({ kind: 'closed', message: CLOSED });
     expect(await lookupDossier('', 'm1', query, offline)).toMatchObject({ kind: 'offline', message: OFFLINE });
     expect(await lookupDossier('', 'm1', query, reply(500, {}))).toMatchObject({ kind: 'offline' });
     expect(await lookupDossier('', 'm1', query, reply(200, { lạ: true }))).toMatchObject({ kind: 'offline' });

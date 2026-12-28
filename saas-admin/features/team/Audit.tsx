@@ -25,12 +25,13 @@ type Entry = {
 };
 function Values({ value }: { value: Snapshot }) {
   const t = useTranslations();
+  const { time } = useFormat();
   return (
     <div className="rounded-control bg-canvas p-3">
       {value
         ? Object.entries(value).map(([k, v]) => (
             <p key={k}>
-              {labelName(t, k)} · {auditValue(t, k, v)}
+              {labelName(t, k)} · {k === 'expiresAt' ? (v ? time(String(v)) : t('customers.features.forever')) : auditValue(t, k, v)}
             </p>
           ))
         : '—'}

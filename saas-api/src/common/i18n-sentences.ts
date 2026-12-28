@@ -3,6 +3,10 @@
  * `{ten}` giữ nguyên, `{#so}` là số có dấu ngăn, `{@cau}` là câu khác cũng tra bảng này. Bản dịch là bản nháp, chờ người soát (Q15).
  */
 export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])[] = [
+  ['Cửa hàng đang tắt tính năng này. Vui lòng liên hệ cửa hàng để được hỗ trợ.', 'This feature is off. Please contact the shop for help.', '店铺已关闭此功能。如需帮助，请联系店铺。'],
+  ['Tính năng này đang tắt cho cửa hàng của bạn. Dữ liệu cũ vẫn còn. Liên hệ đội hỗ trợ nếu cần mở lại.', 'This feature is off for your shop. Your existing data is still here. Contact support to turn it back on.', '您的店铺已关闭此功能。原有数据仍然保留。如需重新开启，请联系支持团队。'],
+  ['Cửa hàng đang tạm ngừng áp dụng mã giảm giá.', 'The shop is not accepting discount codes right now.', '店铺暂不接受优惠码。'],
+  ['Chọn thời điểm hết hạn trong tương lai.', 'Choose a future expiration time.', '请选择将来的到期时间。'],
   // Lỗi kiểm dữ liệu dùng chung (zod-vi.ts)
   ['Chưa nhập', 'Required', '未填写'],
   ['Phải là số', 'Must be a number', '必须是数字'],

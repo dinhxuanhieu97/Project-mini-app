@@ -1,3 +1,4 @@
+import { RequiresFeature } from '../auth/auth.guard';
 import { Body, Controller, Get, Header, HttpCode, Post, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { ALL_ROLES, Auth, AuthContext, AuthGuard, MerchantRoles, BuilderWrite } from '../auth/auth.guard';
@@ -19,6 +20,7 @@ export class ProductCsvController {
   }
 
   @Post('import')
+  @RequiresFeature('product_csv')
   @HttpCode(200)
   @BuilderWrite()
   @MerchantRoles('OWNER', 'ADMIN')

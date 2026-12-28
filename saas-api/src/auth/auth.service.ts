@@ -432,10 +432,10 @@ export class AuthService {
   }
 
   /** Vai trò của user trong shop (null nếu không phải thành viên) — chạy dưới RLS của shop đó. */
-  membership(userId: string, merchantId: string): Promise<{ role: Role; status: string; plan_expires_at: Date | null } | null> {
+  membership(userId: string, merchantId: string, withFeatures = false): Promise<{ features: Partial<import('@saas/schema').FeatureFlags>; role: Role; status: string; plan_expires_at: Date | null } | null> {
     return this.db.withContext({ merchantId, userId }, async (c) => {
       const r = await c.query(
-        `SELECT mm.role, m.status, m.plan_expires_at
+        `SELECT mm.role, m.status, m.plan_expires_at${withFeatures ? ', shop_feature_overrides() AS features' : ''}
          FROM merchant_members mm JOIN merchants m ON m.id = mm.merchant_id
          WHERE mm.merchant_id = $1 AND mm.user_id = $2`,
         [merchantId, userId],

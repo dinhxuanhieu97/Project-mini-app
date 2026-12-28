@@ -1,4 +1,5 @@
 'use client';
+import { FeatureOff, useShop } from '../../../components/layout/Shell';
 import { GATEWAY_LABELS, GATEWAY_PROVIDERS, type GatewayList, type GatewayProvider } from '@saas/schema';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
@@ -33,6 +34,7 @@ export function GatewayCards({ merchantId, isOwner }: { merchantId: string; isOw
   if (!shown.length) return null;
   return (
     <div className="stack">
+      <FeatureOff name="wallet_gateways" />
       {shown.map((p) => (
         <GatewayCard key={p} provider={p} data={data} onData={setData} merchantId={merchantId} isOwner={isOwner} />
       ))}
@@ -42,6 +44,7 @@ export function GatewayCards({ merchantId, isOwner }: { merchantId: string; isOw
 
 /** Nối một cổng. Khóa chỉ gửi đi, không bao giờ hiện lại. */
 function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider: GatewayProvider; data: GatewayList; onData: (d: GatewayList) => void; merchantId: string; isOwner: boolean }) {
+  const { features } = useShop();
   const [mode, setMode] = useState<'view' | 'edit' | 'stop'>('view');
   const [error, setError] = useState<unknown>();
   const [done, setDone] = useState<string>();
@@ -170,7 +173,7 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
         </form>
       )}
 
-      {isOwner && !linked && mode === 'view' && (
+      {features.wallet_gateways && isOwner && !linked && mode === 'view' && (
         <div className="actions">
           <button type="button" className="btn" onClick={() => open('edit')}>
             {t('connect', { name })}
@@ -179,9 +182,9 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
       )}
       {isOwner && linked && mode === 'view' && (
         <div className="actions">
-          <button type="button" className="btn btn--ghost" onClick={() => open('edit')}>
+          {features.wallet_gateways && <button type="button" className="btn btn--ghost" onClick={() => open('edit')}>
             {t('change')}
-          </button>
+          </button>}
           <button type="button" className="btn btn--ghost btn--danger-text" onClick={() => open('stop')}>
             {t('stop', { name })}
           </button>

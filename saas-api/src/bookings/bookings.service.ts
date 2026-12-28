@@ -1,3 +1,4 @@
+import { requireFeature, shopFeatures } from '../common/features';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   BOOKING_STATUS_LABELS,
@@ -219,7 +220,7 @@ export class BookingsService {
     return this.db.withMerchant(merchantId, async (c) => {
       await assertLive(c, merchantId);
       const s = await readSettings(c);
-      if (!s?.enabled) return { enabled: false, dates: [], staff: [] };
+      if (!s?.enabled || !(await shopFeatures(c)).bookings) return { enabled: false, dates: [], staff: [] };
       return { enabled: true, dates: openDates(s, this.now()), staff: s.staff.filter((m) => m.active).map(({ id, name }) => ({ id, name })) };
     });
   }
@@ -253,6 +254,7 @@ export class BookingsService {
       await lockBookings(c, merchantId);
       const existing = await this.byRef(c, b.clientRef);
       if (existing) return existing;
+      await requireFeature(c, 'bookings');
       const s = await readSettings(c);
       if (!s?.enabled) throw unavailable();
       const now = this.now();

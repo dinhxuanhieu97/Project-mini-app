@@ -1,3 +1,4 @@
+import { RequiresFeature } from '../auth/auth.guard';
 import { Body, Controller, Get, HttpCode, Ip, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ALL_ROLES, Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
 import { assertUuid } from '../common/errors';
@@ -18,6 +19,7 @@ export class BookingsController {
   }
 
   @Post()
+  @RequiresFeature('bookings')
   @HttpCode(201)
   add(@Auth() a: AuthContext, @Body() body: unknown) {
     return this.bookings.add(a.merchantId!, body);
@@ -34,6 +36,7 @@ export class BookingsController {
   }
 
   @Put('settings')
+  @RequiresFeature('bookings')
   @MerchantRoles('OWNER', 'ADMIN')
   save(@Auth() a: AuthContext, @Body() body: unknown) {
     return this.bookings.save(a.merchantId!, body);

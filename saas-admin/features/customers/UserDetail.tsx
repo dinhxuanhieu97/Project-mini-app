@@ -1,4 +1,5 @@
 'use client';
+import { Features } from './Features';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -119,6 +120,7 @@ export function UserDetail() {
             {/* Tải lại sau mỗi thao tác: hồ sơ mới thì lịch sử cũng mới. */}
             <History key={'h' + u.id} user={u.id} version={version} />
           </div>
+          {me.permissions.includes('plans.read') && <Features key={id} target="users" id={id} name={u.email} changed={() => bump((n) => n + 1)} />}
         </>
       )}
     </>

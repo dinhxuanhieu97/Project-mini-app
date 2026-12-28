@@ -1,3 +1,4 @@
+import { requireFeature, shopFeatures } from '../common/features';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   DEFAULT_FEEDBACK_TOPICS, FEEDBACK_STATUS_LABELS, FEEDBACK_TRANSITIONS,
@@ -101,7 +102,8 @@ export class FeedbackService {
   settings(merchantId: string, publicRequest = false) {
     return this.db.withMerchant(merchantId, async (c) => {
       if (publicRequest) await assertLive(c, merchantId);
-      return readSettings(c);
+      const settings = await readSettings(c);
+      return publicRequest && settings.enabled && !(await shopFeatures(c)).feedback ? { ...settings, enabled: false } : settings;
     });
   }
 
@@ -122,6 +124,7 @@ export class FeedbackService {
     this.uploadLimiter.hit(ip);
     return this.media.uploadFeedback(merchantId, body, async (c) => {
       await assertLive(c, merchantId);
+      await requireFeature(c, 'feedback');
       assertEnabled(await readSettings(c));
     });
   }
@@ -137,6 +140,7 @@ export class FeedbackService {
       await c.query('SELECT pg_advisory_xact_lock(33702, hashtext($1))', [`feedback-ref:${merchantId}:${data.clientRef}`]);
       const existing = await c.query<Ticket>(`SELECT ${COLUMNS} FROM feedback_tickets WHERE client_ref = $1`, [data.clientRef]);
       if (existing.rows[0]) return receipt(existing.rows[0]);
+      await requireFeature(c, 'feedback');
 
       const settings = await readSettings(c);
       assertEnabled(settings);

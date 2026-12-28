@@ -1,4 +1,5 @@
 'use client';
+import { FeatureOff, useShop } from '../../../components/layout/Shell';
 import { VOUCHER_TYPES, type ManageVoucher } from '@saas/schema';
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { useTranslations } from 'use-intl';
@@ -42,7 +43,8 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
   const heading = useRef<HTMLHeadingElement>(null);
   const stopped = voucher?.status === 'stopped';
   const over = !!voucher && ['used_up', 'ended', 'stopped'].includes(voucher.status);
-  const editable = manager && !stopped;
+  const { features } = useShop();
+  const editable = manager && !stopped && features.vouchers;
   const dirty = editable && !sameForm(form, initial);
   useUnsaved(dirty);
   useEffect(() => heading.current?.focus(), []);
@@ -158,6 +160,7 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
             {voucher && <StatusBadge status={voucher.status} />}
           </div>
           {voucher && voucher.used > 0 && <p className="muted">{t('form.used', { uses: usesText(voucher, t), amount: format.vnd(voucher.saved) })}</p>}
+          <FeatureOff name="vouchers" />
           {!manager ? <p className="muted">{t('form.managersOnly')}</p> : stopped ? <p className="alert">{t('form.stoppedNote')}</p> : voucher?.locked && <p className="alert">{t('form.locked')}</p>}
 
           <Segmented
@@ -248,11 +251,11 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
               </div>
             </div>
           ) : (
-            editable && (
+            manager && !stopped && (
               <div className="actions">
-                <button type="submit" className="btn" disabled={busy}>
+                {editable && <button type="submit" className="btn" disabled={busy}>
                   {busy ? common('saving') : t(voucher ? 'form.save' : 'form.submit')}
-                </button>
+                </button>}
                 <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => confirmDiscard(dirty) && onBack()}>
                   {common('cancel')}
                 </button>

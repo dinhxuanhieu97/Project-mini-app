@@ -1,7 +1,8 @@
 'use client';
+import { Features } from './Features';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useFormat } from '../../lib/i18n/provider';
 import { useData, useSession } from '../../lib/client';
@@ -25,9 +26,12 @@ export function ShopDetail() {
   const { number, time } = useFormat();
   const [failed, warning] = useState(false);
   const [revision, refresh] = useState(0);
-  const { data: s, error, reload } = useData<Detail>('shops/' + id, revision);
+  const { data, error, reload } = useData<Detail>('shops/' + id, revision);
+  const last = useRef<Detail>(undefined);
+  useEffect(() => { if (data) last.current = data; }, [data]);
+  const s = data ?? (last.current?.id === id ? last.current : undefined);
   const audit = me.permissions.includes('audit.read');
-  const tabs = ['info', 'members', ...(audit ? ['audit' as const] : [])] as const;
+  const tabs = ['info', 'members', ...(me.permissions.includes('plans.read') ? ['features' as const] : []), ...(audit ? ['audit' as const] : [])] as const;
   const tab = tabs.find((k) => k === params.get('tab')) ?? 'info';
   return (
     <>
@@ -37,9 +41,8 @@ export function ShopDetail() {
           {t('customers.mailError')}
         </p>
       )}
-      {error ? (
-        <ErrorState error={error} reload={reload} />
-      ) : !s ? (
+      {error && <ErrorState error={error} reload={reload} />}
+      {!s ? !error && (
         <Panel>
           <Skeleton />
         </Panel>
@@ -97,11 +100,13 @@ export function ShopDetail() {
                   (tab === k ? 'bg-primary text-surface' : 'bg-surface hover:bg-primary-soft')
                 }
               >
-                {k === 'audit' ? t('shell.audit') : t(`customers.${k}`)}
+                {k === 'features' ? t('customers.features.title') : k === 'audit' ? t('shell.audit') : t(`customers.${k}`)}
               </Link>
             ))}
           </nav>
-          {tab === 'audit' ? (
+          {tab === 'features' ? (
+            <Features key={id} target="shops" id={id} name={s.name} readOnly={s.status === 'deleted'} />
+          ) : tab === 'audit' ? (
             <Audit shopId={id} />
           ) : (
             <Panel>

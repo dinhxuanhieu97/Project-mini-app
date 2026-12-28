@@ -1,3 +1,4 @@
+import { disableFeature } from './feature-fixture';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { addMember, adminSql, createTestApp, expectPaging, publishDraft, registerShop, resetDb, setMerchantStatus, type Shop } from './helpers';
@@ -32,6 +33,14 @@ describe('Tra cứu hồ sơ', () => {
   const lookup = (s: Shop, code: string, phoneLast4: string, ip = nextIp()) =>
     http.post(lookupPath).query({ merchantId: s.merchantId }).set('X-Forwarded-For', ip).send({ code, phoneLast4 });
   const importCsv = (s: Shop, csv: string, apply = false) => http.post(manage + '/import').set(s.h).send({ csv, apply });
+
+  it('tắt tra cứu vẫn xem hồ sơ đã nhập', async () => {
+    await create(owner).expect(201);
+    await disableFeature(owner,'dossiers');
+    for (const r of [create(owner),importCsv(owner,''),lookup(owner,dossier().code,'6789')])
+      expect((await r.expect(403)).body.code).toBe('FEATURE_DISABLED');
+    expect((await list(owner).expect(200)).body.items).toHaveLength(1);
+  });
 
   it('tra đúng mã (không phân biệt hoa thường, khoảng trắng) và 4 số cuối, không lộ tên người nộp', async () => {
     const created = await create(owner).expect(201);

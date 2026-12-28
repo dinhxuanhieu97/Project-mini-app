@@ -1,3 +1,4 @@
+import { RequiresFeature } from '../auth/auth.guard';
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import type { ManageVoucher } from '@saas/schema';
 import { ALL_ROLES, Auth, AuthContext, AuthGuard, BuilderWrite, MerchantRoles } from '../auth/auth.guard';
@@ -17,6 +18,7 @@ export class VouchersController {
   }
 
   @Post()
+  @RequiresFeature('vouchers')
   @MerchantRoles('OWNER', 'ADMIN')
   @BuilderWrite()
   create(@Auth() a: AuthContext, @Body() body: unknown): Promise<ManageVoucher> {
@@ -24,6 +26,7 @@ export class VouchersController {
   }
 
   @Put(':id')
+  @RequiresFeature('vouchers')
   @MerchantRoles('OWNER', 'ADMIN')
   @BuilderWrite()
   update(@Auth() a: AuthContext, @Param('id') id: string, @Body() body: unknown): Promise<ManageVoucher> {

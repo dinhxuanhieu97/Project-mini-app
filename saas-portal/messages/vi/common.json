@@ -1,4 +1,14 @@
 {
+  "featureOff": {
+    "bookings": "Đặt lịch đang tắt. Bạn vẫn có thể xem và xử lý các lịch đã có.",
+    "feedback": "Cửa hàng đang tắt nhận phản ánh mới. Bạn vẫn có thể trả lời phản ánh đã nhận.",
+    "dossiers": "Tra cứu đang tắt. Bạn vẫn có thể xem và cập nhật hồ sơ đã có.",
+    "vouchers": "Mã giảm giá đang tắt. Bạn vẫn có thể xem và dừng mã đã tạo.",
+    "stock": "Tính năng theo dõi tồn kho cho sản phẩm mới đang tắt.",
+    "product_csv": "Tính năng thêm sản phẩm từ Excel đang tắt. Bạn vẫn có thể thêm từng sản phẩm.",
+    "customers_export": "Tính năng tải danh sách khách đang tắt. Bạn vẫn có thể xem danh sách tại đây.",
+    "wallet_gateways": "Cửa hàng đang tắt kết nối mới và tạo mã trả tiền qua ZaloPay, MoMo. Các khoản đang chờ vẫn được ghi nhận."
+  },
   "crash": {
     "title": "Có lỗi xảy ra",
     "body": "Trang này chưa mở được. Bấm Thử lại để tải lại."
