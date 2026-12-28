@@ -163,7 +163,7 @@ export function Pagination({ total, page, size }: { total: number; page: number;
     </nav>
   );
 }
-export type Column<T> = { label: string; cell: (item: T) => ReactNode; right?: boolean };
+export type Column<T> = { label: string; cell: (item: T) => ReactNode; right?: boolean; /** Cột tên và email: rộng hơn để email không rớt một chữ xuống dòng. */ wide?: boolean };
 /**
  * Bày theo bề ngang của khung chứ không theo màn hình, vì thanh bên chiếm chỗ: rộng thì bảng, cỡ tablet thì thẻ hai cột
  * với cột cuối (thao tác) nằm bên phải, điện thoại thì thẻ một cột.
@@ -190,7 +190,7 @@ export function Table<T extends { id: string }>({
         <thead className="sr-only bg-canvas text-sm text-muted @4xl:not-sr-only @4xl:table-header-group">
           <tr>
             {cols.map((c) => (
-              <th key={c.label} scope="col" className={'px-4 py-3 font-semibold ' + (c.right ? 'text-right' : '')}>
+              <th key={c.label} scope="col" className={'px-4 py-3 font-semibold ' + (c.right ? 'text-right ' : '') + (c.wide ? '@4xl:w-[27%]' : '')}>
                 {c.label}
               </th>
             ))}

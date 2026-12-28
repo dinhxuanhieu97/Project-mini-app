@@ -1,12 +1,15 @@
 'use client';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'use-intl';
-import { api, useSession } from '../../lib/client';
+import { api, RequestError, useSession } from '../../lib/client';
 import { Button, Field } from '../../components/ui/Controls';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { type Shop, type User } from './shared';
 
 const actions = {
+  promote: ['staff', 3],
+  delete: ['delete', 3],
   lock: ['lock', 2],
   unlock: ['unlock', 1],
   reset: ['reset-2fa', 3],
@@ -45,11 +48,20 @@ export function Actions({
 }) {
   const t = useTranslations('customers');
   const { me } = useSession();
+  const router = useRouter();
+  const [hasData, setHasData] = useState(false);
   const [action, open] = useState<Action>();
   const user = 'email' in item ? item : null;
   const staff = user?.staff;
   const canLock = me.permissions.includes('customers.lock');
-  const canReset = me.permissions.includes('customers.reset_2fa') && user?.twoFactorEnabled;
+  const canDelete = me.permissions.includes('customers.delete');
+  const canReset = me.permissions.includes('customers.reset_2fa') && user?.twoFactorEnabled && (!staff || me.role === 'SUPER');
+  const missing = user && action === 'promote' ? [
+    user.disabledAt && t('needUnlock'),
+    !user.verified && t('needEmail'),
+    !user.hasPassword && t('needPassword'),
+    user.require2fa && !user.twoFactorEnabled && t('need2fa'),
+  ].filter(Boolean) : [];
   const owners = user?.shops.filter((s) => s.role === 'OWNER' && s.status !== 'deleted') ?? [];
   function button(k: Action, danger = false) {
     return (
@@ -85,16 +97,20 @@ export function Actions({
                   {button('revoke')}
                 </>
               )}
+              {!staff && me.permissions.includes('staff.manage') && button('promote')}
               {canReset && item.id !== me.id && button('reset')}
             </div>
             {canReset && item.id === me.id && <p className="mt-2 text-muted">{t('self')}</p>}
           </div>
-          {canLock && (
+          {(canLock || canDelete) && (
             <div className="border-t border-line pt-4">
               {staff ? (
                 <p className="text-muted">{t('protected')}</p>
               ) : (
-                button(item.disabledAt ? 'unlock' : 'lock', !item.disabledAt)
+                <div className="flex flex-wrap gap-2">
+                  {canLock && button(item.disabledAt ? 'unlock' : 'lock', !item.disabledAt)}
+                  {canDelete && item.id !== me.id && button('delete', true)}
+                </div>
               )}
             </div>
           )}
@@ -102,13 +118,34 @@ export function Actions({
       )}
       {action && (
         <ConfirmDialog
+          key={action}
           title={t(action)}
+          disabled={missing.length > 0 || (action === 'delete' && hasData)}
           submit={t(action)}
+          instead={action === 'delete' && hasData && canLock && !user?.disabledAt && button('lock', true)}
           level={actions[action][1]}
-          close={() => open(undefined)}
-          danger={['suspend', 'lock', 'reset', 'revoke'].includes(action)}
+          close={() => {
+            setHasData(false);
+            open(undefined);
+          }}
+          danger={['delete', 'suspend', 'lock', 'reset', 'revoke'].includes(action)}
           reasonHint={t(user ? 'reasonHint' : 'shopReason')}
           save={async (input) => {
+            if (action === 'promote' && user) {
+              await api('staff', { ...input, email: user.email });
+              reload();
+              return t('promoted', { email: user.email });
+            }
+            if (action === 'delete' && user) {
+              try {
+                await api('users/' + user.id + '/delete', input);
+              } catch (error) {
+                if (error instanceof RequestError && error.code === 'MEMBER_HAS_DATA') setHasData(true);
+                throw error;
+              }
+              router.replace('/users');
+              return t('memberDeleted', { email: user.email });
+            }
             const result = await api<{ mailSent?: boolean }>(
               (user ? 'users/' : 'shops/') + item.id + '/' + actions[action][0],
               input,
@@ -133,6 +170,14 @@ export function Actions({
             {user && ' · ' + user.email}
           </strong>
           <p>{t(`${action}Hint`)}</p>
+          {missing.length > 0 && (
+            <ul className="list-disc rounded-control bg-warning-soft p-4 pl-8 text-warning">
+              {missing.map((line) => <li key={String(line)}>{line}</li>)}
+            </ul>
+          )}
+          {action === 'delete' && user && (
+            <Field label={t('confirmEmail')} name="email" type="email" required maxLength={254} autoComplete="off" />
+          )}
           {action === 'rename' && (
             <Field label={t('newName')} name="name" required pattern=".*\S.*" maxLength={120} defaultValue={item.name} />
           )}

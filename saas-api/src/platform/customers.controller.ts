@@ -48,6 +48,13 @@ export class PlatformCustomersController {
     return this.customers.revoke(a, assertUuid(id, 'id'), body);
   }
 
+  @PlatformCan('customers.delete')
+  @Post('users/:id/delete')
+  @HttpCode(200)
+  deleteMember(@Auth() a: PlatformContext, @Param('id') id: string, @Body() body: unknown) {
+    return this.customers.deleteMember(a, assertUuid(id, 'id'), body);
+  }
+
   @PlatformCan('customers.reset_2fa')
   @Post('users/:id/reset-2fa')
   @HttpCode(200)

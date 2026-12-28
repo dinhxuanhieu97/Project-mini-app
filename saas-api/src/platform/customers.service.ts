@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { AuthService } from '../auth/auth.service';
 import { AccountService } from '../auth/account.service';
@@ -7,7 +7,8 @@ import { ALERT_OPTIONS } from '../tokens';
 import { MAIL, type UserLocale } from '../common/mail-text';
 import { PlatformAccessService } from './platform-access.service';
 import { OtpInput, parse } from '../auth/two-factor.service';
-import { ApiError, notFound } from '../common/errors';
+import { ApiError, badRequest, notFound } from '../common/errors';
+import { MediaService } from '../content/media.service';
 import { DbService } from '../db/db.service';
 import { forbidden, type PlatformContext } from './platform-admin.guard';
 
@@ -15,7 +16,7 @@ const Reason = z.object({ reason: z.string().trim().min(1).max(300) }).strict();
 const Password = Reason.extend({ password: z.string().min(1).max(128) });
 const Note = z.object({ body: z.string().trim().min(1).max(500), clientRef: z.uuid() }).strict();
 const Rename = Reason.extend({ name: z.string().trim().min(1).max(120) });
-const NewEmail = Password.extend({ email: z.string().trim().toLowerCase().pipe(z.email('Email không hợp lệ').max(254)) });
+const WithEmail = Password.extend({ email: z.string().trim().toLowerCase().pipe(z.email('Email không hợp lệ').max(254)) });
 
 function customerError(e: { code?: string; message: string }): never {
   if (e.code === '42501') throw forbidden();
@@ -25,6 +26,8 @@ function customerError(e: { code?: string; message: string }): never {
     throw new ApiError(HttpStatus.CONFLICT, 'ALREADY_IN_STATE', 'Trạng thái đã thay đổi. Tải lại trang để kiểm tra.');
   if (e.code === 'PA004') throw new ApiError(HttpStatus.CONFLICT, 'EMAIL_VERIFIED', 'Email đã xác minh, không sửa hộ được');
   if (e.code === 'PA005') throw new ApiError(HttpStatus.CONFLICT, 'EMAIL_TAKEN', 'Email đã được đăng ký');
+  if (e.code === 'PA006') throw badRequest('Email xác nhận không khớp với email của member');
+  if (e.code === 'PA007') throw new ApiError(HttpStatus.CONFLICT, 'MEMBER_HAS_DATA', e.message);
   throw e;
 }
 
@@ -34,6 +37,7 @@ export class PlatformCustomersService {
     private readonly db: DbService,
     private readonly auth: AuthService,
     private readonly account: AccountService,
+    private readonly media: MediaService,
     private readonly access: PlatformAccessService,
     @Inject(ALERT_OPTIONS) private readonly alerts: AlertOptions,
   ) {}
@@ -92,6 +96,22 @@ export class PlatformCustomersService {
     return { ok: true };
   }
 
+  async deleteMember(a: PlatformContext, id: string, body: unknown) {
+    const input = parse(WithEmail.extend({ otp: OtpInput.optional() }), body);
+    const shops = await this.access.confirmed(a, input, () =>
+      this.db.withPlatform(a.userId, a.ip, async (c) => {
+        const result = await c.query<{ shops: string[] }>('SELECT platform_delete_member($1,$2,$3) AS shops', [
+          id, input.email, input.reason,
+        ]);
+        return result.rows[0]!.shops;
+      }).catch(customerError),
+    );
+    for (const shop of shops) {
+      void this.media.discard(shop).catch((e) => Logger.warn(`Chưa dọn được ảnh cửa hàng ${shop}: ${e}`, PlatformCustomersService.name));
+    }
+    return { ok: true };
+  }
+
   async reset(a: PlatformContext, id: string, body: unknown) {
     const input = parse(Password.extend({ otp: OtpInput.optional() }), body);
     const user = await this.access.confirmed(a, input, () =>
@@ -120,7 +140,7 @@ export class PlatformCustomersService {
   }
 
   async requestEmail(a: PlatformContext, id: string, body: unknown) {
-    const input = parse(NewEmail, body);
+    const input = parse(WithEmail, body);
     await this.auth.confirmPassword(a.userId, input.password);
     this.account.reserveMail(input.email);
     await this.write(a, 'SELECT platform_request_email($1,$2,$3)', [id, input.email, input.reason]);

@@ -74,6 +74,7 @@ export function Directory({ kind }: { kind: Kind }) {
   const cols: Column<Row>[] = [
     {
       label: t(kind),
+      wide: true,
       cell: (r) => (
         <>
           <strong>{r.name}</strong>

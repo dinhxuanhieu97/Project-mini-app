@@ -15,7 +15,7 @@
   "open": "Open menu",
   "admin": "Administration",
   "access": "Permissions",
-  "restricted": "Only super administrators can view this page.",
+  "restricted": "Only the platform owner can view this page.",
   "expired": "Session expired",
   "resume": "Sign in again to continue. Your draft will be kept.",
   "discard": "Discard draft and exit",

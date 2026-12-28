@@ -120,15 +120,15 @@ it.each(['vi', 'en', 'zh-CN'] as const)('proxy, làm mới, thử lại và đă
   await forward(deps, { ...input, method: 'POST', path: 'platform/auth/logout' });
   expect(seen).toEqual([locale, locale, locale, locale]);
 });
-it('A2 chỉ mở 13 cặp phương thức và đường dẫn', () => {
+it('A2 và M1 chỉ mở 14 cặp phương thức và đường dẫn', () => {
   for (const [method, paths] of Object.entries({
     GET: ['overview', 'users/'+id, 'shops/'+id],
-    POST: ['users/search','shops/search',...['resend-verification','send-password-reset','revoke-sessions','lock','unlock','reset-2fa'].map(k=>'users/'+id+'/'+k),
+    POST: ['users/search','shops/search',...['resend-verification','send-password-reset','revoke-sessions','lock','unlock','reset-2fa','delete'].map(k=>'users/'+id+'/'+k),
       'shops/'+id+'/suspend','shops/'+id+'/resume'],
   })) for (const path of paths) for (const verb of ['GET','POST','PUT','DELETE']) {
     expect(allowedPath(verb,['platform',...path.split('/')])).toBe(method===verb);
   }
-  for (const path of ['users/search/lock','users/'+id+'/suspend','shops/'+id+'/lock','users/'+id+'/reset-2fa/extra','shops/'+id+'/ledger','users/'+'-'.repeat(36)+'/lock'])
+  for (const path of ['users/search/lock','shops/'+id+'/delete','users/'+id+'/delete/extra','users/'+id+'/suspend','shops/'+id+'/lock','users/'+id+'/reset-2fa/extra','shops/'+id+'/ledger','users/'+'-'.repeat(36)+'/lock'])
     expect(allowedPath('POST',['platform',...path.split('/')])).toBe(false);
 });
 

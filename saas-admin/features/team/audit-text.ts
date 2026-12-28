@@ -1,5 +1,6 @@
 import type { Translate } from '../../lib/i18n/messages';
 export const actions = {
+  'user.delete': 'customers.delete',
   'user.lock': 'customers.lock',
   'user.unlock': 'customers.unlock',
   'user.reset_2fa': 'customers.reset',

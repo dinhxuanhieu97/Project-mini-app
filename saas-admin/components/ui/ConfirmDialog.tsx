@@ -16,6 +16,7 @@ export function ConfirmDialog({
   save,
   disabled = false,
   danger = false,
+  instead,
 }: {
   title: string;
   submit: string;
@@ -28,6 +29,8 @@ export function ConfirmDialog({
   save: (input: Record<string, string>) => Promise<string>;
   disabled?: boolean;
   danger?: boolean;
+  /** Thay nút gửi khi việc này không làm được và có việc khác nên làm. */
+  instead?: ReactNode;
 }) {
   const t = useTranslations();
   const { me, done } = useSession();
@@ -96,9 +99,11 @@ export function ConfirmDialog({
             <Button tone="plain" onClick={close}>
               {t('common.keep')}
             </Button>
-            <Button type="submit" tone={danger ? 'danger' : 'primary'} disabled={disabled || busy}>
-              {busy ? t('common.save') : submit}
-            </Button>
+            {instead || (
+              <Button type="submit" tone={danger ? 'danger' : 'primary'} disabled={disabled || busy}>
+                {busy ? t('common.save') : submit}
+              </Button>
+            )}
           </div>
         </fieldset>
       </form>

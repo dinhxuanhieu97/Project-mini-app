@@ -68,7 +68,7 @@ export function allowedPath(method: string, segments: string[]) {
       return segments.length === 3 || (segments[1] === 'users' && segments.length === 4 && ['notes','history'].includes(segments[3]!));
     if (method !== 'POST' || segments.length !== 4) return false;
     return (segments[1] === 'users'
-      ? ['resend-verification','send-password-reset','revoke-sessions','lock','unlock','reset-2fa',
+      ? ['resend-verification','send-password-reset','revoke-sessions','lock','unlock','reset-2fa','delete',
          'notes','rename','request-email','resend-email','cancel-email']
       : ['suspend','resume']).includes(segments[3]!);
   }

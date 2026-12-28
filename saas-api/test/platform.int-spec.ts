@@ -18,6 +18,7 @@ const routes = {
   'POST users/:id/cancel-email': 'customers.support',
   'GET overview': 'overview.read', 'POST users/search': 'customers.read', 'GET users/:id': 'customers.read',
   'POST shops/search': 'customers.read', 'GET shops/:id': 'customers.read',
+  'POST users/:id/delete': 'customers.delete',
   'POST users/:id/lock': 'customers.lock', 'POST users/:id/unlock': 'customers.lock',
   'POST shops/:id/suspend': 'customers.lock', 'POST shops/:id/resume': 'customers.lock',
   'POST users/:id/revoke-sessions': 'customers.support', 'POST users/:id/reset-2fa': 'customers.reset_2fa',
@@ -122,7 +123,7 @@ describe('S511 — phân quyền nền tảng', () => {
       const db = await c.query('SELECT perm FROM unnest($1::text[]) perm WHERE platform_can(perm)', [perms]);
       expect(db.rows.map((x) => x.perm).sort()).toEqual(outside || portal ? [] : [...PLATFORM_PERMISSIONS[role as PlatformRole]].sort());
       const denied = [
-        ...(role !== 'SUPER' ? ["platform_reset_2fa($1,'x')"] : []),
+        ...(!money ? ["platform_reset_2fa($1,'x')", "platform_delete_member($1,'x','x')"] : []),
         ...(!money ? ["platform_lock_user($1,'x')","platform_unlock_user($1,'x')","platform_revoke_sessions($1,'x')",
           "platform_suspend_shop($1,'x')","platform_resume_shop($1,'x')","platform_note('user.resend_verification','user',$1,'x')",
           "platform_note('user.send_password_reset','user',$1,'x')","platform_providers($1)"] : []),
