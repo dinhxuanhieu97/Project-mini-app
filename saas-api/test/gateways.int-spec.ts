@@ -122,6 +122,12 @@ describe('Trả qua ZaloPay', () => {
     await pay(s,o.clientRef).expect(200);
     for (const r of [connect(s),pay(s,second.clientRef)])
       expect((await r.expect(403)).body.code).toBe('FEATURE_DISABLED');
+    // S554: màn đặt đơn mở từ trước vẫn gửi cổng ví; không được nhận đơn không ai trả được.
+    const count = (await orders(s)).length;
+    const late = await order(s, 100000);
+    expect(late.res.status).toBe(409);
+    expect(late.res.body.code).toBe('PAYMENT_UNAVAILABLE');
+    expect((await orders(s)).length).toBe(count);
     expect(await notify(s,body)).toBe(1);
     expect(await receipt(s, o.clientRef)).toMatchObject({paymentStatus:'paid', paidAmount:100000});
     await http.delete('/v1/manage/payments/gateways/zalopay').set(s.h).send({password:s.password}).expect(200);

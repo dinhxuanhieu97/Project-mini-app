@@ -155,7 +155,7 @@ export function Vouchers() {
           {!page ? (
             <Loading label={t('list.loading')} />
           ) : !items.length ? (
-            <div className="card muted">{emptyVouchers(filter, q, t)}</div>
+            <div className="card muted">{!features.vouchers && !filter && !q ? t('empty.off') : emptyVouchers(filter, q, t)}</div>
           ) : wide ? (
             <div className="card dossier__table voucher__table" aria-busy={list.stale}>
               <table className="table">

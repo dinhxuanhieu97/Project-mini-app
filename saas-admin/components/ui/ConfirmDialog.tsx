@@ -60,6 +60,8 @@ export function ConfirmDialog({
           const input = Object.fromEntries(new FormData(form)) as Record<string, string>;
           fail('');
           setBusy(true);
+          // Câu "đã xong" của thao tác trước không được nằm cạnh thao tác này, nhất là khi nó lỗi (S146, S558).
+          done('');
           try {
             const message = await save(input);
             close();

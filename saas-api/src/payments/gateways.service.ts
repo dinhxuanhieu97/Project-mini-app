@@ -143,8 +143,9 @@ export class GatewaysService {
     return GATEWAY_PROVIDERS.filter((p) => this.adapters[p] && linked.has(p));
   }
 
+  /** Đơn mới có trả được bằng cổng này không. Tính năng tắt thì không: đơn nhận rồi sẽ không tạo được mã trả tiền (S554). */
   async ready(c: PoolClient, provider: GatewayProvider): Promise<boolean> {
-    return !!this.adapters[provider] && gatewayReady(c, provider);
+    return !!this.adapters[provider] && (await gatewayReady(c, provider)) && (await shopFeatures(c)).wallet_gateways;
   }
 
   list(merchantId: string): Promise<GatewayList> {

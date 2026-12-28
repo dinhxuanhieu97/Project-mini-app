@@ -186,6 +186,19 @@ describe('M1 — xóa member và bảo vệ người trong đội', () => {
     await denied(s);
   });
 
+  it.each([
+    ['sai tài khoản nhận', { amount: 300000, accountNumber: '111222333' }],
+    ['dưới 1 Credit', { amount: 500 }],
+  ])('S555: chặn khi còn khoản chuyển %s chờ xem lại mang mã nạp của họ', async (_, t) => {
+    const s = await registerShop(http);
+    const { topupCode } = (await http.get('/v1/manage/wallet').set(s.h).expect(200)).body;
+    // Ngân hàng đổi hoa thường và thêm dấu cách, như lúc ghi nhận nạp tiền.
+    await platformTransfer(http, { content: `CT ${topupCode.slice(0, 5)} ${topupCode.slice(5).toLowerCase()} nap`, ...t }).expect(200);
+    await denied(s);
+    await adminSql("UPDATE platform_bank_transactions SET resolution='IGNORED', resolved_by=$1, resolved_at=now(), resolution_note='x'", [a.userId]);
+    await remove(s).expect(200);
+  });
+
   it('từ chối khóa ngoại mới như tên miền dù có ON DELETE CASCADE', async () => {
     const s = await registerShop(http);
     const c = new Client({ connectionString: TEST_DB_ADMIN_URL });

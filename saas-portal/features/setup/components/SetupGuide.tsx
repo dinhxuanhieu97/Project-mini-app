@@ -23,7 +23,7 @@ type Props = {
 
 export function SetupGuide({ initial, version, onPublish, unsaved, busy }: Props) {
   const t = useTranslations('setup');
-  const { shop, canEdit } = useShop();
+  const { shop, canEdit, features } = useShop();
   const [status, setStatus] = useState(initial);
   const read = useRef(version);
   const [error, setError] = useState<unknown>();
@@ -64,7 +64,8 @@ export function SetupGuide({ initial, version, onPublish, unsaved, busy }: Props
     );
   }
 
-  const steps = setupSteps(status, shop.role === 'OWNER', t);
+  // Đặt lịch bị tắt mà chưa bật thì không có cách nào xong bước này: bỏ khỏi danh sách (S557).
+  const steps = setupSteps(status, shop.role === 'OWNER', t).filter((s) => s.id !== 'booking' || s.done || features.bookings);
   const { done, total, all } = setupProgress(steps);
   const next = nextStep(steps);
   const current = open === undefined ? next : open;

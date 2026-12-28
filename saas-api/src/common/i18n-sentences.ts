@@ -409,6 +409,7 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Cửa hàng đã từng xuất bản. Hãy dùng Khóa tài khoản.', 'The shop has been published before. Use Lock account instead.', '店铺曾经发布过。请使用“锁定账号”。'],
   ['Member hoặc cửa hàng có gói trả phí. Hãy dùng Khóa tài khoản.', 'The member or shop has a paid plan. Use Lock account instead.', '会员或店铺有付费套餐。请使用“锁定账号”。'],
   ['Ví có số dư, giao dịch Credit hoặc đơn tiện ích. Hãy dùng Khóa tài khoản.', 'The wallet has a balance, Credit transactions or add-on orders. Use Lock account instead.', '钱包中有余额、Credit 交易或增值服务订单。请使用“锁定账号”。'],
+  ['Còn khoản chuyển tiền chờ xem lại. Hãy xử lý khoản đó trước, hoặc dùng Khóa tài khoản.', 'A transfer is still waiting for review. Resolve it first, or use Lock account.', '还有一笔转账待核查。请先处理该笔款项，或使用“锁定账号”。'],
   ['Member có lịch sử hoạt động tại cửa hàng. Hãy dùng Khóa tài khoản.', 'The member has a shop activity history. Use Lock account instead.', '会员有店铺操作记录。请使用“锁定账号”。'],
   ['Có liên kết dữ liệu chưa được kiểm tra. Hãy dùng Khóa tài khoản.', 'Some linked data has not been reviewed. Use Lock account instead.', '有关联数据尚未核查。请使用“锁定账号”。'],
   ['Cửa hàng có đơn hàng. Hãy dùng Khóa tài khoản.', 'The shop has orders. Use Lock account instead.', '店铺有订单。请使用“锁定账号”。'],

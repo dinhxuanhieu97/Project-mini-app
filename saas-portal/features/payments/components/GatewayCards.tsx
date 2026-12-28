@@ -106,12 +106,12 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
         {text('intro')}
         {!isOwner && ` ${t('ownerOnly')}`}
       </p>
-      <p>{t('webOnly', { name })}</p>
+      {features.wallet_gateways && <p>{t('webOnly', { name })}</p>}
       {data.sandbox.includes(provider) && <div className="alert">{t('sandbox', { name })}</div>}
       {linked && (
         <>
           <p>
-            <span className="badge badge--pay-paid">{t('on')}</span> {t('linked', { label: text(form.publicField), id: linked.publicId, date: format.dateTime(linked.connectedAt) })}
+            <span className={features.wallet_gateways ? 'badge badge--pay-paid' : 'badge'}>{t(features.wallet_gateways ? 'on' : 'off')}</span> {t('linked', { label: text(form.publicField), id: linked.publicId, date: format.dateTime(linked.connectedAt) })}
           </p>
           {linked.rejected && (
             <div className="alert alert--error" role="alert">

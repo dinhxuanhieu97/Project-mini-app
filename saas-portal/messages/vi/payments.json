@@ -53,6 +53,7 @@
     "keyHidden": "Khóa webhook chỉ hiện lúc tạo. Mất khóa thì tạo khóa mới rồi cập nhật trên SePay."
   },
   "gateway": {
+    "off": "Đang tắt",
     "loading": "Đang tải cổng thanh toán…",
     "title": "Nhận tiền qua {name}",
     "ownerOnly": "Chỉ chủ cửa hàng được thay đổi.",

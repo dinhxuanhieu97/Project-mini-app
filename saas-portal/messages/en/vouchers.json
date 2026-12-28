@@ -41,6 +41,7 @@
     "period": "{from} to {to}"
   },
   "empty": {
+    "off": "No discount codes yet.",
     "all": "No vouchers yet. Select Create voucher to make your first one. Customers will see it on the Offers page.",
     "running": "No active vouchers.",
     "upcoming": "No scheduled vouchers.",
