@@ -36,8 +36,6 @@
   "forever": "无期限",
   "created": "创建时间",
   "registered": "注册时间",
-  "from": "注册起始日期",
-  "to": "截止日期",
   "filter": "筛选条件",
   "resetFilters": "清除筛选",
   "unverified": "未验证",

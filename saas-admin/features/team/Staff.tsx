@@ -1,6 +1,7 @@
 'use client';
 import { useTranslations } from 'use-intl';
 import { useFormat } from '../../lib/i18n/provider';
+import Link from 'next/link';
 import { useState } from 'react';
 import { api, useData, useSession } from '../../lib/client';
 import { type Me } from '../../lib/rules';
@@ -18,7 +19,6 @@ import {
   ErrorState,
   Skeleton,
 } from '../../components/ui/List';
-import { Settings } from '../auth/Login';
 type Member = Pick<Me, 'id' | 'name' | 'email' | 'role' | 'twoFactorEnabled'> & { createdAt: string };
 type Security = { require2fa: boolean; without2fa: number };
 export function Staff() {
@@ -58,7 +58,7 @@ export function Staff() {
                     t('staff.without', { n: policy.without2fa })
                   )
                 ) : (
-                  <>{t.rich('staff.first', { settings: () => <Settings /> })}</>
+                  <>{t.rich('staff.first', { settings: () => <Link href="/account" className="font-semibold text-primary underline">{t('shell.profile')}</Link> })}</>
                 )}
               </p>
             </div>

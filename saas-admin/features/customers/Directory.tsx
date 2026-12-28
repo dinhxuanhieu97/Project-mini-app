@@ -6,6 +6,7 @@ import { api, useSession } from '../../lib/client';
 import { useFormat } from '../../lib/i18n/provider';
 import { Filters, Heading, Panel, Table, useFilters, type Page, type Column } from '../../components/ui/List';
 import { Button, Field, Label } from '../../components/ui/Controls';
+import { DateRange } from '../../components/ui/DateRange';
 import { type Kind, type User, type Shop, Plan, UserStatus, ShopStatus, LastSeen, spots } from './shared';
 
 type Row = (User & { shopCount: number }) | (Shop & { owners: string[] });
@@ -154,15 +155,7 @@ export function Directory({ kind }: { kind: Kind }) {
               </select>
             </Label>
             {users ? (
-              (['from', 'to'] as const).map((k) => (
-                <Field
-                  key={k}
-                  type="date"
-                  label={t(k)}
-                  value={get(k) ?? ''}
-                  onChange={(e) => change({ [k]: e.target.value })}
-                />
-              ))
+              <DateRange label={t('registered')} from={get('from') ?? ''} to={get('to') ?? ''} onPick={change} />
             ) : (
               <>
                 <Label title={common('status')}>

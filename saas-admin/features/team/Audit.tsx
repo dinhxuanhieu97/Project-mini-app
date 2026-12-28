@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useData } from '../../lib/client';
 import { actions, actionName, labelName, auditValue } from './audit-text';
 import { Button, Dialog, Field, Label } from '../../components/ui/Controls';
+import { DateRange } from '../../components/ui/DateRange';
 import { type Page, Filters, Heading, Panel, Table, useFilters } from '../../components/ui/List';
 type Snapshot = Record<string, string | number | boolean | null> | null;
 type Entry = {
@@ -42,6 +43,7 @@ export function Audit({ shopId }: { shopId?: string } = {}) {
   const { time } = useFormat();
   const { params, page, change } = useFilters();
   const [item, show] = useState<Entry>();
+  const [round, reset] = useState(0);
   const query = new URLSearchParams({ page: String(page) });
   for (const key of fields) {
     const value = params.get(key);
@@ -55,14 +57,18 @@ export function Audit({ shopId }: { shopId?: string } = {}) {
       <p className="text-muted">{labelName(t, m.actorRole)}</p>
     </>
   );
-  const clear = () => change(Object.fromEntries(fields.map((k) => [k, ''])));
+  // Dựng lại biểu mẫu để bỏ cả những gì đã nhập mà chưa bấm Lọc.
+  const clear = () => {
+    change(Object.fromEntries(fields.map((k) => [k, ''])));
+    reset((n) => n + 1);
+  };
   return (
     <>
       {!shopId && <Heading title={t('audit.title')} detail={t('audit.intro')} />}
       <Panel>
         {!shopId && <Filters>
           <form
-            key={query.toString()}
+            key={query.toString() + round}
             className="grid w-full min-w-0 items-end gap-3 sm:grid-cols-2 xl:grid-cols-3"
             onSubmit={(e) => {
               e.preventDefault();
@@ -79,15 +85,7 @@ export function Audit({ shopId }: { shopId?: string } = {}) {
                 ))}
               </select>
             </Label>
-            {['from', 'to'].map((k) => (
-              <Field
-                key={k}
-                name={k}
-                type="date"
-                label={k === 'from' ? t('audit.from') : t('audit.to')}
-                defaultValue={query.get(k) || ''}
-              />
-            ))}
+            <DateRange label={t('audit.range')} from={query.get('from') || ''} to={query.get('to') || ''} />
             {['actorId', 'merchantId'].map((k) => (
               <Field
                 key={k}

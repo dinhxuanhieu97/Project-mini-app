@@ -36,8 +36,6 @@
   "forever": "No expiry",
   "created": "Created",
   "registered": "Registered",
-  "from": "Registered from",
-  "to": "Through",
   "filter": "Filter by",
   "resetFilters": "Clear filters",
   "unverified": "Unverified",

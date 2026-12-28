@@ -19,7 +19,7 @@ export const menu = [
   { href: '/audit', label: 'shell.audit', icon: 'history', permission: 'audit.read', group: 'shell.internal' },
 ] as const;
 export const menuFor = (permissions: readonly PlatformPermission[]) => menu.filter((n) => permissions.includes(n.permission));
-export function confirmation(level: 1 | 2 | 3, enabled: boolean, kind?: 'issue' | 'note') {
+export function confirmation(level: 1 | 2 | 3, enabled: boolean, kind?: 'issue' | 'note' | 'own') {
   if (level === 2 && kind === 'issue') return ['password'];
-  return [kind === 'note' ? 'note' : 'reason', ...(level >= 2 ? ['password'] : []), ...(level === 3 && enabled ? ['otp'] : [])];
+  return [...(kind === 'own' ? [] : [kind === 'note' ? 'note' : 'reason']), ...(level >= 2 ? ['password'] : []), ...(level === 3 && enabled ? ['otp'] : [])];
 }

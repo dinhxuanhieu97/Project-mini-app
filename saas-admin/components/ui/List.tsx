@@ -26,8 +26,23 @@ export function Heading({ title, detail, children }: { title: string; detail: st
     </div>
   );
 }
-export function Panel({ children }: { children: ReactNode }) {
-  return <section className="min-w-0 rounded-panel border border-line bg-surface shadow-sm">{children}</section>;
+/** Có `title` thì khối tự có tiêu đề và lề, dùng cho khối biểu mẫu; không có thì nội dung tự lo lề, như bảng. */
+export function Panel({ title, detail, children }: { title?: string; detail?: string; children: ReactNode }) {
+  return (
+    <section className="min-w-0 rounded-panel border border-line bg-surface shadow-sm">
+      {title ? (
+        <>
+          <div className="px-4 pt-4 sm:px-6 sm:pt-5">
+            <h2 className="text-lg font-bold">{title}</h2>
+            {detail && <p className="mt-1 text-muted">{detail}</p>}
+          </div>
+          <div className="px-4 pb-4 sm:px-6 sm:pb-5">{children}</div>
+        </>
+      ) : (
+        children
+      )}
+    </section>
+  );
 }
 export function Filters({
   children,
@@ -69,7 +84,7 @@ export function StatusBadge({
   return (
     <span
       className={
-        'inline-block rounded-full px-3 py-1 text-xs font-semibold ' +
+        'inline-block shrink-0 rounded-full px-3 py-1 text-xs font-semibold ' +
         {
           success: 'bg-success-soft text-success',
           warning: 'bg-warning-soft text-warning',
@@ -107,7 +122,7 @@ export function Skeleton() {
   return (
     <div role="status" aria-label={t('common.loading')} className="grid animate-pulse gap-3 p-4">
       {[1, 2, 3, 4].map((i) => (
-        <div key={i} className="h-44 rounded-control bg-canvas md:h-16" />
+        <div key={i} className="h-44 rounded-control bg-canvas sm:h-32 xl:h-16" />
       ))}
     </div>
   );
@@ -149,6 +164,10 @@ export function Pagination({ total, page, size }: { total: number; page: number;
   );
 }
 export type Column<T> = { label: string; cell: (item: T) => ReactNode; right?: boolean };
+/**
+ * Bày theo bề ngang của khung chứ không theo màn hình, vì thanh bên chiếm chỗ: rộng thì bảng, cỡ tablet thì thẻ hai cột
+ * với cột cuối (thao tác) nằm bên phải, điện thoại thì thẻ một cột.
+ */
 export function Table<T extends { id: string }>({
   cols,
   data,
@@ -166,9 +185,9 @@ export function Table<T extends { id: string }>({
   if (!data) return <Skeleton />;
   if (!data.items.length) return <EmptyState message={empty} />;
   return (
-    <>
-      <table className="block w-full table-fixed text-left md:table">
-        <thead className="sr-only bg-canvas text-sm text-muted md:not-sr-only md:table-header-group">
+    <div className="@container">
+      <table className="block w-full table-fixed text-left @4xl:table">
+        <thead className="sr-only bg-canvas text-sm text-muted @4xl:not-sr-only @4xl:table-header-group">
           <tr>
             {cols.map((c) => (
               <th key={c.label} scope="col" className={'px-4 py-3 font-semibold ' + (c.right ? 'text-right' : '')}>
@@ -177,18 +196,24 @@ export function Table<T extends { id: string }>({
             ))}
           </tr>
         </thead>
-        <tbody className="grid gap-3 px-3 pb-4 md:table-row-group">
+        <tbody className="grid gap-3 px-3 pb-4 @4xl:table-row-group">
           {data.items.map((item) => (
             <tr
-              className="grid gap-3 rounded-card border border-line p-3 hover:bg-primary-soft/40 md:table-row md:border-x-0 md:border-b-0"
+              className="grid gap-3 rounded-card border border-line p-3 hover:bg-primary-soft/40 @lg:grid-cols-[1fr_1fr_minmax(0,11rem)] @lg:gap-x-4 @lg:p-4 @4xl:table-row @4xl:border-x-0 @4xl:border-b-0"
               key={item.id}
             >
-              {cols.map((c) => (
+              {cols.map((c, i) => (
                 <td
                   key={c.label}
-                  className={'min-w-0 align-middle md:px-4 md:py-4 ' + (c.right ? 'text-right tabular-nums' : '')}
+                  className={
+                    'min-w-0 align-middle @4xl:px-4 @4xl:py-4 ' +
+                    (c.right ? 'tabular-nums @4xl:text-right ' : '') +
+                    (i === cols.length - 1
+                      ? '@lg:col-start-3 @lg:row-span-2 @lg:row-start-1 @lg:self-center @lg:text-right @4xl:text-left'
+                      : '')
+                  }
                 >
-                  <span aria-hidden className="mb-1 block text-xs font-medium text-muted md:hidden">
+                  <span aria-hidden className={'mb-1 block text-xs font-medium text-muted @4xl:hidden' + (i === cols.length - 1 ? ' @lg:hidden' : '')}>
                     {c.label}
                   </span>
                   {c.cell(item)}
@@ -199,6 +224,6 @@ export function Table<T extends { id: string }>({
         </tbody>
       </table>
       <Pagination {...data} />
-    </>
+    </div>
   );
 }

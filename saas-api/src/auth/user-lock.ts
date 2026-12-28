@@ -1,5 +1,8 @@
 import type { PoolClient } from 'pg';
 
+/** Việc ghi thêm trong cùng transaction với thay đổi, ví dụ nhật ký nền tảng: ghi lỗi thì thay đổi cũng bị hủy. */
+export type InSameTx = (c: PoolClient) => Promise<void>;
+
 export interface LockedUser {
   id: string;
   email: string;

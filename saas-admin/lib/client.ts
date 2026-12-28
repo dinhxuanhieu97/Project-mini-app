@@ -5,7 +5,12 @@ import { pickLocale } from './i18n/locales';
 import { errorText } from './i18n/errors';
 import type { Me } from './rules';
 export const Portal = createContext('');
-export const Session = createContext<{ me: Me; done: (message: string) => void } | null>(null);
+export const Session = createContext<{
+  me: Me;
+  done: (message: string) => void;
+  /** Sửa hồ sơ đang giữ sau khi API đã lưu, để đầu trang và hộp xác nhận dùng giá trị mới ngay. */
+  update: (fields: Partial<Me>) => void;
+} | null>(null);
 export const useSession = () => useContext(Session)!;
 export class RequestError extends Error {
   constructor(
@@ -61,8 +66,11 @@ export function useData<T>(path: string | null, version = 0) {
       active = false;
     };
   }, [key, path, locale]);
+  const fresh = state?.key === key && (!state.error || state.locale === locale) ? state : undefined;
+  // Không trả `key` nội bộ: nơi gọi rải kết quả vào component thì React hiểu nhầm là key của nó.
   return {
-    ...(state?.key === key && (!state.error || state.locale === locale) ? state : {}),
+    data: fresh?.data,
+    error: fresh?.error,
     reload: () => setRetry((n) => n + 1),
   };
 }

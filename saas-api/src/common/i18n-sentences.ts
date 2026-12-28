@@ -397,6 +397,9 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Hãy tắt xác thực 2 lớp của bạn trong Portal', 'Turn off your own two-step verification in Portal', '请在 Portal 中关闭自己的两步验证'],
   // Quản trị nền tảng, gồm lỗi từ các hàm của migration 050.
   ['Không tìm thấy tài khoản Portal', 'Portal account not found', '未找到 Portal 账号'],
+  ['Mật khẩu mới phải khác mật khẩu hiện tại', 'The new password must be different from the current one', '新密码不能与当前密码相同'],
+  ['Không tìm thấy thiết bị này', 'Device not found', '未找到该设备'],
+  ['Đây là máy bạn đang dùng. Bấm Đăng xuất trong menu tài khoản để rời máy này.', 'This is the device you’re using. To leave it, select “Sign out” in the account menu.', '这是您正在使用的设备。如需退出，请在账号菜单中点“退出登录”。'],
   ['Tài khoản đã có trong đội', 'This account is already on the team', '该账号已加入团队'],
   ['Nhập mã xác thực 2 lớp', 'Enter your two-step verification code', '请输入两步验证码'],
   ['Ngày kết thúc phải từ ngày bắt đầu trở đi', 'The end date must be on or after the start date', '结束日期不能早于开始日期'],

@@ -29,6 +29,15 @@ const routes = {
   'GET invoices/summary': 'money.read', 'POST invoices/:id/revise': 'money.settle',
   'POST invoices/:id/issue': 'money.settle', 'POST topups/:id/assign': 'money.settle',
   'POST topups/:id/close': 'money.settle',
+  'PUT account': 'session', 'POST account/password': 'session', 'GET account/sessions': 'session',
+  'POST account/sessions/revoke-others': 'session', 'POST account/sessions/:id/revoke': 'session',
+  'POST account/2fa/setup': 'session', 'POST account/2fa/enable': 'session', 'POST account/2fa/disable': 'session',
+  'POST account/2fa/recovery-codes': 'session',
+};
+
+/** Lệnh không cần nội dung gửi kèm nên gọi trống vẫn chạy tới nghiệp vụ. */
+const noBody: Record<string, number> = {
+  'POST account/sessions/revoke-others': 200, 'POST account/sessions/:id/revoke': 404, 'POST account/2fa/setup': 409,
 };
 
 describe('S511 — phân quyền nền tảng', () => {
@@ -102,7 +111,7 @@ describe('S511 — phân quyền nền tảng', () => {
       const url = root + path.replace(/:(id|userId)/, path.startsWith('shops/') ? a.merchantId : a.userId).replace(':code', 'NAP0000000000');
       const r = await (method === 'GET' ? http.get(url) : method === 'PUT' ? http.put(url) : http.post(url)).set(headers);
       const allowed = perm === 'session' || (money && (PLATFORM_PERMISSIONS[role as PlatformRole] as readonly string[]).includes(perm));
-      const status = outside || portal || !allowed ? 403 : method !== 'GET' ? 400 : path.includes(':code') ? 404 : 200;
+      const status = outside || portal || !allowed ? 403 : noBody[key] ?? (method !== 'GET' ? 400 : path.includes(':code') ? 404 : 200);
       expect([key, r.status]).toEqual([key, status]);
       if (status === 403) expect(r.body.code).toBe(outside || portal ? 'ADMIN_SESSION_REQUIRED' : 'PLATFORM_FORBIDDEN');
     }
@@ -134,7 +143,7 @@ describe('S511 — phân quyền nền tảng', () => {
     if (!outside && !portal) {
       await http.get(root + 'me').set(headers).expect(401);
       const events = await adminSql("SELECT action FROM platform_audit_log WHERE actor_id=$1 ORDER BY created_at", [a.userId]);
-      expect(events.rows.map((e) => e.action)).toEqual(['auth.login', 'auth.logout']);
+      expect(events.rows.map((e) => e.action)).toEqual(['auth.login', 'account.sessions', 'auth.logout']);
     }
   });
 

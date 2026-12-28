@@ -16,7 +16,13 @@ const paths = {
   eye: 'M2 12Q12-3 22 12 12 27 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
   hide: 'm3 3 18 18M7 7l-5 5q6 8 14 6m-6-13q7-1 12 7l-3 4',
   reload: 'M20 4v6h-6m6 0a8 8 0 1 0 0 5',
+  calendar: 'M8 3v4m8-4v4M4 10h16M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z',
+  back: 'M15 6l-6 6 6 6',
+  up: 'M6 15l6-6 6 6',
   check: 'm4 12 5 5 11-11',
+  user: 'M20 21v-2a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  pc: 'M4 4h16v12H4zM8 20h8M12 16v4',
+  phone: 'M7 2h10v20H7zM11 18h2',
 };
 export function Icon({ name }: { name: keyof typeof paths }) {
   return (
@@ -34,12 +40,18 @@ export function Icon({ name }: { name: keyof typeof paths }) {
     </svg>
   );
 }
+/** Dấu của sản phẩm, cùng hình với `app/icon.svg` và Portal. */
 export function Brand({ compact = false }: { compact?: boolean }) {
   const t = useTranslations();
   return (
     <div className="flex items-center gap-3">
-      <span className="grid size-11 shrink-0 place-items-center rounded-card bg-primary text-surface">
-        <Icon name="shield" />
+      <span className="grid size-11 shrink-0 place-items-center rounded-control bg-primary text-surface">
+        <svg aria-hidden="true" className="size-6" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="3" y="3" width="8" height="8" rx="2" />
+          <rect x="13" y="3" width="8" height="8" rx="4" />
+          <rect x="3" y="13" width="8" height="8" rx="2" />
+          <rect x="13" y="13" width="8" height="8" rx="2" />
+        </svg>
       </span>
       {!compact && (
         <div>

@@ -4,7 +4,7 @@ import { AccountService } from '../src/auth/account.service';
 import { CapturingMailSender } from '../src/alerts/mail-sender';
 import { totpNow } from '../src/auth/totp';
 import { Client } from 'pg';
-import { TEST_DB_ADMIN_URL, TestClock, addMember, appRoleClient, createTestApp, registerShop, resetDb, verifyEmail, type Shop } from './helpers';
+import { TEST_DB_ADMIN_URL, TestClock, addMember, adminSql, appRoleClient, createTestApp, registerShop, resetDb, verifyEmail, type Shop } from './helpers';
 
 const PROFILE = { intro: 'Spa chăm sóc da.', phone: '1900 1234', hours: '9:00–20:00' };
 
@@ -35,7 +35,7 @@ describe('Xác thực 2 lớp', () => {
   async function enable(s: Shop) {
     const setup = await http.post('/v1/auth/2fa/setup').set(auth(s)).expect(200);
     expect(setup.body.otpauthUri).toContain(`secret=${setup.body.secret}`);
-    const r = await http.post('/v1/auth/2fa/enable').set(auth(s)).send({ code: totpNow(setup.body.secret, sec()) }).expect(200);
+    const r = await http.post('/v1/auth/2fa/enable').set(auth(s)).send({ password: s.password, code: totpNow(setup.body.secret, sec()) }).expect(200);
     return { secret: setup.body.secret as string, codes: r.body.recoveryCodes as string[] };
   }
 
@@ -58,13 +58,31 @@ describe('Xác thực 2 lớp', () => {
     await http.put('/v1/manage/profile').set({ ...auth(staff), 'x-merchant-id': owner.merchantId }).send(PROFILE).expect(200);
   });
 
+  it('S539: bật 2FA cần mật khẩu; thiếu hoặc sai thì chưa bật, sai nhiều lần thì khóa như đăng nhập', async () => {
+    const s = await registerShop(http);
+    const { secret } = (await http.post('/v1/auth/2fa/setup').set(auth(s)).expect(200)).body;
+    const send = (body: object) => http.post('/v1/auth/2fa/enable').set(auth(s)).send({ code: totpNow(secret, sec()), ...body });
+    expect((await send({}).expect(400)).body.issues[0].path).toEqual(['password']);
+    // Quét nhầm mã không tính là nhập sai mật khẩu.
+    for (let i = 0; i < 6; i++) expect((await send({ password: s.password, code: '000000' })).body.code).toBe('INVALID_OTP');
+    for (let i = 0; i < 20; i++) expect((await send({ password: 'sai-mat-khau' }).expect(400)).body.code).toBe('WRONG_PASSWORD');
+    expect((await send({ password: s.password })).body.code).toBe('WRONG_PASSWORD');
+    expect((await http.get('/v1/auth/me').set(auth(s)).expect(200)).body.user.twoFactorEnabled).toBe(false);
+  });
+
+  it('S539: tài khoản chưa có mật khẩu được nhắc đặt mật khẩu trước khi quét mã', async () => {
+    const s = await registerShop(http);
+    await adminSql('UPDATE users SET password_hash = NULL WHERE id = $1', [s.userId]);
+    expect((await http.post('/v1/auth/2fa/setup').set(auth(s)).expect(400)).body.code).toBe('PASSWORD_NOT_SET');
+  });
+
   it('bật 2FA: mã sai bị từ chối, đăng xuất phiên khác, gửi thư báo', async () => {
     const s = await registerShop(http);
     const other = (await login(s).expect(200)).body;
     const setup = await http.post('/v1/auth/2fa/setup').set(auth(s)).expect(200);
-    const bad = await http.post('/v1/auth/2fa/enable').set(auth(s)).send({ code: '000000' }).expect(400);
+    const bad = await http.post('/v1/auth/2fa/enable').set(auth(s)).send({ password: s.password, code: '000000' }).expect(400);
     expect(bad.body.code).toBe('INVALID_OTP');
-    const r = await http.post('/v1/auth/2fa/enable').set(auth(s)).send({ code: totpNow(setup.body.secret, sec()) }).expect(200);
+    const r = await http.post('/v1/auth/2fa/enable').set(auth(s)).send({ password: s.password, code: totpNow(setup.body.secret, sec()) }).expect(200);
     expect(r.body.recoveryCodes).toHaveLength(8);
     // Phiên đăng nhập khác bị thu hồi; phiên đang bật vẫn dùng được.
     await http.post('/v1/auth/refresh').send({ refreshToken: other.refreshToken }).expect(401);
@@ -186,9 +204,9 @@ describe('Xác thực 2 lớp', () => {
       // Đã lấy QR từ trước khi có quy tắc này thì bước bật vẫn bị chặn.
       await asAdmin('UPDATE users SET email_verified_at = NULL WHERE id = $1', [s.userId]);
       const code = totpNow(setup.body.secret, sec());
-      expect((await http.post('/v1/auth/2fa/enable').set(auth(s)).send({ code }).expect(403)).body.code).toBe('EMAIL_NOT_VERIFIED');
+      expect((await http.post('/v1/auth/2fa/enable').set(auth(s)).send({ password: s.password, code }).expect(403)).body.code).toBe('EMAIL_NOT_VERIFIED');
       await verifyEmail(s.userId);
-      await http.post('/v1/auth/2fa/enable').set(auth(s)).send({ code }).expect(200);
+      await http.post('/v1/auth/2fa/enable').set(auth(s)).send({ password: s.password, code }).expect(200);
     });
 
     it('tài khoản cũ bật 2FA khi chưa xác minh: chủ hộp thư đặt lại mật khẩu thì 2FA được gỡ và vào được', async () => {

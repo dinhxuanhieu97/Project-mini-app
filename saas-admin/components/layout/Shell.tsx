@@ -1,7 +1,5 @@
 'use client';
 import { useTranslations, useLocale } from 'use-intl';
-import { useFormat } from '../../lib/i18n/provider';
-import { LocalePicker } from '../ui/LocaleSwitch';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, type ReactNode } from 'react';
@@ -11,24 +9,9 @@ import { Login } from '../../features/auth/Login';
 import { Button, Dialog, Toast } from '../ui/Controls';
 import { ErrorState, Skeleton, EmptyState } from '../ui/List';
 import { Icon, Brand } from '../ui/Icon';
+import { AccountRow } from './AccountMenu';
+import { Foot, Topbar } from './Topbar';
 
-function Clock() {
-  const t = useTranslations();
-  const { time } = useFormat();
-  const [date, set] = useState('');
-  useEffect(() => {
-    const tick = () => set(time(new Date().toISOString()));
-    tick();
-    const timer = setInterval(tick, 10000);
-    return () => clearInterval(timer);
-  }, [time]);
-  return (
-    <span className="hidden items-center gap-2 tabular-nums text-muted sm:flex">
-      <Icon name="history" />
-      {date} · {t('shell.country')}
-    </span>
-  );
-}
 function Counts({ version, href }: { version: number; href: string }) {
   const t = useTranslations();
   const topups = href === '/payments/review';
@@ -93,69 +76,60 @@ export function Shell({ children }: { children: ReactNode }) {
   if (error && !me) return <ErrorState error={error} reload={load} />;
   if (!me) return <Skeleton />;
   const nav = menuFor(me.permissions),
-    here = nav.find((n) => n.href === path || (n.group === 'customers.group' && path.startsWith(n.href + '/')));
+    here = nav.find((n) => n.href === path || (n.group === 'customers.group' && path.startsWith(n.href + '/'))),
+    // Trang của chính mình: ai trong đội cũng vào được, mở từ menu tài khoản nên không có trong menu trái.
+    own = path === '/account';
+  async function logout() {
+    try {
+      await api('auth/logout', {});
+      location.replace('/login');
+    } catch (e) {
+      drawer(false);
+      fail(e as Error);
+    }
+  }
   function side(small: boolean) {
     return (
-      <div className="flex min-h-full flex-col gap-8">
-        <Brand compact={small} />
-        <nav className="grid gap-6" aria-label={t('shell.nav')}>
-          {[...new Set(nav.map((n) => n.group))].map((group) => (
-            <div key={group} className="grid gap-1">
-              {!small && group !== 'shell.admin' && <h2 className="mb-1 px-3 text-xs font-semibold tracking-wider text-muted uppercase">{t(group)}</h2>}
-              {nav
-                .filter((n) => n.group === group)
-                .map((n) => (
-                  <Link
-                    key={n.href}
-                    href={n.href}
-                    prefetch={false}
-                    title={t(n.label)}
-                    aria-label={t(n.label)}
-                    onClick={() => drawer(false)}
-                    aria-current={n === here ? 'page' : undefined}
-                    className={
-                      'flex min-h-12 items-center gap-3 rounded-control px-3 font-medium ' +
-                      (n === here ? 'bg-primary-soft text-primary' : 'hover:bg-canvas')
-                    }
-                  >
-                    <Icon name={n.icon} />
-                    {!small && (
-                      <>
-                        {t(n.label)}
-                        {group === 'shell.money' && <Counts version={version} href={n.href} />}
-                      </>
-                    )}
-                  </Link>
-                ))}
-            </div>
-          ))}
-        </nav>
-        <div className="mt-auto border-t border-line pt-4">
-          {!small && (
-            <div className="mb-3 px-2">
-              <strong>{me!.name || me!.email}</strong>
-              <div className="mt-1 text-xs text-muted">{me!.email}</div>
-            </div>
-          )}
-          <Button
-            tone="quiet"
-            aria-label={t('common.logout')}
-            title={t('common.logout')}
-            onClick={async () => {
-              try {
-                await api('auth/logout', {});
-                location.replace('/login');
-              } catch (e) {
-                drawer(false);
-                fail(e as Error);
-              }
-            }}
-          >
-            <Icon name="logout" />
-            {!small && t('common.logout')}
-          </Button>
+      <>
+        <div className="-mx-1.5 flex min-h-0 grow flex-col gap-8 overflow-y-auto px-1.5 pb-2">
+          <Brand compact={small} />
+          <nav className="grid gap-6" aria-label={t('shell.nav')}>
+            {[...new Set(nav.map((n) => n.group))].map((group) => (
+              <div key={group} className="grid gap-1">
+                {!small && group !== 'shell.admin' && <h2 className="mb-1 px-3 text-xs font-semibold tracking-wider text-muted uppercase">{t(group)}</h2>}
+                {nav
+                  .filter((n) => n.group === group)
+                  .map((n) => (
+                    <Link
+                      key={n.href}
+                      href={n.href}
+                      prefetch={false}
+                      title={t(n.label)}
+                      aria-label={t(n.label)}
+                      onClick={() => drawer(false)}
+                      aria-current={n === here ? 'page' : undefined}
+                      className={
+                        'flex min-h-12 items-center gap-3 rounded-control px-3 font-medium ' +
+                        (n === here ? 'bg-primary-soft text-primary' : 'hover:bg-canvas')
+                      }
+                    >
+                      <Icon name={n.icon} />
+                      {!small && (
+                        <>
+                          {t(n.label)}
+                          {group === 'shell.money' && <Counts version={version} href={n.href} />}
+                        </>
+                      )}
+                    </Link>
+                  ))}
+              </div>
+            ))}
+          </nav>
         </div>
-      </div>
+        <div className="shrink-0 border-t border-line pt-3">
+          <AccountRow me={me!} compact={small} leave={() => drawer(false)} logout={logout} />
+        </div>
+      </>
     );
   }
   return (
@@ -166,54 +140,46 @@ export function Shell({ children }: { children: ReactNode }) {
           notify(text);
           bump((n) => n + 1);
         },
+        update: (fields) => set((old) => old && { ...old, ...fields }),
       }}
     >
       <aside
         className={
-          'fixed inset-y-4 left-4 hidden overflow-auto rounded-panel border border-line bg-surface px-4 py-5 shadow-sm lg:block ' +
-          (compact ? 'w-rail' : 'w-side')
+          'fixed inset-y-4 left-4 z-30 hidden rounded-panel border border-line bg-surface lg:block ' + (compact ? 'w-rail' : 'w-side')
         }
       >
-        {side(compact)}
+        <div className="flex h-full flex-col px-4 pt-5 pb-3">{side(compact)}</div>
+        <button
+          type="button"
+          aria-label={compact ? t('shell.expand') : t('shell.collapse')}
+          aria-expanded={!compact}
+          className="absolute top-3 -right-5.5 grid size-11 place-items-center rounded-full border border-line bg-surface text-muted shadow-md hover:bg-primary hover:text-surface"
+          onClick={() => collapse(!compact)}
+        >
+          <span className={compact ? 'rotate-180' : ''}>
+            <Icon name="back" />
+          </span>
+        </button>
       </aside>
       {open && (
         <Dialog drawer title={t('shell.menu')} close={() => drawer(false)}>
           {side(false)}
         </Dialog>
       )}
-      <div className={compact ? 'lg:ml-28' : 'lg:ml-72'}>
-        <header className="flex min-h-20 flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-6">
-          <div className="flex items-center gap-2">
-            <Button
-              tone="plain"
-              aria-label={compact ? t('shell.expand') : t('shell.collapse')}
-              className="max-lg:hidden"
-              onClick={() => collapse(!compact)}
-            >
-              <Icon name="menu" />
-            </Button>
-            <Button tone="plain" className="lg:hidden" aria-label={t('shell.open')} onClick={() => drawer(true)}>
-              <Icon name="menu" />
-            </Button>
-            <span className="hidden text-muted sm:inline">{t(here?.group ?? 'shell.admin')} /</span>
-            <strong className="hidden sm:inline">{t(here?.label ?? 'shell.access')}</strong>
-            <div className="sm:hidden">
-              <Brand />
-            </div>
-          </div>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-            <Clock />
-            <span className="flex items-center gap-2 font-semibold text-primary">
-              <Icon name="shield" />
-              {t(`common.${me.role}`)}
-            </span>
-            <LocalePicker />
-          </div>
-        </header>
-        <main className="mx-auto grid max-w-screen-2xl min-w-0 gap-5 px-3 pt-3 pb-12 sm:px-6">
+      <div className={'flex min-h-dvh flex-col gap-5 px-3 pb-3 lg:pr-4 lg:pb-4 ' + (compact ? 'lg:pl-33' : 'lg:pl-77')}>
+        <Topbar
+          me={me}
+          group={own ? undefined : (here?.group ?? 'shell.admin')}
+          label={own ? 'shell.profile' : (here?.label ?? 'shell.access')}
+          open={open}
+          menu={() => drawer(true)}
+          logout={logout}
+        />
+        <main className="grid min-w-0 gap-5">
           {error && <ErrorState error={error} reload={() => fail(undefined)} />}
-          {here ? children : <EmptyState message={t('shell.restricted')} />}
+          {here || own ? children : <EmptyState message={t('shell.restricted')} />}
         </main>
+        <Foot role={me.role} />
       </div>
       {message && <Toast message={message} close={() => notify('')} />}
       {expired && (

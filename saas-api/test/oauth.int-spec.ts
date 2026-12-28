@@ -276,7 +276,7 @@ describe('Đăng nhập bằng Google, Facebook (S279)', () => {
     it('Google không bỏ qua 2FA: phải nhập mã, mã sai không vào, chỉ nối sau khi mã đúng', async () => {
       const s = await registerShop(http, 'Shop cũ', 'chu@gmail.com');
       const { secret } = (await http.post('/v1/auth/2fa/setup').set(s.h).expect(200)).body;
-      await http.post('/v1/auth/2fa/enable').set(s.h).send({ code: totpNow(secret, Math.floor(clock.now().getTime() / 1000)) }).expect(200);
+      await http.post('/v1/auth/2fa/enable').set(s.h).send({ password: s.password, code: totpNow(secret, Math.floor(clock.now().getTime() / 1000)) }).expect(200);
       fake.google = gmail();
       const { flow, r } = await via('google');
       expect(r.body).toEqual({ status: 'otp' });

@@ -4,7 +4,7 @@ import { MembersService } from '../members/members.service';
 import { AccountService } from './account.service';
 import { Auth, AuthContext, AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
-import { PasswordCodeBody, TwoFactorService, parse } from './two-factor.service';
+import { EnableBody, PasswordCodeBody, TwoFactorService, parse } from './two-factor.service';
 
 /** `@Ip()` là IP khách đã qua `trust proxy` (xem configureApp): sau Portal là IP trình duyệt, không phải IP máy Portal. */
 @Controller('v1/auth')
@@ -89,12 +89,14 @@ export class AuthController {
     return this.twoFactor.setup(a.userId);
   }
 
-  /** 2FA bước 2: nhập đúng mã thì bật; trả mã dự phòng (chỉ hiện một lần). */
+  /** 2FA bước 2: đúng mật khẩu và mã thì bật; trả mã dự phòng (chỉ hiện một lần). */
   @Post('2fa/enable')
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  twoFactorEnable(@Auth() a: AuthContext, @Body() body: unknown, @Ip() ip: string) {
-    return this.twoFactor.enable(a.userId, a.sessionId, body, ip);
+  async twoFactorEnable(@Auth() a: AuthContext, @Body() body: unknown, @Ip() ip: string) {
+    const b = parse(EnableBody, body);
+    await this.auth.confirmPassword(a.userId, b.password);
+    return this.twoFactor.enable(a.userId, a.sessionId, b.code, ip);
   }
 
   @Post('2fa/disable')
