@@ -1,3 +1,5 @@
+import { featureFlags } from '../common/features';
+import type { FeatureFlags } from '@saas/schema';
 import { HttpStatus, Inject, Injectable, Optional } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { ApiError } from '../common/errors';
@@ -47,6 +49,7 @@ export interface GrantRow {
 }
 
 export interface EntitlementSummary {
+  features: FeatureFlags;
   /** `expiresAt` null = không hết hạn; `locked` = đã hết hạn, Builder bị khóa mềm. */
   plan: { key: string; name: string; expiresAt: string | null; locked: boolean };
   limits: EntitlementRow[];
@@ -114,7 +117,7 @@ export class EntitlementsService {
   summary(merchantId: string): Promise<EntitlementSummary> {
     return this.db.withMerchant(merchantId, async (c) => {
       const now = this.now();
-      const plan = await c.query('SELECT p.key, p.name, m.plan_expires_at FROM merchants m JOIN plans p ON p.key = m.plan_key WHERE m.id = $1', [merchantId]);
+      const plan = await c.query('SELECT p.key, p.name, m.plan_expires_at, shop_feature_overrides() AS features FROM merchants m JOIN plans p ON p.key = m.plan_key WHERE m.id = $1', [merchantId]);
       const p = plan.rows[0];
       const expiresAt: Date | null = p?.plan_expires_at ?? null;
       const g = await c.query(
@@ -145,6 +148,7 @@ export class EntitlementsService {
         });
       }
       return {
+        features: featureFlags(p.features),
         plan: { key: p?.key ?? 'free', name: p?.name ?? 'Miễn phí', expiresAt: expiresAt ? expiresAt.toISOString() : null, locked: !!expiresAt && expiresAt <= now },
         limits,
         grants,

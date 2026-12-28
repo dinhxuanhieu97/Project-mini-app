@@ -1,3 +1,4 @@
+import { requireFeature } from '../common/features';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   DOSSIER_NOTE_REQUIRED, DossierInput, DossierLookupInput, DossierStatus,
@@ -101,6 +102,7 @@ export class DossiersService {
     // Lần sai phải được ghi lại, nên kết quả trả ra khỏi transaction rồi mới báo lỗi (ném lỗi bên trong sẽ hoàn tác bộ đếm).
     const found = await this.db.withMerchant(merchantId, async (c) => {
       await assertLive(c, merchantId);
+      await requireFeature(c, 'dossiers');
       const { rows } = await c.query<Row & { phone_last4: string; lookup_failures: number; in_window: boolean }>(
         `SELECT ${COLUMNS}, lookup_failures,
            coalesce(lookup_failed_at > clock_timestamp() - make_interval(secs => $2), false) AS in_window

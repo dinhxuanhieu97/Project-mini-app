@@ -2,7 +2,7 @@
 import type { ManageVoucher, Paged, VoucherFilter } from '@saas/schema';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
-import { useShop } from '../../../components/layout/Shell';
+import { FeatureOff, useShop } from '../../../components/layout/Shell';
 import { Loading } from '../../../components/ui/Loading';
 import { Pagination } from '../../../components/ui/Pagination';
 import { LoadError, ErrorBox, StatusNotice } from '../../../components/ui/ui';
@@ -21,7 +21,7 @@ type Mode = { kind: 'list' } | { kind: 'edit'; voucher?: ManageVoucher };
 export function Vouchers() {
   const t = useTranslations('vouchers');
   const format = useFormat();
-  const { shop, canEdit } = useShop();
+  const { shop, canEdit, features } = useShop();
   const m = shop.id;
   const wide = useWide();
   const [search, setSearch] = useState('');
@@ -74,7 +74,7 @@ export function Vouchers() {
     setMode({ kind: 'edit' });
   };
   const openButton = (v: ManageVoucher) => {
-    const edit = canEdit && v.status !== 'stopped';
+    const edit = features.vouchers && canEdit && v.status !== 'stopped';
     return (
       <button
         type="button"
@@ -103,13 +103,14 @@ export function Vouchers() {
     <div className="stack stack--wide voucher-page">
       <div className="head">
         <h1>{t('title')}</h1>
-        {canEdit && (
+        {features.vouchers && canEdit && (
           <button type="button" className="btn" onClick={create}>
             {t('create')}
           </button>
         )}
       </div>
-      <p className="muted">{t('intro')}</p>
+      <FeatureOff name="vouchers" />
+      {features.vouchers && <p className="muted">{t('intro')}</p>}
       <StatusNotice onDismiss={() => setNotice(undefined)}>{notice}</StatusNotice>
       <div className="tabs list-top" ref={list.top} role="group" aria-label={t('tab.label')}>
         {TABS.map((f) => (

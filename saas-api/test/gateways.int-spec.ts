@@ -1,3 +1,4 @@
+import { disableFeature } from './feature-fixture';
 import { setMerchantStatus } from './helpers';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -111,6 +112,20 @@ describe('Trả qua ZaloPay', () => {
       await c.end();
     }
   }
+
+  it('Tắt cổng giữa lúc thanh toán vẫn ghi tiền đơn đang chờ', async () => {
+    const s = await zaloShop();
+    const o = await order(s, 100000);
+    const body = zalo.pay((await pay(s,o.clientRef).expect(200)).body.qrContent.slice(3));
+    const second = await order(s, 100000);
+    await disableFeature(s,'wallet_gateways');
+    await pay(s,o.clientRef).expect(200);
+    for (const r of [connect(s),pay(s,second.clientRef)])
+      expect((await r.expect(403)).body.code).toBe('FEATURE_DISABLED');
+    expect(await notify(s,body)).toBe(1);
+    expect(await receipt(s, o.clientRef)).toMatchObject({paymentStatus:'paid', paidAmount:100000});
+    await http.delete('/v1/manage/payments/gateways/zalopay').set(s.h).send({password:s.password}).expect(200);
+  });
 
   it('A2: tạm ngưng giữa lúc thanh toán vẫn ghi tiền đơn đang chờ', async () => {
     const s = await zaloShop();

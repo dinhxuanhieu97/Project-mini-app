@@ -1,4 +1,5 @@
 'use client';
+import { FEATURES, type FeatureFlags, type FeatureKey } from '@saas/schema';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent, type SyntheticEvent } from 'react';
@@ -40,11 +41,18 @@ interface Me {
  * `canEdit`: được sửa nội dung (không phải STAFF, gói chưa hết hạn, chủ shop đã bật 2FA). `isManager`: OWNER/ADMIN, kể cả khi bị khóa.
  * `userId`, `userEmail`: tài khoản đang đăng nhập.
  */
-const ShopContext = createContext<{ shop: ShopInfo; canEdit: boolean; isManager: boolean; userId: string; userEmail: string; emailVerified: boolean; renameShop: (name: string) => void } | null>(null);
+const ShopContext = createContext<{ features: FeatureFlags; shop: ShopInfo; canEdit: boolean; isManager: boolean; userId: string; userEmail: string; emailVerified: boolean; renameShop: (name: string) => void } | null>(null);
 export function useShop() {
   const v = useContext(ShopContext);
   if (!v) throw new Error('useShop phải nằm trong Shell');
   return v;
+}
+
+/** Câu giải thích khi đội nền tảng đã tắt một tính năng của cửa hàng. */
+export function FeatureOff({ name }: { name: FeatureKey }) {
+  const { features } = useShop();
+  const t = useTranslations('common.featureOff');
+  return features[name] ? null : <p className="alert" role="status">{t(name)}</p>;
 }
 
 /** Trang vừa có trong khung quản trị vừa có bản công khai (Kho mẫu) hỏi trước khi dùng `useShop`. */
@@ -441,14 +449,21 @@ export function Shell({ children }: { children: ReactNode }) {
       .catch(setError);
   }, []);
 
-  const [plan, setPlan] = useState<PlanInfo>();
+  const [usage, setUsage] = useState<{ id: string; plan: PlanInfo; features: FeatureFlags }>();
   useEffect(() => {
-    setPlan(undefined);
     if (!shopId) return;
-    api<UsageSummary>('/api/proxy/manage/entitlements/summary', { merchantId: shopId })
-      .then((s) => setPlan(s.plan))
-      .catch(() => undefined);
+    let active = true;
+    const load = () => {
+      api<UsageSummary>('/api/proxy/manage/entitlements/summary', { merchantId: shopId })
+        .then(s => { if (active) setUsage({ id: shopId, plan: s.plan, features: s.features ?? FEATURES }); })
+        .catch(() => undefined);
+    };
+    load();
+    window.addEventListener('focus', load);
+    return () => { active = false; window.removeEventListener('focus', load); };
   }, [shopId]);
+  const own = usage?.id === shopId ? usage : undefined;
+  const plan = own?.plan;
   const notice = plan ? planNotice(plan, new Date(), alerts, entitlements, format) : null;
 
   const orders = useNewOrders(shopId);
@@ -764,7 +779,7 @@ export function Shell({ children }: { children: ReactNode }) {
           // key theo shop: đổi cửa hàng thì dựng lại toàn bộ trang, không lẫn dữ liệu.
           <ShopContext.Provider
             key={shop.id}
-            value={{ shop, canEdit: shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, userEmail: me.user.email, emailVerified: me.user.emailVerified !== false, renameShop: (name) => setMe({ ...me, merchants: me.merchants.map((m) => (m.id === shop.id ? { ...m, name } : m)) }) }}
+            value={{ features: own?.features ?? FEATURES, shop, canEdit: shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, userEmail: me.user.email, emailVerified: me.user.emailVerified !== false, renameShop: (name) => setMe({ ...me, merchants: me.merchants.map((m) => (m.id === shop.id ? { ...m, name } : m)) }) }}
           >
             {notice && (
               <div className={`alert ${notice.tone === 'error' ? 'alert--error' : ''}`} role="status">

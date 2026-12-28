@@ -1,3 +1,4 @@
+import { FEATURES } from '@saas/schema';
 import { createElement } from 'react';
 import { renderText as renderToStaticMarkup } from '../../../lib/i18n/testing';
 import { useShop } from '../../../components/layout/Shell';
@@ -8,6 +9,7 @@ jest.mock('../../../components/layout/Shell', () => ({ useShop: jest.fn() }));
 function renderCard(role: 'OWNER' | 'STAFF') {
   jest.mocked(useShop).mockReturnValue({
     shop: { id: 'shop-id', appId: 'app-id', name: 'Cửa hàng thử', role },
+    features: FEATURES,
     canEdit: role === 'OWNER',
     isManager: role === 'OWNER',
     userId: 'user-id',

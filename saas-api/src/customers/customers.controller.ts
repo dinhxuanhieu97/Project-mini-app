@@ -1,3 +1,4 @@
+import { RequiresFeature } from '../auth/auth.guard';
 import { Body, Controller, Get, Header, Param, Put, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { ALL_ROLES, Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
@@ -20,6 +21,7 @@ export class CustomersController {
   }
 
   @Get('export')
+  @RequiresFeature('customers_export')
   @MerchantRoles('OWNER', 'ADMIN')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Cache-Control', 'no-store')

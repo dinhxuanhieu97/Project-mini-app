@@ -1,3 +1,4 @@
+import { disableFeature } from './feature-fixture';
 import { setMerchantStatus } from './helpers';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -98,6 +99,20 @@ describe('Trả qua MoMo', () => {
   const transactions = async (s: Shop) => (await http.get('/v1/manage/payments/transactions').set(s.h).expect(200)).body.items;
   const gateways = async (s: Shop) => (await http.get('/v1/manage/payments/gateways').set(s.h).expect(200)).body;
   const sweep = () => app.get(GatewaysService).checkDue();
+
+  it('Tắt cổng giữa lúc thanh toán vẫn ghi tiền đơn đang chờ', async () => {
+    const s = await momoShop();
+    const o = await order(s, 100000);
+    const body = momo.finish(await code(s,o.ref));
+    const second = await order(s, 100000);
+    await disableFeature(s,'wallet_gateways');
+    await pay(s,o.ref).expect(200);
+    for (const r of [connect(s),pay(s,second.ref)])
+      expect((await r.expect(403)).body.code).toBe('FEATURE_DISABLED');
+    await ipn(s, body).expect(204);
+    expect(await receipt(s, o.ref)).toMatchObject({paymentStatus:'paid', paidAmount:100000});
+    await http.delete('/v1/manage/payments/gateways/momo').set(s.h).send({password:s.password}).expect(200);
+  });
 
   it('A2: tạm ngưng giữa lúc thanh toán vẫn ghi tiền đơn đang chờ', async () => {
     const s = await momoShop();

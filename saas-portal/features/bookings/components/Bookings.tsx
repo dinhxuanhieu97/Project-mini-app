@@ -16,7 +16,7 @@ import { AddBooking } from './AddBooking';
 import { RescheduleBooking } from './RescheduleBooking';
 import { BookingRow } from './BookingRow';
 import { Icon } from '../../../components/ui/IconButton';
-import { useShop } from '../../../components/layout/Shell';
+import { FeatureOff, useShop } from '../../../components/layout/Shell';
 import { Pagination } from '../../../components/ui/Pagination';
 import { fieldName, SelectMenu } from '../../../components/ui/SelectMenu';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
@@ -27,13 +27,13 @@ const BASE = '/api/proxy/manage/bookings';
 const REFRESH_MS = 30_000;
 
 export function Bookings() {
-  const { shop } = useShop();
+  const { shop, features } = useShop();
   const t = useTranslations('bookings');
   const [view, setView] = useState<'list' | 'settings'>('list');
   const [turnOn, setTurnOn] = useState(false);
   const [settings, setSettings] = useState<BookingSettings | null>();
   const [error, setError] = useState<unknown>();
-  const canEdit = shop.role !== 'STAFF';
+  const canEdit = features.bookings && shop.role !== 'STAFF';
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('muc') === 'cai-dat') setView('settings');
@@ -64,6 +64,7 @@ export function Bookings() {
               <Icon icon="back" /> {t('list.back')}
             </button>
           </div>
+          <FeatureOff name="bookings" />
           {error ? <LoadError error={error} onRetry={loadSettings} /> : null}
           {settings === undefined ? (
             !error && <p>{t('list.loadingSettings')}</p>
@@ -92,6 +93,7 @@ interface ListProps {
 }
 
 function List({ merchantId, staff, ready, off, canEdit, settingsError, onRetrySettings, onSettings }: ListProps) {
+  const { features } = useShop();
   const [adding, setAdding] = useState(false);
   const [moving, setMoving] = useState<string>();
   const [moveDirty, setMoveDirty] = useState(false);
@@ -187,15 +189,16 @@ function List({ merchantId, staff, ready, off, canEdit, settingsError, onRetrySe
           <button type="button" className="btn btn--plain btn--square" aria-label={t('list.settings')} title={t('list.settings')} onClick={() => confirmDiscard(moveDirty) && onSettings()}>
             <Icon icon="settings" />
           </button>
-          {!adding && (
+          {features.bookings && !adding && (
             <button type="button" className="btn" onClick={startAdding}>
               <Icon icon="plus" /> {t('add.open')}
             </button>
           )}
         </div>
       </div>
+      <FeatureOff name="bookings" />
       {settingsError ? <LoadError error={settingsError} onRetry={onRetrySettings} /> : null}
-      {shown && off && (
+      {features.bookings && shown && off && (
         <div className="booking-off">
           <Icon icon="info" />
           <p>{t('list.off')}{!canEdit && ` ${t('list.offStaff')}`}</p>
@@ -206,7 +209,7 @@ function List({ merchantId, staff, ready, off, canEdit, settingsError, onRetrySe
           )}
         </div>
       )}
-      {adding && <AddBooking merchantId={merchantId} staff={staff} onAdded={onAdded} onCancel={() => setAdding(false)} />}
+      {features.bookings && adding && <AddBooking merchantId={merchantId} staff={staff} onAdded={onAdded} onCancel={() => setAdding(false)} />}
       {notice && <StatusNotice>{notice}</StatusNotice>}
       {shown && <div className="booking-seg list-top" ref={list.top} role="group" aria-label={t('list.kind')}>
         <button type="button" aria-pressed={filter === 'open'} onClick={() => pick('open')}>
@@ -240,7 +243,7 @@ function List({ merchantId, staff, ready, off, canEdit, settingsError, onRetrySe
       ) : !items.length ? (
         <div className="card booking-empty">
           <p className="muted">{emptyBookings(filter, t)}</p>
-          {filter === 'open' && !adding && (
+          {features.bookings && filter === 'open' && !adding && (
             <button type="button" className="btn" onClick={startAdding}>
               <Icon icon="plus" /> {t('add.open')}
             </button>
@@ -319,6 +322,7 @@ function Settings({ merchantId, canEdit, saved, turnOn, onSaved }: { merchantId:
   const [busy, setBusy] = useState(false);
   const added = useRef(0);
   const unsaved = useFormUnsaved();
+  const { features } = useShop();
   const locked = !canEdit || busy;
   const t = useTranslations('bookings');
 
@@ -415,7 +419,7 @@ function Settings({ merchantId, canEdit, saved, turnOn, onSaved }: { merchantId:
       if (e.relatedTarget instanceof HTMLButtonElement && e.relatedTarget.type === 'submit') return;
       validateBlur(e.target);
     }} onChange={(e) => { setNotice(undefined); unsaved.onChange(e); }}>
-      {!canEdit && <p className="muted">{t('form.readonly')}</p>}
+      {!canEdit && features.bookings && <p className="muted">{t('form.readonly')}</p>}
       <section className="booking-settings__section" aria-labelledby="booking-hours-heading">
         <div className="booking-settings__heading">
           <h2 id="booking-hours-heading">{t('form.hoursTitle')}</h2>

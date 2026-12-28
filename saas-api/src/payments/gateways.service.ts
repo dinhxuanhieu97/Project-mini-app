@@ -1,3 +1,4 @@
+import { requireFeature, shopFeatures } from '../common/features';
 import { HttpStatus, Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { GATEWAY_LABELS, GATEWAY_PROVIDERS, MoMoInput, ZaloPayInput, isGateway, type GatewayList, type GatewayPayment, type GatewayProvider, type GatewayView, type PaymentMethod } from '@saas/schema';
 import { randomBytes } from 'node:crypto';
@@ -138,6 +139,7 @@ export class GatewaysService {
   async offered(c: PoolClient, channel: Channel): Promise<GatewayProvider[]> {
     if (channel === 'zalo') return [];
     const linked = new Set((await c.query(ACTIVE)).rows.map((r) => r.provider));
+    if (linked.size && !(await shopFeatures(c)).wallet_gateways) return [];
     return GATEWAY_PROVIDERS.filter((p) => this.adapters[p] && linked.has(p));
   }
 
@@ -226,6 +228,7 @@ export class GatewaysService {
       const now = this.now();
       const open = await openPayment(c, order, now);
       if (open && open.expiresIn * 1000 > MIN_LEFT_MS) return { open };
+      await requireFeature(c, 'wallet_gateways');
       const recent = (await c.query("SELECT status, qr_content, created_at FROM payment_intents WHERE order_id = $1 AND created_at > $2 ORDER BY id DESC", [order.id, new Date(now.getTime() - 3600_000)])).rows;
       if (recent.length >= PER_ORDER_PER_HOUR) throw tooManyRequests();
       if (recent[0]?.status === 'pending' && !recent[0].qr_content && now.getTime() - new Date(recent[0].created_at).getTime() < adapter.timeoutMs + CREATING_GRACE_MS) {

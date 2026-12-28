@@ -10,6 +10,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { TEST_DB_ADMIN_URL, TestClock, adminSql, appRoleClient, createTestApp, registerShop, resetDb, topUp, platformTransfer } from './helpers';
 
 const routes = {
+  'GET users/:id/features': 'plans.read', 'GET shops/:id/features': 'plans.read',
+  'PUT users/:id/features/:key': 'plans.grant', 'PUT shops/:id/features/:key': 'plans.grant',
   'GET users/:id/notes': 'customers.read', 'GET users/:id/history': 'customers.read',
   'POST users/:id/notes': 'customers.support',
   'POST users/:id/rename': 'customers.support',
@@ -109,7 +111,7 @@ describe('S511 — phân quyền nền tảng', () => {
     for (const [key, perm] of Object.entries(routes)) {
       if (perm === 'public' || key === 'POST auth/logout') continue;
       const [method, path] = key.split(' ') as [string, string];
-      const url = root + path.replace(/:(id|userId)/, path.startsWith('shops/') ? a.merchantId : a.userId).replace(':code', 'NAP0000000000');
+      const url = root + path.replace(/:(id|userId)/, path.startsWith('shops/') ? a.merchantId : a.userId).replace(':key', 'stock').replace(':code', 'NAP0000000000');
       const r = await (method === 'GET' ? http.get(url) : method === 'PUT' ? http.put(url) : http.post(url)).set(headers);
       const allowed = perm === 'session' || (money && (PLATFORM_PERMISSIONS[role as PlatformRole] as readonly string[]).includes(perm));
       const status = outside || portal || !allowed ? 403 : noBody[key] ?? (method !== 'GET' ? 400 : path.includes(':code') ? 404 : 200);

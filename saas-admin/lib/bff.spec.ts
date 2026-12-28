@@ -142,3 +142,11 @@ it('A2b: chỉ mở ghi chú, lịch sử, sửa tên và email của người d
   expect(allowedPath('GET', ['platform', 'shops', randomUUID(), 'notes'])).toBe(false);
   expect(allowedPath('DELETE', [...user, 'notes'])).toBe(false);
 });
+
+it.each(['users', 'shops'])('chỉ chuyển đúng đường dẫn tính năng của %s', (target) => {
+  const path = ['platform', target, id, 'features'];
+  expect(allowedPath('GET', path)).toBe(true);
+  expect(allowedPath('PUT', [...path, 'wallet_gateways'])).toBe(true);
+  expect(allowedPath('POST', path)).toBe(false);
+  expect(allowedPath('PUT', [...path, '../other'])).toBe(false);
+});
