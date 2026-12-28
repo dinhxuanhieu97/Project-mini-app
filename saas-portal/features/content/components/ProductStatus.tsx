@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useFormat } from '../../../lib/i18n/provider';
+import { FilterTabs } from '../../../components/ui/FilterTabs';
 import type { StatusView } from '../lib/status';
 
 const VIEWS = [
@@ -14,13 +15,7 @@ const VIEWS = [
 export function StatusTabs({ view, counts, onChange }: { view: StatusView; counts: Record<StatusView, number>; onChange: (view: StatusView) => void }) {
   const t = useTranslations('content.status');
   return (
-    <div className="tabs" role="group" aria-label={t('label')}>
-      {VIEWS.map((v) => (
-        <button key={v.value} type="button" aria-pressed={view === v.value} onClick={() => onChange(v.value)}>
-          {t(v.label, { n: counts[v.value] })}
-        </button>
-      ))}
-    </div>
+    <FilterTabs label={t('label')} tabs={VIEWS.map((v) => ({ value: v.value, label: t(v.label, { n: counts[v.value] }) }))} value={view} onChange={onChange} />
   );
 }
 

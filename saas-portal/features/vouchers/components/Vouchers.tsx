@@ -3,6 +3,7 @@ import type { ManageVoucher, Paged, VoucherFilter } from '@saas/schema';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { FeatureOff, useShop } from '../../../components/layout/Shell';
+import { FilterTabs } from '../../../components/ui/FilterTabs';
 import { Loading } from '../../../components/ui/Loading';
 import { Pagination } from '../../../components/ui/Pagination';
 import { LoadError, ErrorBox, StatusNotice } from '../../../components/ui/ui';
@@ -112,13 +113,14 @@ export function Vouchers() {
       <FeatureOff name="vouchers" />
       {features.vouchers && <p className="muted">{t('intro')}</p>}
       <StatusNotice onDismiss={() => setNotice(undefined)}>{notice}</StatusNotice>
-      <div className="tabs list-top" ref={list.top} role="group" aria-label={t('tab.label')}>
-        {TABS.map((f) => (
-          <button key={f} type="button" aria-pressed={filter === f} onClick={() => list.change({ filter: f })}>
-            {t(`tab.${f || 'all'}`, { n: counts?.[f || 'all'] ?? 0 })}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        className="list-top"
+        ref={list.top}
+        label={t('tab.label')}
+        tabs={TABS.map((f) => ({ value: f, label: t(`tab.${f || 'all'}`, { n: counts?.[f || 'all'] ?? 0 }) }))}
+        value={filter}
+        onChange={(f) => list.change({ filter: f })}
+      />
       <form
         className="dossier-search"
         role="search"

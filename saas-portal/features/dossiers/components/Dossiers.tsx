@@ -11,6 +11,7 @@ import { usePagedList } from '../../../lib/usePagedList';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { useWide } from '../../../lib/useWide';
 import { FeatureOff, useShop } from '../../../components/layout/Shell';
+import { FilterTabs } from '../../../components/ui/FilterTabs';
 import { Pagination } from '../../../components/ui/Pagination';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 import { canHandle } from '../../feedback/lib/feedback';
@@ -431,13 +432,14 @@ export function Dossiers() {
           }} />
         <button type="submit" className="btn btn--ghost">{t('list.search')}</button>
       </form>
-      <div className="tabs list-top" ref={list.top} role="group" aria-label={t('filter.label')}>
-        {STATUS_FILTERS.map((f) => (
-          <button key={f} type="button" aria-pressed={filter === f} onClick={() => list.change({ filter: f })}>
-            {filterLabel(f, t)}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        className="list-top"
+        ref={list.top}
+        label={t('filter.label')}
+        tabs={STATUS_FILTERS.map((f) => ({ value: f, label: filterLabel(f, t) }))}
+        value={filter}
+        onChange={(f) => list.change({ filter: f })}
+      />
       <ErrorBox error={error} />
       {error && !page ? (
         <button type="button" className="btn btn--ghost" onClick={() => void reload()}>{common('retry')}</button>

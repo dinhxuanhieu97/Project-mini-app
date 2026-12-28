@@ -16,6 +16,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import { BlockTools } from './BlockTools';
 import { PreviewPage } from './PreviewPage';
 import { DeviceFrame } from '../../../components/ui/DeviceFrame';
+import { FilterTabs } from '../../../components/ui/FilterTabs';
 import { statusTone } from '../../../lib/device';
 import { NAV_BLOCK_ID, previewPages } from '../lib/builder';
 
@@ -124,13 +125,13 @@ export function Preview({ config, data, selected = null, onSelect, title, onBloc
         </DeviceFrame>
       )}
       {config && (
-        <div className="tabs phone__pages" role="group" aria-label={t('pages')}>
-          {previewPages(config.navigation).map((p) => (
-            <button key={p} type="button" aria-pressed={page === p} onClick={() => setPage(p)}>
-              {pageName(p)}
-            </button>
-          ))}
-        </div>
+        <FilterTabs
+          className="phone__pages"
+          label={t('pages')}
+          tabs={previewPages(config.navigation).map((p) => ({ value: p, label: pageName(p) }))}
+          value={page}
+          onChange={setPage}
+        />
       )}
     </div>
   );
