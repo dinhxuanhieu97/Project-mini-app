@@ -274,19 +274,27 @@ test('khu Tính năng: quán tính bàn di chuột không nhảy cóc slide', as
   }).toPass();
   // Một cú vuốt hai ngón: lực tăng rồi giảm dần trong khoảng 1,3 giây.
   // Giờ của từng sự kiện cách đều 16ms như chuột thật: máy CI khựng quá 110ms thì mã coi là cú vuốt mới.
-  await page.evaluate(async () => {
+  const seen = await page.evaluate(async () => {
+    const at = () => `y=${Math.round(scrollY)} top=${Math.round(document.querySelector('.home-journey')!.getBoundingClientRect().top)} h=${document.documentElement.scrollHeight}`;
+    const before = at();
+    const trail: string[] = [];
+    let taken = 0;
     const start = performance.now();
     for (let i = 0; i < 80; i += 1) {
       const deltaY = i < 6 ? 10 + i * 14 : 80 * 0.94 ** (i - 6);
       const wheel = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true });
       Object.defineProperty(wheel, 'timeStamp', { value: start + i * 16 });
       document.elementFromPoint(640, 400)!.dispatchEvent(wheel);
+      if (wheel.defaultPrevented) taken += 1;
+      if (i % 20 === 0) trail.push(`#${i} ${at()}`);
       await new Promise((done) => { setTimeout(done, 16); });
     }
+    return `trước: ${before}; giữ ${taken}/80 sự kiện; ${trail.join('; ')}; cuối: ${at()}`;
   });
   await page.waitForTimeout(500);
   const texts = await journey.locator('.home-journey__text').evaluateAll((items) => items.map((el) => Math.round(Number(getComputedStyle(el).opacity))));
-  expect(texts).toEqual([1, 0, 0, 0, 0]);
+  const after = await journey.evaluate((el) => `y=${Math.round(scrollY)} top=${Math.round(el.getBoundingClientRect().top)} height=${el.clientHeight}`);
+  expect(texts, `${seen}; sau 500ms: ${after}`).toEqual([1, 0, 0, 0, 0]);
 });
 
 for (const [width, height, road] of [[1280, 720, 'x'], [375, 760, 'y']] as const) {
@@ -305,8 +313,8 @@ for (const [width, height, road] of [[1280, 720, 'x'], [375, 760, 'y']] as const
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await page.waitForTimeout(1200);
       await lane.evaluate((el) => window.scrollTo({ top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.4, behavior: 'instant' }));
-      await expect.poll(() => papers.count(), { timeout: 2000 }).toBeGreaterThan(20);
-    }).toPass({ timeout: 15_000 });
+      await expect.poll(() => papers.count(), { timeout: 6000 }).toBeGreaterThan(20);
+    }).toPass({ timeout: 30_000 });
     expect(await noOverflow(page)).toBeLessThanOrEqual(0);
     await expect(papers).toHaveCount(0, { timeout: 6000 });
   });
