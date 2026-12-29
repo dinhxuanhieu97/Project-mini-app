@@ -262,6 +262,7 @@ test('khu Tính năng: mỗi lần cuộn sang đúng một slide, hết slide t
 });
 
 test('khu Tính năng: quán tính bàn di chuột không nhảy cóc slide', async ({ page }) => {
+  test.slow();
   await page.setViewportSize({ width: 1280, height: 720 });
   await openHome(page);
   await expect(page.locator('.home-film')).toHaveAttribute('style', /perspective/);
@@ -291,10 +292,12 @@ test('khu Tính năng: quán tính bàn di chuột không nhảy cóc slide', as
     }
     return `trước: ${before}; giữ ${taken}/80 sự kiện; ${trail.join('; ')}; cuối: ${at()}`;
   });
-  await page.waitForTimeout(500);
-  const texts = await journey.locator('.home-journey__text').evaluateAll((items) => items.map((el) => Math.round(Number(getComputedStyle(el).opacity))));
-  const after = await journey.evaluate((el) => `y=${Math.round(scrollY)} top=${Math.round(el.getBoundingClientRect().top)} height=${el.clientHeight}`);
-  expect(texts, `${seen}; sau 500ms: ${after}`).toEqual([1, 0, 0, 0, 0]);
+  // Chờ trang trượt xong chứ không chụp sau 500ms: máy CI có lúc vẽ chưa tới 2 khung/giây, mà GSAP chỉ tính 33ms cho mỗi khung trễ.
+  const shown = () => journey.locator('.home-journey__text').evaluateAll((items) => items.map((el) => Math.round(Number(getComputedStyle(el).opacity))));
+  await expect.poll(shown, { message: seen, timeout: 30_000 }).toEqual([1, 0, 0, 0, 0]);
+  // Không trôi tiếp sang mục hai.
+  await page.waitForTimeout(1500);
+  expect(await shown()).toEqual([1, 0, 0, 0, 0]);
 });
 
 for (const [width, height, road] of [[1280, 720, 'x'], [375, 760, 'y']] as const) {
