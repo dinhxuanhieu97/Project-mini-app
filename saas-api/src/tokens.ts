@@ -7,6 +7,7 @@ export const GATEWAY_OPTIONS = Symbol('GATEWAY_OPTIONS');
 export const ALERT_OPTIONS = Symbol('ALERT_OPTIONS');
 export const BOOKING_LIMITS = Symbol('BOOKING_LIMITS');
 export const WALLET_OPTIONS = Symbol('WALLET_OPTIONS');
+export const PLANS_ON_SALE = Symbol('PLANS_ON_SALE');
 export const RATE_LIMITS = Symbol('RATE_LIMITS');
 export const FEEDBACK_OPTIONS = Symbol('FEEDBACK_OPTIONS');
 export const DOSSIER_OPTIONS = Symbol('DOSSIER_OPTIONS');

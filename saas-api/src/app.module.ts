@@ -12,6 +12,8 @@ import { EntitlementsController } from './entitlements/entitlements.controller';
 import { EntitlementsService } from './entitlements/entitlements.service';
 import { AddonsController } from './entitlements/addons.controller';
 import { AddonsService } from './entitlements/addons.service';
+import { PlansController } from './entitlements/plans.controller';
+import { PlansService } from './entitlements/plans.service';
 import { AddonOrdersService } from './entitlements/addon-orders.service';
 import { AppsService } from './apps/apps.service';
 import { AuthController } from './auth/auth.controller';
@@ -80,7 +82,7 @@ import { BillingController, WalletController, PublicWalletController } from './w
 import { BillingService } from './wallet/billing.service';
 import { WalletOptions, WalletService } from './wallet/wallet.service';
 import { DEFAULT_RATE_LIMITS, type RateLimits } from './common/rate-limits';
-import { OAUTH_OPTIONS, RATE_LIMITS, ALERT_OPTIONS, GATEWAY_OPTIONS, WALLET_OPTIONS, AUTH_OPTIONS, BOOKING_LIMITS, MEDIA_OPTIONS, ORDER_OPTIONS, FEEDBACK_OPTIONS, DOSSIER_OPTIONS, RUNTIME_VERSION } from './tokens';
+import { PLANS_ON_SALE, OAUTH_OPTIONS, RATE_LIMITS, ALERT_OPTIONS, GATEWAY_OPTIONS, WALLET_OPTIONS, AUTH_OPTIONS, BOOKING_LIMITS, MEDIA_OPTIONS, ORDER_OPTIONS, FEEDBACK_OPTIONS, DOSSIER_OPTIONS, RUNTIME_VERSION } from './tokens';
 
 @Controller('health')
 class HealthController {
@@ -115,6 +117,8 @@ export interface AppOptions {
   oauth?: Omit<OAuthOptions, 'portalUrl'>;
   /** Tài khoản nền tảng nhận nạp ví; không đặt = tắt nạp. */
   wallet?: Partial<WalletOptions>;
+  /** Công tắc bán gói trả phí (S512); không đặt = tắt. */
+  plansOnSale?: boolean;
   /** Giới hạn theo IP (T1); thiếu trường nào lấy mặc định. */
   limits?: Partial<RateLimits>;
 }
@@ -145,7 +149,7 @@ export class AppModule {
   static forRoot(opts: AppOptions): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, FeedbackController, PublicFeedbackController, DossiersController, PublicDossiersController, CustomersController, PaymentsController, PublicPaymentsController, GatewaysController, PublicGatewaysController, ZaloCheckoutController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, ShippingController, VouchersController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, WalletController, BillingController, PublicWalletController, PlatformController, PlatformLoginController, PlatformAccountController, PlatformCustomersController, MembersController],
+      controllers: [HealthController, AuthController, OAuthController, AppsController, DraftTemplateController, PublicController, ContentController, PublicContentController, OrdersController, PublicOrdersController, FeedbackController, PublicFeedbackController, DossiersController, PublicDossiersController, CustomersController, PaymentsController, PublicPaymentsController, GatewaysController, PublicGatewaysController, ZaloCheckoutController, AlertsController, BookingsController, PublicBookingsController, PublicTemplatesController, ShopsController, SetupController, ProfileController, ShippingController, VouchersController, SampleImagesController, ProductCsvController, EntitlementsController, AddonsController, PlansController, WalletController, BillingController, PublicWalletController, PlatformController, PlatformLoginController, PlatformAccountController, PlatformCustomersController, MembersController],
       providers: [
         { provide: DbService, useFactory: () => new DbService(opts.databaseUrl) },
         { provide: RUNTIME_VERSION, useValue: opts.runtimeVersion },
@@ -180,10 +184,12 @@ export class AppModule {
         PlatformAccessService,
         PlatformAccountService,
         PlatformAdminGuard,
+        { provide: PLANS_ON_SALE, useValue: opts.plansOnSale ?? false },
         { provide: WALLET_OPTIONS, useValue: { account: opts.wallet?.account ?? null, vatRate: opts.wallet?.vatRate === undefined ? 10 : opts.wallet.vatRate } satisfies WalletOptions },
         EntitlementsService,
         AddonsService,
         AddonOrdersService,
+        PlansService,
         ContentService,
         MediaService,
         AppsService,

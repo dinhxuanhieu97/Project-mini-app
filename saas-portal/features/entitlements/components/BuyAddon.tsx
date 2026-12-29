@@ -9,7 +9,14 @@ import type { Addon } from '../lib/addons';
 import { billFor, type AddonOrder } from '../lib/orders';
 import { addonName } from '../lib/usage';
 
-function Dialog({ title, busy, onClose, children }: { title: string; busy?: boolean; onClose: () => void; children: ReactNode }) {
+export function Dialog({ title, busy, onClose, children, className, lead }: {
+  title: string;
+  busy?: boolean;
+  onClose: () => void;
+  children: ReactNode;
+  className?: string;
+  lead?: ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
@@ -24,12 +31,13 @@ function Dialog({ title, busy, onClose, children }: { title: string; busy?: bool
   return (
     <dialog
       ref={dialog}
-      className="release-confirm buy"
+      className={`release-confirm buy${className ? ` ${className}` : ''}`}
       aria-labelledby={titleId}
       onCancel={(e) => { e.preventDefault(); if (!busy) onClose(); }}
       onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}
     >
       <section className="card stack" aria-busy={busy}>
+        {lead}
         <h2 id={titleId} ref={heading} tabIndex={-1}>{title}</h2>
         {children}
       </section>
@@ -38,9 +46,12 @@ function Dialog({ title, busy, onClose, children }: { title: string; busy?: bool
 }
 
 /** Bước 1: xem giá, số có sẵn trong ví, số còn phải trả. Đủ Credit thì bấm là mua luôn. */
-export function BuyAddon({ addon, wallet, waitingFor, busy, error, onBuy, onClose }: {
-  addon: Addon;
+export function BuyAddon({ addon, wallet, planLabel, newExpiresAt, waitingFor, busy, error, onBuy, onClose }: {
+  addon: Pick<Addon, 'key' | 'name' | 'months' | 'priceCredit'>;
   wallet: Pick<WalletView, 'balance' | 'emailVerified' | 'topup'>;
+  planLabel?: string;
+  /** Chỉ có khi mua gói: hạn mới của gói. */
+  newExpiresAt?: string;
   /** Tên món khác đang chờ tiền: mua món này thì đơn đó bị thay. */
   waitingFor?: string;
   busy: boolean;
@@ -54,10 +65,20 @@ export function BuyAddon({ addon, wallet, waitingFor, busy, error, onBuy, onClos
   const { used, due, left } = billFor(addon.priceCredit, wallet.balance);
   const vnd = (credit: number) => creditToVnd(credit, format);
   const blocked = due > 0 && !wallet.topup;
+  const title = planLabel
+    ? t('plans.confirmTitle', { name: planLabel, months: addon.months })
+    : t('buy.title', { name: addonName(addon, t) });
 
   return (
-    <Dialog title={t('buy.title', { name: addonName(addon, t) })} busy={busy} onClose={onClose}>
-      <p className="muted">{t('buy.term', { months: addon.months })}</p>
+    <Dialog title={title} busy={busy} onClose={onClose}>
+      {newExpiresAt ? (
+        <>
+          <p>{t.rich('plans.confirmExpiry', { date: format.date(newExpiresAt), b: (c) => <strong>{c}</strong> })}</p>
+          <p>{t('plans.terms')}</p>
+        </>
+      ) : (
+        <p className="muted">{t('buy.term', { months: addon.months })}</p>
+      )}
       <dl className="buy-sum">
         <dt>{t('buy.price')}</dt>
         <dd>{vnd(addon.priceCredit)}</dd>
@@ -91,7 +112,7 @@ export function BuyAddon({ addon, wallet, waitingFor, busy, error, onBuy, onClos
   );
 }
 
-/** Bước 2: mã trả tiền; tiền về thì hộp tự đổi sang kết quả. */
+/** Bước 2: mã trả tiền. Tiền về thì `BoughtDialog` thay hộp này; đơn đóng vì lý do khác thì nói tiền đang ở đâu. */
 export function PayAddon({ order, busy, error, onCancelOrder, onClose }: { order: AddonOrder; busy: boolean; error: unknown; onCancelOrder: () => void; onClose: () => void }) {
   const t = useTranslations('entitlements');
   const wallet = useTranslations('wallet.topup');
@@ -106,8 +127,8 @@ export function PayAddon({ order, busy, error, onCancelOrder, onClose }: { order
 
   if (order.status !== 'pending') {
     return (
-      <Dialog title={t(order.status === 'done' ? 'buy.doneTitle' : 'buy.notDoneTitle')} onClose={onClose}>
-        <p className={order.status === 'done' ? 'alert alert--ok' : 'alert alert--warn'} role="status">
+      <Dialog title={t('buy.notDoneTitle')} onClose={onClose}>
+        <p className="alert alert--warn" role="status">
           <OrderResult order={order} />
         </p>
         <div className="actions">{close}</div>

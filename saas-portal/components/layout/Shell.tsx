@@ -21,6 +21,7 @@ import { menuCount } from '../../features/alerts/lib/notifications';
 import { CountBadge } from '../ui/CountBadge';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
 import { ErrorBox, StatusNotice } from '../ui/ui';
+import { Loading } from '../ui/Loading';
 import { LocaleMenuItems, LocalePicker } from '../ui/LocaleSwitch';
 import { LocaleFlag } from '../ui/LocaleFlag';
 import { NavIcon } from '../ui/NavIcon';
@@ -450,20 +451,32 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
 
   const [usage, setUsage] = useState<{ id: string; plan: PlanInfo; features: FeatureFlags }>();
+  const [usageFallbackId, setUsageFallbackId] = useState<string>();
   useEffect(() => {
     if (!shopId) return;
     let active = true;
+    // Chỉ chờ lần đầu của cửa hàng này. Nếu mạng treo, vẫn mở trang và nhận kết quả đến muộn.
+    setUsageFallbackId(undefined);
+    const fallback = () => { if (active) setUsageFallbackId(shopId); };
+    const timer = setTimeout(fallback, 5_000);
     const load = () => {
       api<UsageSummary>('/api/proxy/manage/entitlements/summary', { merchantId: shopId })
         .then(s => { if (active) setUsage({ id: shopId, plan: s.plan, features: s.features ?? FEATURES }); })
-        .catch(() => undefined);
+        .catch(fallback)
+        .finally(() => clearTimeout(timer));
     };
     load();
     window.addEventListener('focus', load);
     window.addEventListener(FEATURES_CHANGED, load);
-    return () => { active = false; window.removeEventListener('focus', load); window.removeEventListener(FEATURES_CHANGED, load); };
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      window.removeEventListener('focus', load);
+      window.removeEventListener(FEATURES_CHANGED, load);
+    };
   }, [shopId]);
   const own = usage?.id === shopId ? usage : undefined;
+  const checkingPlan = !!shopId && !own && usageFallbackId !== shopId;
   const plan = own?.plan;
   const notice = plan ? planNotice(plan, new Date(), alerts, entitlements, format) : null;
 
@@ -768,7 +781,9 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="main">
+      <main id="main" tabIndex={-1} className={checkingPlan ? 'main main--checking-plan' : 'main'} aria-busy={checkingPlan}>
+        {/* Trang vẫn dựng và tải song song, chỉ hiện cùng lúc với dải báo để tránh đẩy nội dung. */}
+        {checkingPlan && <div className="main__loading"><Loading shape="page" count={3} size="l" /></div>}
         {flash && (
           <div className="flash">
             <StatusNotice>{flash} <Link href="/">{t('firstSteps')}</Link></StatusNotice>
@@ -783,8 +798,8 @@ export function Shell({ children }: { children: ReactNode }) {
             value={{ features: own?.features ?? FEATURES, shop, canEdit: shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, userEmail: me.user.email, emailVerified: me.user.emailVerified !== false, renameShop: (name) => setMe({ ...me, merchants: me.merchants.map((m) => (m.id === shop.id ? { ...m, name } : m)) }) }}
           >
             {notice && (
-              <div className={`alert ${notice.tone === 'error' ? 'alert--error' : ''}`} role="status">
-                {notice.text} {path !== '/usage' && <Link href="/usage">{t('seeUsage')}</Link>}
+              <div className={`alert flash ${notice.tone === 'error' ? 'alert--error' : ''}`} role="status">
+                {notice.text} {path !== '/addons' && <Link href="/addons">{t('seePlan')}</Link>}
               </div>
             )}
             {shop.role === 'STAFF' && <div className="alert">{t('staffNote')}</div>}

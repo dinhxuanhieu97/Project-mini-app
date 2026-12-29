@@ -24,14 +24,15 @@ export class AddonsService {
 
   list(merchantId: string): Promise<AddonView[]> {
     return this.db.withMerchant(merchantId, async (c) => {
-      const r = await c.query('SELECT key, name, entitlement_key, quota, months, price_credit FROM addons WHERE active ORDER BY sort_order, key');
+      const r = await c.query('SELECT key, name, entitlement_key, quota, months, price_credit FROM addons WHERE active AND plan_key IS NULL ORDER BY sort_order, key');
       return r.rows.map((x) => ({ key: x.key, name: x.name, entitlementKey: x.entitlement_key, quota: Number(x.quota), months: x.months, priceCredit: Number(x.price_credit) }));
     });
   }
 
-  /** Mua tiện ích: trừ Credit và cấp quyền lợi có hạn trong cùng transaction. */
+  /** Mua tiện ích: trừ Credit và cấp quyền lợi có hạn trong cùng transaction. Không bán gói ở đây vì đường này không gửi kèm giá người mua đã thấy. */
   claim(merchantId: string, key: string): Promise<{ id: string; expiresAt: string }> {
     return this.db.withMerchant(merchantId, async (c) => {
+      if ((await c.query('SELECT 1 FROM addons WHERE key = $1 AND plan_key IS NOT NULL', [key])).rowCount) throw addonGone();
       try {
         const r = await c.query('SELECT id, expires_at FROM claim_addon($1, $2)', [key, this.auth.now?.() ?? new Date()]);
         return { id: r.rows[0].id, expiresAt: new Date(r.rows[0].expires_at).toISOString() };

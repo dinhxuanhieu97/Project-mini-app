@@ -72,6 +72,8 @@ export const config = {
     : isProd
       ? null
       : { bankCode: 'MBBank', accountNumber: '0000000000', accountName: 'NEN TANG MINI APP DEMO', webhookKey: 'local-dev-platform-sepay-key' },
+  // Bán gói trả phí (S512). Chỉ '1' mới mở, và chỉ có tác dụng sau khi đã chạy lệnh plans-open.
+  plansOnSale: process.env.PLATFORM_PLANS_ON_SALE === '1',
   // Môi trường cổng thanh toán cho mọi cửa hàng: production, sandbox hoặc off. Production không đặt = off, để không lỡ mở khi chưa thử.
   zalopayEnv: parseGatewayEnv(process.env.ZALOPAY_ENV, isProd),
   momoEnv: parseGatewayEnv(process.env.MOMO_ENV, isProd),

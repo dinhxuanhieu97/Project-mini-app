@@ -20,7 +20,7 @@ describe('buildNotices', () => {
 
   it('giữ nhắc gói từ dữ liệu Shell', () => {
     const items = buildNotices([order], text, { tone: 'error', text: 'Gói đã hết hạn.' });
-    expect(items[0]).toMatchObject({ title: 'Gói đã hết hạn', tone: 'error', href: '/usage' });
+    expect(items[0]).toMatchObject({ title: 'Gói đã hết hạn', tone: 'error', href: '/addons' });
     expect(items[1]).toMatchObject({ id: order.id });
   });
 });

@@ -1,0 +1,6 @@
+.confetti { position: absolute; top: 50%; left: 50%; z-index: 1; pointer-events: none; }
+.confetti i { position: absolute; width: 8px; height: 13px; margin: -6px 0 0 -4px; border-radius: 2px; background: var(--primary); }
+.confetti i[data-tone='1'] { width: 9px; height: 9px; border-radius: 50%; background: #f5b301; }
+.confetti i[data-tone='2'] { background: #12a56b; }
+.confetti i[data-tone='3'] { width: 6px; height: 16px; background: #f0527a; }
+.confetti i[data-tone='4'] { background: #7a5af8; }
