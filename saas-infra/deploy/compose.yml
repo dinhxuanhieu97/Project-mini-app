@@ -98,6 +98,7 @@ services:
     environment:
       API_URL: http://saas-api:4100
       PORTAL_URL: https://${PORTAL_DOMAIN}
+      RUNTIME_URL: https://${RUNTIME_DOMAIN}
     depends_on: [saas-api]
 
   saas-runtime:

@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, UseGuards } f
 import { Auth, AuthGuard } from '../auth/auth.guard';
 import { assertUuid } from '../common/errors';
 import { PlatformAdminGuard, PlatformCan, PlatformContext } from './platform-admin.guard';
+import { PlatformMiniappsService } from './miniapps.service';
 import { PlatformDirectoryService } from './directory.service';
 import { PlatformCustomersService } from './customers.service';
 
@@ -11,7 +12,26 @@ export class PlatformCustomersController {
   constructor(
     private readonly customers: PlatformCustomersService,
     private readonly directory: PlatformDirectoryService,
+    private readonly miniapps: PlatformMiniappsService,
   ) {}
+
+  @PlatformCan('customers.read')
+  @Get('miniapps')
+  listMiniapps(@Auth() a: PlatformContext, @Query() query: unknown) {
+    return this.miniapps.list(a, query);
+  }
+
+  @PlatformCan('customers.read')
+  @Get('miniapps/:shopId')
+  miniapp(@Auth() a: PlatformContext, @Param('shopId') id: string) {
+    return this.miniapps.detail(a, assertUuid(id, 'shopId'));
+  }
+
+  @PlatformCan('customers.support')
+  @Put('miniapps/:shopId/support')
+  supportMiniapp(@Auth() a: PlatformContext, @Param('shopId') id: string, @Body() body: unknown) {
+    return this.miniapps.support(a, assertUuid(id, 'shopId'), body);
+  }
 
   @PlatformCan('plans.read')
   @Get('shops/:id/features')

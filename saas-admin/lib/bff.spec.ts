@@ -150,3 +150,10 @@ it.each(['users', 'shops'])('chỉ chuyển đúng đường dẫn tính năng c
   expect(allowedPath('POST', path)).toBe(false);
   expect(allowedPath('PUT', [...path, '../other'])).toBe(false);
 });
+
+it('Mini App chỉ mở hai đường đọc và một đường ghi hỗ trợ theo UUID', () => {
+  for (const [suffix, verb] of [['', 'GET'], ['/' + id, 'GET'], ['/' + id + '/support', 'PUT'], ['/x', ''], ['/x/support', ''], ['/' + id + '/notes', '']]) {
+    for (const method of ['GET', 'PUT', 'POST', 'DELETE'])
+      expect(allowedPath(method, ('platform/miniapps' + suffix).split('/'))).toBe(verb === method);
+  }
+});

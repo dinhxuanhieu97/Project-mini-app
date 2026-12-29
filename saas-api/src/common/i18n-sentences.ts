@@ -99,6 +99,7 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Cửa hàng không khớp', 'The shop doesn’t match', '店铺不匹配'],
   ['Cửa hàng không tồn tại', 'The shop doesn’t exist', '店铺不存在'],
   ['Cửa hàng chưa xuất bản hoặc không tồn tại', 'The shop is not published or doesn’t exist', '店铺尚未发布或不存在'],
+  ['Mini App hoặc ghi chú đã thay đổi. Hãy tải lại trước khi lưu.', 'The Mini App or note has changed. Reload before saving.', '小程序或备注已更改。请先重新加载再保存。'],
   ['Không tìm thấy cửa hàng', 'Shop not found', '未找到店铺'],
   ['Không tìm thấy cửa hàng đã xóa', 'Deleted shop not found', '未找到已删除的店铺'],
   ['Không tìm thấy cửa hàng đã xóa, hoặc đã quá hạn khôi phục', 'Deleted shop not found, or it can no longer be restored', '未找到已删除的店铺，或已超过恢复期限'],

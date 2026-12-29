@@ -13,6 +13,7 @@ export const menu = [
   { href: '/', label: 'customers.overview', icon: 'dashboard', permission: 'overview.read', group: 'shell.admin' },
   { href: '/users', label: 'customers.users', icon: 'people', permission: 'customers.read', group: 'customers.group' },
   { href: '/shops', label: 'customers.shops', icon: 'store', permission: 'customers.read', group: 'customers.group' },
+  { href: '/miniapps', label: 'miniapps.title', icon: 'phone', permission: 'customers.read', group: 'customers.group' },
   { href: '/payments/review', label: 'shell.topups', icon: 'wallet', permission: 'money.read', group: 'shell.money' },
   { href: '/invoices', label: 'shell.invoices', icon: 'invoice', permission: 'money.read', group: 'shell.money' },
   { href: '/staff', label: 'shell.staff', icon: 'team', permission: 'staff.manage', group: 'shell.internal' },

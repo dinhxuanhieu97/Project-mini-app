@@ -11,6 +11,6 @@ it('BR-A04 ba mức và ngoại lệ hóa đơn', () => {
   expect(confirmation(3, true)).toEqual(['reason', 'password', 'otp']);
 });
 it('A2 menu tổng quan và khách hàng độc lập', () => {
-  expect(menuFor(['overview.read','customers.read']).map(n=>n.href)).toEqual(['/','/users','/shops']);
+  expect(menuFor(['overview.read','customers.read']).map(n=>n.href)).toEqual(['/', '/users','/shops','/miniapps']);
   expect(menuFor(['overview.read']).map(n=>n.href)).toEqual(['/']);
 });

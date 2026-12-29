@@ -1,6 +1,7 @@
 import { FEATURES, type FeatureKey } from '@saas/schema';
 import type { Translate } from '../../lib/i18n/messages';
 export const actions = {
+  'miniapp.support': 'miniapps.audit',
   'feature.set': 'customers.features.audit',
   'user.delete': 'customers.delete',
   'user.lock': 'customers.lock',
@@ -35,6 +36,7 @@ export const actions = {
   'topup.close': 'audit.close',
 } as const;
 const labels = {
+  assignee: 'miniapps.assignee', new: 'miniapps.new', need_help: 'miniapps.need_help', helping: 'miniapps.helping', ok: 'miniapps.ok',
   feature: 'customers.features.title', enabled: 'customers.features.enabled', expiresAt: 'customers.features.expiresAt',
   disabled: 'customers.locked', name: 'customers.fullName', email: 'customers.email', pendingEmail: 'customers.newEmail', sessions: 'customers.sessions', twoFactor: 'customers.twoFactor',
   active: 'customers.active', suspended: 'customers.suspended',
