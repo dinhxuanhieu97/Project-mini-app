@@ -268,10 +268,14 @@ test('khu Tính năng: quán tính bàn di chuột không nhảy cóc slide', as
   const journey = page.locator('.home-journey');
   await journey.evaluate((el) => window.scrollTo({ top: scrollY + el.getBoundingClientRect().top, behavior: 'instant' }));
   // Một cú vuốt hai ngón: lực tăng rồi giảm dần trong khoảng 1,3 giây.
+  // Giờ của từng sự kiện cách đều 16ms như chuột thật: máy CI khựng quá 110ms thì mã coi là cú vuốt mới.
   await page.evaluate(async () => {
+    const start = performance.now();
     for (let i = 0; i < 80; i += 1) {
       const deltaY = i < 6 ? 10 + i * 14 : 80 * 0.94 ** (i - 6);
-      document.elementFromPoint(640, 400)!.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+      const wheel = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true });
+      Object.defineProperty(wheel, 'timeStamp', { value: start + i * 16 });
+      document.elementFromPoint(640, 400)!.dispatchEvent(wheel);
       await new Promise((done) => { setTimeout(done, 16); });
     }
   });
