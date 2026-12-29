@@ -5,6 +5,7 @@
  * Gọi GET/POST/DELETE /v1/manage/media qua `api()` để luôn gửi kèm x-merchant-id.
  */
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { InDialog } from './ui';
 import { useTranslations } from 'use-intl';
 import { ApiFail, api } from '../../lib/client';
 import { addToGallery, type PickedImage } from '../../lib/media-pick';
@@ -102,76 +103,78 @@ export function MediaLibraryDialog({
   }
 
   return (
-    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="media-library-title">
-        <div className="modal__head">
-          <h2 id="media-library-title" className="modal__title">
-            {t('media.title')}
-          </h2>
-          <IconButton icon="close" tip={t('close')} aria-label={t('media.close')} onClick={onClose} />
+    <InDialog.Provider value>
+      <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="media-library-title">
+          <div className="modal__head">
+            <h2 id="media-library-title" className="modal__title">
+              {t('media.title')}
+            </h2>
+            <IconButton icon="close" tip={t('close')} aria-label={t('media.close')} onClick={onClose} />
+          </div>
+
+          <div className="modal__toolbar">
+            <label className="btn" aria-disabled={uploading || undefined}>
+              {uploading ? t('media.uploading') : t('media.upload')}
+              <input ref={fileRef} type="file" multiple accept={ACCEPT} hidden disabled={uploading} onChange={handleUpload} />
+            </label>
+            <button type="button" className="btn btn--ghost btn--icon" onClick={() => void load()} disabled={loading}>
+              <Icon icon="reload" />
+              {t('media.reload')}
+            </button>
+          </div>
+          <small className="muted">{t('media.hint')}</small>
+
+          {error && (
+            <div className="alert alert--error" role="alert">
+              {error}
+            </div>
+          )}
+
+          {loading ? (
+            <div className="modal__center" role="status">
+              {t('media.loading')}
+            </div>
+          ) : items.length === 0 ? (
+            !error && <div className="modal__center">{t('media.empty')}</div>
+          ) : (
+            <div className="image-picker__grid">
+              {items.map((m) => {
+                const on = selected.includes(m.url);
+                return (
+                  <div key={m.id} className={['image-picker__item', on && 'image-picker__item--selected'].filter(Boolean).join(' ')}>
+                    <button
+                      type="button"
+                      className="image-picker__choose"
+                      aria-pressed={on}
+                      aria-label={t('media.choose', { size: formatSize(m.size) })}
+                      title={`${m.contentType} · ${formatSize(m.size)}`}
+                      onClick={() => onPick(m)}
+                    >
+                      <img src={m.url} alt="" loading="lazy" />
+                    </button>
+                    {confirm === m.id ? (
+                      <div className="image-picker__confirm">
+                        <button type="button" className="btn btn--danger" onClick={() => void handleDelete(m)}>
+                          {t('media.delete')}
+                        </button>
+                        <button type="button" className="btn btn--ghost" onClick={() => setConfirm(null)}>
+                          {t('media.keep')}
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="image-picker__delete">
+                        <IconButton icon="trash" tip={t('media.delete')} aria-label={t('media.deleteLabel', { size: formatSize(m.size) })} onClick={() => setConfirm(m.id)} />
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
-
-        <div className="modal__toolbar">
-          <label className="btn" aria-disabled={uploading || undefined}>
-            {uploading ? t('media.uploading') : t('media.upload')}
-            <input ref={fileRef} type="file" multiple accept={ACCEPT} hidden disabled={uploading} onChange={handleUpload} />
-          </label>
-          <button type="button" className="btn btn--ghost btn--icon" onClick={() => void load()} disabled={loading}>
-            <Icon icon="reload" />
-            {t('media.reload')}
-          </button>
-        </div>
-        <small className="muted">{t('media.hint')}</small>
-
-        {error && (
-          <div className="alert alert--error" role="alert">
-            {error}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="modal__center" role="status">
-            {t('media.loading')}
-          </div>
-        ) : items.length === 0 ? (
-          !error && <div className="modal__center">{t('media.empty')}</div>
-        ) : (
-          <div className="image-picker__grid">
-            {items.map((m) => {
-              const on = selected.includes(m.url);
-              return (
-                <div key={m.id} className={['image-picker__item', on && 'image-picker__item--selected'].filter(Boolean).join(' ')}>
-                  <button
-                    type="button"
-                    className="image-picker__choose"
-                    aria-pressed={on}
-                    aria-label={t('media.choose', { size: formatSize(m.size) })}
-                    title={`${m.contentType} · ${formatSize(m.size)}`}
-                    onClick={() => onPick(m)}
-                  >
-                    <img src={m.url} alt="" loading="lazy" />
-                  </button>
-                  {confirm === m.id ? (
-                    <div className="image-picker__confirm">
-                      <button type="button" className="btn btn--danger" onClick={() => void handleDelete(m)}>
-                        {t('media.delete')}
-                      </button>
-                      <button type="button" className="btn btn--ghost" onClick={() => setConfirm(null)}>
-                        {t('media.keep')}
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="image-picker__delete">
-                      <IconButton icon="trash" tip={t('media.delete')} aria-label={t('media.deleteLabel', { size: formatSize(m.size) })} onClick={() => setConfirm(m.id)} />
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
-    </div>
+    </InDialog.Provider>
   );
 }
 

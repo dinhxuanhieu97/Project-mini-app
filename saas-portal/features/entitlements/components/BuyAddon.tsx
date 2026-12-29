@@ -1,7 +1,7 @@
 'use client';
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
-import { ErrorBox } from '../../../components/ui/ui';
+import { ErrorBox, InDialog } from '../../../components/ui/ui';
 import { useFormat } from '../../../lib/i18n/provider';
 import { TransferDetails } from '../../wallet/components/TransferDetails';
 import { creditToVnd, type WalletView } from '../../wallet/lib/wallet';
@@ -29,19 +29,21 @@ export function Dialog({ title, busy, onClose, children, className, lead }: {
     return () => element.close();
   }, []);
   return (
-    <dialog
-      ref={dialog}
-      className={`release-confirm buy${className ? ` ${className}` : ''}`}
-      aria-labelledby={titleId}
-      onCancel={(e) => { e.preventDefault(); if (!busy) onClose(); }}
-      onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}
-    >
-      <section className="card stack" aria-busy={busy}>
-        {lead}
-        <h2 id={titleId} ref={heading} tabIndex={-1}>{title}</h2>
-        {children}
-      </section>
-    </dialog>
+    <InDialog.Provider value>
+      <dialog
+        ref={dialog}
+        className={`release-confirm buy${className ? ` ${className}` : ''}`}
+        aria-labelledby={titleId}
+        onCancel={(e) => { e.preventDefault(); if (!busy) onClose(); }}
+        onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}
+      >
+        <section className="card stack" aria-busy={busy}>
+          {lead}
+          <h2 id={titleId} ref={heading} tabIndex={-1}>{title}</h2>
+          {children}
+        </section>
+      </dialog>
+    </InDialog.Provider>
   );
 }
 

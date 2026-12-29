@@ -523,7 +523,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="center">
         {error ? (
           <div className="stack center-stack">
-            <ErrorBox error={error} />
+            <ErrorBox error={error} keep />
             {/* Không có khung menu khi chưa tải được tài khoản: cho thử lại tại chỗ. */}
             <button type="button" className="btn btn--ghost" onClick={() => window.location.reload()}>
               {common('retry')}

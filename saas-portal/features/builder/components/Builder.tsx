@@ -332,7 +332,7 @@ export function Builder({ runtimeUrl }: { runtimeUrl: string }) {
             onConfirm={() => rollback(restoring)} warning={replaceWarning} onCancel={() => { setRestoring(undefined); setReplaceWarning(undefined); }}
           />
         )}
-        <ErrorBox error={error} />
+        <ErrorBox error={error} keep={!!conflict} />
         {conflict && (
           <button type="button" className="btn btn--ghost" onClick={() => run(async () => (await Promise.all([loadDraft(), loadReleases()]), t('notice.draftLoaded')))}>
             {t(dirty ? 'release.loadLatestDiscard' : 'release.loadLatest')}

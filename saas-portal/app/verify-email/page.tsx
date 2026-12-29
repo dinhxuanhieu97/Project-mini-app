@@ -81,7 +81,7 @@ export default function VerifyEmailPage() {
         {state.kind === 'login' && <p>{t(state.change ? 'changeLogin' : 'askLogin', { email: state.email })}</p>}
         {state.kind === 'error' && (
           <>
-            <ErrorBox error={state.error} />
+            <ErrorBox error={state.error} keep />
             <p className="muted">{t('retry')}</p>
           </>
         )}
