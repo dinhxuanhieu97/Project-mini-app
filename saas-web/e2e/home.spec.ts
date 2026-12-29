@@ -262,30 +262,47 @@ test('khu Tính năng: mỗi lần cuộn sang đúng một slide, hết slide t
 });
 
 test('khu Tính năng: quán tính bàn di chuột không nhảy cóc slide', async ({ page }) => {
+  test.slow();
   await page.setViewportSize({ width: 1280, height: 720 });
   await openHome(page);
   await expect(page.locator('.home-film')).toHaveAttribute('style', /perspective/);
   const journey = page.locator('.home-journey');
-  await journey.evaluate((el) => window.scrollTo({ top: scrollY + el.getBoundingClientRect().top, behavior: 'instant' }));
+  // Cuộn tới khi khu đứng yên đúng mép màn: ảnh phía trên tải muộn đẩy khu xuống thì cả cú vuốt bị tính là "đi vào khu".
+  await expect(async () => {
+    await journey.evaluate((el) => window.scrollTo({ top: scrollY + el.getBoundingClientRect().top, behavior: 'instant' }));
+    await page.waitForTimeout(500);
+    expect(Math.abs(await journey.evaluate((el) => el.getBoundingClientRect().top))).toBeLessThanOrEqual(1);
+  }).toPass();
   // Một cú vuốt hai ngón: lực tăng rồi giảm dần trong khoảng 1,3 giây.
   // Giờ của từng sự kiện cách đều 16ms như chuột thật: máy CI khựng quá 110ms thì mã coi là cú vuốt mới.
-  await page.evaluate(async () => {
+  const seen = await page.evaluate(async () => {
+    const at = () => `y=${Math.round(scrollY)} top=${Math.round(document.querySelector('.home-journey')!.getBoundingClientRect().top)} h=${document.documentElement.scrollHeight}`;
+    const before = at();
+    const trail: string[] = [];
+    let taken = 0;
     const start = performance.now();
     for (let i = 0; i < 80; i += 1) {
       const deltaY = i < 6 ? 10 + i * 14 : 80 * 0.94 ** (i - 6);
       const wheel = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true });
       Object.defineProperty(wheel, 'timeStamp', { value: start + i * 16 });
       document.elementFromPoint(640, 400)!.dispatchEvent(wheel);
+      if (wheel.defaultPrevented) taken += 1;
+      if (i % 20 === 0) trail.push(`#${i} ${at()}`);
       await new Promise((done) => { setTimeout(done, 16); });
     }
+    return `trước: ${before}; giữ ${taken}/80 sự kiện; ${trail.join('; ')}; cuối: ${at()}`;
   });
-  await page.waitForTimeout(500);
-  const texts = await journey.locator('.home-journey__text').evaluateAll((items) => items.map((el) => Math.round(Number(getComputedStyle(el).opacity))));
-  expect(texts).toEqual([1, 0, 0, 0, 0]);
+  // Chờ trang trượt xong chứ không chụp sau 500ms: máy CI có lúc vẽ chưa tới 2 khung/giây, mà GSAP chỉ tính 33ms cho mỗi khung trễ.
+  const shown = () => journey.locator('.home-journey__text').evaluateAll((items) => items.map((el) => Math.round(Number(getComputedStyle(el).opacity))));
+  await expect.poll(shown, { message: seen, timeout: 30_000 }).toEqual([1, 0, 0, 0, 0]);
+  // Không trôi tiếp sang mục hai.
+  await page.waitForTimeout(1500);
+  expect(await shown()).toEqual([1, 0, 0, 0, 0]);
 });
 
 for (const [width, height, road] of [[1280, 720, 'x'], [375, 760, 'y']] as const) {
   test(`cửa hàng chạy tới cuối đường thì tung hoa giấy, xong tự dọn (${width}px)`, async ({ page }) => {
+    test.slow();
     await page.setViewportSize({ width, height });
     await openHome(page);
     await expect(page.locator('.home-film')).toHaveAttribute('style', /perspective/);
@@ -293,8 +310,14 @@ for (const [width, height, road] of [[1280, 720, 'x'], [375, 760, 'y']] as const
     const papers = lane.locator('.home-road__party i');
     await expect(lane.locator('.home-road__goal')).toHaveCount(1);
     await expect(papers).toHaveCount(0);
-    await lane.evaluate((el) => window.scrollTo({ top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.4, behavior: 'instant' }));
-    await expect.poll(() => papers.count()).toBeGreaterThan(20);
+    // Đặt lại nếu chưa tới đích: trang xê dịch sau khi cuộn thì cửa hàng dừng giữa đường.
+    await expect(async () => {
+      // Về đầu trang trước: hoa giấy chỉ bắn lại khi cửa hàng đã lùi khỏi đích.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(1200);
+      await lane.evaluate((el) => window.scrollTo({ top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.4, behavior: 'instant' }));
+      await expect.poll(() => papers.count(), { timeout: 6000 }).toBeGreaterThan(20);
+    }).toPass({ timeout: 30_000 });
     expect(await noOverflow(page)).toBeLessThanOrEqual(0);
     await expect(papers).toHaveCount(0, { timeout: 6000 });
   });
