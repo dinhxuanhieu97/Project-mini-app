@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { vi } from './i18n/vi';
 import { solidHeaders, templateBackdrop, templateIndustries, templates, templateShot, visibleTemplates } from './templates';
 
 // Đối chiếu với Kho mẫu thật của hệ thống.
@@ -18,7 +19,9 @@ const real = [...catalog.matchAll(/slug: '([^']+)', name: '([^']+)', industry: '
 describe('danh sách mẫu trên trang chủ khớp Kho mẫu', () => {
   it('đủ mẫu, đúng thứ tự, tên, ngành, mô tả và màu', () => {
     expect(real.length).toBeGreaterThan(0);
-    expect(templates.map(({ solidHeader, ...card }) => card)).toEqual(real);
+    const { cards, industries } = vi.templates;
+    expect(Object.keys(cards).sort()).toEqual(templates.map((t) => t.slug).sort());
+    expect(templates.map(({ slug, industry, color }) => ({ slug, ...cards[slug], industry: industries[industry], color }))).toEqual(real);
   });
 
   it('đầu trang tô màu khớp Kho mẫu', () => {
@@ -36,15 +39,16 @@ describe('danh sách mẫu trên trang chủ khớp Kho mẫu', () => {
   it('ngành theo thứ tự xuất hiện, đếm đúng số mẫu', () => {
     const list = templateIndustries();
     expect(list.reduce((sum, i) => sum + i.count, 0)).toBe(templates.length);
-    expect(list[0]).toEqual({ name: 'Spa / Salon', count: 2 });
+    expect(list[0]).toEqual({ code: 'spa', count: 2 });
+    expect(vi.templates.industries[list[0]!.code]).toBe('Spa / Salon');
   });
 });
 
 describe('mẫu đang hiện trên trang chủ', () => {
-  it('xem Tất cả: 8 mẫu đầu, còn lại chờ bấm Xem thêm', () => {
+  it('xem Tất cả: 12 mẫu đầu (đủ hàng ở lưới 2, 3 và 4 cột), còn lại chờ bấm Xem thêm', () => {
     const view = visibleTemplates(null, false);
-    expect(view.shown).toEqual(templates.slice(0, 8));
-    expect(view.hidden).toBe(templates.length - 8);
+    expect(view.shown).toEqual(templates.slice(0, 12));
+    expect(view.hidden).toBe(templates.length - 12);
   });
 
   it('đã bấm Xem thêm: hiện đủ', () => {
@@ -55,9 +59,9 @@ describe('mẫu đang hiện trên trang chủ', () => {
 
   it('chọn ngành: hiện đủ mẫu ngành đó, không còn nút Xem thêm', () => {
     for (const industry of templateIndustries()) {
-      const view = visibleTemplates(industry.name, false);
+      const view = visibleTemplates(industry.code, false);
       expect(view.shown).toHaveLength(industry.count);
-      expect(view.shown.every((t) => t.industry === industry.name)).toBe(true);
+      expect(view.shown.every((t) => t.industry === industry.code)).toBe(true);
       expect(view.hidden).toBe(0);
     }
   });

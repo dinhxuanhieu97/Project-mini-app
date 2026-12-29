@@ -1,34 +1,39 @@
 import Link from 'next/link';
-import { nav } from '../content/nav';
-import { portal, site } from '../content/site';
+import { dictionary } from '../content/i18n';
+import { fill } from '../content/i18n/fill';
+import { homePath, type Locale } from '../content/i18n/locales';
+import type { NavLink } from '../content/nav';
+import { portalFor, site } from '../content/site';
+import { Brand } from './Brand';
 
-export function Footer() {
+export function Footer({ locale, links }: { locale: Locale; links: NavLink[] }) {
+  const { footer: text, nav, header } = dictionary(locale);
+  const price = links.find((link) => link.href === '/bang-gia')!;
   const { hotline, zalo, email } = site.contact;
   return (
     <footer className="foot">
       <div className="wrap foot__row">
         <div className="foot__about">
-          <p className="brand">
-            <span className="brand__mark" aria-hidden="true">
-              M
-            </span>
-            {site.name}
-          </p>
-          <p>Dựng Mini App bán hàng và đặt lịch mà không cần lập trình.</p>
+          {locale === 'vi' ? (
+            <p className="brand"><Brand /></p>
+          ) : (
+            <Link className="brand" href={homePath(locale)}><Brand /></Link>
+          )}
+          <p>{text.about}</p>
           {(hotline || zalo || email) && (
             <address>
-              {hotline && <a href={`tel:${hotline.replace(/\s/g, '')}`}>Hotline {hotline}</a>}
-              {zalo && <a href={`https://zalo.me/${zalo.replace(/\s/g, '')}`}>Zalo {zalo}</a>}
+              {hotline && <a href={`tel:${hotline.replace(/\s/g, '')}`}>{fill(text.hotline, { n: hotline })}</a>}
+              {zalo && <a href={`https://zalo.me/${zalo.replace(/\s/g, '')}`}>{fill(text.zalo, { n: zalo })}</a>}
               {email && <a href={`mailto:${email}`}>{email}</a>}
             </address>
           )}
         </div>
-        {nav.map(
+        {locale === 'vi' ? nav.map(
           (item) =>
             'links' in item && (
-              <nav key={item.label} aria-label={`${item.label} (chân trang)`}>
+              <nav key={item.label} aria-label={fill(text.group, { name: item.label })}>
                 <p className="foot__name">{item.label}</p>
-                {item.label === 'Hỗ trợ' && <Link href="/bang-gia">Bảng giá</Link>}
+                {item.links.some((l) => l.href === '/faq') && <Link href={price.href}>{price.label}</Link>}
                 {item.links.map((l) => (
                   <a key={l.href} href={l.href}>
                     {l.label}
@@ -36,11 +41,17 @@ export function Footer() {
                 ))}
               </nav>
             ),
+        ) : (
+          <nav aria-label={fill(text.group, { name: header.main })}>
+            {links.map((link) => (
+              <a key={link.href} href={link.href} hrefLang={link.hrefLang}>{link.label}</a>
+            ))}
+          </nav>
         )}
       </div>
       <div className="wrap foot__end">
-        <span>© 2026 {site.name}</span>
-        <a href={portal.login}>Đăng nhập trang quản trị</a>
+        <span>{fill(text.copyright, { n: 2026, name: site.name })}</span>
+        <a href={portalFor(locale).login}>{text.login}</a>
       </div>
     </footer>
   );
