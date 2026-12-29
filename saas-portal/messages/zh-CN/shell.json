@@ -67,7 +67,7 @@
   "more": "更多",
   "moreWaiting": "更多，{n} 项待处理",
   "firstSteps": "查看开店指引",
-  "seeUsage": "查看资源用量",
+  "seePlan": "查看套餐",
   "staffNote": "员工角色可处理订单，其他部分仅可查看。",
   "noShop": "此账号尚未加入任何店铺。<create>从模板库创建店铺</create>，或请店主向您的邮箱发送邀请。",
   "noShopRestore": "误删了店铺？<restore>恢复店铺</restore>。",

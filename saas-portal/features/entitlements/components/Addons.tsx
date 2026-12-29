@@ -2,17 +2,21 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { grantText, groupAddons, type Addon } from '../lib/addons';
-import { addonName } from '../lib/usage';
+import { showPlans, type PlansView } from '../lib/plans';
+import { addonName, planName } from '../lib/usage';
 import { markOrderSeen, seenOrder, type AddonOrder, type AddonOrderOpened } from '../lib/orders';
 import { ORDER_URL, useAddonOrder } from '../lib/useAddonOrder';
 import { creditToVnd, formatCredit, type WalletView } from '../../wallet/lib/wallet';
-import { ApiFail, api } from '../../../lib/client';
+import { ApiFail, api, FEATURES_CHANGED } from '../../../lib/client';
 import { useShop } from '../../../components/layout/Shell';
 import { IconButton } from '../../../components/ui/IconButton';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
 import { useFormat } from '../../../lib/i18n/provider';
 import { Loading } from '../../../components/ui/Loading';
+import type { Bought } from '../lib/bought';
+import { BoughtDialog } from './BoughtDialog';
 import { BuyAddon, OrderResult, PayAddon } from './BuyAddon';
+import { Plans } from './Plans';
 
 /** Đang nhìn mã trả tiền thì hỏi dày hơn. */
 const POLL_OPEN_MS = 4_000;
@@ -25,9 +29,12 @@ export function Addons() {
   const common = useTranslations('common.notice');
   const format = useFormat();
   const [list, setList] = useState<Addon[]>();
+  const [plans, setPlans] = useState<PlansView>();
   const [error, setError] = useState<unknown>();
   const [wallet, setWallet] = useState<WalletView>();
   const [done, setDone] = useState<string>();
+  /** Vừa mua xong bằng Credit có sẵn. Mua bằng chuyển khoản thì lấy từ đơn. */
+  const [bought, setBought] = useState<Bought>();
   /** `pay` = đang xem đơn chờ tiền; còn lại là khóa của món đang định mua. */
   const [dialog, setDialog] = useState<{ pay: true } | { buy: string }>();
   const [busy, setBusy] = useState(false);
@@ -37,19 +44,24 @@ export function Addons() {
   const { order, put, load } = useAddonOrder(shop.id, isManager, paying ? POLL_OPEN_MS : POLL_MS);
 
   const loadList = () => api<Addon[]>('/api/proxy/manage/addons', { merchantId: shop.id }).then(setList);
+  const loadPlans = () => api<PlansView>('/api/proxy/manage/plans', { merchantId: shop.id }).then(setPlans);
+  /** Gói vừa đổi: khung Portal đọc lại để bỏ khóa và lời nhắc. */
+  const planChanged = () => window.dispatchEvent(new Event(FEATURES_CHANGED));
   const loadWallet = () => (isManager ? api<WalletView>('/api/proxy/manage/wallet', { merchantId: shop.id }).then(setWallet) : Promise.resolve());
 
   useEffect(() => {
     setList(undefined);
     setSeen(seenOrder());
-    // Chờ cả số dư rồi mới vẽ: số dư nằm trên cùng, hiện sau thì đẩy cả danh sách xuống.
-    loadWallet().catch(setError).then(loadList).catch(setError);
+    // Chờ cả số dư và gói rồi mới vẽ: hai phần này nằm trên cùng, hiện sau thì đẩy cả danh sách xuống.
+    Promise.all([loadWallet().catch(setError), loadPlans().catch(setError)]).then(loadList).catch(setError);
   }, [shop.id]);
 
   // Tiền vừa về, hoặc mới về một phần: số dư đã khác.
   const paidMark = order && `${order.status}:${order.remainingVnd}`;
   useEffect(() => {
-    if (paidMark) loadWallet().catch(() => undefined);
+    if (!paidMark) return;
+    Promise.all([loadWallet(), loadPlans()]).catch(() => undefined);
+    if (order.status === 'done') planChanged();
   }, [paidMark]);
 
   // Đơn bị người khác hủy trong lúc đang mở mã.
@@ -59,7 +71,9 @@ export function Addons() {
 
   const nameOf = (o: AddonOrder) => addonName({ key: o.addonKey, name: o.name }, t);
   const waiting = order?.status === 'pending' ? order : undefined;
-  const buying = dialog && 'buy' in dialog ? list?.find((a) => a.key === dialog.buy) : undefined;
+  const buyingPlan = dialog && 'buy' in dialog ? plans?.options.find((o) => o.key === dialog.buy) : undefined;
+  const selectedPlan = buyingPlan && plans?.plans.find((p) => p.key === buyingPlan.planKey);
+  const buying = buyingPlan ?? (dialog && 'buy' in dialog ? list?.find((a) => a.key === dialog.buy) : undefined);
 
   function open(next: typeof dialog) {
     setFailure(undefined);
@@ -78,18 +92,18 @@ export function Addons() {
       await work();
     } catch (e) {
       setFailure(e);
-      if (e instanceof ApiFail && (e.code === 'PRICE_CHANGED' || e.code === 'ADDON_NOT_FOUND')) await loadList().catch(() => undefined);
+      if (e instanceof ApiFail && ['PRICE_CHANGED', 'ADDON_NOT_FOUND', 'PLAN_TOO_FAR', 'PLANS_NOT_ON_SALE'].includes(e.code)) await Promise.all([loadList(), loadPlans()]).catch(() => undefined);
       // Có thể đã trừ Credit hoặc đã mở đơn: đóng hộp mua và tải lại, kẻo bấm Mua lần nữa bị trừ hai lần (S481).
       if (e instanceof ApiFail && e.code === 'BAD_RESPONSE') {
         setDialog(undefined);
-        await Promise.all([loadWallet(), loadList(), load()]).catch(() => undefined);
+        await Promise.all([loadWallet(), loadList(), loadPlans(), load()]).catch(() => undefined);
       }
     } finally {
       setBusy(false);
     }
   }
 
-  const buy = (a: Addon) =>
+  const buy = (a: Pick<Addon, 'key' | 'name' | 'priceCredit'>) =>
     run(async () => {
       const r = await api<AddonOrderOpened>(`/api/proxy/manage/addons/${a.key}/orders`, { method: 'POST', json: { priceCredit: a.priceCredit }, merchantId: shop.id });
       if (r.order) {
@@ -103,9 +117,10 @@ export function Addons() {
         put(null);
       }
       setDialog(undefined);
-      setDone(t('shop.done', { name: addonName(a, t), date: format.date(r.grantedUntil!) }));
+      setBought({ key: a.key, name: a.name, grantedUntil: r.grantedUntil! });
       // Món khác vừa dùng tiền trong ví: đơn đang chờ có thể phải trả thêm.
-      await Promise.all([loadWallet(), load()]);
+      await Promise.all([loadWallet(), loadPlans(), load()]);
+      planChanged();
     });
 
   const cancel = (o: AddonOrder) =>
@@ -123,7 +138,7 @@ export function Addons() {
     <div className="stack stack--wide">
       <div className="head head--wrap">
         <h1>{t('shop.title')}</h1>
-        <span className="muted">{t('shop.subtitle')}</span>
+        <span className="muted">{t(plans?.onSale ? 'plans.subtitle' : 'shop.subtitle')}</span>
       </div>
       {wallet && (
         <div className="alert">
@@ -159,6 +174,16 @@ export function Addons() {
         )
       )}
       {!isManager && <div className="alert">{t('shop.managersOnly')}</div>}
+      {plans && showPlans(plans) && (
+        <Plans
+          view={plans}
+          waitingKey={waiting?.addonKey}
+          canBuy={isManager && !!wallet && !busy}
+          onBuy={(o) => open({ buy: o.key })}
+          onViewCode={() => open({ pay: true })}
+          onFree={(v) => { setPlans(v); setDone(t('plans.freeDone')); planChanged(); }}
+        />
+      )}
       <div className="page-cols">
         {groupAddons(list, t).map((g) => (
           <section key={g.title} className="card">
@@ -196,7 +221,9 @@ export function Addons() {
       {buying && wallet && (
         <BuyAddon
           addon={buying}
+          planLabel={selectedPlan && planName(selectedPlan, t)}
           wallet={wallet}
+          newExpiresAt={buyingPlan?.newExpiresAt ?? undefined}
           waitingFor={waiting && waiting.addonKey !== buying.key ? nameOf(waiting) : undefined}
           busy={busy}
           error={failure}
@@ -204,7 +231,18 @@ export function Addons() {
           onClose={() => open(undefined)}
         />
       )}
-      {paying && order && (
+      {bought && <BoughtDialog bought={bought} plans={plans} onClose={() => setBought(undefined)} />}
+      {paying && order?.status === 'done' && (
+        <BoughtDialog
+          bought={{ key: order.addonKey, name: order.name, grantedUntil: order.grantedUntil! }}
+          plans={plans}
+          onClose={() => {
+            dismiss(order);
+            open(undefined);
+          }}
+        />
+      )}
+      {paying && order && order.status !== 'done' && (
         <PayAddon
           order={order}
           busy={busy}

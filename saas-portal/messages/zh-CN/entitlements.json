@@ -1,6 +1,7 @@
 {
   "plan": {
-    "free": "免费版"
+    "free": "免费版",
+    "ban-hang": "销售版"
   },
   "addon": {
     "storage-5gb": "+5 GB 存储空间",
@@ -9,7 +10,9 @@
     "storage-100gb": "+100 GB 存储空间",
     "branch-1": "+1 家分店",
     "branch-5": "+5 家分店",
-    "branch-20": "+20 家分店"
+    "branch-20": "+20 家分店",
+    "plan-ban-hang-12": "销售版套餐 12 个月",
+    "plan-ban-hang-24": "销售版套餐 24 个月"
   },
   "limit": {
     "storage_bytes": "图片存储空间",
@@ -86,7 +89,6 @@
     "viewCode": "查看付款码",
     "waiting": "正在等待 <b>{name}</b> 的付款，还需支付 {amount}。",
     "cancelled": "已取消购买 {name}。如果您已转账，款项会进入钱包。",
-    "doneTitle": "购买成功",
     "notDoneTitle": "尚未购买成功",
     "result": {
       "expired": "{name} 的购买已超过 24 小时，已自动关闭。如果您已转账，款项在钱包中，点“购买”即可重新购买。",
@@ -96,5 +98,47 @@
     },
     "partial": "已有 {received}，还差 {rest}。下方付款码为剩余金额。",
     "spends": "{name} 正在等待付款。购买此项会使用钱包余额，{name} 可能需要补付更多金额。"
+  },
+  "plans": {
+    "title": "店铺套餐",
+    "status": {
+      "active": "使用中",
+      "soon": "即将到期",
+      "expired": "已到期"
+    },
+    "confirmTitle": "购买 {months} 个月的{name}套餐",
+    "saving": "比购买两次 12 个月套餐<b>节省 {amount}</b>。",
+    "compare": "额度",
+    "expiredOn": "到期日 {date}",
+    "publish": "每个账号可免费发布一家店铺。使用付费套餐的店铺单独发布，不占用该名额。",
+    "newExpiry": "可使用至 {date}",
+    "tooFar": "当前套餐剩余时间较长。最多可提前购买 36 个月。",
+    "buy": "购买 {months} 个月",
+    "extend": "续期 {months} 个月",
+    "confirmExpiry": "套餐可使用至 <b>{date}</b>。",
+    "terms": "套餐不会自动续期，也不会自动扣款。购买后不予退款。",
+    "toFree": "改为免费版",
+    "freeTitle": "改为免费版？",
+    "freeKeeps": "商品、订单、图片和内容都会保留。您可以立即重新编辑店铺，也可以随时再次购买套餐。",
+    "freeOver": "以下项目超出免费版额度。顾客仍可看到全部内容，但在减少数量或购买套餐之前，您无法新增：",
+    "overRow": "已用 {used} · 免费版限额 {quota}",
+    "keepThis": "保留本店铺发布",
+    "keepOther": "保留另一家店铺发布",
+    "freeDone": "店铺已改为免费版，您可以正常编辑。",
+    "subtitle": "购买套餐，增加存储空间和分店"
+  },
+  "bought": {
+    "newPlan": "恭喜！您已开通{name}",
+    "renewed": "续期成功！",
+    "addon": "购买成功！",
+    "newBody": "{name}已在店铺生效，现在即可使用。",
+    "renewedBody": "{name}已接续到原到期日之后，剩余天数全部保留。",
+    "addonBody": "店铺已新增{name}。",
+    "until": "可使用至",
+    "products": "{n, number} 件商品",
+    "branches": "{n, number} 家分店",
+    "storage": "{amount} 图片存储空间",
+    "close": "关闭",
+    "usage": "查看资源用量"
   }
 }

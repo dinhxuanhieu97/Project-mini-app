@@ -52,7 +52,7 @@ describe('Thư nhắc gia hạn gói', () => {
     expect(first.config).toEqual(TEST_PLATFORM_SMTP);
     expect(first.message.to).toEqual([s.email]);
     expect(first.message.subject).toBe(`[Luna Spa] Gói Miễn phí sắp hết hạn (${new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(exp)})`);
-    expect(first.message.text).toContain('http://portal.test/usage');
+    expect(first.message.text).toContain('http://portal.test/addons');
 
     clock.advance(5.5 * DAY); // còn 12 giờ
     expect(await reminders.run()).toBe(1);

@@ -67,7 +67,7 @@
   "more": "More",
   "moreWaiting": "More, {n} waiting",
   "firstSteps": "See the first steps",
-  "seeUsage": "See usage",
+  "seePlan": "See plan",
   "staffNote": "As Staff you can handle orders; everything else is view only.",
   "noShop": "This account doesn’t belong to a shop yet. <create>Create a shop from a template</create>, or ask a shop owner to send an invitation to your email.",
   "noShopRestore": "Deleted one by mistake? <restore>Restore the shop</restore>.",

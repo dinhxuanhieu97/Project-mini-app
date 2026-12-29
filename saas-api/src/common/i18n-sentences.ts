@@ -461,6 +461,10 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Bạn cần bật xác thực 2 lớp cho chính mình trước', 'Turn on two-step verification for your own account first', '请先为您自己的账号开启两步验证'],
 
   // Ví, tiện ích, hóa đơn
+  ['Gói trả phí chưa mở bán. Vui lòng quay lại sau.', 'Paid plans aren’t on sale yet. Please check back later.', '付费套餐尚未开售，请稍后再来。'],
+  ['Gói chỉ mua trước được tối đa 36 tháng tính từ hôm nay. Chọn thời hạn ngắn hơn, hoặc quay lại khi gói gần hết hạn.', 'You can buy a plan up to 36 months ahead of today. Choose a shorter term, or come back when your plan is close to expiring.', '套餐最多可提前购买至今天起 36 个月。请选择较短的期限，或在套餐快到期时再来购买。'],
+  ['Gói của cửa hàng còn hạn nên chưa cần về Miễn phí. Khi hết hạn bạn mới chọn được.', 'Your shop’s plan is still active, so there’s no need to move to Free. You can choose this after it expires.', '店铺套餐仍在有效期内，无需改为免费版。到期后才能选择。'],
+  ['Gói Miễn phí chỉ xuất bản một cửa hàng, mà bạn đang mở cả cửa hàng {names}. Chọn cửa hàng giữ xuất bản; cửa hàng còn lại về bản nháp.', 'The Free plan publishes one shop, and your shop {names} is also live. Choose which shop stays published; the other goes back to a draft.', '免费版只能发布一家店铺，而您的店铺 {names} 也在发布中。请选择保留发布的店铺，另一家将恢复为草稿。'],
   ['Tiện ích không tồn tại hoặc đã ngừng bán', 'This add-on doesn’t exist or is no longer sold', '该扩展功能不存在或已停售'],
   ['Ví còn {#balance} Credit, chưa đủ để mua tiện ích này. Nạp thêm ở trang Ví Credit.', 'Your wallet has {balance} Credit, not enough for this add-on. Top up on the Credit wallet page.', '钱包余额为 {balance} Credit，不足以购买该扩展功能。请到“Credit 钱包”页面充值。'],
   ['Giá tiện ích không hợp lệ', 'Invalid add-on price', '扩展功能价格无效'],

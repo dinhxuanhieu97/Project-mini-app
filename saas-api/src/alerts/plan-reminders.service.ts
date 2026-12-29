@@ -15,7 +15,7 @@ export function reminderMessage(kind: ReminderKind, shopName: string, planName: 
   const { colon, plan } = MAIL[locale];
   const date = mailDate(expiresAt, locale);
   const body = plan[kind === 'expired' ? 'expired' : 'soon'](shopName, planName, date);
-  const text = [...body, ...(portalUrl ? ['', `${plan.see}${colon}${portalUrl.replace(/\/+$/, '')}/usage`] : []), '', plan.footer].join('\n');
+  const text = [...body, ...(portalUrl ? ['', `${plan.see}${colon}${portalUrl.replace(/\/+$/, '')}/addons`] : []), '', plan.footer].join('\n');
   return { subject: plan.subject[kind](shopName, planName, date), text };
 }
 

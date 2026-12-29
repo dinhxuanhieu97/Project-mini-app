@@ -95,6 +95,24 @@ export class EntitlementsService {
     return out;
   }
 
+  /** Hạn mức ghi trong một gói, đủ mọi khóa. */
+  planLimits(limits: Record<string, number>): Record<LimitKey, number> {
+    return Object.fromEntries(LIMIT_KEYS.map((k) => [k, limits[k] ?? 0])) as Record<LimitKey, number>;
+  }
+
+  /** Mục đang dùng vượt mức nếu cửa hàng chuyển sang gói `planKey`, đã tính tiện ích còn hạn. */
+  async over(c: PoolClient, planKey: string): Promise<Pick<EntitlementRow, 'key' | 'label' | 'unit' | 'used' | 'quota'>[]> {
+    const plan = this.planLimits((await c.query('SELECT limits FROM plans WHERE key = $1', [planKey])).rows[0].limits);
+    const now = await this.limits(c);
+    const rows = [];
+    for (const key of LIMIT_KEYS) {
+      const quota = plan[key] + now[key].extra;
+      const used = Number((await c.query(LIMITS[key].used)).rows[0].n);
+      if (used > quota) rows.push({ key, label: LIMITS[key].label, unit: LIMITS[key].unit, used, quota });
+    }
+    return rows;
+  }
+
   async hasRoom(c: PoolClient, key: LimitKey, adding = 1): Promise<boolean> {
     const quota = await this.limit(c, key);
     return Number((await c.query(LIMITS[key].used)).rows[0].n) + adding <= quota;

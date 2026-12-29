@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { routes } from './routes';
 
-const app = join(__dirname, '..', 'app');
+const app = join(__dirname, '..', 'app', '(vi)');
 
 describe('sitemap', () => {
   it('không trùng và mọi đường dẫn đều có trang', () => {

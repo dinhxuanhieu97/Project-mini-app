@@ -2,17 +2,34 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { nav, type NavLink } from '../content/nav';
-import { portal, site } from '../content/site';
+import type { Dictionary } from '../content/i18n';
+import { fill } from '../content/i18n/fill';
+import { homePath, LOCALE_NAMES, type Locale } from '../content/i18n/locales';
+import type { NavItem, NavLink } from '../content/nav';
+import { portalFor } from '../content/site';
+import { Brand } from './Brand';
+import { LocaleLinks, LocalePicker } from './LocalePicker';
 
-export function Header() {
+type Props = {
+  locale: Locale;
+  locales: Locale[];
+  text: Dictionary['header'];
+  homeNav: NavLink[];
+  nav: NavItem[];
+};
+
+export function Header({ locale, locales, text, homeNav, nav }: Props) {
   const [open, setOpen] = useState(false);
   const [group, setGroup] = useState<string | null>(null);
   const [floating, setFloating] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
   const path = usePathname();
-  const home = path === '/';
+  const portal = portalFor(locale);
+  const root = homePath(locale);
+  const home = path === root;
+  const items: NavItem[] = home ? homeNav : nav;
+  const many = locales.length > 1 && locales.includes(locale);
 
   useEffect(() => {
     setOpen(false);
@@ -76,25 +93,28 @@ export function Header() {
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
   const link = (n: NavLink) => (
-    <a key={n.href} href={n.href} aria-current={n.href === path ? 'page' : undefined} onClick={() => (setOpen(false), setGroup(null))}>
+    <a key={n.href} href={n.href} hrefLang={n.hrefLang} aria-current={n.href === path ? 'page' : undefined} onClick={() => (setOpen(false), setGroup(null))}>
       <span>{n.label}</span>
       {n.hint && <small>{n.hint}</small>}
     </a>
   );
 
+  const picker = many && (
+    <LocalePicker locale={locale} locales={locales} label={text.language} currentLabel={fill(text.currentLanguage, { name: LOCALE_NAMES[locale] })} />
+  );
+
   return (
     <header className={`top${home ? ' top--home' : ''}${floating ? ' top--float' : ''}`} ref={header}>
       <div className="wrap top__row">
-        <Link href="/" className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            M
-          </span>
-          {site.name}
+        <Link href={root} className="brand">
+          <Brand />
         </Link>
+        {/* Máy tính bảng: nút ngôn ngữ nằm ngay trên thanh, không phải mở menu mới thấy. */}
+        {picker && <div className="top__locale">{picker}</div>}
         <a className="top__login" href={home ? portal.register : portal.login}>
-          {home ? 'Tạo cửa hàng' : 'Đăng nhập'}
+          {home ? text.register : text.login}
         </a>
-        <button ref={toggle} type="button" className={open ? 'top__toggle top__toggle--open' : 'top__toggle'} aria-label={open ? 'Đóng menu' : 'Mở menu'} aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
+        <button ref={toggle} type="button" className={open ? 'top__toggle top__toggle--open' : 'top__toggle'} aria-label={open ? text.close : text.open} aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
           <span className="top__bars" aria-hidden="true">
             <i />
             <i />
@@ -102,14 +122,12 @@ export function Header() {
           </span>
         </button>
         <div className={open ? 'top__backdrop top__backdrop--open' : 'top__backdrop'} onClick={() => setOpen(false)} aria-hidden="true" />
-        <nav id="menu" className={open ? 'top__nav top__nav--open' : 'top__nav'} aria-label="Điều hướng chính">
-          <Link href="/" className="brand top__drawer-brand">
-            <span className="brand__mark" aria-hidden="true">
-              M
-            </span>
-            {site.name}
+        <nav id="menu" className={open ? 'top__nav top__nav--open' : 'top__nav'} aria-label={text.main}>
+          <Link href={root} className="brand top__drawer-brand">
+            <Brand />
           </Link>
-          {nav.map((item, i) =>
+          {many && <LocaleLinks locale={locale} locales={locales} label={text.language} />}
+          {items.map((item, i) =>
             'links' in item ? (
               <div key={item.label} className="top__item" style={{ '--i': i } as React.CSSProperties} onPointerEnter={(e) => e.pointerType === 'mouse' && hoverOpen(item.label)} onPointerLeave={(e) => e.pointerType === 'mouse' && hoverClose()}>
                 <button type="button" className="top__group" aria-expanded={group === item.label} aria-controls={`menu-${i}`} onClick={() => setGroup((g) => (g === item.label && !canHover() ? null : item.label))}>
@@ -124,11 +142,12 @@ export function Header() {
               link(item)
             ),
           )}
+          {picker}
           <a className="top__login-wide" href={portal.login}>
-            Đăng nhập
+            {text.login}
           </a>
           <a className="btn" href={portal.register}>
-            Tạo cửa hàng
+            {text.register}
           </a>
         </nav>
       </div>
