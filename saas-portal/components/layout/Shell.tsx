@@ -22,7 +22,7 @@ import { CountBadge } from '../ui/CountBadge';
 import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
 import { ErrorBox, StatusNotice } from '../ui/ui';
 import { Loading } from '../ui/Loading';
-import { LocaleMenuItems, LocalePicker } from '../ui/LocaleSwitch';
+import { LocaleMenuItems, LocalePicker } from '../ui/LocalePicker';
 import { LocaleFlag } from '../ui/LocaleFlag';
 import { NavIcon } from '../ui/NavIcon';
 import { COMING_SOON } from '../../features/coming-soon/lib/catalog';

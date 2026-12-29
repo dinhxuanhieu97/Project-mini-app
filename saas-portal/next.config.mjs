@@ -12,7 +12,18 @@ const config = {
     return [
       { source: '/mau', destination: '/kho-mau', permanent: true },
       { source: '/mau/:path*', destination: '/kho-mau/:path*', permanent: true },
+      // Trang chủ khách chỉ có một địa chỉ là `/`.
+      { source: '/trang-chu', destination: '/', permanent: false },
     ];
+  },
+  // Khách chưa có dấu đăng nhập mở `/` thì thấy trang chủ giới thiệu (S571, xem lib/guest-home.ts). Đặt ở đây, không đặt trong
+  // middleware: bản standalone coi địa chỉ do middleware đổi là máy chủ khác, trang gọi vòng lại chính nó.
+  async rewrites() {
+    return {
+      beforeFiles: [{ source: '/', missing: [{ type: 'cookie', key: 'portal.signed' }], destination: '/trang-chu' }],
+      afterFiles: [],
+      fallback: [],
+    };
   },
   async headers() {
     return [

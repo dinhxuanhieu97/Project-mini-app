@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { InputIcon } from '../../../components/ui/InputIcon';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
-import { ProductBrand } from '../../../components/ui/ProductBrand';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { ErrorBox } from '../../../components/ui/ui';
 import { ApiFail, api } from '../../../lib/client';
@@ -110,7 +109,6 @@ export function InviteAccept() {
   return (
     <div className="center">
       <div className="card auth">
-        <ProductBrand />
         <h1>{t('title')}</h1>
         {!preview && !error && <p role="status">{t('opening')}</p>}
         {preview && (

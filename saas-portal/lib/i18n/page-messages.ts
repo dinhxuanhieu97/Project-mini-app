@@ -7,10 +7,11 @@ import { messagesOf, type Messages } from './messages';
 
 /** Chữ mọi trang đều nhận. Kiểu vẫn là `Messages` để `useTranslations` kiểm khóa; thiếu nhóm nào thì trang tự nạp. */
 export function baseMessages(locale: Locale): Messages {
-  const { builder: _builder, templates: _templates, ...rest } = messagesOf(locale);
+  const { builder: _builder, templates: _templates, home: _home, ...rest } = messagesOf(locale);
   return rest as Messages;
 }
 
+export const homeMessages = (locale: Locale) => ({ home: messagesOf(locale).home });
 export const builderMessages = (locale: Locale) => ({ builder: messagesOf(locale).builder });
 export const templateMessages = (locale: Locale) => ({ templates: messagesOf(locale).templates });
 

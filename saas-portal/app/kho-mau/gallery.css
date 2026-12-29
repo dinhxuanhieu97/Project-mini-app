@@ -1,6 +1,4 @@
 /* Kho mẫu (theo wireframe A đã duyệt). */
-.g-top { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 24px; background: #fff; border-bottom: 1px solid var(--border); }
-.g-home { margin-right: auto; text-decoration: none; color: var(--text); }
 .g-wrap { max-width: 1200px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 20px; }
 .g-wrap h1:not(.blk-header__title) { font-size: 28px; line-height: 1.25; }
 .g-page a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
@@ -24,7 +22,7 @@
 .g-phone .phone__scroll [data-block-id] { cursor: default; }
 .g-ind { font-size: 12px; color: var(--muted); font-weight: 600; }
 .g-sum { margin: 0; color: var(--muted); font-size: 13px; }
-.g-page a.g-back { align-self: flex-start; padding: 0; }
+.g-page a.g-back { align-self: flex-start; padding: 0; min-height: 44px; }
 .g-page a.btn--big { padding: 12px 24px; font-size: 15px; align-self: flex-start; }
 .g-facts { margin: 0; display: grid; gap: 12px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
 .g-facts dt { font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -32,7 +30,7 @@
 .g-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
 .g-tags li { padding: 3px 10px; border-radius: 999px; background: #f1f5f9; font-size: 12px; color: #334155; }
 /* Cột chữ giữ ít nhất 288px để nút Dùng mẫu này không bị cắt; thiếu chỗ thì cột điện thoại co lại (S422). */
-.g-show { display: grid; grid-template-columns: minmax(0, 460px) minmax(288px, 1fr); gap: 56px; align-items: center; }
+.g-show { display: grid; grid-template-columns: minmax(0, 460px) minmax(288px, 1fr); gap: 56px; align-items: start; }
 .g-show__info { display: flex; flex-direction: column; gap: 14px; max-width: 520px; }
 .g-show__info .g-ind { margin: 0; font-size: 13px; color: var(--primary); }
 .g-show__info h1 { margin: 0; font-size: 36px; line-height: 1.2; }
@@ -74,15 +72,6 @@
 }
 @media (max-width: 640px) {
   .g-wrap { padding: 20px 16px 40px; gap: 16px; }
-  .g-top { position: relative; gap: 8px; padding: 0 16px; }
-  .g-top .btn { white-space: nowrap; }
-  /* Đầu trang hẹp: nút ngôn ngữ chỉ còn quả địa cầu, menu bám mép phải trang để không bị cắt. */
-  .g-top .locale-pick { position: static; }
-  .g-top .locale-pick__btn { width: 44px; padding: 0; justify-content: center; }
-  .g-top .locale-pick__code { display: none; }
-  .g-top .locale-pick__menu { right: 16px; }
-  .g-page .g-top a.btn--ghost { display: none; }
-  .g-top .product-brand { font-size: 14px; }
   .g-wrap h1:not(.blk-header__title) { font-size: 22px; }
   .g-filters { position: static; }
   .g-filters input.g-search { width: 100%; }
@@ -91,10 +80,19 @@
   .g-show__info h1 { font-size: 26px; }
   .g-page a.g-show__use { align-self: stretch; }
 }
+/* Trang công khai: nội dung thẳng hàng với header chung; chữ giữ cỡ như trong khung quản trị để hình mẫu trên điện thoại không đổi (S573). */
+.lp-frame .g-page { font-size: 14px; line-height: 1.5; overflow-wrap: normal; }
+.lp-frame .g-wrap { max-width: none; width: min(1120px, 100% - 32px); padding-inline: 0; }
+.lp-frame .g-filters { top: calc(var(--topbar-h) + 1px); }
+/* Thanh lọc bám ngay dưới header: header đứng yên, không thu thành viên nổi, để ảnh mẫu không thò ra phía trên thanh lọc. */
+@media (min-width: 641px) {
+  .lp-frame:has(.g-filters) .lp-top--float { background: var(--surface); border-color: var(--lp-line); pointer-events: auto; }
+  .lp-frame:has(.g-filters) .lp-top--float .lp-top__row { width: min(1120px, 100% - 32px); min-height: var(--topbar-h); margin-block: 0; padding-inline: 0; border-color: transparent; border-radius: 0; background: none; backdrop-filter: none; box-shadow: none; }
+}
 /* Kho mẫu trong khung quản trị: khung đã có lề và nền, nên bỏ lề riêng của trang công khai. */
 .g-page--shell .g-wrap { max-width: none; margin: 0; padding: 0; }
 /* Thanh bên đã chiếm chỗ nên hai cột đứng gần nhau hơn (S422). */
-.g-page--shell .g-show { column-gap: 40px; align-items: start; }
+.g-page--shell .g-show { column-gap: 40px; }
 .g-page--shell .g-show__info { gap: 10px; }
 .g-page--shell .g-show__info h1 { font-size: 28px; }
 .g-page--shell .g-price { font-size: 16px; }
@@ -108,8 +106,4 @@
   .g-chips .tabs button { height: 44px; padding: 0 16px; }
   .g-filters input.g-search { height: 44px; }
   .g-empty .btn { min-height: 44px; }
-}
-@media (max-width: 374px) {
-  /* Máy rất hẹp: chỉ còn hình logo, tên vẫn đọc được bằng trình đọc màn hình. */
-  .g-top:has(.locale-pick) .product-brand > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

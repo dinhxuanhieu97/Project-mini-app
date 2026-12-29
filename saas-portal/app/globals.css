@@ -29,9 +29,8 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); 
 .auth__row .auth__forgot { align-self: center; margin-top: 0; padding: 10px 0; }
 .auth__remember { min-height: 44px; cursor: pointer; }
 .auth__remember input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
-.auth .product-brand { align-self: center; }
-/* Đang hỏi đã đăng nhập chưa (S471): giữ nguyên chỗ, chỉ hiện logo. */
-.auth--checking > :not(.product-brand) { visibility: hidden; }
+/* Giữ các ô đã điền trong form khi hỏi phiên (S471). */
+.auth--checking > :not(.loading) { visibility: hidden; }
 .auth__email { overflow-wrap: anywhere; }
 .auth__or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; margin-top: 4px; }
 .auth__or::before, .auth__or::after { content: ''; flex: 1; border-top: 1px solid var(--line-strong); }
@@ -41,11 +40,6 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); 
 .btn-social:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .btn-social:disabled { opacity: 0.55; cursor: default; }
 .auth__switch { margin: 0; text-align: center; }
-.locale-switch { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
-.locale-switch button { min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; }
-.locale-switch button:hover { color: var(--text); }
-.locale-switch button[aria-pressed='true'] { color: var(--text); font-weight: 700; }
-.locale-switch button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .auth__switch button { font: inherit; font-weight: 700; color: var(--primary); background: none; border: 0; padding: 12px 4px; cursor: pointer; text-decoration: underline; }
 .signin-list { list-style: none; margin: 0; padding: 0; }
 .signin-list__row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -858,7 +852,6 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .legal h2 { font-size: 16px; margin: 12px 0 4px; }
 .legal p, .legal ul { margin: 0 0 6px; }
 .legal ul { padding-left: 20px; }
-.legal__links { margin-top: 12px; font-size: 14px; }
 .legal-notice { font-size: 13px; margin: 0; }
 
 /* Công tắc bật/tắt (role="switch"): 44×24, vùng bấm ≥ 44px nhờ padding của hàng. */

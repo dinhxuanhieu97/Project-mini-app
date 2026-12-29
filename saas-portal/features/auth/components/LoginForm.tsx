@@ -3,13 +3,13 @@ import Link from 'next/link';
 import { InputIcon } from '../../../components/ui/InputIcon';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
-import { ProductBrand } from '../../../components/ui/ProductBrand';
+import { Loading } from '../../../components/ui/Loading';
 import { ErrorBox } from '../../../components/ui/ui';
 import { ApiFail, api } from '../../../lib/client';
 import { fetchSignedIn } from '../../templates/lib/signed-in';
 import { afterLogin } from '../../templates/lib/templates';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
-import { LocaleSwitch } from '../../../components/ui/LocaleSwitch';
+import { LOCALE_CHANGE } from '../../../components/ui/LocalePicker';
 import { LegalNotice } from '../../../components/ui/LegalNotice';
 import { LOGIN_DRAFT_KEY, LOGIN_EMAIL_KEY } from '../../../lib/session-keys';
 import { SocialButtons } from './SocialButtons';
@@ -20,10 +20,11 @@ import { watchSignedIn } from '../lib/watch-signed-in';
 /** Đã đăng nhập xong hoặc đang có phiên: về nơi `tiep` chỉ, địa chỉ lạ thì về Tổng quan. */
 const enter = () => window.location.replace(afterLogin(new URLSearchParams(window.location.search).get('tiep')));
 
-export function LoginForm({ providers }: { providers: Provider[] }) {
+/** `register`: địa chỉ có `?che-do=dang-ky`. Nhận từ máy chủ để vẽ đúng dạng ngay, không vẽ Đăng nhập rồi đổi làm trang nhảy. */
+export function LoginForm({ providers, register = false }: { providers: Provider[]; register?: boolean }) {
   const t = useTranslations('auth');
   const ex = useTranslations('common.example');
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register'>(register ? 'register' : 'login');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   /** Tài khoản đã bật 2FA: mật khẩu đúng thì hỏi thêm mã (API trả OTP_REQUIRED). */
@@ -32,7 +33,7 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
   const [draft, setDraft] = useState<LoginDraft>();
   const form = useRef<HTMLFormElement>(null);
   const email = useRef<HTMLInputElement>(null);
-  /** Đang hỏi phiên đăng nhập: chỉ hiện logo, để người đã đăng nhập không thấy form nháy qua. */
+  /** Đang hỏi phiên đăng nhập: giữ nguyên chỗ của các ô nhập, để người đã đăng nhập không thấy form nháy qua. */
   const [checking, setChecking] = useState(true);
 
   useEffect(
@@ -52,7 +53,6 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
 
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (url.searchParams.get('che-do') === 'dang-ky') setMode('register');
     const code = url.searchParams.get('loi');
     if (code) {
       // Người dùng tự bấm Hủy ở Google, Facebook thì không báo gì: đó không phải lỗi.
@@ -74,7 +74,12 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
     if (saved && email.current && !email.current.value) email.current.value = saved;
   }, [t]);
 
-  const keepDraft = () => form.current && sessionStorage.setItem(LOGIN_DRAFT_KEY, JSON.stringify(draftOf(mode, remember, new FormData(form.current))));
+  // Nút ngôn ngữ nằm ở header: cất chữ đang gõ trước khi trang tải lại.
+  useEffect(() => {
+    const keep = () => form.current && sessionStorage.setItem(LOGIN_DRAFT_KEY, JSON.stringify(draftOf(mode, remember, new FormData(form.current))));
+    window.addEventListener(LOCALE_CHANGE, keep);
+    return () => window.removeEventListener(LOCALE_CHANGE, keep);
+  }, [mode, remember]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -96,7 +101,7 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
   return (
     <div className="center">
       <form ref={form} className={checking ? 'card auth auth--checking' : 'card auth'} onSubmit={submit} method="post">
-        <ProductBrand />
+        {checking && <Loading count={0} />}
         <h1>{t(mode === 'login' ? 'signIn' : 'createShop')}</h1>
         {mode === 'register' && (
           <>
@@ -168,7 +173,6 @@ export function LoginForm({ providers }: { providers: Provider[] }) {
         <Link className="auth__gallery" href="/kho-mau">
           {t('login.templates')}
         </Link>
-        <LocaleSwitch keep={keepDraft} />
       </form>
     </div>
   );

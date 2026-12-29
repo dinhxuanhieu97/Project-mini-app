@@ -1,26 +1,22 @@
 'use client';
 import { retryImages } from '@saas/blocks';
-import Link from 'next/link';
 import { useEffect, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
-import { ProductBrand } from '../../../components/ui/ProductBrand';
 import { Shell } from '../../../components/layout/Shell';
-import { GalleryNav } from './GalleryNav';
 import { useSignedIn } from './useSignedIn';
 
 /**
  * Khung của Kho mẫu. Đã đăng nhập: nằm trong khung quản trị (thanh bên, đầu trang) như các trang còn lại.
- * Khách chưa đăng nhập: giữ trang công khai với đầu trang riêng.
+ * Khách chưa đăng nhập: `guest`, trang công khai có header và footer chung (S573).
  * Hỏi phiên qua `useSignedIn` (xem `lib/signed-in.ts`): khách vẫn phải ở lại Kho mẫu.
+ * `hint`: máy có dấu đăng nhập. Không có dấu thì hiện trang khách ngay, khỏi chờ hỏi phiên.
  */
-/** `homeUrl`: logo ở đầu trang công khai về trang giới thiệu (S330); chưa cấu hình thì về `/kho-mau`. */
-export function GalleryFrame({ children, homeUrl }: { children: ReactNode; homeUrl: string }) {
+export function GalleryFrame({ children, guest, hint }: { children: ReactNode; guest: ReactNode; hint: boolean }) {
   const t = useTranslations('templates');
   /** undefined = đang hỏi. */
   const signedIn = useSignedIn();
   useEffect(() => retryImages(document), []);
 
-  if (signedIn === undefined) return <div className="g-page"><div className="g-wrap"><div className="g-skel" style={{ height: 420 }} aria-label={t('loading')} /></div></div>;
   if (signedIn) {
     return (
       <Shell>
@@ -30,21 +26,6 @@ export function GalleryFrame({ children, homeUrl }: { children: ReactNode; homeU
       </Shell>
     );
   }
-  return (
-    <div className="g-page">
-      <header className="g-top">
-        {homeUrl.startsWith('/') ? (
-          <Link className="g-home" href={homeUrl}>
-            <ProductBrand />
-          </Link>
-        ) : (
-          <a className="g-home" href={homeUrl} aria-label={t('home')}>
-            <ProductBrand />
-          </a>
-        )}
-        <GalleryNav signedIn={signedIn} />
-      </header>
-      <main className="g-wrap">{children}</main>
-    </div>
-  );
+  if (signedIn === undefined && hint) return <div className="g-page"><div className="g-wrap"><div className="g-skel" style={{ height: 420 }} aria-label={t('loading')} /></div></div>;
+  return guest;
 }
