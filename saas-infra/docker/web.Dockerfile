@@ -10,6 +10,9 @@ COPY saas-web/package.json saas-web/
 RUN pnpm install --frozen-lockfile --filter web...
 COPY saas-shared/ui saas-shared/ui
 COPY saas-web saas-web
+# Ngôn ngữ mở thêm ngoài tiếng Việt, ghi cứng vào bản tĩnh. Tắt: --build-arg NEXT_PUBLIC_WEB_LOCALES=vi
+ARG NEXT_PUBLIC_WEB_LOCALES=en,zh-CN
+ENV NEXT_PUBLIC_WEB_LOCALES=$NEXT_PUBLIC_WEB_LOCALES
 RUN pnpm --filter web build
 
 FROM nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
