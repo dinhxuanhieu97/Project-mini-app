@@ -185,6 +185,8 @@ test('màn chờ hiện lúc mở trang rồi tự tắt, không hiện ở tran
 });
 
 test('khối hiện dần khi cuộn tới, hết trang không còn khối ẩn', async ({ page }) => {
+  // Quét hết trang từng 300px, mỗi bước chờ hai khung hình: máy CI chậm cần hơn 30 giây.
+  test.slow();
   await openHome(page);
   const title = page.getByRole('heading', { name: 'Bốn bước để có cửa hàng' });
   await expect(title).toHaveCSS('opacity', '0');
