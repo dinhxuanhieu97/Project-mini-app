@@ -27,7 +27,7 @@ export function buildNotices(history: NoticeHistoryItem[], text: NoticeText, pla
   const t = text.alerts;
   const items: PortalNotice[] = [];
   if (plan) {
-    items.push({ id: `plan:${plan.tone}:${plan.text}`, title: t(plan.tone === 'error' ? 'notice.planExpired' : 'notice.planExpiring'), detail: plan.text, href: '/usage', tone: plan.tone });
+    items.push({ id: `plan:${plan.tone}:${plan.text}`, title: t(plan.tone === 'error' ? 'notice.planExpired' : 'notice.planExpiring'), detail: plan.text, href: '/addons', tone: plan.tone });
   }
   for (const item of history) {
     const notice = item.kind === 'feedback'

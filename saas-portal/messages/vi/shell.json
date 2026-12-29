@@ -67,7 +67,7 @@
   "more": "Thêm",
   "moreWaiting": "Thêm, {n} việc chờ",
   "firstSteps": "Xem các bước bắt đầu",
-  "seeUsage": "Xem tài nguyên",
+  "seePlan": "Xem gói",
   "staffNote": "Vai trò Nhân viên xử lý được đơn hàng; các phần khác chỉ xem.",
   "noShop": "Tài khoản chưa thuộc cửa hàng nào. <create>Tạo cửa hàng từ Kho mẫu</create>, hoặc nhờ chủ cửa hàng gửi lời mời vào email của bạn.",
   "noShopRestore": "Vừa xóa nhầm? <restore>Khôi phục cửa hàng</restore>.",
