@@ -3,7 +3,7 @@ import { DEFAULT_FEEDBACK_TOPICS, type FeedbackSettings, type FeedbackStatus, ty
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
-import { ApiFail, api } from '../../../lib/client';
+import { ApiFail, api, FEATURES_CHANGED } from '../../../lib/client';
 import { useUnsaved } from '../../../lib/useUnsaved';
 import { confirmDiscard } from '../../../lib/dirty';
 import type { ListState } from '../../../lib/pagination';
@@ -359,6 +359,7 @@ export function Feedback() {
   const changed = async (next: ManageFeedback) => {
     setOpened(next);
     list.setData((p) => p && { ...p, items: p.items.map((o) => (o.id === next.id ? next : o)) });
+    if (!features.feedback) window.dispatchEvent(new Event(FEATURES_CHANGED));
     feedChanged(FEEDBACK_SUMMARY_URL);
     await reload();
   };

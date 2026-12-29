@@ -17,6 +17,15 @@
     "about": "无需编程，即可搭建销售和预约用的 Mini App。",
     "copyright": "© {year} Mini App Portal"
   },
+  "lock": {
+    "stock": "跟踪库存",
+    "product_csv": "从 Excel 添加商品",
+    "customers_export": "下载客户名单",
+    "label": "{name}（已锁定）",
+    "plan": "此功能适用于更高级的套餐。",
+    "admin": "您的店铺或账号已停用此功能。如需重新启用，请联系支持团队。",
+    "soon": "即将推出"
+  },
   "featureOff": {
     "bookings": "预约已关闭。您仍可查看和处理已有预约。",
     "feedback": "已暂停接收新反馈。您仍可回复已有反馈。",

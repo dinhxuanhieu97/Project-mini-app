@@ -10,6 +10,7 @@ function renderCard(role: 'OWNER' | 'STAFF') {
   jest.mocked(useShop).mockReturnValue({
     shop: { id: 'shop-id', appId: 'app-id', name: 'Cửa hàng thử', role },
     features: FEATURES,
+    lockReasons: {},
     canEdit: role === 'OWNER',
     isManager: role === 'OWNER',
     userId: 'user-id',

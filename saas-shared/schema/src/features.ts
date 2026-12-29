@@ -12,6 +12,8 @@ export const FEATURES = {
 
 export type FeatureKey = keyof typeof FEATURES;
 export type FeatureFlags = Record<FeatureKey, boolean>;
+export type FeatureLockReason = 'plan' | 'admin';
+export type FeatureLockReasons = Partial<Record<FeatureKey, FeatureLockReason>>;
 export type FeatureDecisions = Record<FeatureKey, {
   enabled: boolean;
   source: 'shop' | 'user' | 'plan' | 'default';

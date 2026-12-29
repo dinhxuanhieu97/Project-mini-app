@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 
 const PATHS = {
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',
   up: 'M12 19V5m0 0-6 6m6-6 6 6',
   down: 'M12 5v14m0 0 6-6m-6 6-6-6',
   chevron: 'm6 9 6 6 6-6',

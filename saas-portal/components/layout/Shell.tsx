@@ -1,5 +1,5 @@
 'use client';
-import { FEATURES, type FeatureFlags, type FeatureKey } from '@saas/schema';
+import { FEATURES, type FeatureFlags, type FeatureLockReasons } from '@saas/schema';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent, type SyntheticEvent } from 'react';
@@ -19,12 +19,14 @@ import { NotificationBell } from '../../features/alerts/components/NotificationB
 import { useNotices } from '../../features/alerts/components/useNotices';
 import { menuCount } from '../../features/alerts/lib/notifications';
 import { CountBadge } from '../ui/CountBadge';
-import { planNotice, type PlanInfo, type UsageSummary } from '../../features/entitlements/lib/usage';
+import { planNotice, type UsageSummary } from '../../features/entitlements/lib/usage';
 import { ErrorBox, StatusNotice } from '../ui/ui';
 import { Loading } from '../ui/Loading';
 import { LocaleMenuItems, LocalePicker } from '../ui/LocalePicker';
 import { LocaleFlag } from '../ui/LocaleFlag';
 import { NavIcon } from '../ui/NavIcon';
+import { LockedButton, LockNotice } from '../../features/entitlements/components/FeatureLock';
+import { featurePage, menuLock, type FeaturePage } from '../../features/entitlements/lib/locks';
 import { COMING_SOON } from '../../features/coming-soon/lib/catalog';
 
 export interface ShopInfo {
@@ -42,18 +44,18 @@ interface Me {
  * `canEdit`: được sửa nội dung (không phải STAFF, gói chưa hết hạn, chủ shop đã bật 2FA). `isManager`: OWNER/ADMIN, kể cả khi bị khóa.
  * `userId`, `userEmail`: tài khoản đang đăng nhập.
  */
-const ShopContext = createContext<{ features: FeatureFlags; shop: ShopInfo; canEdit: boolean; isManager: boolean; userId: string; userEmail: string; emailVerified: boolean; renameShop: (name: string) => void } | null>(null);
+const ShopContext = createContext<{ features: FeatureFlags; lockReasons: FeatureLockReasons; shop: ShopInfo; canEdit: boolean; isManager: boolean; userId: string; userEmail: string; emailVerified: boolean; renameShop: (name: string) => void } | null>(null);
 export function useShop() {
   const v = useContext(ShopContext);
   if (!v) throw new Error('useShop phải nằm trong Shell');
   return v;
 }
 
-/** Câu giải thích khi đội nền tảng đã tắt một tính năng của cửa hàng. */
-export function FeatureOff({ name }: { name: FeatureKey }) {
-  const { features } = useShop();
+/** Khi mở bằng địa chỉ cũ, vẫn xem được dữ liệu và biết vì sao không thể tạo mới. */
+export function FeatureOff({ name }: { name: FeaturePage }) {
+  const { features, lockReasons } = useShop();
   const t = useTranslations('common.featureOff');
-  return features[name] ? null : <p className="alert" role="status">{t(name)}</p>;
+  return features[name] ? null : <LockNotice key={lockReasons[name]} reason={lockReasons[name]}>{t(name)}</LockNotice>;
 }
 
 /** Trang vừa có trong khung quản trị vừa có bản công khai (Kho mẫu) hỏi trước khi dùng `useShop`. */
@@ -372,7 +374,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!drawer && !account && !shopMenu && !sideMenu) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || (e.target instanceof Element && e.target.closest('dialog[open]'))) return;
       if (account) accountRef.current?.querySelector<HTMLButtonElement>('.account__btn')?.focus();
       if (shopMenu) shopRef.current?.querySelector<HTMLButtonElement>('.shop-pick__btn')?.focus();
       setDrawer(false);
@@ -404,7 +406,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const signedIn = !!me;
   useLayoutEffect(() => {
     const reveal = () =>
-      document.querySelectorAll<HTMLElement>('.side nav a[aria-current="page"]').forEach((item) => {
+      document.querySelectorAll<HTMLElement>('.side nav [aria-current="page"]').forEach((item) => {
         const nav = item.closest('nav')!;
         if (!nav.clientHeight) return;
         const { top, bottom } = nav.getBoundingClientRect();
@@ -450,7 +452,7 @@ export function Shell({ children }: { children: ReactNode }) {
       .catch(setError);
   }, []);
 
-  const [usage, setUsage] = useState<{ id: string; plan: PlanInfo; features: FeatureFlags }>();
+  const [usage, setUsage] = useState<{ id: string } & Pick<UsageSummary, 'plan' | 'features' | 'pending' | 'lockReasons'>>();
   const [usageFallbackId, setUsageFallbackId] = useState<string>();
   useEffect(() => {
     if (!shopId) return;
@@ -459,11 +461,15 @@ export function Shell({ children }: { children: ReactNode }) {
     setUsageFallbackId(undefined);
     const fallback = () => { if (active) setUsageFallbackId(shopId); };
     const timer = setTimeout(fallback, 5_000);
+    let latest = 0;
     const load = () => {
+      const request = ++latest;
       api<UsageSummary>('/api/proxy/manage/entitlements/summary', { merchantId: shopId })
-        .then(s => { if (active) setUsage({ id: shopId, plan: s.plan, features: s.features ?? FEATURES }); })
-        .catch(fallback)
-        .finally(() => clearTimeout(timer));
+        .then(({ plan, features, pending, lockReasons }) => {
+          if (active && request === latest) setUsage({ id: shopId, plan, features, pending, lockReasons });
+        })
+        .catch(() => { if (request === latest) fallback(); })
+        .finally(() => { if (request === latest) clearTimeout(timer); });
     };
     load();
     window.addEventListener('focus', load);
@@ -536,8 +542,11 @@ export function Shell({ children }: { children: ReactNode }) {
     );
   const shop = me.merchants.find((s) => s.id === shopId);
 
-  const groups: NavGroup[] = NAV_GROUPS;
-  const allNav = groups.map((g) => ({ key: g.title, title: g.title && t(g.title), items: g.items.map((n) => ({ href: n.href, label: t(n.label), hidden: n.hidden })) }));
+  const allNav = NAV_GROUPS.map((g) => ({
+    key: g.title,
+    title: g.title && t(g.title),
+    items: g.items.map((n) => ({ ...n, label: t(n.label), lock: menuLock(n.href, own), checking: checkingPlan && !!featurePage(n.href) })),
+  }));
   const flatNav = allNav.flatMap((g) => g.items.map((n) => ({ ...n, group: g.title })));
   const current = flatNav.find((n) => n.href === path) ?? flatNav.find((n) => isActive(n.href, path));
   const shopName = shop?.name ?? 'Mini App Portal';
@@ -563,6 +572,12 @@ export function Shell({ children }: { children: ReactNode }) {
         {allNav.map((g) => {
           const open = !g.key || !closed.includes(g.key);
           const count = g.items.reduce((sum, n) => sum + (waiting[n.href]?.count ?? 0), 0);
+          // Trang chưa làm xong: chỉ còn tiêu đề khóa, không xổ ra; bấm thì báo “Sắp ra mắt” (S589).
+          if (g.key === 'group.soon') return (
+            <div key={g.key} className="side__group">
+              <LockedButton label={g.title!} reason="soon" className="side__group-title"><span>{g.title}</span></LockedButton>
+            </div>
+          );
           return (
             <div key={g.key ?? 'main'} className={`side__group${open ? '' : ' side__group--closed'}`}>
               {g.key && (
@@ -582,16 +597,23 @@ export function Shell({ children }: { children: ReactNode }) {
                 <div>
                   {g.items.filter((n) => !n.hidden).map((n) => {
                     const w = waiting[n.href];
+                    const active = isActive(n.href, path) && current?.href === n.href;
+                    const content = <><NavIcon href={n.href} /><span className="side__label">{n.label}</span></>;
+                    if (n.lock) return (
+                      <LockedButton key={n.href} label={n.label} reason={n.lock} current={active} className="side__locked">
+                        {content}
+                      </LockedButton>
+                    );
                     return (
                       <Link
                         key={n.href}
                         href={n.href}
+                        inert={n.checking}
                         data-label={n.label}
                         aria-label={w?.count ? `${n.label}${format.comma}${w.label}` : n.label}
-                        aria-current={isActive(n.href, path) && current?.href === n.href ? 'page' : undefined}
+                        aria-current={active ? 'page' : undefined}
                       >
-                        <NavIcon href={n.href} />
-                        <span className="side__label">{n.label}</span>
+                        {content}
                         <CountBadge count={w?.count ?? 0} className="nav-count" />
                       </Link>
                     );
@@ -795,7 +817,7 @@ export function Shell({ children }: { children: ReactNode }) {
           // key theo shop: đổi cửa hàng thì dựng lại toàn bộ trang, không lẫn dữ liệu.
           <ShopContext.Provider
             key={shop.id}
-            value={{ features: own?.features ?? FEATURES, shop, canEdit: shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, userEmail: me.user.email, emailVerified: me.user.emailVerified !== false, renameShop: (name) => setMe({ ...me, merchants: me.merchants.map((m) => (m.id === shop.id ? { ...m, name } : m)) }) }}
+            value={{ features: own?.features ?? FEATURES, lockReasons: own?.lockReasons ?? {}, shop, canEdit: shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, userEmail: me.user.email, emailVerified: me.user.emailVerified !== false, renameShop: (name) => setMe({ ...me, merchants: me.merchants.map((m) => (m.id === shop.id ? { ...m, name } : m)) }) }}
           >
             {notice && (
               <div className={`alert flash ${notice.tone === 'error' ? 'alert--error' : ''}`} role="status">
@@ -824,13 +846,20 @@ export function Shell({ children }: { children: ReactNode }) {
       </main>
       {!drawer && (
         <nav className="bottom-nav" aria-label={t('menuQuick')}>
-          {quick.map((n) => (
-            <Link key={n.href} href={n.href} aria-current={isActive(n.href, path) && current?.href === n.href ? 'page' : undefined}>
-              <NavIcon href={n.href} />
-              <span>{n.label}</span>
-              {!!waiting[n.href]?.count && <b className="nav-dot" aria-label={waiting[n.href]!.label} />}
-            </Link>
-          ))}
+          {quick.map((n) => {
+            const active = isActive(n.href, path) && current?.href === n.href;
+            const content = <><NavIcon href={n.href} /><span>{n.label}</span></>;
+            return n.lock ? (
+              <LockedButton key={n.href} label={n.label} reason={n.lock} current={active} className="bottom-nav__locked">
+                {content}
+              </LockedButton>
+            ) : (
+              <Link key={n.href} href={n.href} inert={n.checking} aria-current={active ? 'page' : undefined}>
+                {content}
+                {!!waiting[n.href]?.count && <b className="nav-dot" aria-label={waiting[n.href]!.label} />}
+              </Link>
+            );
+          })}
           <button type="button" aria-haspopup="dialog" onClick={openDrawer} aria-label={moreCount ? t('moreWaiting', { n: moreCount }) : t('more')}>
             <Icon d={ICON.more} size={20} />
             <span>{t('more')}</span>

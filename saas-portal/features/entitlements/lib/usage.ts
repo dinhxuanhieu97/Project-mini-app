@@ -1,4 +1,4 @@
-import type { FeatureFlags } from '@saas/schema';
+import type { FeatureFlags, FeatureKey, FeatureLockReasons } from '@saas/schema';
 import type { Format } from '../../../lib/i18n/format';
 import type { T } from '../../../lib/i18n/messages';
 
@@ -31,6 +31,8 @@ export interface PlanInfo {
 }
 export interface UsageSummary {
   features?: FeatureFlags;
+  pending?: FeatureKey[];
+  lockReasons?: FeatureLockReasons;
   plan: PlanInfo;
   limits: UsageRow[];
   grants: GrantRow[];

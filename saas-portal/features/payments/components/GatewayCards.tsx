@@ -1,5 +1,6 @@
 'use client';
-import { FeatureOff, useShop } from '../../../components/layout/Shell';
+import { useShop } from '../../../components/layout/Shell';
+import { LockedButton } from '../../entitlements/components/FeatureLock';
 import { GATEWAY_LABELS, GATEWAY_PROVIDERS, type GatewayList, type GatewayProvider } from '@saas/schema';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
@@ -17,11 +18,12 @@ const FORMS = {
   momo: { steps: ['step1', 'step2', 'step3', 'step4'], publicField: 'partnerCode', example: 'partnerCodeExample', numeric: false, maxLength: 50, secrets: ['accessKey', 'secretKey'] },
 } as const satisfies Record<GatewayProvider, object>;
 
-/** Các cổng nhận tiền của cửa hàng. Cổng nền tảng chưa mở và shop chưa từng nối thì không hiện. */
+/** Các cổng nhận tiền của cửa hàng. Khi bị khóa, vẫn hiện từng cổng để giải thích và cho ngừng kết nối cũ. */
 export function GatewayCards({ merchantId, isOwner }: { merchantId: string; isOwner: boolean }) {
   const [data, setData] = useState<GatewayList>();
   const [error, setError] = useState<unknown>();
   const t = useTranslations('payments.gateway');
+  const { features } = useShop();
 
   const load = useCallback(() => {
     setError(undefined);
@@ -30,11 +32,10 @@ export function GatewayCards({ merchantId, isOwner }: { merchantId: string; isOw
   useEffect(load, [load]);
 
   if (!data) return error ? <LoadError error={error} onRetry={load} /> : <p>{t('loading')}</p>;
-  const shown = GATEWAY_PROVIDERS.filter((p) => data.available.includes(p) || data.gateways.some((g) => g.provider === p));
+  const shown = GATEWAY_PROVIDERS.filter((p) => !features.wallet_gateways || data.available.includes(p) || data.gateways.some((g) => g.provider === p));
   if (!shown.length) return null;
   return (
     <div className="stack">
-      <FeatureOff name="wallet_gateways" />
       {shown.map((p) => (
         <GatewayCard key={p} provider={p} data={data} onData={setData} merchantId={merchantId} isOwner={isOwner} />
       ))}
@@ -44,7 +45,7 @@ export function GatewayCards({ merchantId, isOwner }: { merchantId: string; isOw
 
 /** Nối một cổng. Khóa chỉ gửi đi, không bao giờ hiện lại. */
 function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider: GatewayProvider; data: GatewayList; onData: (d: GatewayList) => void; merchantId: string; isOwner: boolean }) {
-  const { features } = useShop();
+  const { features, lockReasons } = useShop();
   const [mode, setMode] = useState<'view' | 'edit' | 'stop'>('view');
   const [error, setError] = useState<unknown>();
   const [done, setDone] = useState<string>();
@@ -90,7 +91,10 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
   }
 
   const linked = data.gateways.find((g) => g.provider === provider);
-  const editing = isOwner && mode === 'edit';
+  const editing = features.wallet_gateways && isOwner && mode === 'edit';
+  useEffect(() => {
+    if (!features.wallet_gateways && mode === 'edit') open('view');
+  }, [features.wallet_gateways, mode]);
   const labels = { ...Object.fromEntries([form.publicField, ...form.secrets].map((k) => [k, text(k)])), password: t('password') };
   const password = (
     <label className="field">
@@ -173,6 +177,11 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
         </form>
       )}
 
+      {!features.wallet_gateways && mode !== 'stop' && (
+        <div className="actions">
+          <LockedButton label={linked ? t('title', { name }) : t('connect', { name })} reason={lockReasons.wallet_gateways} />
+        </div>
+      )}
       {features.wallet_gateways && isOwner && !linked && mode === 'view' && (
         <div className="actions">
           <button type="button" className="btn" onClick={() => open('edit')}>

@@ -7,7 +7,7 @@ import { FilterTabs } from '../../../components/ui/FilterTabs';
 import { Loading } from '../../../components/ui/Loading';
 import { Pagination } from '../../../components/ui/Pagination';
 import { LoadError, ErrorBox, StatusNotice } from '../../../components/ui/ui';
-import { api } from '../../../lib/client';
+import { api, FEATURES_CHANGED } from '../../../lib/client';
 import { useFormat } from '../../../lib/i18n/provider';
 import type { ListState } from '../../../lib/pagination';
 import { usePagedList } from '../../../lib/usePagedList';
@@ -57,6 +57,7 @@ export function Vouchers() {
           list.comeBack();
         }}
         onDone={(kind, v) => {
+          if (!features.vouchers) window.dispatchEvent(new Event(FEATURES_CHANGED));
           setMode({ kind: 'list' });
           setNotice(t(`notice.${kind}`, { code: v.code }));
           // Mã mới có thể không thuộc tab đang xem: về Tất cả, trang 1, nơi nó đứng đầu.

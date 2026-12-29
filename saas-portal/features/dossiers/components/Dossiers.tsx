@@ -3,7 +3,7 @@ import { DOSSIER_STATUSES, type DossierImportResult, type DossierStatus, type Ma
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
-import { ApiFail, api } from '../../../lib/client';
+import { ApiFail, api, FEATURES_CHANGED } from '../../../lib/client';
 import { confirmDiscard } from '../../../lib/dirty';
 import { useFormat } from '../../../lib/i18n/provider';
 import type { ListState } from '../../../lib/pagination';
@@ -366,6 +366,7 @@ export function Dossiers() {
   useEffect(() => setSearch(q), [q]);
 
   const backToList = (message: string, added = false) => {
+    if (!features.dossiers) window.dispatchEvent(new Event(FEATURES_CHANGED));
     setMode({ kind: 'list' });
     setNotice(message);
     // Hồ sơ mới đứng đầu danh sách: về trang 1 để thấy ngay.
@@ -376,7 +377,7 @@ export function Dossiers() {
     }
   };
 
-  if (mode.kind === 'new' || mode.kind === 'edit') {
+  if ((features.dossiers && mode.kind === 'new') || mode.kind === 'edit') {
     return (
       <Editor
         key={mode.kind === 'edit' ? mode.dossier.id : 'new'}
@@ -420,7 +421,7 @@ export function Dossiers() {
         {t.rich('list.intro', { design: (c) => <Link href="/builder">{c}</Link> })}
       </p>}
       {notice && <StatusNotice onDismiss={() => setNotice(undefined)}>{notice}</StatusNotice>}
-      {mode.kind === 'import' && (
+      {features.dossiers && mode.kind === 'import' && (
         <ImportPanel merchantId={m} onClose={() => setMode({ kind: 'list' })} onImported={(r) => backToList(t('import.done', { summary: importSummary(r, t, content).replace(/^./, (c) => c.toLowerCase()) }), true)} />
       )}
       <form className="dossier-search" role="search" onSubmit={submitSearch}>
