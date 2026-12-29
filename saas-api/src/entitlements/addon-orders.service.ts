@@ -5,7 +5,7 @@ import type { AuthOptions } from '../auth/auth.service';
 import { AuthService } from '../auth/auth.service';
 import { ApiError, badRequest, emailNotVerified } from '../common/errors';
 import { DbService } from '../db/db.service';
-import { AUTH_OPTIONS } from '../tokens';
+import { AUTH_OPTIONS, PLANS_ON_SALE } from '../tokens';
 import { CREDIT_VND, WalletService, type TopupInfo } from '../wallet/wallet.service';
 import { addonGone } from './addons.service';
 
@@ -47,6 +47,7 @@ export class AddonOrdersService {
     private readonly auth: AuthService,
     private readonly wallet: WalletService,
     @Inject(AUTH_OPTIONS) private readonly authOpts: AuthOptions,
+    @Inject(PLANS_ON_SALE) private readonly plansOnSale: boolean,
   ) {}
 
   async open(merchantId: string, userId: string, key: string, body: unknown): Promise<AddonOrderOpened> {
@@ -54,6 +55,9 @@ export class AddonOrdersService {
     if (!input.success) throw badRequest('Giá tiện ích không hợp lệ');
     const verified = await this.auth.emailVerified(userId);
     return this.db.withMerchant(merchantId, async (c) => {
+      if (!this.plansOnSale && (await c.query('SELECT 1 FROM addons WHERE key = $1 AND plan_key IS NOT NULL', [key])).rowCount) {
+        throw new ApiError(HttpStatus.CONFLICT, 'PLANS_NOT_ON_SALE', 'Gói trả phí chưa mở bán. Vui lòng quay lại sau.');
+      }
       try {
         const r = await c.query('SELECT order_id, granted_until FROM addon_order_open($1, $2, $3, $4)', [
           key, input.data.priceCredit, this.authOpts.now?.() ?? new Date(), verified && this.wallet.topupOpen,
@@ -63,6 +67,7 @@ export class AddonOrdersService {
       } catch (e: any) {
         if (e?.code === 'P0002') throw addonGone();
         if (e?.code === 'CR005') throw new ApiError(HttpStatus.CONFLICT, 'PRICE_CHANGED', 'Giá tiện ích vừa thay đổi. Xem lại giá rồi bấm Mua lần nữa.');
+        if (e?.code === 'CR006') throw new ApiError(HttpStatus.CONFLICT, 'PLAN_TOO_FAR', 'Gói chỉ mua trước được tối đa 36 tháng tính từ hôm nay. Chọn thời hạn ngắn hơn, hoặc quay lại khi gói gần hết hạn.');
         if (e?.code === 'CR001') {
           if (!this.wallet.topupOpen) throw new ApiError(HttpStatus.CONFLICT, 'TOPUP_UNAVAILABLE', 'Nền tảng chưa mở nạp tiền nên chưa mua được tiện ích này. Vui lòng quay lại sau.');
           throw emailNotVerified('mua tiện ích');
