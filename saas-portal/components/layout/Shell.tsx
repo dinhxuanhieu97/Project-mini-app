@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocale, useTranslations } from 'use-intl';
-import { api } from '../../lib/client';
+import { api, FEATURES_CHANGED } from '../../lib/client';
 import type { T } from '../../lib/i18n/messages';
 import { useFormat, useOpenLocales } from '../../lib/i18n/provider';
 import { tabTitle } from '../../features/alerts/lib/alerts';
@@ -460,7 +460,8 @@ export function Shell({ children }: { children: ReactNode }) {
     };
     load();
     window.addEventListener('focus', load);
-    return () => { active = false; window.removeEventListener('focus', load); };
+    window.addEventListener(FEATURES_CHANGED, load);
+    return () => { active = false; window.removeEventListener('focus', load); window.removeEventListener(FEATURES_CHANGED, load); };
   }, [shopId]);
   const own = usage?.id === shopId ? usage : undefined;
   const plan = own?.plan;

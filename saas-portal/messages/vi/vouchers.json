@@ -41,6 +41,7 @@
     "period": "{from} tới {to}"
   },
   "empty": {
+    "off": "Chưa có mã giảm giá nào.",
     "all": "Chưa có mã giảm giá nào. Bấm Tạo mã giảm giá để làm mã đầu tiên, khách sẽ thấy ở trang Ưu đãi.",
     "running": "Không có mã nào đang chạy.",
     "upcoming": "Không có mã nào sắp chạy.",

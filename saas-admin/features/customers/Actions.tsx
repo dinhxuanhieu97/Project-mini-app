@@ -47,7 +47,7 @@ export function Actions({
   warning: (failed: boolean) => void;
 }) {
   const t = useTranslations('customers');
-  const { me } = useSession();
+  const { me, carry } = useSession();
   const router = useRouter();
   const [hasData, setHasData] = useState(false);
   const [action, open] = useState<Action>();
@@ -143,6 +143,7 @@ export function Actions({
                 if (error instanceof RequestError && error.code === 'MEMBER_HAS_DATA') setHasData(true);
                 throw error;
               }
+              carry();
               router.replace('/users');
               return t('memberDeleted', { email: user.email });
             }
@@ -159,9 +160,10 @@ export function Actions({
               return t(result.mailSent === false ? 'requestMailError' : action === 'editEmail' ? 'requested' : 'sent');
             }
             if (action === 'revoke' && item.id === me.id) location.replace('/login');
+            // Thao tác nào cũng ghi lịch sử hỗ trợ: tải lại trước khi báo xong (S558).
+            reload();
             if (action === 'send' || action === 'verify') return t('sent');
             if (action === 'revoke') return t('signedOut');
-            reload();
             return result.mailSent === false ? '' : t('saved');
           }}
         >

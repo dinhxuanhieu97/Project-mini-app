@@ -8,6 +8,8 @@ export const Portal = createContext('');
 export const Session = createContext<{
   me: Me;
   done: (message: string) => void;
+  /** Giữ câu báo qua lần chuyển trang kế, khi thao tác tự đưa người dùng sang trang khác. */
+  carry: () => void;
   /** Sửa hồ sơ đang giữ sau khi API đã lưu, để đầu trang và hộp xác nhận dùng giá trị mới ngay. */
   update: (fields: Partial<Me>) => void;
 } | null>(null);

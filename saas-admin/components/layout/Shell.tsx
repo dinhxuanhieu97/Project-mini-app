@@ -2,7 +2,7 @@
 import { useTranslations, useLocale } from 'use-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { Session, api, useData } from '../../lib/client';
 import { type Me, menuFor } from '../../lib/rules';
 import { Login } from '../../features/auth/Login';
@@ -69,9 +69,13 @@ export function Shell({ children }: { children: ReactNode }) {
     window.addEventListener('expired', end);
     return () => window.removeEventListener('expired', end);
   }, [me]);
+  const carried = useRef(false);
   useEffect(() => {
     drawer(false);
     bump((n) => n + 1);
+    // Câu báo nói về trang vừa rời: sang trang khác thì bỏ (S558).
+    if (carried.current) carried.current = false;
+    else notify('');
   }, [path]);
   if (error && !me) return <ErrorState error={error} reload={load} />;
   if (!me) return <Skeleton />;
@@ -139,6 +143,9 @@ export function Shell({ children }: { children: ReactNode }) {
         done: (text) => {
           notify(text);
           bump((n) => n + 1);
+        },
+        carry: () => {
+          carried.current = true;
         },
         update: (fields) => set((old) => old && { ...old, ...fields }),
       }}

@@ -91,6 +91,8 @@
     "done": "Đã nhập file: {summary}"
   },
   "list": {
+    "savedOff": "Đã lưu hồ sơ {code}. Tra cứu đang tắt nên người dân chưa tra được.",
+    "emptyOff": "Chưa có hồ sơ.",
     "intro": "Người dân tra hồ sơ trong Mini App bằng mã biên nhận và 4 số cuối điện thoại. Để người dân thấy chỗ tra, vào <design>Giao diện</design> thêm trang “Tra cứu hồ sơ” vào thanh dưới hoặc vào một nút ở trang chủ.",
     "added": "Đã thêm hồ sơ {code}. Người dân tra được ngay.",
     "saved": "Đã lưu hồ sơ {code}. Người dân tra được ngay.",

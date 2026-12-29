@@ -53,6 +53,7 @@
     "keyHidden": "Webhook 密钥只在生成时显示。丢失后请生成新密钥并在 SePay 上更新。"
   },
   "gateway": {
+    "off": "已关闭",
     "loading": "正在加载支付方式…",
     "title": "通过 {name} 收款",
     "ownerOnly": "仅店主可以修改。",

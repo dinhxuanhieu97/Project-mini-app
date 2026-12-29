@@ -1,5 +1,7 @@
 import { browserT } from './i18n/browser';
 
+export const FEATURES_CHANGED = 'saas:features-changed';
+
 /** Gọi API qua proxy của Portal. Token nằm trong cookie HttpOnly, mã ở trình duyệt không chạm tới. */
 export class ApiFail extends Error {
   constructor(
@@ -47,6 +49,8 @@ export async function api<T>(
   }
   if (!res.ok) {
     if (res.status === 401 && url.startsWith('/api/proxy/')) window.location.replace('/login');
+    // Tính năng vừa bị tắt trong lúc trang đang mở: khung đọc lại để ẩn đúng phần (S557).
+    if (body.code === 'FEATURE_DISABLED') window.dispatchEvent(new Event(FEATURES_CHANGED));
     throw new ApiFail(res.status, body.code ?? 'ERROR', failMessage(res.status, body) ?? browserT('errors')('status', { status: res.status }), body.issues);
   }
   // Yêu cầu ghi đã được máy chủ nhận: phải nhắc kiểm tra, không thì người dùng bấm lại và tạo trùng.

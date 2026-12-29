@@ -384,7 +384,7 @@ export function Dossiers() {
         dossier={mode.kind === 'edit' ? mode.dossier : undefined}
         manager={manager}
         onBack={() => { setMode({ kind: 'list' }); list.comeBack(); }}
-        onSaved={(d, created) => backToList(t(created ? 'list.added' : 'list.saved', { code: d.code }), created)}
+        onSaved={(d, created) => backToList(t(created ? 'list.added' : features.dossiers ? 'list.saved' : 'list.savedOff', { code: d.code }), created)}
         onDeleted={(d) => backToList(t('list.deleted', { code: d.code }))}
       />
     );
@@ -446,7 +446,7 @@ export function Dossiers() {
       ) : !page ? (
         <Loading label={t('list.loading')} />
       ) : !items.length ? (
-        <div className="card muted">{emptyDossiers(filter, q, t)}</div>
+        <div className="card muted">{!features.dossiers && !filter && !q ? t('list.emptyOff') : emptyDossiers(filter, q, t)}</div>
       ) : wide ? (
         <div className="card dossier__table" aria-busy={list.stale}>
           <table className="table">
