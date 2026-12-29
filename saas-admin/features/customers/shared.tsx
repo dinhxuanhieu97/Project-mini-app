@@ -76,16 +76,17 @@ export function Fact({ label, children }: { label: string; children: React.React
 }
 
 // Chỉ giữ điểm quay về trong vòng đời trang. Không đưa chuỗi tìm kiếm vào history hay bộ nhớ lâu dài.
-export const spots: Partial<Record<Kind, { actor: string; href: string; q: string; id: string }>> = {};
-export function Back({ kind, actor }: { kind: Kind; actor: string }) {
+export const spots: Partial<Record<Kind | 'miniapps', { actor: string; href: string; q: string; id: string }>> = {};
+export function Back({ kind, actor }: { kind: Kind | 'miniapps'; actor: string }) {
   const t = useTranslations('customers');
+  const miniapps = useTranslations('miniapps');
   const spot = spots[kind];
   return (
     <Link
       className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
       href={spot?.actor === actor ? spot.href : '/' + kind}
     >
-      ← {t(kind === 'users' ? 'returnUsers' : 'returnShops')}
+      ← {kind === 'miniapps' ? miniapps('back') : t(kind === 'users' ? 'returnUsers' : 'returnShops')}
     </Link>
   );
 }

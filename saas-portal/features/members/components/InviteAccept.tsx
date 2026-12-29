@@ -116,7 +116,7 @@ export function InviteAccept() {
             {t.rich('intro', { b: (text: ReactNode) => <strong>{text}</strong>, shop: preview.shopName, role: shell(`role.${preview.role}`), email: preview.email })}
           </p>
         )}
-        <ErrorBox error={error} />
+        <ErrorBox error={error} keep={!preview} />
 
         {preview && signedIn === preview.email && (
           <button type="button" className="btn" onClick={accept} disabled={busy}>

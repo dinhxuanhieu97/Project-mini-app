@@ -121,7 +121,7 @@ export function Overview({ runtimeUrl }: { runtimeUrl: string }) {
             setPreview((n) => n + 1);
           }}
         />
-        <ErrorBox error={error} />
+        <ErrorBox error={error} keep={!!conflict} />
         {conflict && (
           <button type="button" className="btn btn--ghost" onClick={async () => {
             setBusy(true);

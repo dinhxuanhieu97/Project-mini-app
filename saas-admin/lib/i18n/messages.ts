@@ -8,6 +8,7 @@ import viErrors from '../../messages/vi/errors.json';
 import viTopups from '../../messages/vi/topups.json';
 import viInvoices from '../../messages/vi/invoices.json';
 import viStaff from '../../messages/vi/staff.json';
+import viMiniapps from '../../messages/vi/miniapps.json';
 import viCustomers from '../../messages/vi/customers.json';
 import viAudit from '../../messages/vi/audit.json';
 import viCalendar from '../../messages/vi/calendar.json';
@@ -19,6 +20,7 @@ import enErrors from '../../messages/en/errors.json';
 import enTopups from '../../messages/en/topups.json';
 import enInvoices from '../../messages/en/invoices.json';
 import enStaff from '../../messages/en/staff.json';
+import enMiniapps from '../../messages/en/miniapps.json';
 import enCustomers from '../../messages/en/customers.json';
 import enAudit from '../../messages/en/audit.json';
 import enCalendar from '../../messages/en/calendar.json';
@@ -30,6 +32,7 @@ import zhErrors from '../../messages/zh-CN/errors.json';
 import zhTopups from '../../messages/zh-CN/topups.json';
 import zhInvoices from '../../messages/zh-CN/invoices.json';
 import zhStaff from '../../messages/zh-CN/staff.json';
+import zhMiniapps from '../../messages/zh-CN/miniapps.json';
 import zhCustomers from '../../messages/zh-CN/customers.json';
 import zhAudit from '../../messages/zh-CN/audit.json';
 import zhCalendar from '../../messages/zh-CN/calendar.json';
@@ -46,6 +49,7 @@ const messages = {
     staff: viStaff,
     audit: viAudit,
     customers: viCustomers,
+    miniapps: viMiniapps,
     calendar: viCalendar,
     account: viAccount,
   },
@@ -59,6 +63,7 @@ const messages = {
     staff: enStaff,
     audit: enAudit,
     customers: enCustomers,
+    miniapps: enMiniapps,
     calendar: enCalendar,
     account: enAccount,
   },
@@ -72,6 +77,7 @@ const messages = {
     staff: zhStaff,
     audit: zhAudit,
     customers: zhCustomers,
+    miniapps: zhMiniapps,
     calendar: zhCalendar,
     account: zhAccount,
   },

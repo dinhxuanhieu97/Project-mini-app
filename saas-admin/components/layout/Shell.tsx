@@ -15,14 +15,14 @@ import { Foot, Topbar } from './Topbar';
 function Counts({ version, href }: { version: number; href: string }) {
   const t = useTranslations();
   const topups = href === '/payments/review';
-  const { data, error } = useData<unknown[] | { pending: number; overdue: number }>(
-    topups ? 'topups?status=open' : 'invoices/summary',
+  const { data, error } = useData<unknown[] | { pending: number; overdue: number } | { counts: { new: number } }>(
+    href === '/miniapps' ? 'miniapps?countsOnly=1' : topups ? 'topups?status=open' : 'invoices/summary',
     version,
   );
   if (error) return <span title={t('shell.noCounts')}>—</span>;
   if (!data) return null;
-  const n = Array.isArray(data) ? data.length : data.pending,
-    overdue = !Array.isArray(data) && data.overdue;
+  const n = Array.isArray(data) ? data.length : 'counts' in data ? data.counts.new : data.pending,
+    overdue = 'overdue' in data && data.overdue;
   return (
     <span
       title={overdue ? t('shell.late', { n: overdue }) : undefined}
@@ -121,7 +121,7 @@ export function Shell({ children }: { children: ReactNode }) {
                       {!small && (
                         <>
                           {t(n.label)}
-                          {group === 'shell.money' && <Counts version={version} href={n.href} />}
+                          {(group === 'shell.money' || n.href === '/miniapps') && <Counts version={version} href={n.href} />}
                         </>
                       )}
                     </Link>
@@ -188,7 +188,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </main>
         <Foot role={me.role} />
       </div>
-      {message && <Toast message={message} close={() => notify('')} />}
+      {message && <Toast key={version} message={message} close={() => notify('')} />}
       {expired && (
         <Dialog title={t('shell.expired')}>
           <p className="mb-4">{t('shell.resume')}</p>

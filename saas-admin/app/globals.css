@@ -82,3 +82,10 @@
     }
   }
 }
+
+/* Thanh đếm ngược của thông báo tự tắt. */
+@keyframes countdown {
+  to {
+    transform: scaleX(0);
+  }
+}

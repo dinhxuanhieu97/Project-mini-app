@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } f
 import { ALERT_OPTIONS } from '../tokens';
 import { AlertOptions, AlertsService } from './alerts.service';
 import { InvoiceRemindersService } from './invoice-reminders.service';
+import { MiniappRemindersService } from './miniapp-reminders.service';
 import { PlanRemindersService } from './plan-reminders.service';
 
 /** Tác vụ nền gửi thư báo shop; bỏ lượt nếu lượt trước chưa xong. */
@@ -16,6 +17,7 @@ export class AlertDispatcher implements OnApplicationBootstrap, OnModuleDestroy 
     private readonly alerts: AlertsService,
     private readonly reminders: PlanRemindersService,
     private readonly invoiceReminders: InvoiceRemindersService,
+    private readonly miniapps: MiniappRemindersService,
     @Inject(ALERT_OPTIONS) private readonly opts: AlertOptions,
   ) {}
 
@@ -47,7 +49,11 @@ export class AlertDispatcher implements OnApplicationBootstrap, OnModuleDestroy 
         this.log.error('Gửi thư nhắc hóa đơn chờ xuất lỗi', e instanceof Error ? e.stack : String(e));
         return 0;
       });
-      return shop + plan + invoices;
+      const miniapps = await this.miniapps.run().catch((e) => {
+        this.log.error('Gửi thư báo xuất bản Mini App lỗi', e instanceof Error ? e.stack : String(e));
+        return 0;
+      });
+      return shop + plan + invoices + miniapps;
     })();
     try {
       return await this.running;

@@ -116,7 +116,7 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
       {editor && <FeatureOff name="product_csv" />}
       <ErrorBox error={exportError} />
       {done && (
-        <StatusNotice>
+        <StatusNotice keep>
           {importSummary(done, t)}
         </StatusNotice>
       )}

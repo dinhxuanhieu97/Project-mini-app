@@ -5,6 +5,8 @@ import { AlertDispatcher } from './alerts/alert-dispatcher';
 import { AlertsController } from './alerts/alerts.controller';
 import { AlertOptions, AlertsService } from './alerts/alerts.service';
 import { SmtpMailSender } from './alerts/mail-sender';
+import { PlatformMiniappsService } from './platform/miniapps.service';
+import { MiniappRemindersService } from './alerts/miniapp-reminders.service';
 import { PlanRemindersService } from './alerts/plan-reminders.service';
 import { InvoiceRemindersService } from './alerts/invoice-reminders.service';
 import { AppsController } from './apps/apps.controller';
@@ -176,6 +178,8 @@ export class AppModule {
         AlertsService,
         AlertDispatcher,
         PlanRemindersService,
+        MiniappRemindersService,
+        PlatformMiniappsService,
         InvoiceRemindersService,
         WalletService,
         BillingService,

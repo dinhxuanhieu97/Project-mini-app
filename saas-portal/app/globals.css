@@ -1,6 +1,6 @@
 :root {
   /* S144: five base colors; supporting tones are mixed from these tokens. */
-  --surface: #ffffff; --bg: #f4f6f8; --text: #172b4d; --primary: #175cd3; --danger: #b42318;
+  --surface: #ffffff; --bg: #f4f6f8; --text: #172b4d; --primary: #175cd3; --danger: #b42318; --success: #067647;
   --primary-2: var(--primary); --primary-soft: color-mix(in srgb, var(--primary) 8%, var(--surface));
   /* Trạng thái tương tác: pha từ màu gốc, không ghi mã màu trong component (S180). */
   --primary-hover: color-mix(in srgb, var(--primary) 88%, var(--text));
@@ -74,7 +74,19 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .alert { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 10px 12px; }
 .alert--error { border-color: #fecaca; background: #fef2f2; color: var(--danger); scroll-margin: calc(var(--sticky-top, 0px) + 16px) 16px 16px; }
 .alert--error ul { margin: 4px 0 0; padding-left: 18px; }
-.alert--ok { border-color: color-mix(in srgb, var(--primary) 24%, var(--surface)); background: var(--primary-soft); color: var(--text); border-inline-start: 3px solid var(--primary); }
+.alert--ok { border-color: color-mix(in srgb, var(--success) 28%, var(--surface)); background: color-mix(in srgb, var(--success) 8%, var(--surface)); color: var(--text); border-inline-start: 3px solid var(--success); }
+/* S587: thanh đếm ngược ở viền dưới của thông báo tự tắt. */
+.alert--timed { position: relative; overflow: hidden; }
+.notice-bar { position: absolute; inset-inline: 0; bottom: 0; height: 3px; background: var(--danger); transform-origin: left; animation: notice-countdown 7s linear forwards; }
+.alert--ok .notice-bar { background: var(--success); }
+/* S587: khung thông báo nổi. Trên điện thoại nằm trên thanh điều hướng dưới (--sticky-bottom). */
+.toasts { position: fixed; z-index: 55; right: 12px; bottom: calc(var(--sticky-bottom, 10px) + 6px); display: flex; flex-direction: column; gap: 8px; width: min(420px, calc(100vw - 24px)); pointer-events: none; }
+.toasts > * { pointer-events: auto; box-shadow: var(--overlay-shadow); }
+.toasts .btn--link { margin-block: -12px; }
+.alert--error.status-notice .status-notice__icon { background: var(--danger); }
+.flash:has(> .sr-only:only-child) { margin: 0; }
+@keyframes notice-countdown { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .notice-bar { display: none; } }
 .alert--warn { border-color: #fde68a; background: #fffbeb; color: #92400e; }
 .alert--warn a { color: inherit; font-weight: 600; }
 
@@ -960,7 +972,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 
 /* S146: inline feedback stays readable and never covers a form or navigation. */
 .status-notice { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
-.status-notice__icon { display: grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--surface); font-weight: 700; }
+.status-notice__icon { display: grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--success); color: var(--surface); font-weight: 700; }
 .status-notice__message { flex: 1; min-width: 0; padding-block: 2px; overflow-wrap: anywhere; }
 .status-notice .icon-btn { flex: 0 0 44px; width: 44px; height: 44px; margin-block: -10px; margin-inline-end: -8px; color: var(--muted); }
 /* S164: ô chọn tự dựng trong form; popup cùng kiểu menu chọn cửa hàng. */

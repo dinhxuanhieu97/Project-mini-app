@@ -260,7 +260,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
       {loadError !== undefined && <LoadError error={loadError} onRetry={reload} />}
       {isProduct && (
         <div className="notice-top">
-          <StatusNotice onDismiss={() => setNotice(undefined)}>
+          <StatusNotice keep={!!notice?.undo} onDismiss={() => setNotice(undefined)}>
             {notice && (
               <>
                 {notice.text}{' '}

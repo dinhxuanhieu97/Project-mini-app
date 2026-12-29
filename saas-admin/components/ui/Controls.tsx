@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'use-intl';
-import { useId, useState, useLayoutEffect, useRef, type ReactNode, type ComponentProps } from 'react';
+import { useEffect, useId, useState, useLayoutEffect, useRef, type ReactNode, type ComponentProps } from 'react';
 import { Icon } from './Icon';
 const styles = {
   primary: 'bg-primary text-surface hover:bg-ink',
@@ -184,16 +184,23 @@ export function ErrorBox({ children }: { children: ReactNode }) {
 }
 export function Toast({ message, close }: { message: string; close: () => void }) {
   const t = useTranslations();
+  const shut = useRef(close);
+  shut.current = close;
+  useEffect(() => {
+    const timer = setTimeout(() => shut.current(), 7000);
+    return () => clearTimeout(timer);
+  }, [message]);
   return (
     <div
       role="status"
-      className="fixed right-3 bottom-4 left-3 z-30 flex items-center gap-3 rounded-card border border-line bg-surface p-3 text-success shadow-lg sm:left-auto sm:max-w-md"
+      className="fixed right-3 bottom-4 left-3 z-30 flex items-center gap-3 overflow-hidden rounded-card border border-line bg-surface p-3 text-success shadow-lg sm:left-auto sm:max-w-md"
     >
       <Icon name="check" />
       <span className="grow">{message}</span>
       <Button tone="quiet" aria-label={t('common.dismiss')} onClick={close}>
         <Icon name="close" />
       </Button>
+      <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 origin-left animate-[countdown_7s_linear_forwards] bg-success motion-reduce:hidden" />
     </div>
   );
 }
