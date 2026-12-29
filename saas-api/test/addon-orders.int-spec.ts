@@ -3,7 +3,7 @@ import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { addMember, adminSql, appRoleClient, createTestApp, platformTransfer, registerShop, resetDb, topUp, type Shop } from './helpers';
 
-const FIVE_GB = 'storage-5gb'; // 149 Credit
+const FIVE_GB = 'storage-5gb'; // 299 Credit
 const BRANCH = 'branch-1'; // 499 Credit
 
 describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
@@ -20,9 +20,9 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
   });
   beforeEach(resetDb);
   // Bảng giá dùng chung cho mọi test: đổi giá hay ngừng bán thì trả lại như cũ.
-  afterEach(() => adminSql(`UPDATE addons SET active = true, price_credit = CASE key WHEN '${FIVE_GB}' THEN 149 ELSE price_credit END`));
+  afterEach(() => adminSql(`UPDATE addons SET active = true, price_credit = 299 WHERE key = '${FIVE_GB}'`));
 
-  const buy = (h: Record<string, string>, key = FIVE_GB, priceCredit = key === FIVE_GB ? 149 : 499) => http.post(`/v1/manage/addons/${key}/orders`).set(h).send({ priceCredit });
+  const buy = (h: Record<string, string>, key = FIVE_GB, priceCredit = key === FIVE_GB ? 299 : 499) => http.post(`/v1/manage/addons/${key}/orders`).set(h).send({ priceCredit });
   const current = async (s: Shop) => (await http.get('/v1/manage/addons/order').set(s.h).expect(200)).body.order;
   const cancel = (h: Record<string, string>, id: string) => http.delete('/v1/manage/addons/order').query({ id }).set(h);
   const wallet = async (s: Shop) => (await http.get('/v1/manage/wallet').set(s.h).expect(200)).body;
@@ -43,29 +43,29 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
 
   it('trả đủ: tự cộng Credit, lập hóa đơn, trừ Credit và cấp tiện ích, không cần bấm gì', async () => {
     const { s, order, pay } = await waiting();
-    expect(order).toMatchObject({ addonKey: FIVE_GB, name: expect.any(String), status: 'pending', priceCredit: 149, remainingVnd: 149_000, receivedVnd: 0, grantedUntil: null });
+    expect(order).toMatchObject({ addonKey: FIVE_GB, name: expect.any(String), status: 'pending', priceCredit: 299, remainingVnd: 299_000, receivedVnd: 0, grantedUntil: null });
     expect(order.payment).toMatchObject({ bankCode: 'MBBank', accountNumber: '9999988888', content: (await wallet(s)).topupCode });
-    expect(order.payment.qrUrl).toContain('amount=149000');
+    expect(order.payment.qrUrl).toContain('amount=299000');
     expect(new Date(order.expiresAt).getTime() - Date.now()).toBeGreaterThan(23.9 * 3600_000);
 
-    await pay(149_000);
+    await pay(299_000);
     const done = await current(s);
     expect(done).toMatchObject({ id: order.id, status: 'done', payment: null });
     expect(new Date(done.grantedUntil).getTime() - Date.now()).toBeGreaterThan(360 * 86400_000);
     expect(await grants(s)).toEqual([`addon:${FIVE_GB}`]);
-    expect(await invoices(s)).toEqual([149_000]);
+    expect(await invoices(s)).toEqual([299_000]);
     const w = await wallet(s);
     expect(w.balance).toBe(0);
-    expect(w.ledger.map((l: any) => [l.kind, l.delta]).sort()).toEqual([['addon', -149], ['topup', 149]]);
+    expect(w.ledger.map((l: any) => [l.kind, l.delta]).sort()).toEqual([['addon', -299], ['topup', 299]]);
   });
 
   it('chỉ đòi phần còn thiếu khi ví đã có một ít', async () => {
     const s = await registerShop(http);
     await topUp(http, s, 20_000);
     const order = (await buy(s.h).expect(201)).body.order;
-    expect(order.remainingVnd).toBe(129_000);
-    expect(order.payment.qrUrl).toContain('amount=129000');
-    await platformTransfer(http, { content: order.payment.content, amount: 129_000 }).expect(200);
+    expect(order.remainingVnd).toBe(279_000);
+    expect(order.payment.qrUrl).toContain('amount=279000');
+    await platformTransfer(http, { content: order.payment.content, amount: 279_000 }).expect(200);
     expect((await current(s)).status).toBe('done');
     expect((await wallet(s)).balance).toBe(0);
   });
@@ -74,25 +74,25 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
     const { s, order, pay } = await waiting();
     await pay(100_000);
     const left = await current(s);
-    expect(left).toMatchObject({ id: order.id, status: 'pending', remainingVnd: 49_000, receivedVnd: 100_000 });
-    expect(left.payment.qrUrl).toContain('amount=49000');
+    expect(left).toMatchObject({ id: order.id, status: 'pending', remainingVnd: 199_000, receivedVnd: 100_000 });
+    expect(left.payment.qrUrl).toContain('amount=199000');
     expect(await grants(s)).toEqual([]);
-    await pay(49_000);
+    await pay(199_000);
     expect((await current(s)).status).toBe('done');
-    expect(await invoices(s)).toEqual([100_000, 49_000]);
+    expect(await invoices(s)).toEqual([100_000, 199_000]);
   });
 
   it('trả thừa thì phần dư nằm trong ví', async () => {
     const { s, pay } = await waiting();
-    await pay(200_500);
+    await pay(350_500);
     expect((await current(s)).status).toBe('done');
     expect((await wallet(s)).balance).toBe(51);
   });
 
   it('ngân hàng báo lặp, tuần tự hay cùng lúc, chỉ mua một lần', async () => {
     const { s, pay } = await waiting();
-    await Promise.all([1, 2, 3, 4].map(() => pay(149_000, 777_001)));
-    await pay(149_000, 777_001);
+    await Promise.all([1, 2, 3, 4].map(() => pay(299_000, 777_001)));
+    await pay(299_000, 777_001);
     expect(await grants(s)).toEqual([`addon:${FIVE_GB}`]);
     expect((await wallet(s)).balance).toBe(0);
   });
@@ -100,12 +100,12 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
   it('hai khoản tiền về cùng lúc: cộng đủ cả hai, mua một lần', async () => {
     for (let i = 0; i < 5; i++) {
       const { s, pay } = await waiting();
-      await Promise.all([pay(149_000), pay(149_000)]);
+      await Promise.all([pay(299_000), pay(299_000)]);
       expect(await grants(s)).toEqual([`addon:${FIVE_GB}`]);
-      expect((await wallet(s)).balance).toBe(149);
+      expect((await wallet(s)).balance).toBe(299);
       // Hai nửa cũng phải ra đúng một lần mua.
       const other = await waiting();
-      await Promise.all([other.pay(75_000), other.pay(74_000)]);
+      await Promise.all([other.pay(150_000), other.pay(149_000)]);
       expect(await grants(other.s)).toEqual([`addon:${FIVE_GB}`]);
       expect((await wallet(other.s)).balance).toBe(0);
     }
@@ -115,22 +115,22 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
     const { s, order, pay } = await waiting();
     await adminSql(`UPDATE addons SET price_credit = 99 WHERE key = $1`, [FIVE_GB]);
     expect(await current(s)).toMatchObject({ id: order.id, status: 'price_changed', payment: null });
-    await pay(149_000);
+    await pay(299_000);
     expect(await current(s)).toMatchObject({ status: 'price_changed', grantedUntil: null });
     expect(await grants(s)).toEqual([]);
-    expect((await wallet(s)).balance).toBe(149);
+    expect((await wallet(s)).balance).toBe(299);
     expect((await buy(s.h).expect(409)).body.code).toBe('PRICE_CHANGED');
     expect((await buy(s.h, FIVE_GB, 99).expect(201)).body).toMatchObject({ grantedUntil: expect.any(String), order: null });
-    expect((await wallet(s)).balance).toBe(50);
+    expect((await wallet(s)).balance).toBe(200);
   });
 
   it('tiện ích ngừng bán giữa chừng thì tiền nằm trong ví', async () => {
     const { s, pay } = await waiting();
     await adminSql(`UPDATE addons SET active = false WHERE key = $1`, [FIVE_GB]);
-    await pay(149_000);
+    await pay(299_000);
     expect((await current(s)).status).toBe('addon_gone');
     expect(await grants(s)).toEqual([]);
-    expect((await wallet(s)).balance).toBe(149);
+    expect((await wallet(s)).balance).toBe(299);
     expect((await buy(s.h).expect(404)).body.code).toBe('ADDON_NOT_FOUND');
   });
 
@@ -138,23 +138,23 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
     const { s, pay } = await waiting();
     await adminSql(`UPDATE addon_orders SET expires_at = now() - interval '1 second' WHERE merchant_id = $1`, [s.merchantId]);
     expect(await current(s)).toMatchObject({ status: 'expired', payment: null });
-    await pay(149_000);
+    await pay(299_000);
     expect((await current(s)).status).toBe('expired');
     expect(await grants(s)).toEqual([]);
-    expect((await wallet(s)).balance).toBe(149);
+    expect((await wallet(s)).balance).toBe(299);
     expect((await buy(s.h).expect(201)).body.grantedUntil).toBeTruthy();
   });
 
   it('đơn đã hủy rồi tiền mới về: không tự mua; hủy đơn đã xong thì không đổi gì', async () => {
     const { s, order, pay } = await waiting();
     expect((await cancel(s.h, order.id).expect(200)).body).toEqual({ order: null });
-    await pay(149_000);
+    await pay(299_000);
     expect(await current(s)).toBeNull();
     expect(await grants(s)).toEqual([]);
-    expect((await wallet(s)).balance).toBe(149);
+    expect((await wallet(s)).balance).toBe(299);
 
     const second = await waiting();
-    await second.pay(149_000);
+    await second.pay(299_000);
     expect((await cancel(second.s.h, second.order.id).expect(200)).body.order).toMatchObject({ id: second.order.id, status: 'done' });
     expect(await grants(second.s)).toEqual([`addon:${FIVE_GB}`]);
   });
@@ -162,9 +162,9 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
   it('hủy và tiền về cùng lúc: hoặc mua xong, hoặc còn nguyên tiền', async () => {
     for (let i = 0; i < 8; i++) {
       const { s, order, pay } = await waiting();
-      await Promise.all([pay(149_000), cancel(s.h, order.id).expect(200)]);
+      await Promise.all([pay(299_000), cancel(s.h, order.id).expect(200)]);
       const bought = (await grants(s)).length === 1;
-      expect([await statuses(s), (await wallet(s)).balance]).toEqual(bought ? [['done'], 0] : [['cancelled'], 149]);
+      expect([await statuses(s), (await wallet(s)).balance]).toEqual(bought ? [['done'], 0] : [['cancelled'], 299]);
     }
   });
 
@@ -189,8 +189,8 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
   it('đủ Credit thì mua ngay; mua ngay đúng món đang chờ thì tiền về sau không mua lần nữa', async () => {
     const s = await registerShop(http);
     const order = (await buy(s.h, BRANCH).expect(201)).body.order;
-    await topUp(http, s, 149_000);
-    // Ví có 149, chưa đủ cho món đang chờ; mua món khác thì đơn chờ vẫn còn và đòi lại đủ tiền.
+    await topUp(http, s, 299_000);
+    // Ví có 299, chưa đủ cho món đang chờ; mua món khác thì đơn chờ vẫn còn và đòi lại đủ tiền.
     expect((await buy(s.h).expect(201)).body).toEqual({ grantedUntil: expect.any(String), order: null });
     expect(await current(s)).toMatchObject({ id: order.id, status: 'pending', remainingVnd: 499_000 });
 
@@ -208,22 +208,22 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
     // Giả một lỗi bất ngờ lúc cấp quyền lợi.
     await adminSql('ALTER TABLE entitlements ADD CONSTRAINT test_boom CHECK (false) NOT VALID');
     try {
-      await pay(149_000);
+      await pay(299_000);
     } finally {
       await adminSql('ALTER TABLE entitlements DROP CONSTRAINT test_boom');
     }
     expect((await current(s)).status).toBe('failed');
     expect(await grants(s)).toEqual([]);
-    expect(await invoices(s)).toEqual([149_000]);
+    expect(await invoices(s)).toEqual([299_000]);
     const w = await wallet(s);
-    expect(w.balance).toBe(149);
+    expect(w.balance).toBe(299);
     expect(w.ledger.map((l: any) => l.kind)).toEqual(['topup']);
   });
 
   it('quản trị gán tay khoản nạp ghi sai nội dung thì đơn đang chờ cũng được mua', async () => {
     const { s, order } = await waiting();
     const op = await operator(http);
-    await platformTransfer(http, { content: 'mua dung luong', amount: 150_000 }).expect(200);
+    await platformTransfer(http, { content: 'mua dung luong', amount: 300_000 }).expect(200);
     const tx = (await http.get('/v1/platform/topups').set(op.h).expect(200)).body[0];
     const r = await http.post(`/v1/platform/topups/${tx.id}/assign`).set(op.h).send({ code: order.payment.content, note: 'x', password: op.password }).expect(200);
     expect(r.body.balance).toBe(1);
@@ -253,7 +253,7 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
     await http.get('/v1/manage/addons/order').expect(401);
     const stranger = await registerShop(http, 'Lạ');
     await buy({ ...stranger.h, 'x-merchant-id': s.merchantId }).expect(403);
-    for (const body of [{}, { priceCredit: '149' }, { priceCredit: 1.5 }, { priceCredit: -1 }]) await http.post(`/v1/manage/addons/${FIVE_GB}/orders`).set(s.h).send(body).expect(400);
+    for (const body of [{}, { priceCredit: '299' }, { priceCredit: 1.5 }, { priceCredit: -1 }]) await http.post(`/v1/manage/addons/${FIVE_GB}/orders`).set(s.h).send(body).expect(400);
     await cancel(s.h, 'abc').expect(400);
     expect((await current(s)).status).toBe('pending');
   });
@@ -263,7 +263,7 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
     const b = await waiting(BRANCH);
     expect((await cancel(b.s.h, a.order.id).expect(200)).body.order.id).toBe(b.order.id);
     expect((await current(a.s)).status).toBe('pending');
-    await a.pay(149_000);
+    await a.pay(299_000);
     expect([await grants(a.s), await grants(b.s)]).toEqual([[`addon:${FIVE_GB}`], []]);
 
     const c = await appRoleClient();
@@ -280,7 +280,7 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
         `SELECT wallet_credit_tx(gen_random_uuid(), '${b.s.merchantId}', 10, 'x', 'x')`,
       ]) await expect(c.query(q)).rejects.toThrow(/permission denied/);
       await c.query("SELECT set_config('app.merchant_id', '', false)");
-      await expect(c.query(`SELECT * FROM addon_order_open('${FIVE_GB}', 149, now(), true)`)).rejects.toThrow(/no merchant/);
+      await expect(c.query(`SELECT * FROM addon_order_open('${FIVE_GB}', 299, now(), true)`)).rejects.toThrow(/no merchant/);
     } finally {
       await c.end();
     }
@@ -289,9 +289,9 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
   it('cửa hàng đã xóa mà tiền mới về: không mua thêm', async () => {
     const { s, pay } = await waiting();
     await adminSql(`UPDATE merchants SET status = 'deleted', deleted_at = now() WHERE id = $1`, [s.merchantId]);
-    await pay(149_000);
+    await pay(299_000);
     expect(await grants(s)).toEqual([]);
-    expect((await adminSql('SELECT balance::int FROM wallets WHERE merchant_id = $1', [s.merchantId])).rows[0].balance).toBe(149);
+    expect((await adminSql('SELECT balance::int FROM wallets WHERE merchant_id = $1', [s.merchantId])).rows[0].balance).toBe(299);
   });
 });
 
@@ -302,13 +302,13 @@ describe('Nền tảng nhận bằng VietinBank có số VA', () => {
       await resetDb();
       const http = request(app.getHttpServer());
       const s = await registerShop(http);
-      const { payment } = (await http.post(`/v1/manage/addons/${FIVE_GB}/orders`).set(s.h).send({ priceCredit: 149 }).expect(201)).body.order;
+      const { payment } = (await http.post(`/v1/manage/addons/${FIVE_GB}/orders`).set(s.h).send({ priceCredit: 299 }).expect(201)).body.order;
       const wallet = (await http.get('/v1/manage/wallet').set(s.h).expect(200)).body;
       expect(payment).toMatchObject({ accountNumber: 'VA999', content: `SEVQR ${wallet.topupCode}` });
       expect(payment.content).toBe(wallet.topup.content);
       const qr = new URL(payment.qrUrl).searchParams;
-      expect([qr.get('acc'), qr.get('des'), qr.get('amount')]).toEqual(['VA999', payment.content, '149000']);
-      await platformTransfer(http, { content: payment.content, amount: 149_000, accountNumber: 'VA999' }).expect(200);
+      expect([qr.get('acc'), qr.get('des'), qr.get('amount')]).toEqual(['VA999', payment.content, '299000']);
+      await platformTransfer(http, { content: payment.content, amount: 299_000, accountNumber: 'VA999' }).expect(200);
       expect((await http.get('/v1/manage/addons/order').set(s.h).expect(200)).body.order).toMatchObject({ id: expect.any(String), status: 'done' });
     } finally {
       await app.close();
@@ -323,7 +323,7 @@ describe('Nền tảng chưa mở nhận chuyển khoản', () => {
       await resetDb();
       const http = request(app.getHttpServer());
       const s = await registerShop(http);
-      const r = await http.post(`/v1/manage/addons/${FIVE_GB}/orders`).set(s.h).send({ priceCredit: 149 }).expect(409);
+      const r = await http.post(`/v1/manage/addons/${FIVE_GB}/orders`).set(s.h).send({ priceCredit: 299 }).expect(409);
       expect(r.body).toMatchObject({ code: 'TOPUP_UNAVAILABLE', message: expect.stringContaining('chưa mở nạp tiền') });
       expect((await http.get('/v1/manage/addons/order').set(s.h).expect(200)).body).toEqual({ order: null });
     } finally {
