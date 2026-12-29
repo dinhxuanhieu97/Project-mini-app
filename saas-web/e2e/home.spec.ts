@@ -193,8 +193,11 @@ test('khối hiện dần khi cuộn tới, hết trang không còn khối ẩn'
   await expect(title).toHaveCSS('opacity', '1');
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y <= height; y += 300) {
-    await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
-    await page.waitForTimeout(50);
+    // Chờ hai khung hình: IntersectionObserver chỉ tính lúc vẽ, máy CI chậm có khi 50ms chưa vẽ lần nào.
+    await page.evaluate((top) => new Promise<void>((done) => {
+      window.scrollTo({ top, behavior: 'instant' });
+      requestAnimationFrame(() => requestAnimationFrame(() => done()));
+    }), y);
   }
   await expect(page.locator('[data-fade="wait"]')).toHaveCount(0);
 });
@@ -225,6 +228,8 @@ test('chuyển động GSAP: đầu trang lùi lại, ba máy xòe ra theo tay c
 });
 
 test('khu Tính năng: mỗi lần cuộn sang đúng một slide, hết slide thì trang trôi tiếp', async ({ page }) => {
+  // Riêng các khoảng nghỉ đã gần 7 giây; máy CI chậm chạy quá 30 giây.
+  test.slow();
   await page.setViewportSize({ width: 1280, height: 720 });
   await openHome(page);
   const journey = page.locator('.home-journey');
@@ -458,13 +463,18 @@ test('câu hỏi thường gặp đóng mở êm, bấm dồn vẫn đúng trạ
   await page.waitForTimeout(1200);
   const height = () => item.evaluate((el) => el.getBoundingClientRect().height);
   const closed = await height();
-  const mid = await summary.evaluate(async (el: HTMLElement) => {
+  // Đặt hiệu ứng đứng ở 100ms rồi đo: hẹn giờ thì máy chậm chưa kịp vẽ khung nào.
+  const mid = await summary.evaluate((el: HTMLElement) => {
     el.click();
-    await new Promise((done) => { setTimeout(done, 60); });
-    return el.parentElement!.getBoundingClientRect().height;
+    const [run] = el.parentElement!.getAnimations();
+    run!.pause();
+    run!.currentTime = 100;
+    const at = el.parentElement!.getBoundingClientRect().height;
+    run!.play();
+    return at;
   });
   await expect(item).toHaveAttribute('open', '');
-  await page.waitForTimeout(500);
+  await item.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const open = await height();
   expect(mid).toBeGreaterThan(closed);
   expect(mid).toBeLessThan(open);
@@ -495,12 +505,13 @@ for (const [width, height, name] of [[1280, 800, 'x'], [768, 1024, 'x'], [375, 8
       const box = el.getBoundingClientRect();
       window.scrollTo({ top: scrollY + box.top + box.height / 2 - innerHeight * p, behavior: 'instant' });
     }, part);
-    await place(1.6);
-    await expect(waiting).toHaveCount(4);
-    await place(0.65);
-    await expect(waiting).toHaveCount(2);
-    await place(0.1);
-    await expect(waiting).toHaveCount(0);
+    // Đặt lại nếu chưa đúng: ảnh phía trên tải xong muộn làm trang xê dịch sau khi đã cuộn tới chỗ.
+    for (const [part, left] of [[1.6, 4], [0.65, 2], [0.1, 0]] as const) {
+      await expect(async () => {
+        await place(part);
+        await expect(waiting).toHaveCount(left, { timeout: 2000 });
+      }).toPass({ timeout: 15_000 });
+    }
   });
 }
 
