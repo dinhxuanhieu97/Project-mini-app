@@ -1,0 +1,130 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { CapturingMailSender } from '../src/alerts/mail-sender';
+import { hashWebhookKey } from '../src/payments/sepay';
+import { syncPlatformSecrets } from '../src/wallet/platform-secrets';
+import { adminSql, appRoleClient, createTestApp, registerShop, resetDb, TEST_DB_ADMIN_URL, TEST_PLATFORM_BANK } from './helpers';
+import { operator } from './platform-fixture';
+
+describe('S590 — tài khoản nạp Credit', () => {
+  let app: NestExpressApplication;
+  let http: ReturnType<typeof request>;
+  const mailer = new CapturingMailSender();
+  const path = '/v1/platform/bank-accounts';
+  const bank = { bankCode: 'MBBank', accountNumber: '12345678', accountName: 'CONG TY A', vaNumber: 'VA12345' };
+  const first = 'sepay-private-key-one';
+  const second = 'sepay-private-key-two';
+  const restore = async () => {
+    await adminSql('TRUNCATE platform_bank_accounts');
+    await syncPlatformSecrets(TEST_DB_ADMIN_URL, TEST_PLATFORM_BANK.webhookKey);
+  };
+
+  beforeAll(async () => {
+    app = await createTestApp({ mailer, platformSmtp: true });
+    http = request(app.getHttpServer());
+  });
+  beforeEach(async () => { await resetDb(); await restore(); });
+  afterAll(async () => { await restore(); await app.close(); });
+
+  it('chặn ADMIN, phiên Portal và truy cập trực tiếp của saas_app', async () => {
+    const admin = await operator(http);
+    const shop = await registerShop(http);
+    for (const h of [admin.h, shop.h]) {
+      await http.get(path).set(h).expect(403);
+      await http.post(path).set(h).send(bank).expect(403);
+      await http.put(path + '/env').set(h).send(bank).expect(403);
+      await http.post(path + '/env/disable').set(h).expect(403);
+    }
+    const c = await appRoleClient();
+    try {
+      await expect(c.query('SELECT * FROM platform_bank_accounts')).rejects.toMatchObject({ code: '42501' });
+      await expect(c.query('SELECT * FROM platform_banks()')).rejects.toMatchObject({ code: '42501' });
+    } finally { await c.end(); }
+  });
+
+  it('sai mật khẩu, thiếu lý do, thiếu hoặc sai mã đều không ghi', async () => {
+    const a = await operator(http, 'SUPER');
+    const input = { ...bank, webhookKey: first, password: a.password, otp: a.codes[0], reason: 'Đổi ngân hàng' };
+    for (const wrong of [{ password: 'wrong' }, { reason: ' ' }, { otp: '' }, { otp: 'aaaa-aaaa' }]) {
+      const r = await http.post(path).set(a.h).send({ ...input, ...wrong }).expect(400);
+      expect(r.text).not.toContain(first);
+    }
+    expect((await adminSql('SELECT * FROM platform_bank_accounts')).rows).toEqual([]);
+    expect((await adminSql("SELECT 1 FROM platform_audit_log WHERE actor_id=$1 AND target_type='bank'", [a.userId])).rows).toEqual([]);
+  });
+
+  it.each(['edit', 'disable'])('thao tác trực tiếp với tài khoản env — %s', async (action) => {
+    const a = await operator(http, 'SUPER');
+    const shop = await registerShop(http);
+    const input = { password: a.password, otp: a.codes.shift(), reason: 'Chuyển cấu hình sang quản trị' };
+    if (action === 'edit') {
+      await http.put(path + '/env').set(a.h).send({ ...bank, ...input }).expect(200);
+    } else {
+      await http.post(path + '/env/disable').set(a.h).send(input).expect(200);
+    }
+    await syncPlatformSecrets(TEST_DB_ADMIN_URL, second);
+    const wallet = (await http.get('/v1/manage/wallet').set(shop.h).expect(200)).body;
+    const transfer = http.post('/v1/public/webhooks/sepay-platform').set('authorization', 'Apikey ' + TEST_PLATFORM_BANK.webhookKey)
+      .send({ id: 88, transactionDate: '2026-12-06 10:00:00', accountNumber: bank.accountNumber, transferType: 'in', transferAmount: 20000, content: wallet.topupCode });
+    if (action === 'edit') {
+      expect(wallet.topup.accountNumber).toBe(bank.vaNumber);
+      await transfer.expect(200);
+    } else {
+      expect(wallet.topup).toBeNull();
+      await transfer.expect(401);
+    }
+  });
+
+  it('đổi số, giữ/đổi khóa, kiểm QR, thư và nhật ký, ngừng không quay về env kể cả khi migrate', async () => {
+    const a = await operator(http, 'SUPER');
+    const b = await operator(http, 'SUPER', 'second@example.com');
+    await operator(http, 'ADMIN', 'admin@example.com');
+    const shop = await registerShop(http);
+    mailer.sent.length = 0;
+    const confirm = () => ({ password: a.password, reason: 'Đổi nơi nhận tiền', otp: a.codes.shift() });
+    const wallet = async () => (await http.get('/v1/manage/wallet?amount=20000').set(shop.h).expect(200)).body;
+    const responses: unknown[] = [];
+    const list = async () => {
+      const { body } = await http.get(path).set(a.h).expect(200);
+      responses.push(body);
+      return body.items;
+    };
+    const { topupCode, topup } = await wallet();
+    expect(topup.accountNumber).toBe(TEST_PLATFORM_BANK.accountNumber);
+    expect((await list())[0].id).toBe('env');
+    const send = (key: string, id: number, accountNumber = bank.accountNumber) =>
+      http.post('/v1/public/webhooks/sepay-platform').set('authorization', 'Apikey ' + key)
+        .send({ id, transactionDate: '2026-12-06 10:00:00', accountNumber, transferType: 'in', transferAmount: 20000, content: topupCode });
+
+    responses.push((await http.post(path).set(a.h).send({ ...bank, webhookKey: first, ...confirm() }).expect(201)).body);
+    const qr = new URL((await wallet()).topup.qrUrl);
+    expect(qr.searchParams.get('acc')).toBe(bank.vaNumber);
+    await send(TEST_PLATFORM_BANK.webhookKey, 1).expect(401);
+    await send(first, 1).expect(200);
+    const changed = { ...bank, accountNumber: '87654321', vaNumber: '' };
+    responses.push((await http.put(path + '/' + (await list())[0].id).set(a.h).send({ ...changed, webhookKey: '', ...confirm() }).expect(200)).body);
+    expect((await wallet()).topup.accountNumber).toBe(changed.accountNumber);
+    await send(first, 2, changed.accountNumber).expect(200);
+    responses.push((await http.put(path + '/' + (await list())[0].id).set(a.h).send({ ...changed, webhookKey: second, ...confirm() }).expect(200)).body);
+    await syncPlatformSecrets(TEST_DB_ADMIN_URL, TEST_PLATFORM_BANK.webhookKey);
+    await send(first, 3, changed.accountNumber).expect(401);
+    await send(second, 3, changed.accountNumber).expect(200);
+    expect((await wallet()).balance).toBe(60);
+    const items = await list();
+    expect(items.filter((i: { disabledAt: string | null }) => !i.disabledAt)).toHaveLength(1);
+    responses.push((await http.post(path + '/' + items[0].id + '/disable').set(a.h).send(confirm()).expect(200)).body);
+    await syncPlatformSecrets(TEST_DB_ADMIN_URL, TEST_PLATFORM_BANK.webhookKey);
+    expect((await wallet()).topup).toBeNull();
+    await send(second, 4, changed.accountNumber).expect(401);
+    await send(TEST_PLATFORM_BANK.webhookKey, 4, TEST_PLATFORM_BANK.accountNumber).expect(401);
+    expect((await list()).every((i: { disabledAt: string | null }) => i.disabledAt)).toBe(true);
+    const audit = (await adminSql("SELECT * FROM platform_audit_log WHERE actor_id=$1 AND target_type='bank' ORDER BY created_at", [a.userId])).rows;
+    expect(audit.map((r) => r.action)).toEqual(['bank.add', 'bank.edit', 'bank.edit', 'bank.disable']);
+    expect(mailer.sent.map((r) => r.message.to[0]).sort()).toEqual(Array(4).fill([a.email, b.email]).flat().sort());
+    const exposed = JSON.stringify([responses, audit, mailer.sent]);
+    for (const key of [first, second, TEST_PLATFORM_BANK.webhookKey]) {
+      expect(exposed).not.toContain(key);
+      expect(exposed).not.toContain(hashWebhookKey(key));
+    }
+  });
+});

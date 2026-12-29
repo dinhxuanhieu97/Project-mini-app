@@ -43,7 +43,7 @@ export function ConfirmDialog({
     fail('');
     function clear() {
       fail('');
-      for (const field of ref.current!.querySelectorAll<HTMLInputElement>('[name=password],[name=current],[name=otp]')) field.value = '';
+      for (const field of ref.current!.querySelectorAll<HTMLInputElement>('[name=password],[name=current],[name=otp],[name=webhookKey]')) field.value = '';
     }
     window.addEventListener('expired', clear);
     return () => window.removeEventListener('expired', clear);

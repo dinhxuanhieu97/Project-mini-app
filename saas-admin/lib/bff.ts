@@ -61,6 +61,12 @@ const OWN =
 export function allowedPath(method: string, segments: string[]) {
   if (segments[0] !== 'platform' || segments.some((x) => !/^[a-zA-Z0-9_-]+$/.test(x))) return false;
   const path = segments.slice(1).join('/');
+  if (segments[1] === 'bank-accounts') {
+    if (segments.length === 2) return method === 'GET' || method === 'POST';
+    if (segments[2] !== 'env' && !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(segments[2] ?? '')) return false;
+    return (method === 'PUT' && segments.length === 3) ||
+      (method === 'POST' && segments.length === 4 && segments[3] === 'disable');
+  }
   if (segments[1] === 'miniapps' && segments.length === 2) return method === 'GET';
   if (segments[1] === 'users' || segments[1] === 'shops' || segments[1] === 'miniapps') {
     if (segments[1] !== 'miniapps' && segments.length === 3 && segments[2] === 'search') return method === 'POST';

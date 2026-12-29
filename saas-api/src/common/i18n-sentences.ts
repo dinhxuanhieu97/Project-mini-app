@@ -20,6 +20,8 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Sai định dạng', 'Wrong format', '格式不正确'],
   ['Giá trị không hợp lệ', 'Invalid value', '值无效'],
   ['Có trường không được nhận', 'Contains a field that is not accepted', '包含不接受的字段'],
+  ['Nhập khóa SePay', 'Enter the SePay key', '请输入 SePay 密钥'],
+  ['Tài khoản đã thay đổi. Vui lòng tải lại trang.', 'The receiving account has changed. Reload the page.', '收款账户已更改，请重新加载页面。'],
   ['Dữ liệu không hợp lệ', 'Some details are not valid', '数据无效'],
   ['Bắt buộc', 'Required', '必填'],
   ['Không tìm thấy', 'Not found', '未找到'],

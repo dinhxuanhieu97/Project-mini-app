@@ -1,7 +1,12 @@
+import { PLATFORM_PERMISSIONS } from '@saas/schema';
 import { confirmation, menuFor } from './rules';
 it('phân quyền menu, không có mục tương lai', () => {
   expect(menuFor(['money.read']).map((n) => n.href)).toEqual(['/payments/review', '/invoices']);
   expect(menuFor(['money.read', 'staff.manage', 'audit.read'])).toHaveLength(4);
+});
+it('chỉ Own thấy tài khoản nhận tiền', () => {
+  expect(menuFor(PLATFORM_PERMISSIONS.SUPER).map((n) => n.href)).toContain('/bank-accounts');
+  expect(menuFor(PLATFORM_PERMISSIONS.ADMIN).map((n) => n.href)).not.toContain('/bank-accounts');
 });
 it('BR-A04 ba mức và ngoại lệ hóa đơn', () => {
   expect(confirmation(1, true)).toEqual(['reason']);

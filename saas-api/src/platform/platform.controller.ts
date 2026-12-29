@@ -3,6 +3,7 @@ import { Auth, AuthGuard } from '../auth/auth.guard';
 import { assertUuid, badRequest } from '../common/errors';
 import { PlatformAdminGuard, PlatformCan, PlatformContext } from './platform-admin.guard';
 import { PlatformService } from './platform.service';
+import { BankAccountsService } from './bank-accounts.service';
 import { PlatformAccessService } from './platform-access.service';
 
 @Controller('v1/platform/auth')
@@ -20,7 +21,36 @@ export class PlatformLoginController {
 @Controller('v1/platform')
 @UseGuards(AuthGuard, PlatformAdminGuard)
 export class PlatformController {
-  constructor(private readonly platform: PlatformService, private readonly access: PlatformAccessService) {}
+  constructor(
+    private readonly platform: PlatformService,
+    private readonly access: PlatformAccessService,
+    private readonly banks: BankAccountsService,
+  ) {}
+
+  @PlatformCan('bank.manage')
+  @Get('bank-accounts')
+  bankAccounts(@Auth() a: PlatformContext) {
+    return this.banks.list(a);
+  }
+
+  @PlatformCan('bank.manage')
+  @Post('bank-accounts')
+  addBank(@Auth() a: PlatformContext, @Body() body: unknown) {
+    return this.banks.change(a, 'add', null, body);
+  }
+
+  @PlatformCan('bank.manage')
+  @Put('bank-accounts/:id')
+  editBank(@Auth() a: PlatformContext, @Param('id') id: string, @Body() body: unknown) {
+    return this.banks.change(a, 'edit', id === 'env' ? id : assertUuid(id, 'id'), body);
+  }
+
+  @PlatformCan('bank.manage')
+  @Post('bank-accounts/:id/disable')
+  @HttpCode(200)
+  disableBank(@Auth() a: PlatformContext, @Param('id') id: string, @Body() body: unknown) {
+    return this.banks.change(a, 'disable', id === 'env' ? id : assertUuid(id, 'id'), body);
+  }
 
   @PlatformCan('session')
   @Post('auth/logout')

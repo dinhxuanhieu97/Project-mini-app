@@ -1,4 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import type { PoolClient } from 'pg';
 import { transferPrefix } from '@saas/schema';
 import { ApiError, badRequest } from '../common/errors';
 import { DbService } from '../db/db.service';
@@ -14,6 +15,8 @@ export interface WalletOptions {
   /** Thuế suất VAT (%) đã gồm trong tiền nạp; null = không chịu thuế. Chốt vào hóa đơn lúc nhận tiền. */
   vatRate: number | null;
 }
+
+type ReceivingAccount = Omit<NonNullable<WalletOptions['account']>, 'webhookKeyHash'>;
 
 /** `PLATFORM_VAT_RATE`: bỏ trống = 10; "KCT" = không chịu thuế; số từ 0 đến dưới 100. */
 export function parseVatRate(v: string | undefined): number | null {
@@ -83,14 +86,21 @@ export class WalletService {
     @Inject(WALLET_OPTIONS) private readonly opts: WalletOptions,
   ) {}
 
-  /** Nền tảng đã mở nhận chuyển khoản chưa. */
-  get topupOpen(): boolean {
-    return !!this.opts.account;
+  /** Bảng từng có dữ liệu thì chỉ bản đang hoạt động được nhận tiền, kể cả khi env vẫn còn. */
+  async receivingAccount(c: PoolClient, webhook?: { header: string; hash: string }): Promise<ReceivingAccount | null> {
+    const { managed, verified, bankCode, accountNumber, accountName, vaNumber } =
+      (await c.query('SELECT * FROM wallet_bank($1)', [webhook?.hash ?? null])).rows[0];
+    if (!managed) {
+      const env = this.opts.account;
+      if (webhook && (!env || !verifyApiKeyHeader(webhook.header, env.webhookKeyHash))) throw webhookDenied();
+      return env;
+    }
+    if (webhook && !verified) throw webhookDenied();
+    return accountNumber ? { bankCode, accountNumber, accountName, vaNumber } : null;
   }
 
   /** Cách chuyển khoản để tiền vào ví của shop có mã nạp này; `amount` 0 thì QR không điền số tiền. */
-  topupInfo(topupCode: string, amount: number): TopupInfo | null {
-    const a = this.opts.account;
+  topupInfo(a: ReceivingAccount | null, topupCode: string, amount: number): TopupInfo | null {
     if (!a) return null;
     const number = a.vaNumber ?? a.accountNumber;
     const content = transferPrefix(a.bankCode) + topupCode;
@@ -113,7 +123,7 @@ export class WalletService {
         creditVnd: CREDIT_VND,
         topupCode: emailVerified ? w.topup_code : null,
         emailVerified,
-        topup: emailVerified ? this.topupInfo(w.topup_code, amount ?? 0) : null,
+        topup: emailVerified ? this.topupInfo(await this.receivingAccount(c), w.topup_code, amount ?? 0) : null,
         ledger: ledger.rows.map((r) => ({
           id: r.id,
           delta: Number(r.delta),
@@ -128,31 +138,37 @@ export class WalletService {
 
   /** Webhook SePay của tài khoản nền tảng. Kiểm khóa trước khi đọc nội dung; SePay gửi lặp thì không cộng lần hai. */
   async ingest(authorization: string | undefined, body: unknown): Promise<string> {
-    const a = this.opts.account;
-    if (!a || !verifyApiKeyHeader(authorization, a.webhookKeyHash)) throw webhookDenied();
-    const parsed = SepayWebhook.safeParse(body);
-    if (!parsed.success) throw badRequest('Dữ liệu giao dịch không hợp lệ');
-    const t = parsed.data;
-    if (t.direction !== 'in' || t.amount <= 0) return 'ignored';
-    const at = new Date(Math.min(t.transactionAt.getTime(), Date.now()));
-    const key = /^Apikey\s+(\S+)\s*$/i.exec(authorization ?? '')![1]!;
-    const r = await this.db.pool.query('SELECT wallet_topup($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS status', [
-      key,
-      t.providerTxnId,
-      t.accountNumber,
-      // Hàm DB chỉ so một số tài khoản: tiền vào số VA của nền tảng thì coi số chính SePay báo là đúng.
-      paidInto(t, a) ? t.accountNumber : a.accountNumber,
-      t.amount,
-      t.content,
-      t.referenceCode,
-      at,
-      extractTopupCodes(t.code, t.content),
-      this.opts.vatRate,
-    ]).catch((e) => {
-      // Khóa đúng ở cấu hình API nhưng DB chưa đồng bộ (chưa chạy migrate sau khi đổi khóa).
-      if (e?.code === '28000') throw webhookDenied();
-      throw e;
+    const key = /^Apikey\s+(\S+)\s*$/i.exec(authorization ?? '')?.[1];
+    if (!authorization || !key) throw webhookDenied();
+    const hash = hashWebhookKey(key);
+    return this.db.withContext({}, async (c) => {
+      // Không cho đổi số tài khoản hoặc khóa giữa lúc xác minh và ghi tiền.
+      await c.query('SELECT pg_advisory_xact_lock_shared(590,1)');
+      const a = await this.receivingAccount(c, { header: authorization, hash });
+      if (!a) throw webhookDenied();
+      const parsed = SepayWebhook.safeParse(body);
+      if (!parsed.success) throw badRequest('Dữ liệu giao dịch không hợp lệ');
+      const t = parsed.data;
+      if (t.direction !== 'in' || t.amount <= 0) return 'ignored';
+      const at = new Date(Math.min(t.transactionAt.getTime(), Date.now()));
+      const r = await c.query('SELECT wallet_topup($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS status', [
+        key,
+        t.providerTxnId,
+        t.accountNumber,
+        // Hàm DB chỉ so một số tài khoản: tiền vào số VA của nền tảng thì coi số chính SePay báo là đúng.
+        paidInto(t, a) ? t.accountNumber : a.accountNumber,
+        t.amount,
+        t.content,
+        t.referenceCode,
+        at,
+        extractTopupCodes(t.code, t.content),
+        this.opts.vatRate,
+      ]).catch((e) => {
+        // Khóa đúng ở cấu hình API nhưng DB chưa đồng bộ (chưa chạy migrate sau khi đổi khóa).
+        if (e?.code === '28000') throw webhookDenied();
+        throw e;
+      });
+      return r.rows[0].status;
     });
-    return r.rows[0].status;
   }
 }

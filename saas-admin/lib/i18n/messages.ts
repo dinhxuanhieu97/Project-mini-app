@@ -5,6 +5,7 @@ import viCommon from '../../messages/vi/common.json';
 import viShell from '../../messages/vi/shell.json';
 import viAuth from '../../messages/vi/auth.json';
 import viErrors from '../../messages/vi/errors.json';
+import viBanks from '../../messages/vi/banks.json';
 import viTopups from '../../messages/vi/topups.json';
 import viInvoices from '../../messages/vi/invoices.json';
 import viStaff from '../../messages/vi/staff.json';
@@ -17,6 +18,7 @@ import enCommon from '../../messages/en/common.json';
 import enShell from '../../messages/en/shell.json';
 import enAuth from '../../messages/en/auth.json';
 import enErrors from '../../messages/en/errors.json';
+import enBanks from '../../messages/en/banks.json';
 import enTopups from '../../messages/en/topups.json';
 import enInvoices from '../../messages/en/invoices.json';
 import enStaff from '../../messages/en/staff.json';
@@ -29,6 +31,7 @@ import zhCommon from '../../messages/zh-CN/common.json';
 import zhShell from '../../messages/zh-CN/shell.json';
 import zhAuth from '../../messages/zh-CN/auth.json';
 import zhErrors from '../../messages/zh-CN/errors.json';
+import zhBanks from '../../messages/zh-CN/banks.json';
 import zhTopups from '../../messages/zh-CN/topups.json';
 import zhInvoices from '../../messages/zh-CN/invoices.json';
 import zhStaff from '../../messages/zh-CN/staff.json';
@@ -44,6 +47,7 @@ const messages = {
     shell: viShell,
     auth: viAuth,
     errors: viErrors,
+    banks: viBanks,
     topups: viTopups,
     invoices: viInvoices,
     staff: viStaff,
@@ -58,6 +62,7 @@ const messages = {
     shell: enShell,
     auth: enAuth,
     errors: enErrors,
+    banks: enBanks,
     topups: enTopups,
     invoices: enInvoices,
     staff: enStaff,
@@ -72,6 +77,7 @@ const messages = {
     shell: zhShell,
     auth: zhAuth,
     errors: zhErrors,
+    banks: zhBanks,
     topups: zhTopups,
     invoices: zhInvoices,
     staff: zhStaff,

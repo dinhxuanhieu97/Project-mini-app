@@ -101,7 +101,7 @@ export function checkConfig(c: ConfigForCheck): { errors: string[]; warnings: st
     errors.push('Brevo: PLATFORM_SMTP_USER là tên đăng nhập, không gửi được; đặt PLATFORM_SMTP_FROM bằng địa chỉ thuộc tên miền đã xác thực');
   }
   if (!c.platformSmtp) warnings.push('Chưa đặt PLATFORM_SMTP_*: không gửi được thư quên mật khẩu, xác minh email, nhắc gia hạn');
-  if (!c.platformBank) warnings.push('Chưa đặt PLATFORM_BANK_*: tắt nạp Credit');
+  if (!c.platformBank) warnings.push('Chưa đặt PLATFORM_BANK_*: chỉ mở nạp Credit nếu đã cấu hình trong quản trị');
   for (const [name, raw, label] of gatewayEnvs(c)) if (raw === 'sandbox') warnings.push(`${name}_ENV=sandbox: khách trả qua ${label} bằng tiền thử, cửa hàng không nhận được tiền thật`);
   if (c.rawZaloCheckout === 'sandbox') warnings.push('ZALO_CHECKOUT_ENV=sandbox: chỉ quản trị và người thử của Mini App xác nhận được đơn trong Zalo');
   if (c.paymentCheckIntervalMs < 1000 && c.rawZaloCheckout && c.rawZaloCheckout !== 'off') warnings.push('PAYMENT_CHECK_INTERVAL_MS dưới 1000: không báo lại Zalo kết quả đơn hàng');
