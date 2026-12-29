@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { nav } from './nav';
+import { homeNav, nav } from './nav';
 import { landings } from './pages';
 
-const app = join(__dirname, '..', 'app');
+const app = join(__dirname, '..', 'app', '(vi)');
 const shots = join(__dirname, '..', 'public', 'shots');
 
 describe('trang giới thiệu', () => {
@@ -18,7 +18,7 @@ describe('trang giới thiệu', () => {
 
   it('mục menu nội bộ đều trỏ tới trang có thật', () => {
     const routes = new Set(landings.map((l) => l.path));
-    const hrefs = nav.flatMap((n) => ('links' in n ? n.links : [n])).map((l) => l.href).filter((h) => h.startsWith('/'));
+    const hrefs = [...homeNav, ...nav].flatMap((n) => ('links' in n ? n.links : [n])).map((l) => l.href).filter((h) => h.startsWith('/'));
     const missing = hrefs.filter((h) => !routes.has(h) && !existsSync(join(app, h.split('#')[0]!, 'page.tsx')));
     expect(missing).toEqual([]);
   });

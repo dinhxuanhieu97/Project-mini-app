@@ -14,12 +14,12 @@ test('mọi ảnh chụp tải về đều có mã phiên bản', async ({ page 
   };
 
   await openHome(page);
-  await loaded(/phone-fnb/);
+  if (await page.locator('.home-film img').count()) await loaded(/builder-wide/);
   await page.locator('.home-tpl-grid').scrollIntoViewIfNeeded();
   await loaded(/mau-/);
   await loaded(/nen-/);
-  await page.locator('.home-cart').scrollIntoViewIfNeeded();
-  await loaded(/fnb-com-ga/);
+  await page.locator('#tinh-nang').scrollIntoViewIfNeeded();
+  await loaded(/bookings-wide/);
   await goto('/nganh/gao-thuc-pham');
   await loaded(/phone-gao-dong-que/);
   await goto('/giai-phap/ban-hang');

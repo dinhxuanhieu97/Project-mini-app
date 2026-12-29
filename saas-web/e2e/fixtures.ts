@@ -13,6 +13,7 @@ export { expect };
 
 export async function openHome(page: Page) {
   await page.goto('/', { waitUntil: 'networkidle' });
+  await expect(page.locator('html')).not.toHaveAttribute('data-loading');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 

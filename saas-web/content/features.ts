@@ -41,3 +41,11 @@ export const prepare = [
   { title: 'Tài khoản ngân hàng', body: 'Để khách chuyển khoản bằng VietQR.' },
   { title: 'Nếu muốn tự động', body: 'Tài khoản SePay để đơn tự báo đã trả; email SMTP để nhận thư.' },
 ];
+
+export const workspace = [
+  { title: 'Thiết kế trang cửa hàng', label: 'Thiết kế', body: 'Sắp xếp các khối, đổi màu và logo. Xem trước trên điện thoại rồi mới xuất bản.', shot: 'builder', alt: 'Trình dựng với danh sách khối và bản xem trước trên điện thoại' },
+  { title: 'Đăng sản phẩm, dịch vụ', label: 'Sản phẩm', body: 'Thêm ảnh, giá và danh mục. Nếu có nhiều sản phẩm, bạn có thể nhập một lần từ tệp CSV lưu bằng Excel.', shot: 'products', alt: 'Danh sách sản phẩm với ảnh, giá và nút sửa từng sản phẩm' },
+  { title: 'Nhận đơn hàng', label: 'Đơn hàng', body: 'Đơn mới tự hiện thông báo khi bạn đang mở trang quản trị. Bấm nút để xác nhận, giao hàng và hoàn thành.', shot: 'orders', alt: 'Danh sách đơn hàng với tên khách, món đã đặt, trạng thái và nút xác nhận đơn' },
+  { title: 'Nhận tiền chuyển khoản', label: 'Nhận tiền', body: 'Khách chuyển thẳng vào tài khoản của bạn. Kết nối SePay thì đơn tự chuyển sang “đã thanh toán”.', shot: 'payments', alt: 'Trang thanh toán với các khoản tiền vừa về theo từng đơn và tài khoản nhận tiền' },
+  { title: 'Nhận lịch hẹn', label: 'Lịch hẹn', body: 'Khách chỉ chọn được giờ còn chỗ. Nếu khách gọi điện, bạn có thể thêm lịch giúp.', shot: 'bookings', alt: 'Trang quản lý lịch hẹn của cửa hàng' },
+];

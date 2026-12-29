@@ -3,6 +3,7 @@ import { expect, openHome, test } from './fixtures';
 
 test('ảnh mẫu chỉ tải khi cuộn gần; Xem thêm, lọc ngành, liên kết', async ({ page }) => {
   const shots: string[] = [];
+  await page.setViewportSize({ width: 1280, height: 450 });
   page.on('request', (request) => /\/shots\/(mau|nen)-/.test(request.url()) && shots.push(request.url()));
   await openHome(page);
   expect(shots).toEqual([]);
@@ -10,7 +11,7 @@ test('ảnh mẫu chỉ tải khi cuộn gần; Xem thêm, lọc ngành, liên k
   const section = page.locator('#mau');
   await section.scrollIntoViewIfNeeded();
   const cards = section.locator('.hac');
-  await expect(cards).toHaveCount(8);
+  await expect(cards).toHaveCount(12);
   await section.getByRole('button', { name: /^Xem thêm \d+ mẫu$/ }).click();
   await expect(cards).toHaveCount(templates.length);
   expect(shots.length).toBeGreaterThan(0);
