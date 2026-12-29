@@ -1,4 +1,22 @@
 {
+  "public": {
+    "skip": "Skip to main content",
+    "home": "Mini App Portal home",
+    "navigation": "Main navigation",
+    "openMenu": "Open menu",
+    "features": "Features",
+    "templates": "Templates",
+    "pricing": "Pricing",
+    "guides": "Guides",
+    "createShop": "Create a shop",
+    "toShop": "Go to my shop",
+    "product": "Product",
+    "support": "Support",
+    "legal": "Legal",
+    "faq": "Frequently asked questions",
+    "about": "Build a Mini App for sales and bookings without writing code.",
+    "copyright": "© {year} Mini App Portal"
+  },
   "featureOff": {
     "bookings": "Bookings are off. You can still view and manage existing appointments.",
     "feedback": "New feedback is off. You can still reply to previous messages.",

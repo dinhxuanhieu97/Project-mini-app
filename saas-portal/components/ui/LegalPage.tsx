@@ -1,40 +1,37 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { LEGAL_DRAFT_NOTICE, type LegalDoc } from '@saas/schema';
 import { getLocale } from '../../lib/i18n/server';
 import { translator } from '../../lib/i18n/messages';
-import { ProductBrand } from './ProductBrand';
+import { PublicFrame } from '../layout/PublicFrame';
 
 /** Trang công khai hiển thị một văn bản pháp lý (T6). Nội dung lấy từ `@saas/schema` legal.ts, chỉ có tiếng Việt (Q15). */
 export async function LegalPage({ doc }: { doc: LegalDoc }) {
   const locale = await getLocale();
   const t = translator(locale, 'common');
   return (
-    <div className="center">
-      <article className="card legal">
-        <ProductBrand />
-        <h1>{doc.title}</h1>
-        <p className="muted">
-          {t('legal.version', { version: doc.version, updated: doc.updated })}
-        </p>
-        {locale !== 'vi' && <div className="alert">{t('legal.vietnameseOnly')}</div>}
-        {doc.draft && (
-          <div className="alert alert--warn" role="note">
-            {LEGAL_DRAFT_NOTICE}
-          </div>
-        )}
-        <p>{doc.intro}</p>
-        {doc.sections.map((s) => (
-          <section key={s.heading}>
-            <h2>{s.heading}</h2>
-            <LegalBody body={s.body} />
-          </section>
-        ))}
-        <p className="legal__links">
-          <Link href="/dieu-khoan">{t('legal.terms')}</Link> · <Link href="/chinh-sach-du-lieu">{t('legal.privacy')}</Link> · <Link href="/login">{t('legal.signIn')}</Link>
-        </p>
-      </article>
-    </div>
+    <PublicFrame>
+      <div className="center">
+        <article className="card legal">
+          <h1>{doc.title}</h1>
+          <p className="muted">
+            {t('legal.version', { version: doc.version, updated: doc.updated })}
+          </p>
+          {locale !== 'vi' && <div className="alert">{t('legal.vietnameseOnly')}</div>}
+          {doc.draft && (
+            <div className="alert alert--warn" role="note">
+              {LEGAL_DRAFT_NOTICE}
+            </div>
+          )}
+          <p>{doc.intro}</p>
+          {doc.sections.map((s) => (
+            <section key={s.heading}>
+              <h2>{s.heading}</h2>
+              <LegalBody body={s.body} />
+            </section>
+          ))}
+        </article>
+      </div>
+    </PublicFrame>
   );
 }
 

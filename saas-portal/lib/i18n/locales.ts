@@ -23,6 +23,22 @@ export function pickLocale(cookie: string | undefined, open: readonly Locale[]):
   return isLocale(cookie) && open.includes(cookie) ? cookie : DEFAULT_LOCALE;
 }
 
+/** Tham số trang giới thiệu gửi kèm liên kết: hai tên miền không chung cookie (S567). */
+export const LOCALE_PARAM = 'ngon-ngu';
+
+/**
+ * Địa chỉ có `?ngon-ngu=`: trả địa chỉ đã bỏ tham số và ngôn ngữ cần nhớ (chưa mở hoặc lạ thì không có). Không có tham số thì trả `null`.
+ * Phải bỏ tham số khỏi địa chỉ, nếu không người dùng đổi sang tiếng khác, trang tải lại rồi lại về tiếng cũ.
+ */
+export function localeFromLink(search: string, open: readonly Locale[]): { search: string; locale?: Locale } | null {
+  const params = new URLSearchParams(search);
+  const wanted = params.get(LOCALE_PARAM);
+  if (wanted === null) return null;
+  params.delete(LOCALE_PARAM);
+  const rest = params.toString();
+  return { search: rest && `?${rest}`, ...(isLocale(wanted) && open.includes(wanted) ? { locale: wanted } : {}) };
+}
+
 /**
  * Đăng nhập xong thì cookie của máy và ngôn ngữ của tài khoản phải khớp. Lựa chọn trên máy này thắng (vừa bấm ở trang
  * đăng nhập); máy chưa chọn gì thì theo tài khoản. Trả nơi cần ghi, rỗng = đã khớp.

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { COMING_SOON } from '../../features/coming-soon/lib/catalog';
 import { setPage, browserT } from './browser';
-import { localeAfterSignIn, LOCALES, localeCookie, openLocales, pickLocale, type Locale } from './locales';
+import { localeAfterSignIn, localeFromLink, LOCALES, localeCookie, openLocales, pickLocale, type Locale } from './locales';
 import { RAW, messagesOf, translator } from './messages';
 
 const PORTAL = join(__dirname, '../..');
@@ -20,6 +20,8 @@ const CONVERTED = [
   'app/layout.tsx',
   'app/(admin)/account',
   'app/login',
+  'app/trang-chu',
+  'features/home',
   'app/invite',
   'app/forgot-password',
   'app/reset-password',
@@ -164,6 +166,24 @@ describe('chốt chặn trong mã', () => {
     const all = ['app', 'components', 'features', 'lib'].flatMap(files).filter((p) => p !== 'lib/i18n/format.ts');
     const found = lines(all, /toLocale(Date|Time)String\(|new Date\(.*\)\.toLocaleString\(|Intl\.DateTimeFormat\(/);
     expect(found).toEqual([]);
+  });
+});
+
+describe('ngôn ngữ gửi kèm liên kết từ trang giới thiệu (S567)', () => {
+  const open = ['vi', 'en'] as const;
+  it('nhớ ngôn ngữ đang mở, bỏ tham số, giữ các tham số khác', () => {
+    expect(localeFromLink('?che-do=dang-ky&ngon-ngu=en', open)).toEqual({ search: '?che-do=dang-ky', locale: 'en' });
+    expect(localeFromLink('?ngon-ngu=vi', open)).toEqual({ search: '', locale: 'vi' });
+  });
+
+  it('ngôn ngữ chưa mở hoặc lạ: vẫn dọn địa chỉ nhưng không đổi ngôn ngữ', () => {
+    expect(localeFromLink('?ngon-ngu=zh-CN', open)).toEqual({ search: '' });
+    expect(localeFromLink('?ngon-ngu=../x&ngon-ngu=en', open)).toEqual({ search: '' });
+  });
+
+  it('không có tham số thì bỏ qua, không chuyển hướng vòng', () => {
+    expect(localeFromLink('', open)).toBeNull();
+    expect(localeFromLink('?che-do=dang-ky', open)).toBeNull();
   });
 });
 

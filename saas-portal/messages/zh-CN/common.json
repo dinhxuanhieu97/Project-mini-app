@@ -1,4 +1,22 @@
 {
+  "public": {
+    "skip": "跳到主要内容",
+    "home": "返回 Mini App Portal 首页",
+    "navigation": "主导航",
+    "openMenu": "打开菜单",
+    "features": "功能",
+    "templates": "模板库",
+    "pricing": "价格",
+    "guides": "使用指南",
+    "createShop": "创建店铺",
+    "toShop": "返回我的店铺",
+    "product": "产品",
+    "support": "帮助",
+    "legal": "法律信息",
+    "faq": "常见问题",
+    "about": "无需编程，即可搭建销售和预约用的 Mini App。",
+    "copyright": "© {year} Mini App Portal"
+  },
   "featureOff": {
     "bookings": "预约已关闭。您仍可查看和处理已有预约。",
     "feedback": "已暂停接收新反馈。您仍可回复已有反馈。",

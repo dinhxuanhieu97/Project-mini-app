@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { InputIcon } from '../../../components/ui/InputIcon';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
-import { ProductBrand } from '../../../components/ui/ProductBrand';
 import { ErrorBox } from '../../../components/ui/ui';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { LegalNotice } from '../../../components/ui/LegalNotice';
@@ -78,7 +77,6 @@ export function ContinueLogin() {
   return (
     <div className="center">
       <form className="card auth" onSubmit={submit} method="post">
-        <ProductBrand />
         <h1>{!p ? t('signIn') : p.step === 'signup' ? t('createShop') : p.step === 'password' ? t('continue.linkTitle', { provider }) : t('continue.otpTitle')}</h1>
         {!p && !error && <p role="status">{common('loading')}</p>}
 

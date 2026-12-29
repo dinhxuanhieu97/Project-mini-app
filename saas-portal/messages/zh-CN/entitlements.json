@@ -4,6 +4,7 @@
   },
   "addon": {
     "storage-5gb": "+5 GB 存储空间",
+    "storage-20gb": "+20 GB 存储空间",
     "storage-30gb": "+30 GB 存储空间",
     "storage-100gb": "+100 GB 存储空间",
     "branch-1": "+1 家分店",

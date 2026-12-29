@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { InputIcon } from '../../components/ui/InputIcon';
 import { PasswordInput } from '../../components/ui/PasswordInput';
-import { ProductBrand } from '../../components/ui/ProductBrand';
 import { ErrorBox } from '../../components/ui/ui';
 import { api } from '../../lib/client';
 import { takeToken } from '../../features/auth/lib/account';
@@ -51,7 +50,6 @@ export default function VerifyEmailPage() {
   return (
     <div className="center">
       <form className="card auth" onSubmit={submit} method="post">
-        <ProductBrand />
         <h1>{t('change' in state && state.change ? 'changeTitle' : 'title')}</h1>
         {state.kind === 'loading' && <p role="status">{t('busy')}</p>}
         {state.kind === 'ok' && (

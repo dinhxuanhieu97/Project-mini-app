@@ -6,9 +6,13 @@ import { LOCALE_NAMES, LOCALE_SHORT, localeCookie, type Locale } from '../../lib
 import { useOpenLocales } from '../../lib/i18n/provider';
 import { LocaleFlag } from './LocaleFlag';
 
+/** Phát trước khi trang tải lại để đổi ngôn ngữ: form nào cần giữ chữ đang gõ thì cất lúc này. */
+export const LOCALE_CHANGE = 'portal:locale-change';
+
 async function choose(locale: Locale, signedIn = false) {
   if (!confirmLeave()) return;
   discardAll();
+  window.dispatchEvent(new Event(LOCALE_CHANGE));
   document.cookie = localeCookie(locale, window.location.protocol === 'https:');
   // Lưu vào tài khoản để thư và máy khác theo cùng ngôn ngữ. Không lưu được thì vẫn đổi ở máy này.
   if (signedIn) {
@@ -95,27 +99,6 @@ export function LocalePicker({ signedIn }: { signedIn: boolean }) {
           <LocaleMenuItems signedIn={signedIn} />
         </div>
       )}
-    </div>
-  );
-}
-
-/** Dãy tên ngôn ngữ ở trang chưa đăng nhập. Hiện hết để ai cũng thấy ngay tiếng của mình; chỉ có tiếng Việt thì ẩn. `keep` cất chữ đang gõ trước khi trang tải lại. */
-export function LocaleSwitch({ keep }: { keep?: () => void }) {
-  const t = useTranslations('common');
-  const current = useLocale();
-  const open = useOpenLocales();
-  if (open.length < 2) return null;
-  return (
-    <div className="locale-switch" role="group" aria-label={t('language')}>
-      {open.map((l) => (
-        <button key={l} type="button" lang={l} aria-pressed={l === current} onClick={() => {
-            if (l === current) return;
-            keep?.();
-            void choose(l);
-          }}>
-          {LOCALE_NAMES[l]}
-        </button>
-      ))}
     </div>
   );
 }

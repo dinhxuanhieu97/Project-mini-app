@@ -39,8 +39,8 @@ describe('Kho tiện ích', () => {
     const s = await registerShop(http);
     const list = (await http.get('/v1/manage/addons').set(s.h).expect(200)).body;
     expect(list.map((a: any) => [a.key, a.priceCredit, a.months])).toEqual([
-      ['storage-5gb', 149, 12],
-      ['storage-30gb', 449, 12],
+      ['storage-5gb', 299, 12],
+      ['storage-20gb', 449, 12],
       ['storage-100gb', 899, 12],
       ['branch-1', 499, 12],
       ['branch-5', 1499, 12],
@@ -68,7 +68,7 @@ describe('Kho tiện ích', () => {
   it('+5 GB cộng vào dung lượng', async () => {
     const s = await registerShop(http, 'Dung lượng');
     const before = (await row(s.h, 'storage_bytes')).quota;
-    await topUp(http, s, 149000);
+    await topUp(http, s, 299000);
     await claim(s.h, 'storage-5gb').expect(201);
     expect((await row(s.h, 'storage_bytes')).quota).toBe(before + 5 * 1024 ** 3);
   });

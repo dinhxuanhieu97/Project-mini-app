@@ -1,5 +1,6 @@
 /** Phần phụ thuộc Next: đọc/ghi cookie phiên. Chỉ chạy ở máy chủ. */
 import { NextResponse, type NextRequest } from 'next/server';
+import { SIGNED_COOKIE } from './guest-home';
 import { LOCALE_COOKIE, LOCALE_COOKIE_AGE, localeAfterSignIn, pickLocale } from './i18n/locales';
 import { translator, type T } from './i18n/messages';
 import { serverLocales } from './i18n/server';
@@ -19,15 +20,20 @@ const cookie = (maxAge?: number) => ({
   maxAge,
 });
 
+/** Dấu "máy này có phiên" cho trang gốc (S571). `lax` để bấm link từ thư vẫn vào thẳng Tổng quan. Không chứa gì bí mật. */
+const hint = (maxAge?: number) => ({ sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production', path: '/', maxAge });
+
 export function setSession(res: NextResponse, t: Tokens) {
   const age = cookieAges(t);
   res.cookies.set(ACCESS, t.accessToken, cookie(age.access));
   res.cookies.set(REFRESH, t.refreshToken, cookie(age.refresh));
+  res.cookies.set(SIGNED_COOKIE, '1', hint(age.refresh));
 }
 
 export function clearSession(res: NextResponse) {
   res.cookies.set(ACCESS, '', cookie(0));
   res.cookies.set(REFRESH, '', cookie(0));
+  res.cookies.set(SIGNED_COOKIE, '', hint(0));
 }
 
 /** Gọi API không cần phiên, kèm IP trình duyệt (API giới hạn theo IP). Trả null khi không gọi được. */

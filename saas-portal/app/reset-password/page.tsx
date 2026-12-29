@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { InputIcon } from '../../components/ui/InputIcon';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
-import { ProductBrand } from '../../components/ui/ProductBrand';
 import { ErrorBox } from '../../components/ui/ui';
 import { api } from '../../lib/client';
 import { takeToken } from '../../features/auth/lib/account';
@@ -49,7 +48,6 @@ export default function ResetPasswordPage() {
   return (
     <div className="center">
       <form className="card auth" onSubmit={submit} method="post">
-        <ProductBrand />
         <h1>{t('title')}</h1>
         {token === undefined ? (
           <p role="status">{common('loading')}</p>

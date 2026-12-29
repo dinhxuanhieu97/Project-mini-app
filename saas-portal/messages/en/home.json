@@ -1,0 +1,143 @@
+{
+  "title": "Build a Mini App for sales and bookings · Mini App Portal",
+  "eyebrow": "Sales and marketing tools for small shops and businesses",
+  "heading": "Build a Mini App for your shop’s sales and bookings",
+  "lead": "Drag and drop to design your shop. Manage orders and bookings in one place, with no coding required.",
+  "register": "Create a free shop",
+  "note": "We’re still working on the Zalo version. Build and preview your shop on the web now. You can start taking real orders when the Zalo version launches.",
+  "deck": {
+    "label": "Mini App templates by industry",
+    "role": "Carousel",
+    "previous": "Previous template",
+    "next": "Next template",
+    "select": "Select template: {name}",
+    "view": "View this template"
+  },
+  "highlights": "Why use Mini App Portal?",
+  "features": "Everyday tools for a small shop",
+  "cards": {
+    "payment": {
+      "title": "Get paid directly",
+      "body": "Customers scan a VietQR code with the amount and order number filled in. Link SePay to mark orders as paid automatically. The platform never holds customers’ money."
+    },
+    "availability": {
+      "title": "Show available times",
+      "body": "Customers can only select open time slots based on service duration, staff availability and how many customers you can serve at once."
+    },
+    "free": {
+      "title": "Start with the Free plan",
+      "body": "Buy extra storage or branches as needed. Each purchase lasts 12 months."
+    },
+    "design": {
+      "title": "Drag-and-drop design",
+      "body": "Arrange blocks, change colors and add your logo. Preview your shop on a phone before you publish."
+    },
+    "sales": {
+      "title": "Sales",
+      "body": "Group products by category. The cart adds up the total. Customers pay on delivery or by bank transfer."
+    },
+    "bookings": {
+      "title": "Bookings",
+      "body": "Set opening hours, assign staff, reschedule bookings and add bookings by phone. Your shop gets email reminders."
+    },
+    "alerts": {
+      "title": "Order and booking alerts",
+      "body": "Get alerts for new orders and bookings while your dashboard is open. Turn on email alerts, too, so you don’t miss any."
+    },
+    "content": {
+      "title": "Easy updates",
+      "body": "Update banners, offers, news and branches. Add multiple products from an Excel file with up to 500 rows."
+    },
+    "team": {
+      "title": "Work with your team",
+      "body": "Invite team members and assign owner, manager or staff roles. Turn on two-step verification when needed."
+    }
+  },
+  "stepsTitle": "Set up your shop in four steps",
+  "steps": {
+    "account": {
+      "title": "Create an account",
+      "body": "Sign up with your email and verify your address."
+    },
+    "template": {
+      "title": "Select a template",
+      "body": "Start with a layout and sample content for your industry."
+    },
+    "details": {
+      "title": "Add your shop details",
+      "body": "Enter your products, services, opening hours and receiving account."
+    },
+    "publish": {
+      "title": "Preview and publish",
+      "body": "Check your shop on a phone and publish when you’re ready."
+    }
+  },
+  "industriesTitle": "Templates by industry",
+  "industries": {
+    "spa": {
+      "title": "Spas and salons",
+      "body": "Bookings, services and offers."
+    },
+    "thoi-trang": {
+      "title": "Fashion",
+      "body": "Product categories and orders."
+    },
+    "fnb": {
+      "title": "Food and drinks",
+      "body": "Menus and ordering."
+    },
+    "sieu-thi-mini": {
+      "title": "Mini markets",
+      "body": "A wide range of products organized by category."
+    }
+  },
+  "details": "View details",
+  "plan": {
+    "title": "Choose <mark>the right plan</mark>",
+    "body": "The Free plan includes every feature. If you need more storage or branches, buy just what you need.",
+    "free": {
+      "title": "Free",
+      "body": "Enough to open your shop"
+    },
+    "limits": {
+      "storage": "{amount} of image storage",
+      "products": "{n, number} products",
+      "each": "Banners, services, offers, news posts and categories ({n, number} each)",
+      "branches": "{n, number} branches"
+    },
+    "storage": {
+      "title": "Extra storage",
+      "body": "When your photos take up more than {amount}"
+    },
+    "branch": {
+      "title": "Extra branches",
+      "body": "When you need more than {n, number} branches"
+    },
+    "price": "<small>From</small> {price}",
+    "details": "See details",
+    "note": "Each add-on price covers {n} months. Customer transfers go straight to your bank account."
+  },
+  "faq": {
+    "coding": {
+      "q": "Can I build a shop without coding?",
+      "a": "Yes. Select a template, replace the sample content and drag and drop blocks in your dashboard."
+    },
+    "zalo": {
+      "q": "Is the Mini App available in Zalo yet?",
+      "a": "The Zalo version is still in development. You can build and preview your shop on the web now and take real orders when the Zalo version launches."
+    },
+    "registration": {
+      "q": "Do I need to register my own Mini App with Zalo?",
+      "a": "No. Shops share the platform’s Mini App. Each shop’s data stays separate."
+    },
+    "price": {
+      "q": "How much does it cost?",
+      "a": "The Free plan costs nothing. Use Credit to buy extra storage or branches. Each add-on lasts 12 months."
+    }
+  },
+  "allQuestions": "View all questions",
+  "cta": {
+    "title": "Try building your shop",
+    "body": "Create an account, select a template for your industry and preview your shop on your phone."
+  }
+}

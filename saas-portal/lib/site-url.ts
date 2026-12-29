@@ -1,7 +1,7 @@
 /**
- * Địa chỉ trang giới thiệu (saas-web), đích của logo ở đầu trang Kho mẫu công khai (S330).
+ * Địa chỉ trang giới thiệu (saas-web), nơi có Bảng giá, Hướng dẫn, Câu hỏi thường gặp cho header và footer công khai.
  * Đọc lúc chạy: `SITE_URL`, không có thì `https://${WEB_DOMAIN}` (cùng biến Caddy dùng cho saas-web);
- * máy dev dùng `http://localhost:3300`. Không biết địa chỉ thì trả `null`, nơi dùng giữ liên kết cũ.
+ * máy dev dùng `http://localhost:3300`. Không biết địa chỉ thì trả `null`, nơi dùng ẩn các liên kết đó.
  */
 export function siteUrl(env: Record<string, string | undefined> = process.env): string | null {
   const explicit = env['SITE_URL']?.trim();

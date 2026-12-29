@@ -1,0 +1,143 @@
+{
+  "title": "Tạo Mini App bán hàng và đặt lịch · Mini App Portal",
+  "eyebrow": "Nền tảng kinh doanh và tiếp thị cho hộ kinh doanh và doanh nghiệp",
+  "heading": "Tạo Mini App bán hàng và đặt lịch cho cửa hàng của bạn",
+  "lead": "Dựng giao diện bằng kéo thả, nhận đơn và lịch hẹn trên một trang quản trị. Không cần lập trình.",
+  "register": "Tạo cửa hàng miễn phí",
+  "note": "Bản chạy trong Zalo đang hoàn thiện. Hiện bạn dựng và xem thử trên web, nhận đơn thật khi bản Zalo phát hành.",
+  "deck": {
+    "label": "Mini App mẫu theo ngành",
+    "role": "Băng chuyền",
+    "previous": "Mẫu trước",
+    "next": "Mẫu tiếp theo",
+    "select": "Xem mẫu {name}",
+    "view": "Xem mẫu này"
+  },
+  "highlights": "Vì sao nên dùng",
+  "features": "Đủ việc hằng ngày của một cửa hàng nhỏ",
+  "cards": {
+    "payment": {
+      "title": "Tiền vào thẳng tài khoản của bạn",
+      "body": "Khách quét VietQR đã điền sẵn số tiền và mã đơn. Kết nối SePay để đơn tự chuyển sang “Đã thanh toán”. Nền tảng không giữ tiền của khách."
+    },
+    "availability": {
+      "title": "Đặt lịch có giờ trống thật",
+      "body": "Khách chỉ chọn được giờ còn chỗ, tính theo thời lượng dịch vụ, nhân viên và số khách cùng lúc."
+    },
+    "free": {
+      "title": "Bắt đầu với gói miễn phí",
+      "body": "Cần thêm dung lượng hay chi nhánh thì mua đúng phần đó, mỗi lần dùng 12 tháng."
+    },
+    "design": {
+      "title": "Trình dựng kéo thả",
+      "body": "Sắp xếp các khối, đổi màu và logo, xem trước trên điện thoại rồi mới xuất bản."
+    },
+    "sales": {
+      "title": "Bán hàng",
+      "body": "Sắp xếp sản phẩm theo danh mục. Giỏ hàng tự tính tiền. Khách trả khi nhận hàng hoặc chuyển khoản."
+    },
+    "bookings": {
+      "title": "Đặt lịch hẹn",
+      "body": "Đặt giờ mở cửa, phân công nhân viên, đổi giờ hẹn và thêm lịch cho khách gọi điện. Cửa hàng nhận thư nhắc lịch."
+    },
+    "alerts": {
+      "title": "Báo đơn và lịch mới",
+      "body": "Trang quản trị đang mở sẽ báo ngay khi có đơn hoặc lịch mới. Bật thêm email để không bỏ sót."
+    },
+    "content": {
+      "title": "Nội dung dễ cập nhật",
+      "body": "Cập nhật banner, ưu đãi, tin tức và chi nhánh. Thêm nhiều sản phẩm một lần từ file Excel (tối đa 500 dòng)."
+    },
+    "team": {
+      "title": "Làm việc cùng nhân viên",
+      "body": "Mời thành viên, phân quyền chủ cửa hàng, quản lý, nhân viên. Bật xác thực 2 lớp khi cần."
+    }
+  },
+  "stepsTitle": "Bốn bước để có cửa hàng",
+  "steps": {
+    "account": {
+      "title": "Tạo tài khoản",
+      "body": "Đăng ký bằng email và xác minh địa chỉ."
+    },
+    "template": {
+      "title": "Chọn mẫu theo ngành",
+      "body": "Mẫu đã có sẵn bố cục và nội dung ví dụ."
+    },
+    "details": {
+      "title": "Thay nội dung của bạn",
+      "body": "Sản phẩm, dịch vụ, giờ mở cửa, tài khoản nhận tiền."
+    },
+    "publish": {
+      "title": "Xem thử và xuất bản",
+      "body": "Kiểm tra trên điện thoại, hài lòng thì xuất bản."
+    }
+  },
+  "industriesTitle": "Mẫu theo ngành",
+  "industries": {
+    "spa": {
+      "title": "Spa và salon",
+      "body": "Đặt lịch, dịch vụ, ưu đãi."
+    },
+    "thoi-trang": {
+      "title": "Thời trang",
+      "body": "Danh mục sản phẩm, đặt hàng."
+    },
+    "fnb": {
+      "title": "Quán ăn, đồ uống",
+      "body": "Thực đơn, đặt món."
+    },
+    "sieu-thi-mini": {
+      "title": "Siêu thị mini",
+      "body": "Nhiều mặt hàng, chia danh mục."
+    }
+  },
+  "details": "Xem chi tiết",
+  "plan": {
+    "title": "Chọn <mark>gói phù hợp</mark>",
+    "body": "Mọi tính năng đều có trong gói Miễn phí. Cần thêm dung lượng hoặc chi nhánh thì mua riêng phần đó.",
+    "free": {
+      "title": "Miễn phí",
+      "body": "Đủ để mở cửa hàng"
+    },
+    "limits": {
+      "storage": "{amount} dung lượng ảnh",
+      "products": "{n, number} sản phẩm",
+      "each": "Banner, dịch vụ, ưu đãi, tin tức, danh mục ({n, number} mỗi loại)",
+      "branches": "{n, number} chi nhánh"
+    },
+    "storage": {
+      "title": "Thêm dung lượng",
+      "body": "Khi ảnh vượt {amount} có sẵn"
+    },
+    "branch": {
+      "title": "Thêm chi nhánh",
+      "body": "Khi cần hơn {n, number} chi nhánh có sẵn"
+    },
+    "price": "<small>Từ</small> {price}",
+    "details": "Xem chi tiết",
+    "note": "Giá mua thêm tính cho {n} tháng. Tiền khách chuyển khoản vào thẳng tài khoản của bạn."
+  },
+  "faq": {
+    "coding": {
+      "q": "Tôi không biết lập trình thì có làm được không?",
+      "a": "Được. Bạn chọn mẫu, thay nội dung và kéo thả các khối trên trang quản trị."
+    },
+    "zalo": {
+      "q": "Mini App đã chạy trong Zalo chưa?",
+      "a": "Bản chạy trong Zalo đang hoàn thiện. Hiện bạn dựng và xem thử cửa hàng trên web, nhận đơn thật khi bản Zalo phát hành."
+    },
+    "registration": {
+      "q": "Tôi có cần đăng ký Mini App riêng với Zalo không?",
+      "a": "Không. Các cửa hàng dùng chung một Mini App của nền tảng, dữ liệu của mỗi cửa hàng được tách riêng."
+    },
+    "price": {
+      "q": "Chi phí thế nào?",
+      "a": "Gói Miễn phí không tính tiền. Cần thêm dung lượng hoặc chi nhánh thì mua tiện ích bằng Credit, mỗi lần dùng 12 tháng."
+    }
+  },
+  "allQuestions": "Xem tất cả câu hỏi",
+  "cta": {
+    "title": "Dựng thử cửa hàng của bạn",
+    "body": "Tạo tài khoản, chọn mẫu theo ngành và xem kết quả ngay trên điện thoại."
+  }
+}

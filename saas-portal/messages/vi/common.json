@@ -1,4 +1,22 @@
 {
+  "public": {
+    "skip": "Tới nội dung chính",
+    "home": "Mini App Portal, về trang chủ",
+    "navigation": "Điều hướng chính",
+    "openMenu": "Mở menu",
+    "features": "Tính năng",
+    "templates": "Kho mẫu",
+    "pricing": "Bảng giá",
+    "guides": "Hướng dẫn",
+    "createShop": "Tạo cửa hàng",
+    "toShop": "Về cửa hàng của tôi",
+    "product": "Sản phẩm",
+    "support": "Hỗ trợ",
+    "legal": "Pháp lý",
+    "faq": "Câu hỏi thường gặp",
+    "about": "Dựng Mini App bán hàng và đặt lịch không cần lập trình.",
+    "copyright": "© {year} Mini App Portal"
+  },
   "featureOff": {
     "bookings": "Đặt lịch đang tắt. Bạn vẫn có thể xem và xử lý các lịch đã có.",
     "feedback": "Cửa hàng đang tắt nhận phản ánh mới. Bạn vẫn có thể trả lời phản ánh đã nhận.",

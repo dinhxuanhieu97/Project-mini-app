@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { InputIcon } from '../../components/ui/InputIcon';
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
-import { ProductBrand } from '../../components/ui/ProductBrand';
 import { ErrorBox, StatusNotice } from '../../components/ui/ui';
 import { api } from '../../lib/client';
 
@@ -40,7 +39,6 @@ export default function ForgotPasswordPage() {
   return (
     <div className="center">
       <form className="card auth" onSubmit={submit} method="post">
-        <ProductBrand />
         <h1>{t('title')}</h1>
         {sentTo ? (
           <>
