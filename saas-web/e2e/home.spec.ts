@@ -266,7 +266,12 @@ test('khu Tính năng: quán tính bàn di chuột không nhảy cóc slide', as
   await openHome(page);
   await expect(page.locator('.home-film')).toHaveAttribute('style', /perspective/);
   const journey = page.locator('.home-journey');
-  await journey.evaluate((el) => window.scrollTo({ top: scrollY + el.getBoundingClientRect().top, behavior: 'instant' }));
+  // Cuộn tới khi khu đứng yên đúng mép màn: ảnh phía trên tải muộn đẩy khu xuống thì cả cú vuốt bị tính là "đi vào khu".
+  await expect(async () => {
+    await journey.evaluate((el) => window.scrollTo({ top: scrollY + el.getBoundingClientRect().top, behavior: 'instant' }));
+    await page.waitForTimeout(500);
+    expect(Math.abs(await journey.evaluate((el) => el.getBoundingClientRect().top))).toBeLessThanOrEqual(1);
+  }).toPass();
   // Một cú vuốt hai ngón: lực tăng rồi giảm dần trong khoảng 1,3 giây.
   // Giờ của từng sự kiện cách đều 16ms như chuột thật: máy CI khựng quá 110ms thì mã coi là cú vuốt mới.
   await page.evaluate(async () => {
@@ -286,6 +291,7 @@ test('khu Tính năng: quán tính bàn di chuột không nhảy cóc slide', as
 
 for (const [width, height, road] of [[1280, 720, 'x'], [375, 760, 'y']] as const) {
   test(`cửa hàng chạy tới cuối đường thì tung hoa giấy, xong tự dọn (${width}px)`, async ({ page }) => {
+    test.slow();
     await page.setViewportSize({ width, height });
     await openHome(page);
     await expect(page.locator('.home-film')).toHaveAttribute('style', /perspective/);
@@ -293,8 +299,14 @@ for (const [width, height, road] of [[1280, 720, 'x'], [375, 760, 'y']] as const
     const papers = lane.locator('.home-road__party i');
     await expect(lane.locator('.home-road__goal')).toHaveCount(1);
     await expect(papers).toHaveCount(0);
-    await lane.evaluate((el) => window.scrollTo({ top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.4, behavior: 'instant' }));
-    await expect.poll(() => papers.count()).toBeGreaterThan(20);
+    // Đặt lại nếu chưa tới đích: trang xê dịch sau khi cuộn thì cửa hàng dừng giữa đường.
+    await expect(async () => {
+      // Về đầu trang trước: hoa giấy chỉ bắn lại khi cửa hàng đã lùi khỏi đích.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(1200);
+      await lane.evaluate((el) => window.scrollTo({ top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.4, behavior: 'instant' }));
+      await expect.poll(() => papers.count(), { timeout: 2000 }).toBeGreaterThan(20);
+    }).toPass({ timeout: 15_000 });
     expect(await noOverflow(page)).toBeLessThanOrEqual(0);
     await expect(papers).toHaveCount(0, { timeout: 6000 });
   });
