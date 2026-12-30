@@ -470,6 +470,8 @@ export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])
   ['Gói Miễn phí chỉ xuất bản một cửa hàng, mà bạn đang mở cả cửa hàng {names}. Chọn cửa hàng giữ xuất bản; cửa hàng còn lại về bản nháp.', 'The Free plan publishes one shop, and your shop {names} is also live. Choose which shop stays published; the other goes back to a draft.', '免费版只能发布一家店铺，而您的店铺 {names} 也在发布中。请选择保留发布的店铺，另一家将恢复为草稿。'],
   ['Tiện ích không tồn tại hoặc đã ngừng bán', 'This add-on doesn’t exist or is no longer sold', '该扩展功能不存在或已停售'],
   ['Ví còn {#balance} Credit, chưa đủ để mua tiện ích này. Nạp thêm ở trang Ví Credit.', 'Your wallet has {balance} Credit, not enough for this add-on. Top up on the Credit wallet page.', '钱包余额为 {balance} Credit，不足以购买该扩展功能。请到“Credit 钱包”页面充值。'],
+  ['Ví đã đủ Credit. Bạn chưa bị trừ tiền. Nếu muốn dùng ví, hãy bấm Mua.', 'Your wallet now has enough Credit. You haven’t been charged. Select “Buy” to pay with your wallet.', '钱包中的 Credit 已足够，尚未扣款。如需用钱包付款，请点击“购买”。'],
+  ['Mã này đã dùng để mua món khác. Vui lòng thử lại.', 'This code was already used for another purchase. Please try again.', '此代码已用于其他购买。请重试。'],
   ['Giá tiện ích không hợp lệ', 'Invalid add-on price', '扩展功能价格无效'],
   ['Giá tiện ích vừa thay đổi. Xem lại giá rồi bấm Mua lần nữa.', 'The price of this add-on has just changed. Check the new price, then select “Buy” again.', '该扩展功能的价格刚刚有变动。请查看新价格后再点“购买”。'],
   ['Nền tảng chưa mở nạp tiền nên chưa mua được tiện ích này. Vui lòng quay lại sau.', 'Top-ups are not open yet, so this add-on can’t be bought right now. Please come back later.', '平台尚未开放充值，暂时无法购买该扩展功能。请稍后再来。'],

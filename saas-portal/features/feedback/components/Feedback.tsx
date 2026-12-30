@@ -430,7 +430,11 @@ export function Feedback() {
         value={filter}
         onChange={(f) => list.change({ filter: f })}
       />}
-      <ErrorBox error={error} />
+      {error && !page ? (
+        <LoadError error={error} onRetry={() => void reload()} />
+      ) : (
+        <ErrorBox error={error} />
+      )}
       {!page || !shown ? (
         !error && <Loading label={t('list.loading')} />
       ) : !items.length ? (

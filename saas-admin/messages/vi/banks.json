@@ -24,6 +24,7 @@
   "setup": "Mở cài đặt tài khoản",
   "immediate": "Thông tin chuyển khoản và mã QR mới có hiệu lực ngay khi lưu.",
   "replace": "Tài khoản mới sẽ thay ngay tài khoản đang nhận tiền. Hãy kiểm tra thông tin và khóa SePay trước khi xác nhận.",
+  "pending": "Có {count} đơn đang chờ khách chuyển tiền. Trong 30 ngày tới, tiền chuyển vào tài khoản cũ sẽ hiện ở mục khoản nạp cần xem lại. Hãy kiểm tra trước khi cộng Credit.",
   "stopWarning": "Nạp Credit sẽ tắt ngay. Hệ thống sẽ không dùng lại cấu hình máy chủ. Bạn cần thêm tài khoản để mở lại.",
   "saved": "Đã lưu thay đổi và gửi email cho các Chủ nền tảng.",
   "mailFailed": "Đã lưu thay đổi nhưng chưa gửi được email cho tất cả Chủ nền tảng."

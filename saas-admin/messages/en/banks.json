@@ -24,6 +24,7 @@
   "setup": "Open account settings",
   "immediate": "The new transfer details and QR code take effect as soon as you save.",
   "replace": "This account will immediately replace the current receiving account. Check the details and SePay key before confirming.",
+  "pending": "{count, plural, one {# order is} other {# orders are}} awaiting a bank transfer. For the next 30 days, transfers to the old account will appear under top-ups for review. Check them before adding Credit.",
   "stopWarning": "Credit top-ups will stop immediately. Server settings will remain inactive. Add an account to resume top-ups.",
   "saved": "Changes saved. All platform owners have been emailed.",
   "mailFailed": "Changes saved. Some platform owners could not be notified by email."

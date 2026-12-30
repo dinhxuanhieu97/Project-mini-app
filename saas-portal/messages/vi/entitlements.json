@@ -80,6 +80,8 @@
     "verifyFirst": "Xác minh email trước khi trả tiền: mở thư xác minh hoặc bấm \"Gửi lại thư xác minh\" ở đầu trang.",
     "showCode": "Hiện mã trả tiền · {amount}",
     "now": "Mua ngay",
+    "unsure": "Mất kết nối nên chưa biết đã mua xong chưa. Bấm Thử lại để hoàn tất. Bạn chỉ bị trừ tiền một lần.",
+    "retry": "Thử lại",
     "payTitle": "Trả tiền cho {name}",
     "scan": "Mở app ngân hàng, quét mã này. Đang dùng chính điện thoại này thì chụp màn hình rồi chọn quét từ ảnh, hoặc chép từng dòng. Giữ đúng nội dung chuyển khoản.",
     "auto": "Trả xong sẽ tự thêm vào cửa hàng, không cần bấm gì.",

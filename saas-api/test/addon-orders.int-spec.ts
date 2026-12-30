@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { operator } from './platform-fixture';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -40,6 +41,60 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
     await addMember(s.merchantId, m.userId, role);
     return { ...m.h, 'x-merchant-id': s.merchantId };
   };
+
+  it('S591: gửi cùng mã đồng thời hoặc thử lại chỉ trừ ví một lần', async () => {
+    const s = await registerShop(http);
+    await topUp(http, s, 1_000_000);
+    const requestId = randomUUID();
+    const send = (key = FIVE_GB, priceCredit = 299) =>
+      http.post(`/v1/manage/addons/${key}/orders`).set(s.h).send({ priceCredit, requestId });
+    await send(FIVE_GB, 1).expect(409);
+    const [a, b] = await Promise.all([send().expect(201), send().expect(201)]);
+    expect(a.body.grantedUntil).toEqual(expect.any(String));
+    expect(b.body).toEqual(a.body);
+    expect((await send().expect(201)).body).toEqual(a.body);
+    expect((await send(BRANCH, 499).expect(409)).body.code).toBe('REQUEST_REUSED');
+    expect((await wallet(s)).balance).toBe(701);
+    expect((await wallet(s)).ledger.filter((l: any) => l.kind === 'addon')).toHaveLength(1);
+  });
+
+  it('S591: mã theo cửa hàng, trả đúng đơn chờ và vẫn gọi được hàm cũ', async () => {
+    const a = await registerShop(http);
+    const b = await registerShop(http, 'Khác');
+    const requestId = randomUUID();
+    const send = (s: Shop) => http.post(`/v1/manage/addons/${FIVE_GB}/orders`).set(s.h).send({ priceCredit: 299, requestId }).expect(201);
+    const first = (await send(a)).body;
+    expect((await send(a)).body).toEqual(first);
+    expect((await send(b)).body.order.id).not.toBe(first.order.id);
+    const other = (await buy(b.h, BRANCH).expect(201)).body.order;
+    expect((await send(b)).body.order).toMatchObject({ addonKey: FIVE_GB, status: 'replaced', payment: null });
+    expect((await current(b)).id).toBe(other.id);
+    const c = await appRoleClient();
+    try {
+      await c.query("SELECT set_config('app.merchant_id', $1, false)", [a.merchantId]);
+      expect((await c.query('SELECT * FROM addon_order_requests')).rows).toHaveLength(1);
+      expect((await c.query('SELECT * FROM addon_order_open($1, 299, now(), true)', [FIVE_GB])).rows[0].order_id).toBe(first.order.id);
+    } finally {
+      await c.end();
+    }
+  });
+
+  it('S594: chỉ xin mã chuyển khoản khi ví vừa đủ thì phải xác nhận lại', async () => {
+    const s = await registerShop(http);
+    const requestId = randomUUID();
+    const send = (paymentMethod: string) => http.post(`/v1/manage/addons/${FIVE_GB}/orders`).set(s.h)
+      .send({ priceCredit: 299, paymentMethod, requestId });
+    expect((await wallet(s)).balance).toBe(0);
+    await topUp(http, s, 299_000);
+    expect((await send('bank').expect(409)).body.code).toBe('PAYMENT_CHANGED');
+    expect((await wallet(s)).balance).toBe(299);
+    expect(await grants(s)).toEqual([]);
+    expect(await statuses(s)).toEqual([]);
+    const paid = (await send('wallet').expect(201)).body;
+    expect(paid.grantedUntil).toEqual(expect.any(String));
+    expect((await wallet(s)).balance).toBe(0);
+    expect((await send('bank').expect(201)).body).toEqual(paid);
+  });
 
   it('trả đủ: tự cộng Credit, lập hóa đơn, trừ Credit và cấp tiện ích, không cần bấm gì', async () => {
     const { s, order, pay } = await waiting();

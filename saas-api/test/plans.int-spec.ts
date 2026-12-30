@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { openPlans } from '../scripts/plans-open';
@@ -57,6 +58,17 @@ describe('Gói trả phí của cửa hàng (S512)', () => {
   const live = async (s: Shop) => (await http.get('/v1/public/content').query({ merchantId: s.merchantId })).status;
 
   describe('mua và gia hạn', () => {
+    it('S591: thử lại gói 24 tháng trả đúng hạn cũ, không gia hạn lần nữa', async () => {
+      const s = await registerShop(http);
+      await topUp(http, s, 14_000_000);
+      const requestId = randomUUID();
+      const send = () => http.post(`/v1/manage/addons/${Y2}/orders`).set(s.h).send({ priceCredit: PRICE[Y2], requestId }).expect(201);
+      const first = (await send()).body;
+      expect((await send()).body).toEqual(first);
+      expect(await purchases(s)).toEqual([-6480]);
+      expect(await monthsAway(first.grantedUntil, 24)).toBeLessThan(30);
+    });
+
     it('từ Miễn phí, đủ Credit: trừ đúng tiền, hạn 12 tháng tính từ lúc mua, hạn mức lên ngay', async () => {
       const s = await registerShop(http);
       await topUp(http, s, 4_000_000);
