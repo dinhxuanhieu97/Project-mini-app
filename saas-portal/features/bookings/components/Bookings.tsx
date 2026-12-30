@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { useFormat } from '../../../lib/i18n/provider';
 import { BOOKING_FILTERS, DEFAULT_BOOKING_SETTINGS, WEEKDAYS, canReschedule, confirmQuestion, dayGroup, emptyBookings, rescheduledNotice, type BookingFilter } from '../lib/bookings';
 import { bookingSettingsErrors } from '../lib/settings-validation';
-import { api } from '../../../lib/client';
+import { api, FEATURES_CHANGED } from '../../../lib/client';
 import { BOOKING_SUMMARY_URL } from '../../alerts/components/NewOrders';
 import { feedChanged } from '../../alerts/lib/alerts';
 import { confirmDiscard, confirmLeave } from '../../../lib/dirty';
@@ -123,6 +123,7 @@ function List({ merchantId, staff, ready, off, canEdit, settingsError, onRetrySe
     try {
       // Hỏi lại số đếm ở menu cả khi lỗi: lỗi thường do lịch đã bị người khác đổi (S348).
       await api(`${BASE}/${id}/status`, { method: 'PUT', json: { status }, merchantId }).finally(() => feedChanged(BOOKING_SUMMARY_URL));
+      if (!features.bookings) window.dispatchEvent(new Event(FEATURES_CHANGED));
       await reload();
     } catch (e) {
       await reload();

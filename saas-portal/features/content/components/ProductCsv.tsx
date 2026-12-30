@@ -4,7 +4,8 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { api, failMessage } from '../../../lib/client';
 import { SAMPLE_CSV, ignoredText, importSummary, shownErrors } from '../lib/product-csv';
-import { FeatureOff, useShop } from '../../../components/layout/Shell';
+import { useShop } from '../../../components/layout/Shell';
+import { LockedButton } from '../../entitlements/components/FeatureLock';
 import { ErrorBox, StatusNotice } from '../../../components/ui/ui';
 
 const ENDPOINT = '/api/proxy/manage/products';
@@ -20,7 +21,7 @@ function download(text: string, name: string) {
 
 /** Nút xuất, nhập CSV ở trang Sản phẩm. Nhập luôn xem trước rồi mới ghi. */
 export function ProductCsv({ onImported }: { onImported: () => void }) {
-  const { shop, canEdit: editor, features } = useShop();
+  const { shop, canEdit: editor, features, lockReasons } = useShop();
   const canEdit = editor && features.product_csv;
   const t = useTranslations('content');
   const common = useTranslations('common');
@@ -107,13 +108,13 @@ export function ProductCsv({ onImported }: { onImported: () => void }) {
         <button type="button" className="btn btn--ghost" onClick={exportCsv} disabled={busy}>
           {t('csv.export')}
         </button>
+        {editor && !features.product_csv && <LockedButton label={common('lock.product_csv')} reason={lockReasons.product_csv} />}
         {canEdit && (
           <button type="button" className="btn btn--ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
             {t('csv.import')}
           </button>
         )}
       </div>
-      {editor && <FeatureOff name="product_csv" />}
       <ErrorBox error={exportError} />
       {done && (
         <StatusNotice keep>

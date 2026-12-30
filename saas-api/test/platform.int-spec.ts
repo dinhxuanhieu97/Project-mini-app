@@ -10,6 +10,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { TEST_DB_ADMIN_URL, TestClock, adminSql, appRoleClient, createTestApp, registerShop, resetDb, topUp, platformTransfer } from './helpers';
 
 const routes = {
+  'GET bank-accounts': 'bank.manage', 'POST bank-accounts': 'bank.manage',
+  'PUT bank-accounts/:id': 'bank.manage', 'POST bank-accounts/:id/disable': 'bank.manage',
   'GET miniapps': 'customers.read', 'GET miniapps/:shopId': 'customers.read',
   'PUT miniapps/:shopId/support': 'customers.support',
   'GET users/:id/features': 'plans.read', 'GET shops/:id/features': 'plans.read',
@@ -134,7 +136,7 @@ describe('S511 — phân quyền nền tảng', () => {
           "platform_note('user.send_password_reset','user',$1,'x')","platform_providers($1)"] : []),
         ...(!money ? ["platform_assign_topup($1,'X','x',10)", "platform_close_topup($1,'IGNORED','x')",
           "platform_issue_invoice($1,'X','1',current_date)", "platform_revise_invoice($1,'CORRECTED','X','1',current_date,'x')"] : []),
-        ...(role !== 'SUPER' ? ["platform_set_staff($1,'ADMIN','x')", "platform_set_require_2fa(false,$1::text)", "platform_remove_staff($1,'x')"] : []),
+        ...(role !== 'SUPER' ? ["platform_change_bank('disable',$1::text,null,null,'x',null)", "platform_set_staff($1,'ADMIN','x')", "platform_set_require_2fa(false,$1::text)", "platform_remove_staff($1,'x')"] : []),
         "platform_note('other','user',$1,'x')", "platform_cli_staff($1,'SUPER','x')",
         "platform_change_staff($1,'SUPER','x',true)",
         "platform_log('auth.login','user',$1,'x',null,null,null,'x',true)",

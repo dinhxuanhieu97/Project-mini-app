@@ -16,6 +16,7 @@ export const menu = [
   { href: '/miniapps', label: 'miniapps.title', icon: 'phone', permission: 'customers.read', group: 'customers.group' },
   { href: '/payments/review', label: 'shell.topups', icon: 'wallet', permission: 'money.read', group: 'shell.money' },
   { href: '/invoices', label: 'shell.invoices', icon: 'invoice', permission: 'money.read', group: 'shell.money' },
+  { href: '/bank-accounts', label: 'banks.title', icon: 'bank', permission: 'bank.manage', group: 'shell.money' },
   { href: '/staff', label: 'shell.staff', icon: 'team', permission: 'staff.manage', group: 'shell.internal' },
   { href: '/audit', label: 'shell.audit', icon: 'history', permission: 'audit.read', group: 'shell.internal' },
 ] as const;

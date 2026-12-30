@@ -121,7 +121,7 @@ export function Shell({ children }: { children: ReactNode }) {
                       {!small && (
                         <>
                           {t(n.label)}
-                          {(group === 'shell.money' || n.href === '/miniapps') && <Counts version={version} href={n.href} />}
+                          {(n.href === '/payments/review' || n.href === '/invoices' || n.href === '/miniapps') && <Counts version={version} href={n.href} />}
                         </>
                       )}
                     </Link>

@@ -17,7 +17,8 @@ describe('BR-A10 — bật tắt tính năng', () => {
   beforeEach(async () => { await resetDb(); s = await registerShop(http); });
   const shop = (t = s) => '/v1/platform/shops/' + t.merchantId + '/features';
   const user = (t = s) => '/v1/platform/users/' + t.userId + '/features';
-  const flags = async (t = s) => (await http.get('/v1/manage/entitlements/summary').set(t.h).expect(200)).body.features;
+  const summary = async (t = s) => (await http.get('/v1/manage/entitlements/summary').set(t.h).expect(200)).body;
+  const flags = async (t = s) => (await summary(t)).features;
   const put = (a: Shop, path: string, enabled: boolean | null, extra = {}) =>
     http.put(path + '/bookings').set(a.h).send({ enabled, reason, password: a.password, ...extra });
   it('giữ nguyên cả tám tính năng sau nâng cấp', async () => {
@@ -50,7 +51,9 @@ describe('BR-A10 — bật tắt tính năng', () => {
     await adminSql(`UPDATE plans SET features='{"bookings":false}' WHERE key='free'`);
     try {
       expect(await read()).toMatchObject({enabled:false,source:'plan'});
+      expect((await summary()).lockReasons).toEqual({ bookings: 'plan' });
       await put(a,user(b),false).expect(200);
+      expect((await summary(b)).lockReasons).toEqual({ bookings: 'admin' });
       await put(a,user(),true).expect(200);
       expect((await http.get(user()).set(a.h)).body.shops).toMatchObject([{id:s.merchantId,name:'Luna Spa'}]);
       expect((await http.get(user(b)).set(a.h)).body.shops).toMatchObject([{id:b.merchantId}]);
@@ -58,12 +61,14 @@ describe('BR-A10 — bật tắt tính năng', () => {
       const expiresAt = new Date(Date.now()+3600000).toISOString();
       await put(a,shop(),false,{expiresAt}).expect(200);
       expect(await read()).toMatchObject({enabled:false,source:'shop',expiresAt});
-      expect((await flags()).bookings).toBe(false);
+      expect((await summary()).lockReasons).toEqual({ bookings: 'admin' });
       await adminSql("UPDATE feature_grants SET expires_at=now() WHERE merchant_id=$1",[s.merchantId]);
       expect((await flags()).bookings).toBe(true);
+      expect((await summary()).lockReasons).toEqual({});
       expect((await flags(b)).bookings).toBe(false);
       await put(a,user(),null).expect(200);
       expect(await read()).toMatchObject({enabled:false,source:'plan'});
+      expect((await summary()).lockReasons).toEqual({ bookings: 'plan' });
       expect((await flags()).bookings).toBe(false);
     } finally { await adminSql("UPDATE plans SET features='{}' WHERE key='free'"); }
   });
@@ -119,5 +124,21 @@ describe('BR-A10 — bật tắt tính năng', () => {
     await http.put('/v1/manage/content/product/'+plain.id).set(s.h).send({title:'Áo mới',data:{price:10000}}).expect(200);
     await http.get('/v1/manage/content/product').set(s.h).expect(200);
     await http.put('/v1/manage/products/'+old.id+'/stock').set(s.h).send({track:true,levels:[{variantId:null,quantity:3,seen:2}]}).expect(200);
+  });
+  it('S588: chỉ báo còn việc dở khi tính năng tắt, và không lẫn cửa hàng khác', async () => {
+    const b = await registerShop(http, 'Shop khác');
+    await adminSql(`INSERT INTO dossiers (id, merchant_id, receipt_code, applicant_name, phone_last4, procedure_name, received_on, status)
+      VALUES (gen_random_uuid(), $1, 'HS-1', 'Khách', '0000', 'Giấy tờ', CURRENT_DATE, 'processing')`, [s.merchantId]);
+    expect((await summary()).pending).toEqual([]);
+    await disableFeature(s, 'dossiers');
+    expect((await summary(b)).lockReasons).toEqual({});
+    await disableFeature(b, 'dossiers');
+    await disableFeature(b, 'feedback');
+    expect((await summary()).lockReasons).toEqual({ dossiers: 'admin' });
+    expect((await summary(b)).lockReasons).toEqual({ dossiers: 'admin', feedback: 'admin' });
+    expect((await summary()).pending).toEqual(['dossiers']);
+    expect((await summary(b)).pending).toEqual([]);
+    await adminSql(`UPDATE dossiers SET status = 'returned' WHERE merchant_id = $1`, [s.merchantId]);
+    expect((await summary()).pending).toEqual([]);
   });
 });

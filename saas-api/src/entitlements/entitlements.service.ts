@@ -1,5 +1,5 @@
 import { featureFlags } from '../common/features';
-import type { FeatureFlags } from '@saas/schema';
+import type { FeatureFlags, FeatureKey, FeatureLockReasons } from '@saas/schema';
 import { HttpStatus, Inject, Injectable, Optional } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { ApiError } from '../common/errors';
@@ -50,11 +50,22 @@ export interface GrantRow {
 
 export interface EntitlementSummary {
   features: FeatureFlags;
+  lockReasons: FeatureLockReasons;
+  /** Tính năng đã tắt mà cửa hàng còn việc dở: Portal cho mở trang tới khi xử lý xong (S588). */
+  pending: FeatureKey[];
   /** `expiresAt` null = không hết hạn; `locked` = đã hết hạn, Builder bị khóa mềm. */
   plan: { key: string; name: string; expiresAt: string | null; locked: boolean };
   limits: EntitlementRow[];
   grants: GrantRow[];
 }
+
+/** Việc dở của từng tính năng. RLS giới hạn theo cửa hàng. */
+const unfinished = (now: Date): [FeatureKey, string, unknown[]][] => [
+  ['bookings', "SELECT 1 FROM bookings WHERE status IN ('new', 'confirmed')", []],
+  ['vouchers', 'SELECT 1 FROM vouchers WHERE stopped_at IS NULL AND ends_at > $1', [now]],
+  ['feedback', "SELECT 1 FROM feedback_tickets WHERE status IN ('new', 'in_progress')", []],
+  ['dossiers', "SELECT 1 FROM dossiers WHERE status NOT IN ('returned', 'rejected')", []],
+];
 
 @Injectable()
 export class EntitlementsService {
@@ -135,7 +146,12 @@ export class EntitlementsService {
   summary(merchantId: string): Promise<EntitlementSummary> {
     return this.db.withMerchant(merchantId, async (c) => {
       const now = this.now();
-      const plan = await c.query('SELECT p.key, p.name, m.plan_expires_at, shop_feature_overrides() AS features FROM merchants m JOIN plans p ON p.key = m.plan_key WHERE m.id = $1', [merchantId]);
+      const plan = await c.query(
+        `SELECT p.key, p.name, m.plan_expires_at, shop_feature_overrides() AS features,
+                shop_feature_lock_reasons() AS lock_reasons
+         FROM merchants m JOIN plans p ON p.key = m.plan_key WHERE m.id = $1`,
+        [merchantId],
+      );
       const p = plan.rows[0];
       const expiresAt: Date | null = p?.plan_expires_at ?? null;
       const g = await c.query(
@@ -165,8 +181,15 @@ export class EntitlementsService {
           extraExpiresAt: lim[k].extraExpiresAt,
         });
       }
+      const features = featureFlags(p.features);
+      const pending: FeatureKey[] = [];
+      for (const [key, sql, params] of unfinished(now)) {
+        if (!features[key] && (await c.query(`SELECT EXISTS (${sql}) AS yes`, params)).rows[0].yes) pending.push(key);
+      }
       return {
-        features: featureFlags(p.features),
+        features,
+        lockReasons: p.lock_reasons,
+        pending,
         plan: { key: p?.key ?? 'free', name: p?.name ?? 'Miễn phí', expiresAt: expiresAt ? expiresAt.toISOString() : null, locked: !!expiresAt && expiresAt <= now },
         limits,
         grants,

@@ -17,6 +17,15 @@
     "about": "Dựng Mini App bán hàng và đặt lịch không cần lập trình.",
     "copyright": "© {year} Mini App Portal"
   },
+  "lock": {
+    "stock": "Theo dõi tồn kho",
+    "product_csv": "Thêm sản phẩm từ Excel",
+    "customers_export": "Tải danh sách khách",
+    "label": "{name} (đang khóa)",
+    "plan": "Tính năng này có trong gói nâng cao.",
+    "admin": "Tính năng này đang tắt cho cửa hàng hoặc tài khoản của bạn. Vui lòng liên hệ đội hỗ trợ để mở lại.",
+    "soon": "Sắp ra mắt"
+  },
   "featureOff": {
     "bookings": "Đặt lịch đang tắt. Bạn vẫn có thể xem và xử lý các lịch đã có.",
     "feedback": "Cửa hàng đang tắt nhận phản ánh mới. Bạn vẫn có thể trả lời phản ánh đã nhận.",

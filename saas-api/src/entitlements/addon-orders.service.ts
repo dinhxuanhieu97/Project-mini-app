@@ -58,9 +58,10 @@ export class AddonOrdersService {
       if (!this.plansOnSale && (await c.query('SELECT 1 FROM addons WHERE key = $1 AND plan_key IS NOT NULL', [key])).rowCount) {
         throw new ApiError(HttpStatus.CONFLICT, 'PLANS_NOT_ON_SALE', 'Gói trả phí chưa mở bán. Vui lòng quay lại sau.');
       }
+      const account = await this.wallet.receivingAccount(c);
       try {
         const r = await c.query('SELECT order_id, granted_until FROM addon_order_open($1, $2, $3, $4)', [
-          key, input.data.priceCredit, this.authOpts.now?.() ?? new Date(), verified && this.wallet.topupOpen,
+          key, input.data.priceCredit, this.authOpts.now?.() ?? new Date(), verified && !!account,
         ]);
         const { order_id: id, granted_until: until } = r.rows[0];
         return id ? { grantedUntil: null, order: await this.latest(c, verified) } : { grantedUntil: iso(until), order: null };
@@ -69,7 +70,7 @@ export class AddonOrdersService {
         if (e?.code === 'CR005') throw new ApiError(HttpStatus.CONFLICT, 'PRICE_CHANGED', 'Giá tiện ích vừa thay đổi. Xem lại giá rồi bấm Mua lần nữa.');
         if (e?.code === 'CR006') throw new ApiError(HttpStatus.CONFLICT, 'PLAN_TOO_FAR', 'Gói chỉ mua trước được tối đa 36 tháng tính từ hôm nay. Chọn thời hạn ngắn hơn, hoặc quay lại khi gói gần hết hạn.');
         if (e?.code === 'CR001') {
-          if (!this.wallet.topupOpen) throw new ApiError(HttpStatus.CONFLICT, 'TOPUP_UNAVAILABLE', 'Nền tảng chưa mở nạp tiền nên chưa mua được tiện ích này. Vui lòng quay lại sau.');
+          if (!account) throw new ApiError(HttpStatus.CONFLICT, 'TOPUP_UNAVAILABLE', 'Nền tảng chưa mở nạp tiền nên chưa mua được tiện ích này. Vui lòng quay lại sau.');
           throw emailNotVerified('mua tiện ích');
         }
         throw e;
@@ -113,7 +114,7 @@ export class AddonOrdersService {
       receivedVnd: Math.max(0, Number(o.due_credit) * CREDIT_VND - remainingVnd),
       expiresAt: iso(o.expires_at),
       grantedUntil: o.granted_until ? iso(o.granted_until) : null,
-      payment: o.state === 'pending' && verified && remainingVnd > 0 ? this.wallet.topupInfo(o.topup_code, remainingVnd) : null,
+      payment: o.state === 'pending' && verified && remainingVnd > 0 ? this.wallet.topupInfo(await this.wallet.receivingAccount(c), o.topup_code, remainingVnd) : null,
     };
   }
 }

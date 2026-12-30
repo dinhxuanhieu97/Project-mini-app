@@ -17,6 +17,15 @@
     "about": "Build a Mini App for sales and bookings without writing code.",
     "copyright": "© {year} Mini App Portal"
   },
+  "lock": {
+    "stock": "Track stock",
+    "product_csv": "Add products from Excel",
+    "customers_export": "Download customer list",
+    "label": "{name} (locked)",
+    "plan": "This feature is available on a higher plan.",
+    "admin": "This feature is off for your shop or account. Contact support to turn it back on.",
+    "soon": "Coming soon"
+  },
   "featureOff": {
     "bookings": "Bookings are off. You can still view and manage existing appointments.",
     "feedback": "New feedback is off. You can still reply to previous messages.",

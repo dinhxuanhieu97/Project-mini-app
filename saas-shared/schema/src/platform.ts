@@ -8,7 +8,7 @@ const admin = [
   'customers.support', 'customers.lock', 'customers.reset_2fa', 'customers.delete', 'plans.grant', 'data_requests.manage',
 ] as const;
 export const PLATFORM_PERMISSIONS = {
-  SUPER: [...admin, 'plans.manage', 'staff.manage', 'audit.read', 'ops.notice'],
+  SUPER: [...admin, 'bank.manage', 'plans.manage', 'staff.manage', 'audit.read', 'ops.notice'],
   ADMIN: admin,
 } as const satisfies Record<PlatformRole, readonly string[]>;
 export type PlatformPermission = typeof PLATFORM_PERMISSIONS.SUPER[number];

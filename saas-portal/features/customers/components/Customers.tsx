@@ -9,7 +9,8 @@ import { useFormat } from '../../../lib/i18n/provider';
 import { api, failMessage } from '../../../lib/client';
 import { anchorOf, peekSpot, restoreAnchor, saveSpot, settleSpot } from '../../../lib/returnSpot';
 import { useWide } from '../../../lib/useWide';
-import { FeatureOff, useShop } from '../../../components/layout/Shell';
+import { useShop } from '../../../components/layout/Shell';
+import { LockedButton } from '../../entitlements/components/FeatureLock';
 import { Icon } from '../../../components/ui/IconButton';
 import { InputIcon } from '../../../components/ui/InputIcon';
 import { Pagination } from '../../../components/ui/Pagination';
@@ -70,7 +71,8 @@ function CallLink({ c }: { c: CustomerSummary }) {
 }
 
 export function Customers() {
-  const { shop, userId, features } = useShop();
+  const { shop, userId, features, lockReasons } = useShop();
+  const lock = useTranslations('common.lock');
   const router = useRouter();
   const t = useTranslations('customers');
   const format = useFormat();
@@ -219,13 +221,15 @@ export function Customers() {
                     />
                   </div>
                 )}
+                {!features.customers_export && shop.role !== 'STAFF' && (
+                  <LockedButton className="btn btn--ghost customers__export" label={lock('customers_export')} reason={lockReasons.customers_export} />
+                )}
                 {features.customers_export && shop.role !== 'STAFF' && total > 0 && (
                   <button type="button" className="btn btn--ghost customers__export" disabled={!!busy || stale} onClick={() => void exportFile()}>
                     <Icon icon="download" /> {busy === 'export' ? t('list.exporting') : exportLabel(total, t)}
                   </button>
                 )}
               </div>
-              {shop.role !== 'STAFF' && <FeatureOff name="customers_export" />}
               {error ? (
                 <LoadError error={error} onRetry={() => void load()} />
               ) : !page || !filter ? (

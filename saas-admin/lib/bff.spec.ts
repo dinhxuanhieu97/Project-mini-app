@@ -5,8 +5,11 @@ const apiUrl = 'https://api.test',
   id = randomUUID();
 it('chỉ chuyển đúng các đường nội bộ đã khai, tách đăng nhập và đăng xuất', () => {
   for (const [method, paths] of Object.entries({
-    GET: ['me', 'account/sessions', 'topups', 'invoices', 'invoices/summary', 'wallets/NAP0123456789', 'staff', 'security', 'audit'],
+    GET: ['bank-accounts', 'me', 'account/sessions', 'topups', 'invoices', 'invoices/summary', 'wallets/NAP0123456789', 'staff', 'security', 'audit'],
     POST: [
+      'bank-accounts',
+      'bank-accounts/' + id + '/disable',
+      'bank-accounts/env/disable',
       'account/password',
       'account/sessions/revoke-others',
       'account/sessions/' + id + '/revoke',
@@ -21,7 +24,7 @@ it('chỉ chuyển đúng các đường nội bộ đã khai, tách đăng nh�
       'invoices/' + id + '/issue',
       'invoices/' + id + '/revise',
     ],
-    PUT: ['security', 'account'],
+    PUT: ['bank-accounts/env', 'bank-accounts/' + id, 'security', 'account'],
   }))
     for (const path of paths) expect(allowedPath(method, ['platform', ...path.split('/')])).toBe(true);
   for (const path of [
@@ -32,6 +35,8 @@ it('chỉ chuyển đúng các đường nội bộ đã khai, tách đăng nh�
     'platform/auth/logout',
     'platform/../me',
     'platform/%2e',
+    'platform/bank-accounts/x/disable',
+    'platform/bank-accounts/' + id + '/delete',
     'platform/staff/x/remove',
     'platform/staff/role',
     'platform/account',
