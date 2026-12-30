@@ -80,6 +80,8 @@
     "verifyFirst": "Verify your email before paying: open the verification email or select “Send the email again” at the top of the page.",
     "showCode": "Show payment code · {amount}",
     "now": "Buy now",
+    "unsure": "The connection was lost, so we can’t tell whether your purchase went through. Select “Try again” to finish. You’ll only be charged once.",
+    "retry": "Try again",
     "payTitle": "Pay for {name}",
     "scan": "Open your banking app and scan this code. If you are on the phone you pay with, take a screenshot and scan it from your photos, or copy each line. Keep the transfer note exactly as shown.",
     "auto": "Once you pay, it is added to your shop automatically. There is nothing else to do.",

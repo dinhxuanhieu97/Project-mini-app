@@ -144,8 +144,9 @@ export class WalletService {
     return this.db.withContext({}, async (c) => {
       // Không cho đổi số tài khoản hoặc khóa giữa lúc xác minh và ghi tiền.
       await c.query('SELECT pg_advisory_xact_lock_shared(590,1)');
-      const a = await this.receivingAccount(c, { header: authorization, hash });
-      if (!a) throw webhookDenied();
+      const retired = (await c.query('SELECT wallet_retired_key($1) AS retired', [hash])).rows[0].retired;
+      const a = retired ? null : await this.receivingAccount(c, { header: authorization, hash });
+      if (!retired && !a) throw webhookDenied();
       const parsed = SepayWebhook.safeParse(body);
       if (!parsed.success) throw badRequest('Dữ liệu giao dịch không hợp lệ');
       const t = parsed.data;
@@ -156,7 +157,7 @@ export class WalletService {
         t.providerTxnId,
         t.accountNumber,
         // Hàm DB chỉ so một số tài khoản: tiền vào số VA của nền tảng thì coi số chính SePay báo là đúng.
-        paidInto(t, a) ? t.accountNumber : a.accountNumber,
+        a && paidInto(t, a) ? t.accountNumber : a?.accountNumber,
         t.amount,
         t.content,
         t.referenceCode,

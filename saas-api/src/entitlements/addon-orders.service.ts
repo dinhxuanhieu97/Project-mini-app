@@ -9,7 +9,7 @@ import { AUTH_OPTIONS, PLANS_ON_SALE } from '../tokens';
 import { CREDIT_VND, WalletService, type TopupInfo } from '../wallet/wallet.service';
 import { addonGone } from './addons.service';
 
-export type AddonOrderStatus = 'pending' | 'done' | 'expired' | 'price_changed' | 'addon_gone' | 'failed';
+export type AddonOrderStatus = 'pending' | 'done' | 'cancelled' | 'replaced' | 'expired' | 'price_changed' | 'addon_gone' | 'failed';
 
 export interface AddonOrderView {
   id: string;
@@ -34,7 +34,11 @@ export interface AddonOrderOpened {
   order: AddonOrderView | null;
 }
 
-const Input = z.object({ priceCredit: z.number().int().min(0) });
+const Input = z.object({
+  priceCredit: z.number().int().min(0),
+  requestId: z.string().uuid().optional(),
+  paymentMethod: z.enum(['wallet', 'bank']).optional(),
+});
 /** Kết quả của đơn đã đóng còn được nhắc trong bấy nhiêu ngày. */
 const SHOWN_DAYS = 7;
 const iso = (d: unknown) => new Date(d as string).toISOString();
@@ -52,7 +56,7 @@ export class AddonOrdersService {
 
   async open(merchantId: string, userId: string, key: string, body: unknown): Promise<AddonOrderOpened> {
     const input = Input.safeParse(body);
-    if (!input.success) throw badRequest('Giá tiện ích không hợp lệ');
+    if (!input.success) throw badRequest(input.error.issues[0]?.path[0] === 'priceCredit' ? 'Giá tiện ích không hợp lệ' : 'Dữ liệu không hợp lệ');
     const verified = await this.auth.emailVerified(userId);
     return this.db.withMerchant(merchantId, async (c) => {
       if (!this.plansOnSale && (await c.query('SELECT 1 FROM addons WHERE key = $1 AND plan_key IS NOT NULL', [key])).rowCount) {
@@ -60,13 +64,15 @@ export class AddonOrdersService {
       }
       const account = await this.wallet.receivingAccount(c);
       try {
-        const r = await c.query('SELECT order_id, granted_until FROM addon_order_open($1, $2, $3, $4)', [
-          key, input.data.priceCredit, this.authOpts.now?.() ?? new Date(), verified && !!account,
+        const r = await c.query('SELECT order_id, granted_until FROM addon_order_open($1, $2, $3, $4, $5, $6)', [
+          key, input.data.priceCredit, this.authOpts.now?.() ?? new Date(), verified && !!account, input.data.requestId, input.data.paymentMethod,
         ]);
         const { order_id: id, granted_until: until } = r.rows[0];
-        return id ? { grantedUntil: null, order: await this.latest(c, verified) } : { grantedUntil: iso(until), order: null };
+        return id ? { grantedUntil: null, order: await this.latest(c, verified, id) } : { grantedUntil: iso(until), order: null };
       } catch (e: any) {
         if (e?.code === 'P0002') throw addonGone();
+        if (e?.code === 'CR009') throw new ApiError(HttpStatus.CONFLICT, 'PAYMENT_CHANGED', 'Ví đã đủ Credit. Bạn chưa bị trừ tiền. Nếu muốn dùng ví, hãy bấm Mua.');
+        if (e?.code === 'CR008') throw new ApiError(HttpStatus.CONFLICT, 'REQUEST_REUSED', 'Mã này đã dùng để mua món khác. Vui lòng thử lại.');
         if (e?.code === 'CR005') throw new ApiError(HttpStatus.CONFLICT, 'PRICE_CHANGED', 'Giá tiện ích vừa thay đổi. Xem lại giá rồi bấm Mua lần nữa.');
         if (e?.code === 'CR006') throw new ApiError(HttpStatus.CONFLICT, 'PLAN_TOO_FAR', 'Gói chỉ mua trước được tối đa 36 tháng tính từ hôm nay. Chọn thời hạn ngắn hơn, hoặc quay lại khi gói gần hết hạn.');
         if (e?.code === 'CR001') {
@@ -93,16 +99,18 @@ export class AddonOrdersService {
     });
   }
 
-  private async latest(c: PoolClient, verified: boolean): Promise<AddonOrderView | null> {
+  private async latest(c: PoolClient, verified: boolean, id?: string): Promise<AddonOrderView | null> {
     const o = (
       await c.query(
         `SELECT o.id, o.addon_key, a.name, o.price_credit, o.due_credit, o.expires_at, o.granted_until, addon_order_state(o) AS state, w.balance, w.topup_code,
                 coalesce(o.closed_at, o.expires_at) > now() - make_interval(days => ${SHOWN_DAYS}) AS recent
          FROM addon_orders o JOIN addons a ON a.key = o.addon_key JOIN wallets w ON w.merchant_id = o.merchant_id
-         ORDER BY o.created_at DESC, o.id DESC LIMIT 1`,
+         WHERE ($1::uuid IS NULL OR o.id = $1)
+         ORDER BY o.created_at DESC, o.id DESC LIMIT 1`, [id],
       )
     ).rows[0];
-    if (!o || !o.recent || o.state === 'cancelled' || o.state === 'replaced') return null;
+    // Thử lại phải trả đúng đơn cũ, kể cả khi đã có đơn khác.
+    if (!o || (!id && (!o.recent || o.state === 'cancelled' || o.state === 'replaced'))) return null;
     const remainingVnd = Math.max(0, Number(o.price_credit) - Number(o.balance)) * CREDIT_VND;
     return {
       id: o.id,

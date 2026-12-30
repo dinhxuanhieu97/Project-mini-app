@@ -19,6 +19,7 @@ const Confirmation = z.object({
 }).strict();
 const Save = PaymentAccountInput.extend({
   ...Confirmation.shape,
+  currentId: z.union([z.literal('env'), z.string().uuid()]).nullable().optional(),
   webhookKey: z.string().trim().max(512).regex(/^[!-~]*$/).optional(),
 });
 type Action = 'add' | 'edit' | 'disable';
@@ -56,7 +57,8 @@ export class BankAccountsService {
     return this.db.withPlatform(a.userId, a.ip, async (c) => {
       const { rows } = await c.query('SELECT * FROM platform_banks()');
       const env = this.envAccount();
-      return { items: rows.length || !env ? rows : [{ id: 'env', ...env, disabledAt: null }] };
+      const pendingOrders = (await c.query('SELECT platform_pending_orders() AS n')).rows[0].n;
+      return { pendingOrders, items: rows.length || !env ? rows : [{ id: 'env', ...env, disabledAt: null }] };
     }).catch(bankError);
   }
 
@@ -64,7 +66,11 @@ export class BankAccountsService {
     const data = action === 'disable' ? null : parse(Save, body);
     const input = data ?? parse(Confirmation, body);
     const key = data?.webhookKey;
-    if (action === 'add' && !key) throw badRequest('Nhập khóa SePay');
+    if (action === 'add') {
+      if (!key) throw badRequest('Nhập khóa SePay');
+      if (data?.currentId === undefined) throw notFound('Tài khoản đã thay đổi. Vui lòng tải lại trang.');
+      id = data.currentId;
+    }
     const account = data && {
       bankCode: data.bankCode, accountNumber: data.accountNumber, accountName: data.accountName, vaNumber: data.vaNumber || null,
     };
@@ -73,7 +79,7 @@ export class BankAccountsService {
     const hash = key ? hashWebhookKey(key) : null;
     const owners = await this.access.confirmed(a, input, () =>
       this.db.withPlatform(a.userId, a.ip, async (c) => {
-        await c.query('SELECT platform_change_bank($1,$2,$3,$4,$5,$6)', [action, id, account, hash, input.reason, this.envAccount()]);
+        await c.query('SELECT platform_change_bank($1,$2,$3,$4,$5,$6,true)', [action, id, account, hash, input.reason, this.envAccount()]);
         return (await c.query<{ id: string; email: string; locale: UserLocale }>(
           "SELECT u.id,u.email,u.locale FROM platform_admins p JOIN users u ON u.id=p.user_id WHERE p.role='SUPER'",
         )).rows;

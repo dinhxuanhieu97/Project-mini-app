@@ -6,7 +6,7 @@ import { useFormat } from '../../../lib/i18n/provider';
 import { TransferDetails } from '../../wallet/components/TransferDetails';
 import { creditToVnd, type WalletView } from '../../wallet/lib/wallet';
 import type { Addon } from '../lib/addons';
-import { billFor, type AddonOrder } from '../lib/orders';
+import { billFor, type AddonOrder, type PaymentMethod } from '../lib/orders';
 import { addonName } from '../lib/usage';
 
 export function Dialog({ title, busy, onClose, children, className, lead }: {
@@ -48,7 +48,7 @@ export function Dialog({ title, busy, onClose, children, className, lead }: {
 }
 
 /** Bước 1: xem giá, số có sẵn trong ví, số còn phải trả. Đủ Credit thì bấm là mua luôn. */
-export function BuyAddon({ addon, wallet, planLabel, newExpiresAt, waitingFor, busy, error, onBuy, onClose }: {
+export function BuyAddon({ addon, wallet, planLabel, newExpiresAt, waitingFor, busy, error, onBuy, onRetry, onClose }: {
   addon: Pick<Addon, 'key' | 'name' | 'months' | 'priceCredit'>;
   wallet: Pick<WalletView, 'balance' | 'emailVerified' | 'topup'>;
   planLabel?: string;
@@ -58,7 +58,9 @@ export function BuyAddon({ addon, wallet, planLabel, newExpiresAt, waitingFor, b
   waitingFor?: string;
   busy: boolean;
   error: unknown;
-  onBuy: () => void;
+  onBuy: (method: PaymentMethod) => void;
+  /** Có giá trị là chưa rõ đã trừ tiền chưa: không tính lại hóa đơn theo số dư mới, chỉ mời thử lại. */
+  onRetry?: () => void;
   onClose: () => void;
 }) {
   const t = useTranslations('entitlements');
@@ -73,6 +75,20 @@ export function BuyAddon({ addon, wallet, planLabel, newExpiresAt, waitingFor, b
 
   return (
     <Dialog title={title} busy={busy} onClose={onClose}>
+      {onRetry ? (
+        <>
+          <p className="alert alert--warn" role="alert">{t('buy.unsure')}</p>
+          <div className="actions">
+            <button type="button" className="btn" onClick={onRetry} disabled={busy}>
+              {busy ? t('shop.processing') : t('buy.retry')}
+            </button>
+            <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
+              {common('close')}
+            </button>
+          </div>
+        </>
+      ) : (
+      <>
       {newExpiresAt ? (
         <>
           <p>{t.rich('plans.confirmExpiry', { date: format.date(newExpiresAt), b: (c) => <strong>{c}</strong> })}</p>
@@ -102,7 +118,7 @@ export function BuyAddon({ addon, wallet, planLabel, newExpiresAt, waitingFor, b
       <ErrorBox error={error} />
       <div className="actions">
         {!blocked && (
-          <button type="button" className="btn" onClick={onBuy} disabled={busy}>
+          <button type="button" className="btn" onClick={() => onBuy(due > 0 ? 'bank' : 'wallet')} disabled={busy}>
             {busy ? t('shop.processing') : due > 0 ? t('buy.showCode', { amount: vnd(due) }) : t('buy.now')}
           </button>
         )}
@@ -110,6 +126,8 @@ export function BuyAddon({ addon, wallet, planLabel, newExpiresAt, waitingFor, b
           {common('close')}
         </button>
       </div>
+      </>
+      )}
     </Dialog>
   );
 }
@@ -175,6 +193,7 @@ export function OrderResult({ order }: { order: AddonOrder }) {
   const format = useFormat();
   const name = addonName({ key: order.addonKey, name: order.name }, t);
   if (order.status === 'pending') return null;
+  if (order.status === 'cancelled' || order.status === 'replaced') return t('buy.cancelled', { name });
   if (order.status === 'done') return t('shop.done', { name, date: format.date(order.grantedUntil!) });
   return t(`buy.result.${order.status}`, { name });
 }

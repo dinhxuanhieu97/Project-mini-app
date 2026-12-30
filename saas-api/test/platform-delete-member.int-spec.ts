@@ -186,6 +186,17 @@ describe('M1 — xóa member và bảo vệ người trong đội', () => {
     await denied(s);
   });
 
+  it('S595: mã nạp chỉ có ở code vẫn chặn xóa đến khi xử lý xong', async () => {
+    const s = await registerShop(http);
+    const { topupCode } = (await http.get('/v1/manage/wallet').set(s.h).expect(200)).body;
+    await platformTransfer(http, { content: 'Chuyen tien', amount: 500 }).send({ code: topupCode.toLowerCase() }).expect(200);
+    expect((await adminSql('SELECT topup_codes, review FROM platform_bank_transactions')).rows)
+      .toEqual([{ topup_codes: [topupCode], review: 'TOO_SMALL' }]);
+    await denied(s);
+    await adminSql("UPDATE platform_bank_transactions SET resolution='IGNORED', resolved_by=$1, resolved_at=now(), resolution_note='x'", [a.userId]);
+    await remove(s).expect(200);
+  });
+
   it.each([
     ['sai tài khoản nhận', { amount: 300000, accountNumber: '111222333' }],
     ['dưới 1 Credit', { amount: 500 }],
@@ -194,6 +205,7 @@ describe('M1 — xóa member và bảo vệ người trong đội', () => {
     const { topupCode } = (await http.get('/v1/manage/wallet').set(s.h).expect(200)).body;
     // Ngân hàng đổi hoa thường và thêm dấu cách, như lúc ghi nhận nạp tiền.
     await platformTransfer(http, { content: `CT ${topupCode.slice(0, 5)} ${topupCode.slice(5).toLowerCase()} nap`, ...t }).expect(200);
+    await adminSql("UPDATE platform_bank_transactions SET topup_codes='{}'"); // Dòng trước 069.
     await denied(s);
     await adminSql("UPDATE platform_bank_transactions SET resolution='IGNORED', resolved_by=$1, resolved_at=now(), resolution_note='x'", [a.userId]);
     await remove(s).expect(200);

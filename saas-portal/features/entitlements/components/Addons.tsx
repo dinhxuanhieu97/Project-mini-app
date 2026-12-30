@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl';
 import { grantText, groupAddons, type Addon } from '../lib/addons';
 import { showPlans, type PlansView } from '../lib/plans';
 import { addonName, planName } from '../lib/usage';
-import { markOrderSeen, seenOrder, type AddonOrder, type AddonOrderOpened } from '../lib/orders';
+import { markOrderSeen, openOrder, seenOrder, uncertain, type AddonOrder, type PaymentMethod } from '../lib/orders';
 import { ORDER_URL, useAddonOrder } from '../lib/useAddonOrder';
 import { creditToVnd, formatCredit, type WalletView } from '../../wallet/lib/wallet';
 import { ApiFail, api, FEATURES_CHANGED } from '../../../lib/client';
@@ -37,6 +37,8 @@ export function Addons() {
   const [bought, setBought] = useState<Bought>();
   /** `pay` = đang xem đơn chờ tiền; còn lại là khóa của món đang định mua. */
   const [dialog, setDialog] = useState<{ pay: true } | { buy: string }>();
+  /** Lần mua chưa rõ kết quả: Thử lại gửi đúng giá và cách trả khách đã đồng ý, không theo số vừa tải lại (S591, S594). */
+  const [retry, setRetry] = useState<() => void>();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>();
   const [seen, setSeen] = useState<string | null>(null);
@@ -77,6 +79,7 @@ export function Addons() {
 
   function open(next: typeof dialog) {
     setFailure(undefined);
+    setRetry(undefined);
     setDone(undefined);
     setDialog(next);
   }
@@ -93,20 +96,28 @@ export function Addons() {
     } catch (e) {
       setFailure(e);
       if (e instanceof ApiFail && ['PRICE_CHANGED', 'ADDON_NOT_FOUND', 'PLAN_TOO_FAR', 'PLANS_NOT_ON_SALE'].includes(e.code)) await Promise.all([loadList(), loadPlans()]).catch(() => undefined);
-      // Có thể đã trừ Credit hoặc đã mở đơn: đóng hộp mua và tải lại, kẻo bấm Mua lần nữa bị trừ hai lần (S481).
-      if (e instanceof ApiFail && e.code === 'BAD_RESPONSE') {
-        setDialog(undefined);
-        await Promise.all([loadWallet(), loadList(), loadPlans(), load()]).catch(() => undefined);
-      }
+      if (e instanceof ApiFail && e.code === 'PAYMENT_CHANGED') await loadWallet().catch(() => undefined);
+      // Có thể đã trừ Credit: giữ hộp mua để khách bấm Thử lại với đúng mã cũ (S591).
+      if (uncertain(e)) await Promise.all([loadWallet(), loadList(), loadPlans(), load()]).catch(() => undefined);
     } finally {
       setBusy(false);
     }
   }
 
-  const buy = (a: Pick<Addon, 'key' | 'name' | 'priceCredit'>) =>
+  const buy = (a: Pick<Addon, 'key' | 'name' | 'priceCredit'>, method: PaymentMethod): Promise<void> =>
     run(async () => {
-      const r = await api<AddonOrderOpened>(`/api/proxy/manage/addons/${a.key}/orders`, { method: 'POST', json: { priceCredit: a.priceCredit }, merchantId: shop.id });
+      const r = await openOrder(shop.id, a.key, a.priceCredit, method).catch((e) => {
+        setRetry(uncertain(e) ? () => () => void buy(a, method) : undefined);
+        throw e;
+      });
+      setRetry(undefined);
       if (r.order) {
+        if (r.order.status === 'cancelled' || r.order.status === 'replaced') {
+          setDialog(undefined);
+          setDone(t('buy.cancelled', { name: nameOf(r.order) }));
+          await load();
+          return;
+        }
         put(r.order);
         setDialog({ pay: true });
         return;
@@ -227,7 +238,8 @@ export function Addons() {
           waitingFor={waiting && waiting.addonKey !== buying.key ? nameOf(waiting) : undefined}
           busy={busy}
           error={failure}
-          onBuy={() => void buy(buying)}
+          onBuy={(method) => void buy(buying, method)}
+          onRetry={retry}
           onClose={() => open(undefined)}
         />
       )}

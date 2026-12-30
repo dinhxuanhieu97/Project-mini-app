@@ -18,7 +18,7 @@ type Account = {
   vaNumber: string | null;
   disabledAt: string | null;
 };
-type Action = { kind: 'add' } | { kind: 'edit' | 'disable'; account: Account };
+type Action = { kind: 'add'; currentId: string | null } | { kind: 'edit' | 'disable'; account: Account };
 
 function Details({ account }: { account: Account }) {
   const t = useTranslations('banks');
@@ -41,7 +41,7 @@ export function BankAccounts() {
   const t = useTranslations('banks');
   const { time } = useFormat();
   const { me } = useSession();
-  const { data, error, reload } = useData<{ items: Account[] }>('bank-accounts');
+  const { data, error, reload } = useData<{ items: Account[]; pendingOrders: number }>('bank-accounts');
   const [action, open] = useState<Action>();
   const current = data?.items.find((a) => !a.disabledAt);
   const history = data?.items.filter((a) => a.disabledAt);
@@ -49,7 +49,7 @@ export function BankAccounts() {
   return (
     <>
       <Heading title={t('title')} detail={t('intro')}>
-        <Button disabled={!data || !me.twoFactorEnabled} onClick={() => open({ kind: 'add' })}>
+        <Button disabled={!data || !me.twoFactorEnabled} onClick={() => open({ kind: 'add', currentId: current?.id ?? null })}>
           <Icon name="plus" />{t('add')}
         </Button>
       </Heading>
@@ -100,11 +100,13 @@ export function BankAccounts() {
           save={async (input) => {
             const path = action.kind === 'add' ? 'bank-accounts' :
               'bank-accounts/' + action.account.id + (action.kind === 'disable' ? '/disable' : '');
-            const result = await api<{ notified: boolean }>(path, input, editing ? 'PUT' : 'POST');
+            const body = action.kind === 'add' ? { ...input, currentId: action.currentId } : input;
+            const result = await api<{ notified: boolean }>(path, body, editing ? 'PUT' : 'POST');
             reload();
             return t(result.notified ? 'saved' : 'mailFailed');
           }}
         >
+          {!!data?.pendingOrders && <p className="text-warning">{t('pending', { count: data.pendingOrders })}</p>}
           {action.kind === 'disable' ? (
             <>
               <Details account={action.account} />
