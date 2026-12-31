@@ -48,6 +48,8 @@ describe('allowedPath / sameOrigin', () => {
     // Xem lời mời không cần phiên: đi /api/auth/invite-preview, không qua proxy.
     expect(allowedPath(['auth', 'invites', 'preview'])).toBe(false);
     expect(allowedPath(['auth', '2fa'])).toBe(false);
+    expect(allowedPath(['public', 'sales-info'], 'GET')).toBe(true);
+    expect(allowedPath(['public', 'sales-info'], 'POST')).toBe(false);
     for (const bad of [['auth', 'email', 'verify'], ['auth', 'password', 'reset'], ['auth', 'email']]) expect(allowedPath(bad)).toBe(false);
     for (const bad of [[], ['manage'], ['auth', 'refresh'], ['auth', 'login'], ['public', 'content'], ['manage', '..', 'auth'], ['manage', 'a/b'], ['manage', '%2e%2e'], ['platform']]) {
       expect(allowedPath(bad)).toBe(false);

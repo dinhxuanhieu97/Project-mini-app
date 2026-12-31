@@ -201,7 +201,7 @@ export const guides: Guide[] = [
     group: 'Vận hành',
     icon: 'users',
     title: 'Mời nhân viên và phân quyền',
-    lead: 'Mỗi người một tài khoản, chỉ thấy phần việc của mình.',
+    lead: 'Tính năng Thành viên được bán riêng. Liên hệ đội hỗ trợ để mở trước khi gửi lời mời.',
     parts: [
       { heading: 'Gửi lời mời', steps: ['Mở trang **Thành viên**.', 'Nhập email người được mời và chọn vai trò.', 'Bấm **Gửi lời mời**. Người nhận mở thư trong vòng 7 ngày để tham gia.'] },
       {

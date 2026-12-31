@@ -43,7 +43,7 @@ export const zhCN: Dictionary = {
         { href: '/giai-phap/ban-hang', label: '销售', hint: '购物车、接单和收款' },
         { href: '/giai-phap/dat-lich', label: '预约', hint: '客户自行选择空闲时段' },
         { href: '/giai-phap/chuyen-khoan', label: '银行转账', hint: '客户扫描 VietQR，款项直接转入您的账户' },
-        { href: '/giai-phap/nhan-vien', label: '与员工协作', hint: '按角色分配权限' },
+        { href: '/giai-phap/nhan-vien', label: '与员工协作', hint: '店铺成员增值服务' },
       ],
     },
     {
@@ -230,7 +230,7 @@ export const zhCN: Dictionary = {
   },
   anywhere: {
     title: '', mark: '随时随地', suffix: '管理店铺',
-    body: '用手机或电脑上的浏览器打开店铺后台，无需安装。您还可以邀请员工一起处理订单和预约。',
+    body: '用手机或电脑上的浏览器打开店铺后台，无需安装。另购店铺成员功能后，您可以邀请员工一起处理订单和预约。',
     action: '试一试',
   },
   shopData: {

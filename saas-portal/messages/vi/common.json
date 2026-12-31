@@ -23,6 +23,10 @@
     "customers_export": "Tải danh sách khách",
     "label": "{name} (đang khóa)",
     "plan": "Tính năng này có trong gói nâng cao.",
+    "addon": "Đây là tính năng nâng cao bán riêng. Vui lòng liên hệ đội hỗ trợ để mở.",
+    "addonPrice": "{price} mỗi {months} tháng",
+    "callSupport": "Gọi hỗ trợ",
+    "chatZalo": "Nhắn Zalo",
     "admin": "Tính năng này đang tắt cho cửa hàng hoặc tài khoản của bạn. Vui lòng liên hệ đội hỗ trợ để mở lại.",
     "soon": "Sắp ra mắt"
   },
@@ -34,6 +38,7 @@
     "stock": "Tính năng theo dõi tồn kho cho sản phẩm mới đang tắt.",
     "product_csv": "Tính năng thêm sản phẩm từ Excel đang tắt. Bạn vẫn có thể thêm từng sản phẩm.",
     "customers_export": "Tính năng tải danh sách khách đang tắt. Bạn vẫn có thể xem danh sách tại đây.",
+    "members": "Bạn chưa thể mời thêm người. Bạn vẫn có thể quản lý thành viên và lời mời đã gửi.",
     "wallet_gateways": "Cửa hàng đang tắt kết nối mới và tạo mã trả tiền qua ZaloPay, MoMo. Các khoản đang chờ vẫn được ghi nhận."
   },
   "crash": {

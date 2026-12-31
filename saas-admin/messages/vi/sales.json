@@ -1,0 +1,78 @@
+{
+  "title": "Bán hàng & liên hệ",
+  "intro": "Sửa thông tin liên hệ hỗ trợ, giá tính năng, giá tiện ích và mức gói Miễn phí. Mỗi khối lưu riêng và cần xác nhận bảo mật.",
+  "needOtp": "Bạn cần bật xác thực 2 lớp để lưu thay đổi.",
+  "saveSection": "Lưu thay đổi",
+  "saved": "Đã lưu thay đổi.",
+  "emptyValue": "Trống",
+  "rateHint": "Quy đổi: 1 Credit = 1.000đ. Giá phải là số nguyên từ 1 đến 1.000.000.",
+  "priceHint": "Ví dụ: 600",
+  "invalidPrice": "Nhập số nguyên từ 1 đến 1.000.000",
+  "staticDeployNote": "Trang giới thiệu cập nhật ở lần triển khai sau.",
+  "conflict": {
+    "message": "Có người vừa sửa cài đặt này. Số bạn đang nhập vẫn được giữ. Bấm tải lại khi bạn muốn xem bản mới nhất.",
+    "reload": "Tải lại bản mới"
+  },
+  "confirm": {
+    "title": "Xác nhận lưu thay đổi",
+    "intro": "Kiểm tra lại các mục thay đổi trước khi lưu:",
+    "submit": "Xác nhận lưu",
+    "reasonHint": "Ví dụ: cập nhật bảng giá quý 1"
+  },
+  "support": {
+    "title": "Liên hệ hỗ trợ",
+    "detail": "Hiện trong hộp thoại tính năng khóa trên Portal. Có thể để trống bất kỳ ô nào.",
+    "hotline": "Hotline",
+    "hotlineHint": "Ví dụ: 0912345678",
+    "zalo": "Zalo",
+    "zaloHint": "Ví dụ: 0912345678 hoặc https://zalo.me/...",
+    "email": "Email",
+    "emailHint": "Ví dụ: hotro@tenmien.vn",
+    "hint": "Zalo có thể nhập số điện thoại hoặc đường dẫn https://zalo.me/ hoặc https://oa.zalo.me/."
+  },
+  "features": {
+    "title": "Giá tính năng",
+    "detail": "Giá cho mỗi 12 tháng (tính bằng Credit). Chỉ những tính năng đang cho khách thấy mới hiện giá trên Portal.",
+    "discount24": "Giảm khi mua 24 tháng (%)",
+    "discountHint": "Ví dụ: 10",
+    "discountInvalid": "Nhập số nguyên từ 0 đến 50",
+    "priceLabel": "Giá 12 tháng (Credit)",
+    "visibility": "Hiển thị giá",
+    "shown": "Khách đang thấy giá",
+    "hidden": "Đang ẩn vì chưa làm xong",
+    "shownBadge": "Khách đang thấy giá",
+    "hiddenBadge": "Đang ẩn · chưa xong",
+    "visibleToggle": "Cho khách thấy giá tính năng này",
+    "names": {
+      "members": "Thành viên cửa hàng",
+      "wallet_gateways": "Thanh toán ZaloPay / MoMo",
+      "minichat": "Nhắn tin Mini Chat",
+      "loyalty": "Tích điểm thành viên",
+      "minigame": "Minigame",
+      "affiliate": "Cộng tác viên"
+    }
+  },
+  "addons": {
+    "title": "Giá tiện ích",
+    "detail": "Áp dụng cho tiện ích dung lượng và chi nhánh bán thêm. Khách đang chờ chuyển khoản theo giá cũ thì tiền vào ví, đơn không tự mua; khách bấm mua lại theo giá mới.",
+    "priceLabel": "Giá (Credit)",
+    "months": "{count} tháng",
+    "status": "Trạng thái bán",
+    "selling": "Đang bán",
+    "stopped": "Ngừng bán",
+    "activeToggle": "Đang bán tiện ích này",
+    "storageName": "Thêm {count} GB dung lượng",
+    "branchName": "Thêm {count} chi nhánh"
+  },
+  "freePlan": {
+    "title": "Mức gói Miễn phí",
+    "detail": "Số lượng tối đa mà cửa hàng mới trên gói Miễn phí được dùng.",
+    "products": "Số sản phẩm",
+    "branches": "Số chi nhánh",
+    "storageMb": "Dung lượng (MB)",
+    "each": "Mỗi loại nội dung khác",
+    "hint": "Ví dụ: 100",
+    "invalid": "Nhập số nguyên từ {min} đến 1.000.000",
+    "lowerWarning": "Cửa hàng đang có giữ nguyên mức cũ, chỉ cửa hàng mới theo mức này."
+  }
+}

@@ -1,4 +1,4 @@
-import { disableFeature } from './feature-fixture';
+import { disableFeature, enableFeature } from './feature-fixture';
 import { setMerchantStatus } from './helpers';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -76,7 +76,7 @@ describe('Trả qua MoMo', () => {
 
   const connect = (s: Shop, patch: object = {}) => http.put('/v1/manage/payments/gateways/momo').set(s.h).send({ ...KEYS, password: s.password, ...patch });
   async function momoShop() {
-    const s = await registerShop(http);
+    const s = await enableFeature(await registerShop(http), 'wallet_gateways');
     await publishDraft(http, s.appId, s.h);
     await connect(s).expect(200);
     return s;
@@ -138,7 +138,7 @@ describe('Trả qua MoMo', () => {
   });
 
   it('sai một trong ba thông tin, thiếu trường hay mất mạng thì không lưu', async () => {
-    const s = await registerShop(http);
+    const s = await enableFeature(await registerShop(http), 'wallet_gateways');
     for (const patch of [{ partnerCode: 'KHAC' }, { accessKey: 'access-khac' }, { secretKey: 'secret-khac-1' }]) expect((await connect(s, patch).expect(400)).body.code).toBe('GATEWAY_REJECTED');
     expect((await connect(s, { secretKey: KEYS.accessKey }).expect(400)).body.issues[0].path).toEqual(['secretKey']);
     expect((await connect(s, { partnerCode: 'có dấu' }).expect(400)).body.issues[0].path).toEqual(['partnerCode']);

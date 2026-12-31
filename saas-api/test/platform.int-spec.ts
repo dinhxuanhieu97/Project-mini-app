@@ -10,6 +10,11 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { TEST_DB_ADMIN_URL, TestClock, adminSql, appRoleClient, createTestApp, registerShop, resetDb, topUp, platformTransfer } from './helpers';
 
 const routes = {
+  'GET sales-settings': 'settings.manage', 'PUT sales-settings/support': 'settings.manage',
+  'PUT sales-settings/features': 'settings.manage', 'PUT sales-settings/addons': 'settings.manage',
+  'PUT sales-settings/free-plan': 'settings.manage',
+  'GET credit-limits': 'money.read', 'PUT credit-limits': 'money.limits',
+  'GET shops/:id/ledger': 'money.read', 'POST shops/:id/credit-adjustments': 'money.adjust',
   'GET bank-accounts': 'bank.manage', 'POST bank-accounts': 'bank.manage',
   'PUT bank-accounts/:id': 'bank.manage', 'POST bank-accounts/:id/disable': 'bank.manage',
   'GET miniapps': 'customers.read', 'GET miniapps/:shopId': 'customers.read',
@@ -130,6 +135,10 @@ describe('S511 — phân quyền nền tảng', () => {
       const db = await c.query('SELECT perm FROM unnest($1::text[]) perm WHERE platform_can(perm)', [perms]);
       expect(db.rows.map((x) => x.perm).sort()).toEqual(outside || portal ? [] : [...PLATFORM_PERMISSIONS[role as PlatformRole]].sort());
       const denied = [
+        'wallet_ensure($1)',
+        ...(!money ? ["platform_adjust_credit($1,1,'OTHER','x','x',gen_random_uuid())", 'platform_shop_ledger($1,1,10)'] : []),
+        ...(role !== 'SUPER' ? ["platform_set_adjust_limits(1,2,$1::text,1000,5000)",
+          "platform_set_sales_settings('support',1,'{}',$1::text)"] : []),
         ...(!money ? ["platform_reset_2fa($1,'x')", "platform_delete_member($1,'x','x')"] : []),
         ...(!money ? ["platform_lock_user($1,'x')","platform_unlock_user($1,'x')","platform_revoke_sessions($1,'x')",
           "platform_suspend_shop($1,'x')","platform_resume_shop($1,'x')","platform_note('user.resend_verification','user',$1,'x')",

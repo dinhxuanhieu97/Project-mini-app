@@ -76,6 +76,8 @@ import { PlatformCustomersController } from './platform/customers.controller';
 import { PlatformCustomersService } from './platform/customers.service';
 import { PlatformAccountController } from './platform/platform-account.controller';
 import { PlatformAccountService } from './platform/platform-account.service';
+import { SalesSettingsService } from './platform/sales-settings.service';
+import { PlatformCreditService } from './platform/credit.service';
 import { BankAccountsService } from './platform/bank-accounts.service';
 import { PlatformAccessService } from './platform/platform-access.service';
 import { PlatformController, PlatformLoginController } from './platform/platform.controller';
@@ -188,6 +190,8 @@ export class AppModule {
         PlatformService,
         PlatformAccessService,
         BankAccountsService,
+        PlatformCreditService,
+        SalesSettingsService,
         PlatformAccountService,
         PlatformAdminGuard,
         { provide: PLANS_ON_SALE, useValue: opts.plansOnSale ?? false },

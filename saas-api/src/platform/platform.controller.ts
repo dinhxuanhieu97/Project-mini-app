@@ -3,6 +3,8 @@ import { Auth, AuthGuard } from '../auth/auth.guard';
 import { assertUuid, badRequest } from '../common/errors';
 import { PlatformAdminGuard, PlatformCan, PlatformContext } from './platform-admin.guard';
 import { PlatformService } from './platform.service';
+import { SalesSettingsService } from './sales-settings.service';
+import { PlatformCreditService } from './credit.service';
 import { BankAccountsService } from './bank-accounts.service';
 import { PlatformAccessService } from './platform-access.service';
 
@@ -25,7 +27,64 @@ export class PlatformController {
     private readonly platform: PlatformService,
     private readonly access: PlatformAccessService,
     private readonly banks: BankAccountsService,
+    private readonly credit: PlatformCreditService,
+    private readonly sales: SalesSettingsService,
   ) {}
+
+  @PlatformCan('settings.manage')
+  @Get('sales-settings')
+  salesSettings(@Auth() a: PlatformContext) {
+    return this.sales.read(a);
+  }
+
+  @PlatformCan('settings.manage')
+  @Put('sales-settings/support')
+  setSalesSupport(@Auth() a: PlatformContext, @Body() body: unknown) {
+    return this.sales.save(a, 'support', body);
+  }
+
+  @PlatformCan('settings.manage')
+  @Put('sales-settings/features')
+  setSalesFeatures(@Auth() a: PlatformContext, @Body() body: unknown) {
+    return this.sales.save(a, 'features', body);
+  }
+
+  @PlatformCan('settings.manage')
+  @Put('sales-settings/addons')
+  setSalesAddons(@Auth() a: PlatformContext, @Body() body: unknown) {
+    return this.sales.save(a, 'addons', body);
+  }
+
+  @PlatformCan('settings.manage')
+  @Put('sales-settings/free-plan')
+  setSalesFreePlan(@Auth() a: PlatformContext, @Body() body: unknown) {
+    return this.sales.save(a, 'free-plan', body);
+  }
+
+  @PlatformCan('money.read')
+  @Get('credit-limits')
+  creditLimits(@Auth() a: PlatformContext) {
+    return this.credit.limits(a);
+  }
+
+  @PlatformCan('money.limits')
+  @Put('credit-limits')
+  setCreditLimits(@Auth() a: PlatformContext, @Body() body: unknown) {
+    return this.credit.setLimits(a, body);
+  }
+
+  @PlatformCan('money.adjust')
+  @Post('shops/:id/credit-adjustments')
+  @HttpCode(200)
+  adjustCredit(@Auth() a: PlatformContext, @Param('id') id: string, @Body() body: unknown) {
+    return this.credit.adjust(a, assertUuid(id, 'id'), body);
+  }
+
+  @PlatformCan('money.read')
+  @Get('shops/:id/ledger')
+  ledger(@Auth() a: PlatformContext, @Param('id') id: string, @Query() query: unknown) {
+    return this.credit.ledger(a, assertUuid(id, 'id'), query);
+  }
 
   @PlatformCan('bank.manage')
   @Get('bank-accounts')

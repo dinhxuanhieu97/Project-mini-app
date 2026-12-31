@@ -8,7 +8,7 @@ import { limitOffset, pageAt, readPaging } from '../common/paging';
 import { DbService } from '../db/db.service';
 import { forbidden, type PlatformContext } from './platform-admin.guard';
 
-const Confirmation = z.object({
+export const Confirmation = z.object({
   reason: z.string().trim().min(1).max(300),
   password: z.string().min(1).max(128),
   /** Bắt buộc khi người làm đã bật 2 lớp. */

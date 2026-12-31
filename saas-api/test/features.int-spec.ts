@@ -1,15 +1,18 @@
 import request from 'supertest';
+import { FEATURES } from '@saas/schema';
+import { CapturingMailSender } from '../src/alerts/mail-sender';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { addMember, adminSql, appRoleClient, createTestApp, registerShop, resetDb, type Shop } from './helpers';
 import { operator } from './platform-fixture';
 import { disableFeature } from './feature-fixture';
 
-const keys = ['bookings','vouchers','feedback','dossiers','stock','product_csv','customers_export','wallet_gateways'];
+const paidLocks = { members: 'plan', wallet_gateways: 'plan' };
 const reason = 'Kiểm tra tính năng';
 describe('BR-A10 — bật tắt tính năng', () => {
   let app: NestExpressApplication, http: ReturnType<typeof request>, s: Shop;
+  const mailer = new CapturingMailSender();
   beforeAll(async () => {
-    app = await createTestApp();
+    app = await createTestApp({ platformSmtp: true, mailer });
     await app.listen(0, '127.0.0.1');
     http = request(app.getHttpServer());
   });
@@ -21,9 +24,42 @@ describe('BR-A10 — bật tắt tính năng', () => {
   const flags = async (t = s) => (await summary(t)).features;
   const put = (a: Shop, path: string, enabled: boolean | null, extra = {}) =>
     http.put(path + '/bookings').set(a.h).send({ enabled, reason, password: a.password, ...extra });
-  it('giữ nguyên cả tám tính năng sau nâng cấp', async () => {
-    const all = Object.fromEntries(keys.map(k => [k,true]));
-    expect(await flags()).toEqual(all);
+  it('chỉ khóa hai tính năng bán riêng theo gói', async () => {
+    expect(FEATURES).toMatchObject({ members: true, wallet_gateways: true });
+    expect(await flags()).toEqual({ ...FEATURES, members: false, wallet_gateways: false });
+    expect((await summary()).lockReasons).toEqual(paidLocks);
+    const plans = await adminSql("SELECT features FROM plans WHERE key IN ('free','ban-hang')");
+    expect(plans.rows).toHaveLength(2);
+    for (const plan of plans.rows) expect(plan.features).toMatchObject({ members: false, wallet_gateways: false });
+  });
+  it('chỉ mở mời trong thời hạn cho đúng cửa hàng, giữ lời mời và quyền quản lý khi hết hạn', async () => {
+    const a = await operator(http), b = await registerShop(http, 'Shop khác');
+    const invite = (t: Shop, email: string) =>
+      http.post('/v1/manage/members/invites').set(t.h).send({ email, role: 'STAFF' });
+    const pending = async () => (await summary()).pending;
+    expect((await invite(s,b.email).expect(403)).body.code).toBe('FEATURE_DISABLED');
+    expect(await pending()).toEqual([]);
+    const expiresAt = new Date(Date.now()+3600000).toISOString();
+    await http.put(shop()+'/members').set(a.h).send({ enabled: true, expiresAt, reason, password: a.password }).expect(200);
+    expect((await invite(b,s.email).expect(403)).body.code).toBe('FEATURE_DISABLED');
+    const other = (await invite(s,'khac@example.com').expect(201)).body;
+    await invite(s,b.email).expect(201);
+    const token = mailer.sent.at(-1)!.message.text.match(/invite\?token=([A-Za-z0-9_-]+)/)![1];
+    expect(await pending()).toEqual([]);
+    await adminSql("UPDATE feature_grants SET expires_at=now() WHERE merchant_id=$1 AND feature='members'",[s.merchantId]);
+    expect((await invite(s,b.email).expect(403)).body.code).toBe('FEATURE_DISABLED');
+    expect(await pending()).toEqual(['members']);
+    expect((await summary(b)).pending).toEqual([]);
+    await http.delete('/v1/manage/members/invites/'+other.id).set(s.h).expect(200);
+    await http.post('/v1/auth/invites/accept').set(b.h).send({ token }).expect(200);
+    expect(await pending()).toEqual(['members']);
+    const list = (await http.get('/v1/manage/members').set(s.h).expect(200)).body;
+    expect(list.invites).toEqual([]);
+    expect(list.members).toHaveLength(2);
+    await http.put('/v1/manage/members/'+b.userId).set(s.h).send({ role: 'ADMIN' }).expect(200);
+    await http.get('/v1/manage/profile').set({ ...b.h, 'x-merchant-id': s.merchantId }).expect(200);
+    await http.delete('/v1/manage/members/'+b.userId).set(s.h).expect(200);
+    expect(await pending()).toEqual([]);
   });
   it.each(['SUPER','ADMIN'])('%s đọc và ghi cả hai đích, kiểm mức 2 và nhật ký', async role => {
     const a = await operator(http, role);
@@ -48,12 +84,12 @@ describe('BR-A10 — bật tắt tính năng', () => {
     await addMember(s.merchantId,b.userId,'OWNER');
     const read = async () => (await http.get(shop()).set(a.h).expect(200)).body.features.bookings;
     expect(await read()).toMatchObject({enabled:true,source:'default'});
-    await adminSql(`UPDATE plans SET features='{"bookings":false}' WHERE key='free'`);
+    await adminSql(`UPDATE plans SET features=features || '{"bookings":false}'::jsonb WHERE key='free'`);
     try {
       expect(await read()).toMatchObject({enabled:false,source:'plan'});
-      expect((await summary()).lockReasons).toEqual({ bookings: 'plan' });
+      expect((await summary()).lockReasons).toEqual({ ...paidLocks, bookings: 'plan' });
       await put(a,user(b),false).expect(200);
-      expect((await summary(b)).lockReasons).toEqual({ bookings: 'admin' });
+      expect((await summary(b)).lockReasons).toEqual({ ...paidLocks, bookings: 'admin' });
       await put(a,user(),true).expect(200);
       expect((await http.get(user()).set(a.h)).body.shops).toMatchObject([{id:s.merchantId,name:'Luna Spa'}]);
       expect((await http.get(user(b)).set(a.h)).body.shops).toMatchObject([{id:b.merchantId}]);
@@ -61,16 +97,16 @@ describe('BR-A10 — bật tắt tính năng', () => {
       const expiresAt = new Date(Date.now()+3600000).toISOString();
       await put(a,shop(),false,{expiresAt}).expect(200);
       expect(await read()).toMatchObject({enabled:false,source:'shop',expiresAt});
-      expect((await summary()).lockReasons).toEqual({ bookings: 'admin' });
+      expect((await summary()).lockReasons).toEqual({ ...paidLocks, bookings: 'admin' });
       await adminSql("UPDATE feature_grants SET expires_at=now() WHERE merchant_id=$1",[s.merchantId]);
       expect((await flags()).bookings).toBe(true);
-      expect((await summary()).lockReasons).toEqual({});
+      expect((await summary()).lockReasons).toEqual(paidLocks);
       expect((await flags(b)).bookings).toBe(false);
       await put(a,user(),null).expect(200);
       expect(await read()).toMatchObject({enabled:false,source:'plan'});
-      expect((await summary()).lockReasons).toEqual({ bookings: 'plan' });
+      expect((await summary()).lockReasons).toEqual({ ...paidLocks, bookings: 'plan' });
       expect((await flags()).bookings).toBe(false);
-    } finally { await adminSql("UPDATE plans SET features='{}' WHERE key='free'"); }
+    } finally { await adminSql("UPDATE plans SET features=features - 'bookings' WHERE key='free'"); }
   });
   it('không cho phiên thường đọc, ghi bảng hay gọi thẳng hàm ghi', async () => {
     await disableFeature(s,'stock');
@@ -131,11 +167,11 @@ describe('BR-A10 — bật tắt tính năng', () => {
       VALUES (gen_random_uuid(), $1, 'HS-1', 'Khách', '0000', 'Giấy tờ', CURRENT_DATE, 'processing')`, [s.merchantId]);
     expect((await summary()).pending).toEqual([]);
     await disableFeature(s, 'dossiers');
-    expect((await summary(b)).lockReasons).toEqual({});
+    expect((await summary(b)).lockReasons).toEqual(paidLocks);
     await disableFeature(b, 'dossiers');
     await disableFeature(b, 'feedback');
-    expect((await summary()).lockReasons).toEqual({ dossiers: 'admin' });
-    expect((await summary(b)).lockReasons).toEqual({ dossiers: 'admin', feedback: 'admin' });
+    expect((await summary()).lockReasons).toEqual({ ...paidLocks, dossiers: 'admin' });
+    expect((await summary(b)).lockReasons).toEqual({ ...paidLocks, dossiers: 'admin', feedback: 'admin' });
     expect((await summary()).pending).toEqual(['dossiers']);
     expect((await summary(b)).pending).toEqual([]);
     await adminSql(`UPDATE dossiers SET status = 'returned' WHERE merchant_id = $1`, [s.merchantId]);

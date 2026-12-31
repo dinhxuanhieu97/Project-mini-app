@@ -4,6 +4,7 @@ import { useFormat } from '../../lib/i18n/provider';
 import Link from 'next/link';
 import { useState } from 'react';
 import { api, useData, useSession } from '../../lib/client';
+import { CreditLimits } from '../money/ShopCredit';
 import { type Me } from '../../lib/rules';
 import { Button, Field } from '../../components/ui/Controls';
 import { Icon } from '../../components/ui/Icon';
@@ -82,6 +83,7 @@ export function Staff() {
           <Skeleton />
         )}
       </Panel>
+      {me.permissions.includes('money.limits') && <CreditLimits />}
       <Panel>
         <Filters search={search} placeholder={t('staff.search')}>
           <strong>

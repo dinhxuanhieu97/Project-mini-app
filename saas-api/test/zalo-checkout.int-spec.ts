@@ -4,7 +4,7 @@ import { ManageOrder, OrderReceipt, ZaloCheckoutTicket } from '@saas/schema';
 import { createHmac, randomUUID } from 'node:crypto';
 import { saveCheckoutKey } from '../scripts/zalo-checkout-key';
 import { ZaloCheckoutService } from '../src/payments/zalo-checkout.service';
-import { TEST_DB_ADMIN_URL, TestClock, adminSql, appRoleClient, createTestApp, publishDraft, registerShop, resetDb, type Shop } from './helpers';
+import { TEST_DB_ADMIN_URL, TestClock, adminSql, appRoleClient, createTestApp, publishDraft, registerShop, resetDb, setMerchantStatus, type Shop } from './helpers';
 
 // Khóa giả, chỉ dùng trong test.
 const KEY = 'test-zalo-private-key-1';
@@ -83,9 +83,9 @@ describe('Xác nhận đơn qua Zalo Checkout', () => {
     const { price = 50000, headers = IN_ZALO, paymentMethod = 'cod', h = http } = opts;
     const p = (await h.post('/v1/manage/content/product').set(s.h).send({ title: 'SP', data: { price } }).expect(201)).body;
     const ref = randomUUID();
-    const res = await h.post('/v1/public/orders').set(headers).query({ merchantId: s.merchantId })
+    const submit = (ref: string) => h.post('/v1/public/orders').set(headers).query({ merchantId: s.merchantId })
       .send({ clientRef: ref, items: [{ productId: p.id, quantity: 1 }], customer: { name: 'Nguyễn An', phone: '0912345678', address: '12 Lê Lợi' }, expectedTotal: price, paymentMethod });
-    return { ref, res };
+    return { ref, res: await submit(ref), again: () => submit(randomUUID()) };
   }
   const ticket = (s: Shop, ref: string, headers: Record<string, string> = IN_ZALO) => http.post(`/v1/public/orders/${ref}/zalo-checkout`).set(headers).query({ merchantId: s.merchantId });
   const opened = (s: Shop, ref: string, orderId: unknown) => http.post(`/v1/public/orders/${ref}/zalo-checkout/opened`).set(IN_ZALO).query({ merchantId: s.merchantId }).send({ orderId });
@@ -129,6 +129,30 @@ describe('Xác nhận đơn qua Zalo Checkout', () => {
     expect((await managed(s)).zaloUnconfirmed).toBeUndefined();
     expect((await adminSql('SELECT 1 FROM zalo_notices')).rowCount).toBe(0);
     expect((await ticket(s, ref).expect(409)).body.code).toBe('ORDER_CLOSED');
+  });
+
+  it('tạm ngưng vẫn xác nhận đơn COD đã đặt, không cộng tiền hay nhận đơn mới', async () => {
+    const s = await openShop();
+    const { ref, res, again } = await place(s);
+    expect(res.status).toBe(201);
+    await setMerchantStatus(s.merchantId, 'suspended');
+    await again().expect(404);
+    const id = zalo.open((await ticket(s, ref).expect(200)).body);
+    await opened(s, ref, id).expect(204);
+    expect(await notify(zalo.notice(id))).toBe(1);
+    expect((await rows())[0].confirmed_at).not.toBeNull();
+    await setMerchantStatus(s.merchantId, 'active');
+    expect(await receipt(s, ref)).toMatchObject({ paymentStatus: 'unpaid', paidAmount: 0, status: 'new' });
+  });
+
+  it.each(['deleted', 'unpublished'])('chặn xác nhận khi cửa hàng %s', async status => {
+    const s = await openShop();
+    const { ref } = await place(s);
+    const id = zalo.open((await ticket(s, ref).expect(200)).body);
+    if (status === 'deleted') await adminSql("UPDATE merchants SET status='deleted', deleted_at=now() WHERE id=$1", [s.merchantId]);
+    else await adminSql('UPDATE apps SET published_release_id=NULL WHERE id=$1', [s.appId]);
+    await ticket(s, ref).expect(404);
+    await opened(s, ref, id).expect(404);
   });
 
   it('chỉ đơn trả khi nhận đặt trong Zalo mới cần xác nhận', async () => {

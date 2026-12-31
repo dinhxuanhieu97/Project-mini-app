@@ -1,5 +1,6 @@
 'use client';
 import { useShop } from '../../../components/layout/Shell';
+import { featureReason } from '../../entitlements/lib/locks';
 import { LockedButton } from '../../entitlements/components/FeatureLock';
 import { GATEWAY_LABELS, GATEWAY_PROVIDERS, type GatewayList, type GatewayProvider } from '@saas/schema';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -179,7 +180,7 @@ function GatewayCard({ provider, data, onData, merchantId, isOwner }: { provider
 
       {!features.wallet_gateways && mode !== 'stop' && (
         <div className="actions">
-          <LockedButton label={linked ? t('title', { name }) : t('connect', { name })} reason={lockReasons.wallet_gateways} />
+          <LockedButton label={linked ? t('title', { name }) : t('connect', { name })} featureKey="wallet_gateways" reason={featureReason('wallet_gateways', lockReasons.wallet_gateways)} />
         </div>
       )}
       {features.wallet_gateways && isOwner && !linked && mode === 'view' && (

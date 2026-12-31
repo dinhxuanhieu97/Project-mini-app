@@ -3,11 +3,13 @@ import { useTranslations } from 'use-intl';
 import { useFormat } from '../../lib/i18n/provider';
 import { useState } from 'react';
 import { useData } from '../../lib/client';
-import { actions, actionName, labelName, auditValue } from './audit-text';
+import { actions, actionName, labelName, auditValue, targetName } from './audit-text';
+import { addonChanges, featureChanges, freePlanChanges, supportChanges, type SalesSettingsData } from '../sales/sales-helpers';
+import { useSalesText } from '../sales/sales-text';
 import { Button, Dialog, Field, Label } from '../../components/ui/Controls';
 import { DateRange } from '../../components/ui/DateRange';
 import { type Page, Filters, Heading, Panel, Table, useFilters } from '../../components/ui/List';
-type Snapshot = Record<string, string | number | boolean | null> | null;
+type Snapshot = SalesSettingsData | Record<string, string | number | boolean | null> | null;
 type Entry = {
   id: string;
   createdAt: string;
@@ -23,19 +25,44 @@ type Entry = {
   reason: string;
   ip: string | null;
 };
-function Values({ value }: { value: Snapshot }) {
+function isSales(value: Snapshot): value is SalesSettingsData {
+  return !!value && typeof value.support === 'object' && Array.isArray(value.features);
+}
+
+export function AuditChanges({ action, before, after }: Pick<Entry, 'action' | 'before' | 'after'>) {
   const t = useTranslations();
   const { time } = useFormat();
+  const { formatChange } = useSalesText();
+  // Mỗi lần lưu ghi cả bốn nhóm, chỉ so sánh nhóm được sửa.
+  function changes() {
+    if (!isSales(before) || !isSales(after)) return [];
+    switch (action) {
+      case 'sales.support': return supportChanges(before.support, after.support);
+      case 'sales.features': return featureChanges(before.discount24, before.features, after.discount24, after.features);
+      case 'sales.addons': return addonChanges(before.addons, after.addons);
+      case 'sales.free-plan': return freePlanChanges(before.freePlan, after.freePlan);
+      default: return [];
+    }
+  }
+  const lines = changes().map(formatChange);
+  function values(value: Snapshot, side: 'before' | 'after') {
+    if (isSales(value)) return lines.length ? lines.map((line, i) => (
+      <p key={i}>{line.label} · {line[side]}</p>
+    )) : '—';
+    if (!value) return '—';
+    return Object.entries(value).map(([k, v]) => (
+      <p key={k}>
+        {labelName(t, k)} · {k === 'expiresAt' ? (v ? time(String(v)) : t('customers.features.forever')) : auditValue(t, k, v)}
+      </p>
+    ));
+  }
   return (
-    <div className="rounded-control bg-canvas p-3">
-      {value
-        ? Object.entries(value).map(([k, v]) => (
-            <p key={k}>
-              {labelName(t, k)} · {k === 'expiresAt' ? (v ? time(String(v)) : t('customers.features.forever')) : auditValue(t, k, v)}
-            </p>
-          ))
-        : '—'}
-    </div>
+    <>
+      <strong>{t('audit.before')}</strong>
+      <div className="rounded-control bg-canvas p-3 [overflow-wrap:anywhere]">{values(before, 'before')}</div>
+      <strong>{t('audit.after')}</strong>
+      <div className="rounded-control bg-canvas p-3 [overflow-wrap:anywhere]">{values(after, 'after')}</div>
+    </>
   );
 }
 const fields = ['action', 'from', 'to', 'actorId', 'merchantId'];
@@ -113,7 +140,7 @@ export function Audit({ shopId }: { shopId?: string } = {}) {
             { label: t('audit.time'), cell: (m) => time(m.createdAt) },
             { label: t('audit.actor'), cell: actor },
             { label: t('common.action'), cell: (m) => <strong>{actionName(t, m.action)}</strong> },
-            { label: t('audit.target'), cell: (m) => m.targetLabel || m.targetId },
+            { label: t('audit.target'), cell: (m) => targetName(t, m.action, m.targetLabel) || m.targetId },
             {
               label: t('audit.title'),
               cell: (m) => (
@@ -135,7 +162,7 @@ export function Audit({ shopId }: { shopId?: string } = {}) {
               {t('audit.actorId')} · {item.actorId ?? '—'}
             </p>
             <p>
-              {t('audit.target')} · {item.targetLabel} · {item.targetId}
+              {t('audit.target')} · {targetName(t, item.action, item.targetLabel)} · {item.targetId}
             </p>
             {item.merchantId && (
               <p>
@@ -145,10 +172,7 @@ export function Audit({ shopId }: { shopId?: string } = {}) {
             <p>
               {t('common.reason')} · {item.reason}
             </p>
-            <strong>{t('audit.before')}</strong>
-            <Values value={item.before} />
-            <strong>{t('audit.after')}</strong>
-            <Values value={item.after} />
+            <AuditChanges action={item.action} before={item.before} after={item.after} />
             <p>IP · {item.ip ?? '—'}</p>
           </div>
         </Dialog>

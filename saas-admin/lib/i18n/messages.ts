@@ -14,6 +14,7 @@ import viCustomers from '../../messages/vi/customers.json';
 import viAudit from '../../messages/vi/audit.json';
 import viCalendar from '../../messages/vi/calendar.json';
 import viAccount from '../../messages/vi/account.json';
+import viSales from '../../messages/vi/sales.json';
 import enCommon from '../../messages/en/common.json';
 import enShell from '../../messages/en/shell.json';
 import enAuth from '../../messages/en/auth.json';
@@ -27,6 +28,7 @@ import enCustomers from '../../messages/en/customers.json';
 import enAudit from '../../messages/en/audit.json';
 import enCalendar from '../../messages/en/calendar.json';
 import enAccount from '../../messages/en/account.json';
+import enSales from '../../messages/en/sales.json';
 import zhCommon from '../../messages/zh-CN/common.json';
 import zhShell from '../../messages/zh-CN/shell.json';
 import zhAuth from '../../messages/zh-CN/auth.json';
@@ -40,6 +42,7 @@ import zhCustomers from '../../messages/zh-CN/customers.json';
 import zhAudit from '../../messages/zh-CN/audit.json';
 import zhCalendar from '../../messages/zh-CN/calendar.json';
 import zhAccount from '../../messages/zh-CN/account.json';
+import zhSales from '../../messages/zh-CN/sales.json';
 
 const messages = {
   vi: {
@@ -56,6 +59,7 @@ const messages = {
     miniapps: viMiniapps,
     calendar: viCalendar,
     account: viAccount,
+    sales: viSales,
   },
   en: {
     common: enCommon,
@@ -71,6 +75,7 @@ const messages = {
     miniapps: enMiniapps,
     calendar: enCalendar,
     account: enAccount,
+    sales: enSales,
   },
   'zh-CN': {
     common: zhCommon,
@@ -86,6 +91,7 @@ const messages = {
     miniapps: zhMiniapps,
     calendar: zhCalendar,
     account: zhAccount,
+    sales: zhSales,
   },
 };
 export type Messages = typeof messages.vi;

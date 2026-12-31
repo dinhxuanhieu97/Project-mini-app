@@ -61,6 +61,9 @@ export interface EntitlementSummary {
 
 /** Việc dở của từng tính năng. RLS giới hạn theo cửa hàng. */
 const unfinished = (now: Date): [FeatureKey, string, unknown[]][] => [
+  ['members', `(SELECT 1 FROM merchant_members WHERE merchant_id = current_merchant_id() OFFSET 1)
+    UNION ALL SELECT 1 FROM merchant_invites WHERE merchant_id = current_merchant_id()
+      AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > $1`, [now]],
   ['bookings', "SELECT 1 FROM bookings WHERE status IN ('new', 'confirmed')", []],
   ['vouchers', 'SELECT 1 FROM vouchers WHERE stopped_at IS NULL AND ends_at > $1', [now]],
   ['feedback', "SELECT 1 FROM feedback_tickets WHERE status IN ('new', 'in_progress')", []],
@@ -90,13 +93,15 @@ export class EntitlementsService {
   }
 
   private async limits(c: PoolClient): Promise<Record<LimitKey, { quota: number; extra: number; extraExpiresAt: string | null }>> {
-    const plan = await c.query('SELECT p.limits FROM merchants m JOIN plans p ON p.key = m.plan_key WHERE m.id = current_merchant_id()');
-    const base = (plan.rows[0]?.limits ?? {}) as Record<string, number>;
+    // Đọc gói và phần bù cùng lúc để không cộng nhầm khi Own vừa đổi mức.
     const grants = await c.query(
-      `SELECT key, sum(quota)::bigint AS extra, max(expires_at) AS expires
-       FROM entitlements WHERE expires_at IS NULL OR expires_at > $1 GROUP BY key`,
+      `SELECT p.limits, g.key, g.extra, g.expires FROM merchants m JOIN plans p ON p.key = m.plan_key
+       LEFT JOIN (SELECT key, sum(quota)::bigint AS extra, max(expires_at) AS expires
+                  FROM entitlements WHERE expires_at IS NULL OR expires_at > $1 GROUP BY key) g ON true
+       WHERE m.id = current_merchant_id()`,
       [this.now()],
     );
+    const base = (grants.rows[0]?.limits ?? {}) as Record<string, number>;
     const extra = new Map(grants.rows.map((r) => [r.key as string, { n: Number(r.extra), at: r.expires ? new Date(r.expires).toISOString() : null }]));
     const out = {} as Record<LimitKey, { quota: number; extra: number; extraExpiresAt: string | null }>;
     for (const k of LIMIT_KEYS) {

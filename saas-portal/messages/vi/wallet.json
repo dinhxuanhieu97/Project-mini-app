@@ -36,7 +36,8 @@
   "kind": {
     "topup": "Nạp tiền",
     "addon": "Mua tiện ích",
-    "adjust": "Điều chỉnh"
+    "added": "Nền tảng cộng Credit",
+    "deducted": "Nền tảng trừ Credit"
   },
   "billing": {
     "title": "Hóa đơn",

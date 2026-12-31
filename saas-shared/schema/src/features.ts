@@ -7,6 +7,7 @@ export const FEATURES = {
   stock: true,
   product_csv: true,
   customers_export: true,
+  members: true,
   wallet_gateways: true,
 } as const;
 

@@ -4,9 +4,11 @@ it('phân quyền menu, không có mục tương lai', () => {
   expect(menuFor(['money.read']).map((n) => n.href)).toEqual(['/payments/review', '/invoices']);
   expect(menuFor(['money.read', 'staff.manage', 'audit.read'])).toHaveLength(4);
 });
-it('chỉ Own thấy tài khoản nhận tiền', () => {
+it('chỉ Own thấy tài khoản nhận tiền và bán hàng & liên hệ', () => {
   expect(menuFor(PLATFORM_PERMISSIONS.SUPER).map((n) => n.href)).toContain('/bank-accounts');
   expect(menuFor(PLATFORM_PERMISSIONS.ADMIN).map((n) => n.href)).not.toContain('/bank-accounts');
+  expect(menuFor(PLATFORM_PERMISSIONS.SUPER).map((n) => n.href)).toContain('/sales-settings');
+  expect(menuFor(PLATFORM_PERMISSIONS.ADMIN).map((n) => n.href)).not.toContain('/sales-settings');
 });
 it('BR-A04 ba mức và ngoại lệ hóa đơn', () => {
   expect(confirmation(1, true)).toEqual(['reason']);

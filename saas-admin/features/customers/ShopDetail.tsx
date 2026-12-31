@@ -1,4 +1,5 @@
 'use client';
+import { Credit } from '../money/ShopCredit';
 import { Features } from './Features';
 import { TabNav } from '../../components/ui/TabNav';
 import Link from 'next/link';
@@ -32,7 +33,7 @@ export function ShopDetail() {
   useEffect(() => { if (data) last.current = data; }, [data]);
   const s = data ?? (last.current?.id === id ? last.current : undefined);
   const audit = me.permissions.includes('audit.read');
-  const tabs = ['info', 'members', ...(me.permissions.includes('plans.read') ? ['features' as const] : []), ...(audit ? ['audit' as const] : [])] as const;
+  const tabs = ['info', 'members', ...(me.permissions.includes('money.read') ? ['credit' as const] : []), ...(me.permissions.includes('plans.read') ? ['features' as const] : []), ...(audit ? ['audit' as const] : [])] as const;
   const tab = tabs.find((k) => k === params.get('tab')) ?? 'info';
   return (
     <>
@@ -95,10 +96,13 @@ export function ShopDetail() {
             tabs={tabs.map((k) => ({
               key: k,
               href: '/shops/' + id + '?tab=' + k,
-              label: k === 'features' ? t('customers.features.title') : k === 'audit' ? t('shell.audit') : t(`customers.${k}`),
+              label: k === 'credit' ? t('customers.wallet.title') : k === 'features' ? t('customers.features.title') : k === 'audit' ? t('shell.audit') : t(`customers.${k}`),
             }))}
           />
-          {tab === 'features' ? (
+          {tab === 'credit' ? (
+            <Credit key={id} id={id} name={s.name} balance={Number(s.balance)} readOnly={s.status === 'deleted'}
+              reload={() => refresh((n) => n + 1)} />
+          ) : tab === 'features' ? (
             <Features key={id} target="shops" id={id} name={s.name} readOnly={s.status === 'deleted'} />
           ) : tab === 'audit' ? (
             <Audit shopId={id} />

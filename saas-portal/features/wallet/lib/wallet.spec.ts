@@ -1,9 +1,17 @@
+import { translator } from '../../../lib/i18n/messages';
 import { createFormat } from '../../../lib/i18n/format';
-import { creditToVnd, creditsFor, formatCredit, formatDelta, parseAmount } from './wallet';
+import { creditToVnd, creditsFor, formatCredit, formatDelta, ledgerKind, parseAmount } from './wallet';
 
 const f = createFormat('vi');
 
 describe('ví Credit', () => {
+  it('phân biệt nền tảng cộng và trừ với tiền nạp', () => {
+    const t = translator('vi', 'wallet');
+    const label = (delta: number) => t(`kind.${ledgerKind({ kind: 'adjust', delta })}`);
+    expect(label(10)).toBe('Nền tảng cộng Credit');
+    expect(label(-10)).toBe('Nền tảng trừ Credit');
+    expect(ledgerKind({ kind: 'topup', delta: 10 })).toBe('topup');
+  });
   it('đọc số tiền người dùng gõ', () => {
     expect(parseAmount('500.000')).toBe(500000);
     expect(parseAmount('500,000')).toBe(500000);

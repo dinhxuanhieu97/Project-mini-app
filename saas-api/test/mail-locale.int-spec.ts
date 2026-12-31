@@ -1,3 +1,4 @@
+import { enableFeature } from './feature-fixture';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -66,6 +67,7 @@ describe('Thư theo ngôn ngữ', () => {
     await setLocale(owner, 'en').expect(200);
     const lan = await registerShop(http, 'Shop Lan', 'lan@example.com');
     await setLocale(lan, 'zh-CN').expect(200);
+    await enableFeature(owner, 'members');
     const invite = (email: string) => http.post('/v1/manage/members/invites').set(owner.h).send({ email, role: 'STAFF' }).expect(201);
     await invite('lan@example.com');
     expect(last().subject).toBe('[Mini App Portal] 邀请您加入店铺 Luna Spa');

@@ -12,8 +12,8 @@ import { lockStock, publicStock, readStock, saveStock } from '../stock/stock';
 import { MediaService } from './media.service';
 import { DRAFT_SHOWN } from './staged';
 
-/** Số mục tối đa mỗi loại ở API công khai. Sản phẩm và danh mục trả đủ để trang danh mục lọc được; loại khác chỉ cần phần đầu. */
-const PUBLIC_LIMIT: Record<ContentKind, number> = { banner: 50, service: 50, promotion: 50, post: 50, category: 200, product: 500, branch: 50 };
+/** Chỉ rút gọn các danh sách xem trước. Giữ đủ sản phẩm, danh mục và chi nhánh đã đăng. */
+const PUBLIC_LIMIT: Partial<Record<ContentKind, number>> = { banner: 50, service: 50, promotion: 50, post: 50 };
 
 export function assertKind(value: unknown): ContentKind {
   if (!(CONTENT_KINDS as readonly unknown[]).includes(value)) throw notFound('Loại nội dung không tồn tại');
@@ -288,8 +288,8 @@ export class ContentService {
       const of = async (kind: ContentKind, order = 'sort_order, created_at, id') => {
         const r = await c.query(
           `SELECT id, title, data, image_id, parent_id, created_at FROM content_items i
-           WHERE kind = $1 AND ${shown} ORDER BY ${order} LIMIT ${PUBLIC_LIMIT[kind]}`,
-          [kind],
+           WHERE kind = $1 AND ${shown} ORDER BY ${order} LIMIT $2`,
+          [kind, PUBLIC_LIMIT[kind] ?? null],
         );
         return r.rows.map((row) => ({
           id: row.id as string,
