@@ -1,9 +1,9 @@
 'use client';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
-import { useShop } from '../../../components/layout/Shell';
+import { FeatureOff, useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
-import { api } from '../../../lib/client';
+import { api, FEATURES_CHANGED } from '../../../lib/client';
 import { canChangeRole, canRemove, eventText, invitableRoles, type Invite, type Member, type MemberEvent, type Role } from '../lib/members';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 import { useFormat } from '../../../lib/i18n/provider';
@@ -21,13 +21,13 @@ export function Members() {
   const ex = useTranslations('common.example');
   const dateTime = useFormat().dateTimeShort;
   const roleName = (role: Role) => shell(`role.${role}`);
-  const { shop, userId } = useShop();
+  const { shop, userId, features } = useShop();
   const [data, setData] = useState<MemberList>();
   const [events, setEvents] = useState<MemberEvent[]>([]);
   const [error, setError] = useState<unknown>();
   const [done, setDone] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const roles = invitableRoles(shop.role);
+  const roles = features.members === false ? [] : invitableRoles(shop.role);
 
   const load = useCallback(async () => {
     try {
@@ -66,6 +66,7 @@ export function Members() {
       await fn();
       setDone(message);
       await load();
+      if (!features.members) window.dispatchEvent(new Event(FEATURES_CHANGED));
     } catch (e) {
       setError(e);
     } finally {
@@ -127,6 +128,7 @@ export function Members() {
         <ErrorBox error={error} />
       )}
 
+      <FeatureOff name="members" />
       <div className={roles.length > 0 ? 'page-side' : 'stack'}>
         {roles.length > 0 && (
           <form className="card stack" onSubmit={invite}>

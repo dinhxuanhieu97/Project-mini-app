@@ -151,6 +151,7 @@ it('A2b: chỉ mở ghi chú, lịch sử, sửa tên và email của người d
 it.each(['users', 'shops'])('chỉ chuyển đúng đường dẫn tính năng của %s', (target) => {
   const path = ['platform', target, id, 'features'];
   expect(allowedPath('GET', path)).toBe(true);
+  expect(allowedPath('PUT', [...path, 'members'])).toBe(true);
   expect(allowedPath('PUT', [...path, 'wallet_gateways'])).toBe(true);
   expect(allowedPath('POST', path)).toBe(false);
   expect(allowedPath('PUT', [...path, '../other'])).toBe(false);
@@ -160,5 +161,15 @@ it('Mini App chỉ mở hai đường đọc và một đường ghi hỗ trợ 
   for (const [suffix, verb] of [['', 'GET'], ['/' + id, 'GET'], ['/' + id + '/support', 'PUT'], ['/x', ''], ['/x/support', ''], ['/' + id + '/notes', '']]) {
     for (const method of ['GET', 'PUT', 'POST', 'DELETE'])
       expect(allowedPath(method, ('platform/miniapps' + suffix).split('/'))).toBe(verb === method);
+  }
+});
+
+it('chỉ mở đúng GET và 4 đường PUT cho sales-settings', () => {
+  for (const [suffix, verb] of [
+    ['', 'GET'], ['/support', 'PUT'], ['/features', 'PUT'], ['/addons', 'PUT'], ['/free-plan', 'PUT'],
+    ['/other', ''], ['/support/extra', ''],
+  ]) {
+    for (const method of ['GET', 'PUT', 'POST', 'PATCH', 'DELETE'])
+      expect(allowedPath(method, ('platform/sales-settings' + suffix).split('/'))).toBe(verb === method);
   }
 });

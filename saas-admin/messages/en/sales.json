@@ -1,0 +1,78 @@
+{
+  "title": "Sales & contact",
+  "intro": "Edit support contact details, feature prices, add-on prices, and Free plan limits. Each section saves separately with security confirmation.",
+  "needOtp": "Enable two-factor authentication to save changes.",
+  "saveSection": "Save changes",
+  "saved": "Changes saved.",
+  "emptyValue": "Empty",
+  "rateHint": "Rate: 1 Credit = 1,000đ. Enter a whole number from 1 to 1,000,000.",
+  "priceHint": "e.g. 600",
+  "invalidPrice": "Enter a whole number from 1 to 1,000,000",
+  "staticDeployNote": "The public site updates on the next deploy.",
+  "conflict": {
+    "message": "Someone else just updated these settings. Your draft is still kept. Reload when you are ready to view the latest version.",
+    "reload": "Reload latest"
+  },
+  "confirm": {
+    "title": "Confirm changes",
+    "intro": "Review the changes before saving:",
+    "submit": "Confirm and save",
+    "reasonHint": "e.g. Q1 pricing update"
+  },
+  "support": {
+    "title": "Support contact",
+    "detail": "Shown inside locked feature dialogs in Portal. Any field can be left empty.",
+    "hotline": "Hotline",
+    "hotlineHint": "e.g. 0912345678",
+    "zalo": "Zalo",
+    "zaloHint": "e.g. 0912345678 or https://zalo.me/...",
+    "email": "Email",
+    "emailHint": "e.g. support@example.com",
+    "hint": "Zalo accepts a phone number or an https://zalo.me/ or https://oa.zalo.me/ link."
+  },
+  "features": {
+    "title": "Feature prices",
+    "detail": "Price per 12 months (in Credit). Only features set to visible show prices in Portal.",
+    "discount24": "24-month discount (%)",
+    "discountHint": "e.g. 10",
+    "discountInvalid": "Enter a whole number from 0 to 50",
+    "priceLabel": "12-month price (Credit)",
+    "visibility": "Price visibility",
+    "shown": "Visible to customers",
+    "hidden": "Hidden until ready",
+    "shownBadge": "Visible to customers",
+    "hiddenBadge": "Hidden · not ready",
+    "visibleToggle": "Show this feature price to customers",
+    "names": {
+      "members": "Shop members",
+      "wallet_gateways": "ZaloPay / MoMo payments",
+      "minichat": "Mini Chat",
+      "loyalty": "Loyalty points",
+      "minigame": "Minigame",
+      "affiliate": "Affiliate"
+    }
+  },
+  "addons": {
+    "title": "Add-on prices",
+    "detail": "Applies to storage and extra branch add-ons. If a customer is still paying at the old price, the money goes to their wallet and the order is not completed; they buy again at the new price.",
+    "priceLabel": "Price (Credit)",
+    "months": "{count} months",
+    "status": "Sale status",
+    "selling": "On sale",
+    "stopped": "Paused",
+    "activeToggle": "Keep this add-on on sale",
+    "storageName": "Add {count} GB storage",
+    "branchName": "{count, plural, one {Add # branch} other {Add # branches}}"
+  },
+  "freePlan": {
+    "title": "Free plan limits",
+    "detail": "Maximum allowance for new shops on the Free plan.",
+    "products": "Products",
+    "branches": "Branches",
+    "storageMb": "Storage (MB)",
+    "each": "Each other content type",
+    "hint": "e.g. 100",
+    "invalid": "Enter a whole number from {min} to 1,000,000",
+    "lowerWarning": "Existing shops keep their current limits. Only new shops use the lower limits."
+  }
+}

@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Ip, Param, Post, Put, UseGuards } from '@nestjs/common';
-import { Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
+import { Auth, AuthContext, AuthGuard, MerchantRoles, RequiresFeature } from '../auth/auth.guard';
 import { assertUuid } from '../common/errors';
 import { MembersService } from './members.service';
 
@@ -24,6 +24,7 @@ export class MembersController {
   }
 
   @Post('invites')
+  @RequiresFeature('members')
   invite(@Auth() a: AuthContext, @Body() body: unknown, @Ip() ip: string) {
     return this.members.invite(a, body, ip);
   }

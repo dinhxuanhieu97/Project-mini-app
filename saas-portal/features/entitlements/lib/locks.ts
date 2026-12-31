@@ -1,10 +1,15 @@
-import type { FeatureLockReason } from '@saas/schema';
+import type { FeatureKey, FeatureLockReason } from '@saas/schema';
 import { findComingSoon } from '../../coming-soon/lib/catalog';
 import type { UsageSummary } from './usage';
 
-export type LockReason = FeatureLockReason | 'soon';
+export type LockReason = FeatureLockReason | 'addon' | 'soon';
 
-const pages = ['bookings', 'vouchers', 'feedback', 'dossiers'] as const;
+export function featureReason(key: FeatureKey, reason?: FeatureLockReason) {
+  if (reason === 'plan' && (key === 'members' || key === 'wallet_gateways')) return 'addon';
+  return reason ?? 'admin';
+}
+
+const pages = ['bookings', 'vouchers', 'feedback', 'dossiers', 'members'] as const;
 export type FeaturePage = (typeof pages)[number];
 export const featurePage = (href: string) => pages.find((page) => href === '/' + page);
 
@@ -14,5 +19,5 @@ export function menuLock(href: string, usage?: Pick<UsageSummary, 'features' | '
   const key = featurePage(href);
   if (!key || usage?.features?.[key] !== false || usage.pending?.includes(key)) return;
   // API cũ chưa trả lý do: không mời mua khi chưa biết chắc.
-  return usage.lockReasons?.[key] ?? 'admin';
+  return featureReason(key, usage.lockReasons?.[key]);
 }

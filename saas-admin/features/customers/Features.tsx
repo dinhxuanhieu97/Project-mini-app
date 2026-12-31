@@ -39,6 +39,7 @@ export function Features({ target, id, name, readOnly, changed }: Props) {
         {view && member && <p className="break-words text-muted">{affected ? t('shops', { names: affected }) : t('empty')}</p>}
         {view && (Object.keys(FEATURES) as FeatureKey[]).map(key => {
           const d = view.features[key];
+          if (!d) return null; // API cũ chưa có tính năng này.
           const own = d.source === (member ? 'user' : 'shop');
           return (
             <section key={key} className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line py-3">

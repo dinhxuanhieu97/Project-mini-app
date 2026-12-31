@@ -36,7 +36,8 @@
   "kind": {
     "topup": "充值",
     "addon": "购买扩展功能",
-    "adjust": "调整"
+    "added": "平台增加 Credit",
+    "deducted": "平台扣减 Credit"
   },
   "billing": {
     "title": "发票",

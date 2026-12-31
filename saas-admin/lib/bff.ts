@@ -61,11 +61,16 @@ const OWN =
 export function allowedPath(method: string, segments: string[]) {
   if (segments[0] !== 'platform' || segments.some((x) => !/^[a-zA-Z0-9_-]+$/.test(x))) return false;
   const path = segments.slice(1).join('/');
+  if (path === 'credit-limits') return method === 'GET' || method === 'PUT';
   if (segments[1] === 'bank-accounts') {
     if (segments.length === 2) return method === 'GET' || method === 'POST';
     if (segments[2] !== 'env' && !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(segments[2] ?? '')) return false;
     return (method === 'PUT' && segments.length === 3) ||
       (method === 'POST' && segments.length === 4 && segments[3] === 'disable');
+  }
+  if (segments[1] === 'sales-settings') {
+    if (segments.length === 2) return method === 'GET';
+    return method === 'PUT' && segments.length === 3 && ['support', 'features', 'addons', 'free-plan'].includes(segments[2]!);
   }
   if (segments[1] === 'miniapps' && segments.length === 2) return method === 'GET';
   if (segments[1] === 'users' || segments[1] === 'shops' || segments[1] === 'miniapps') {
@@ -73,6 +78,7 @@ export function allowedPath(method: string, segments: string[]) {
     if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(segments[2] ?? '')) return false;
     if (segments[1] === 'miniapps')
       return (method === 'GET' && segments.length === 3) || (method === 'PUT' && segments.length === 4 && segments[3] === 'support');
+    if (segments[1] === 'shops' && segments.length === 4 && segments[3] === 'ledger') return method === 'GET';
     if (segments[3] === 'features')
       return (method === 'GET' && segments.length === 4) || (method === 'PUT' && segments.length === 5);
     if (method === 'GET')
@@ -81,7 +87,7 @@ export function allowedPath(method: string, segments: string[]) {
     return (segments[1] === 'users'
       ? ['resend-verification','send-password-reset','revoke-sessions','lock','unlock','reset-2fa','delete',
          'notes','rename','request-email','resend-email','cancel-email']
-      : ['suspend','resume']).includes(segments[3]!);
+      : ['suspend','resume','credit-adjustments']).includes(segments[3]!);
   }
   if (method === 'GET')
     return (

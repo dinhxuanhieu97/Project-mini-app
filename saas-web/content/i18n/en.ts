@@ -43,7 +43,7 @@ export const en: Dictionary = {
         { href: '/giai-phap/ban-hang', label: 'Sales', hint: 'Shopping cart, orders and payments' },
         { href: '/giai-phap/dat-lich', label: 'Bookings', hint: 'Customers choose an available time' },
         { href: '/giai-phap/chuyen-khoan', label: 'Bank transfers', hint: 'VietQR payments go straight to your bank account' },
-        { href: '/giai-phap/nhan-vien', label: 'Work with your staff', hint: 'Choose what each role can do' },
+        { href: '/giai-phap/nhan-vien', label: 'Work with your staff', hint: 'Shop members add-on' },
       ],
     },
     {
@@ -230,7 +230,7 @@ export const en: Dictionary = {
   },
   anywhere: {
     title: 'Manage your shop', mark: 'from anywhere', suffix: '',
-    body: 'Open the dashboard in a browser on your phone or computer. There’s nothing to install. Invite staff to help with orders and bookings.',
+    body: 'Open the dashboard in a browser on your phone or computer. There’s nothing to install. The Shop members add-on lets you invite staff to help with orders and bookings.',
     action: 'Try it out',
   },
   shopData: {

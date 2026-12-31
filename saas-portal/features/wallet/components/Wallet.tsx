@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
-import { TOPUP_PRESETS, creditsFor, formatCredit, formatDelta, parseAmount, type WalletView } from '../lib/wallet';
+import { TOPUP_PRESETS, creditsFor, formatCredit, formatDelta, ledgerKind, parseAmount, type WalletView } from '../lib/wallet';
 import { BillingSection } from './BillingSection';
 import { TransferDetails } from './TransferDetails';
 import { useAddonOrder } from '../../entitlements/lib/useAddonOrder';
@@ -136,7 +136,7 @@ export function Wallet() {
                 {data.ledger.map((l) => (
                   <tr key={l.id}>
                     <td>{format.dateTime(l.createdAt)}</td>
-                    <td>{t(`kind.${l.kind}`)}</td>
+                    <td>{t(`kind.${ledgerKind(l)}`)}</td>
                     <td>{l.note}</td>
                     <td className={`num ${l.delta > 0 ? 'wallet-in' : ''}`}>{formatDelta(l.delta, format)}</td>
                     <td className="num">{format.number(l.balanceAfter)}</td>

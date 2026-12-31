@@ -76,10 +76,10 @@ export const moreLandings: Landing[] = [
     path: '/giai-phap/nhan-vien',
     group: 'giai-phap',
     menu: 'Làm việc cùng nhân viên',
-    hint: 'Phân quyền theo vai trò',
+    hint: 'Thành viên · Mở thêm',
     title: 'Giao việc cho nhân viên mà vẫn giữ phần quan trọng',
-    lead: 'Mỗi người một tài khoản riêng, quyền theo vai trò.',
-    description: 'Mời nhân viên, phân quyền chủ, quản lý, nhân viên và xem nhật ký thao tác.',
+    lead: 'Mở thêm tính năng Thành viên để mỗi người có tài khoản riêng và quyền theo vai trò.',
+    description: 'Tính năng Thành viên bán riêng cho phép mời nhân viên, phân quyền và xem nhật ký thao tác.',
     shot: { kind: 'screen', name: 'products', alt: 'Danh sách sản phẩm trong trang quản trị' },
     problems: [
       { title: 'Dùng chung mật khẩu', body: 'Người nghỉ việc vẫn vào được, phải đổi mật khẩu cho cả tiệm.' },
@@ -97,7 +97,7 @@ export const moreLandings: Landing[] = [
     ],
     stepsTitle: 'Thêm một nhân viên',
     steps: [
-      { title: 'Mở trang Thành viên', body: 'Dành cho chủ và quản lý.' },
+      { title: 'Mở trang Thành viên', body: 'Nếu thấy ổ khóa, hãy liên hệ đội hỗ trợ để mở thêm tính năng này.' },
       { title: 'Nhập email', body: 'Email nhân viên hay dùng.' },
       { title: 'Chọn vai trò', body: 'Mỗi vai trò có dòng giải thích.' },
       { title: 'Nhân viên nhận lời mời', body: 'Mở thư và tạo mật khẩu riêng.' },

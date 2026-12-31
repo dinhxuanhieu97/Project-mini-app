@@ -1,3 +1,4 @@
+import { enableFeature } from './feature-fixture';
 import request from 'supertest';
 import { Client } from 'pg';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -33,7 +34,7 @@ describe('Thành viên cửa hàng', () => {
   const invite = (by: Shop, shop: Shop, email: string, role: string) => http.post('/v1/manage/members/invites').set(as(by, shop)).send({ email, role });
 
   it('mời → người đã có tài khoản xem lời mời, nhận lời mời, vào shop đúng vai trò', async () => {
-    const owner = await registerShop(http, 'Luna Spa');
+    const owner = await enableFeature(await registerShop(http, 'Luna Spa'), 'members');
     const lan = await registerShop(http, 'Shop của Lan', 'lan@example.com');
     const r = await invite(owner, owner, 'LAN@example.com', 'ADMIN').expect(201);
     expect(r.body.email).toBe('lan@example.com');
@@ -60,7 +61,7 @@ describe('Thành viên cửa hàng', () => {
   });
 
   it('đăng ký kèm lời mời: không tạo shop mới, email coi như đã xác minh', async () => {
-    const owner = await registerShop(http);
+    const owner = await enableFeature(await registerShop(http), 'members');
     await invite(owner, owner, 'moi@example.com', 'STAFF').expect(201);
     const token = inviteToken();
     expect((await http.post('/v1/auth/invites/preview').send({ token }).expect(200)).body.hasAccount).toBe(false);
@@ -76,7 +77,7 @@ describe('Thành viên cửa hàng', () => {
   });
 
   it('nhận lời mời bằng tài khoản khác email → từ chối', async () => {
-    const owner = await registerShop(http);
+    const owner = await enableFeature(await registerShop(http), 'members');
     const other = await registerShop(http, 'Shop khác', 'nguoi-khac@example.com');
     await invite(owner, owner, 'dung-nguoi@example.com', 'STAFF').expect(201);
     const r = await http.post('/v1/auth/invites/accept').set(auth(other)).send({ token: inviteToken() }).expect(403);
@@ -84,7 +85,7 @@ describe('Thành viên cửa hàng', () => {
   });
 
   it('lời mời hết hạn sau 7 ngày; thu hồi; mời lại thì liên kết cũ hết hiệu lực', async () => {
-    const owner = await registerShop(http);
+    const owner = await enableFeature(await registerShop(http), 'members');
     const b = await registerShop(http, 'B', 'b@example.com');
     await invite(owner, owner, 'b@example.com', 'STAFF').expect(201);
     const first = inviteToken();
@@ -108,7 +109,7 @@ describe('Thành viên cửa hàng', () => {
   });
 
   it('không mời người đã là thành viên; SMTP lỗi thì hủy lời mời', async () => {
-    const owner = await registerShop(http);
+    const owner = await enableFeature(await registerShop(http), 'members');
     expect((await invite(owner, owner, owner.email, 'STAFF').expect(409)).body.code).toBe('ALREADY_MEMBER');
     mailer.failWith = 'smtp down';
     expect((await invite(owner, owner, 'x@example.com', 'STAFF').expect(502)).body.code).toBe('MAIL_FAILED');
@@ -116,7 +117,7 @@ describe('Thành viên cửa hàng', () => {
   });
 
   it('quyền: ADMIN chỉ mời STAFF, không đổi vai trò; STAFF không xem danh sách', async () => {
-    const owner = await registerShop(http);
+    const owner = await enableFeature(await registerShop(http), 'members');
     const admin = await registerShop(http, 'A');
     const staff = await registerShop(http, 'S');
     await addMember(owner.merchantId, admin.userId, 'ADMIN');
@@ -134,7 +135,7 @@ describe('Thành viên cửa hàng', () => {
   });
 
   it('S220: ADMIN mời STAFF không thu hồi được lời mời OWNER hoặc ADMIN đang chờ cùng email', async () => {
-    const owner = await registerShop(http);
+    const owner = await enableFeature(await registerShop(http), 'members');
     const admin = await registerShop(http, 'A');
     await addMember(owner.merchantId, admin.userId, 'ADMIN');
     await invite(owner, owner, 'ql@example.com', 'ADMIN').expect(201);
@@ -160,7 +161,7 @@ describe('Thành viên cửa hàng', () => {
   });
 
   it('S222: lời mời OWNER hoặc ADMIN đã hết hạn không chặn ADMIN mời STAFF cùng email', async () => {
-    const owner = await registerShop(http);
+    const owner = await enableFeature(await registerShop(http), 'members');
     const admin = await registerShop(http, 'A');
     await addMember(owner.merchantId, admin.userId, 'ADMIN');
     const expired: string[] = [];
@@ -225,7 +226,7 @@ describe('Thành viên cửa hàng', () => {
   });
 
   it('nhật ký thành viên ghi mời, nhận, đổi vai trò, gỡ', async () => {
-    const owner = await registerShop(http);
+    const owner = await enableFeature(await registerShop(http), 'members');
     const lan = await registerShop(http, 'L', 'lan2@example.com');
     await invite(owner, owner, 'lan2@example.com', 'STAFF').expect(201);
     await http.post('/v1/auth/invites/accept').set(auth(lan)).send({ token: inviteToken() }).expect(200);
@@ -305,7 +306,7 @@ describe('Thành viên cửa hàng', () => {
   describe('chéo tenant', () => {
     it('shop A không xem, mời, đổi, gỡ, thu hồi được thành viên và lời mời của shop B', async () => {
       const a = await registerShop(http, 'A');
-      const b = await registerShop(http, 'B');
+      const b = await enableFeature(await registerShop(http, 'B'), 'members');
       const bStaff = await registerShop(http, 'BS');
       await addMember(b.merchantId, bStaff.userId, 'STAFF');
       await invite(b, b, 'cho-b@example.com', 'STAFF').expect(201);
@@ -326,7 +327,7 @@ describe('Thành viên cửa hàng', () => {
 
     it('RLS: role ứng dụng trong ngữ cảnh shop A không đọc được lời mời, nhật ký của shop B', async () => {
       const a = await registerShop(http, 'A');
-      const b = await registerShop(http, 'B');
+      const b = await enableFeature(await registerShop(http, 'B'), 'members');
       await invite(b, b, 'cho-b@example.com', 'STAFF').expect(201);
       const c = await appRoleClient();
       try {

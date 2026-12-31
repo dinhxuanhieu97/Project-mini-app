@@ -23,6 +23,10 @@
     "customers_export": "下载客户名单",
     "label": "{name}（已锁定）",
     "plan": "此功能适用于更高级的套餐。",
+    "addon": "这项高级功能需单独购买。请联系支持团队开通。",
+    "addonPrice": "{price} / {months} 个月",
+    "callSupport": "致电客服",
+    "chatZalo": "Zalo 联系",
     "admin": "您的店铺或账号已停用此功能。如需重新启用，请联系支持团队。",
     "soon": "即将推出"
   },
@@ -34,6 +38,7 @@
     "stock": "新商品的库存跟踪已关闭。",
     "product_csv": "已关闭从 Excel 添加商品的功能。您仍可逐个添加商品。",
     "customers_export": "客户名单下载已关闭。您仍可在此查看名单。",
+    "members": "暂时无法邀请新成员。您仍可管理现有成员和已发出的邀请。",
     "wallet_gateways": "已关闭 ZaloPay 和 MoMo 的新连接及新付款码。待处理的付款仍会入账。"
   },
   "crash": {

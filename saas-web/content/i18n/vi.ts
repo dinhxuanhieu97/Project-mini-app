@@ -149,7 +149,7 @@ export const vi = {
     title: 'Quản lý cửa\u00a0hàng',
     mark: 'ở bất cứ đâu',
     suffix: '',
-    body: 'Mở trang quản trị bằng trình duyệt trên điện thoại hoặc máy tính, không cần cài đặt. Mời nhân viên cùng xử lý đơn và lịch hẹn.',
+    body: 'Mở trang quản trị bằng trình duyệt trên điện thoại hoặc máy tính, không cần cài đặt. Mở thêm tính năng Thành viên để mời nhân viên cùng xử lý đơn và lịch hẹn.',
     action: 'Trải nghiệm thử',
   },
   shopData: {

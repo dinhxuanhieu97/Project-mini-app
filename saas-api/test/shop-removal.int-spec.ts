@@ -1,3 +1,4 @@
+import { enableFeature } from './feature-fixture';
 import { Logger } from '@nestjs/common';
 import request from 'supertest';
 import { randomBytes } from 'node:crypto';
@@ -141,6 +142,7 @@ describe('Xóa và khôi phục cửa hàng', () => {
 
   it('lời mời vào cửa hàng đã xóa không còn dùng được', async () => {
     const s = await registerShop(http);
+    await enableFeature(s, 'members');
     await http.post('/v1/manage/members/invites').set(s.h).send({ email: 'moi@example.com', role: 'STAFF' }).expect(201);
     const token = mailer.sent.at(-1)!.message.text.match(/invite\?token=([A-Za-z0-9_-]+)/)![1]!;
     await remove(s, s).expect(200);
@@ -255,7 +257,7 @@ describe('Xóa và khôi phục cửa hàng', () => {
           shop.merchantId,
           `NAP${randomBytes(5).toString('hex').toUpperCase()}`,
         ]);
-        await c.query(`INSERT INTO credit_ledger (merchant_id, delta, balance_after, kind, ref, note) VALUES ($1, 5000, 5000, 'adjust', 'test', 'test')`, [shop.merchantId]);
+        await c.query(`INSERT INTO credit_ledger (merchant_id, delta, balance_after, kind, ref, note) VALUES ($1, 5000, 5000, 'adjust', 'adjust:' || gen_random_uuid(), 'test')`, [shop.merchantId]);
       });
       return shop;
     }

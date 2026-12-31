@@ -26,7 +26,7 @@ import { LocaleMenuItems, LocalePicker } from '../ui/LocalePicker';
 import { LocaleFlag } from '../ui/LocaleFlag';
 import { NavIcon } from '../ui/NavIcon';
 import { LockedButton, LockNotice } from '../../features/entitlements/components/FeatureLock';
-import { featurePage, menuLock, type FeaturePage } from '../../features/entitlements/lib/locks';
+import { featurePage, featureReason, menuLock, type FeaturePage } from '../../features/entitlements/lib/locks';
 import { COMING_SOON } from '../../features/coming-soon/lib/catalog';
 
 export interface ShopInfo {
@@ -55,7 +55,7 @@ export function useShop() {
 export function FeatureOff({ name }: { name: FeaturePage }) {
   const { features, lockReasons } = useShop();
   const t = useTranslations('common.featureOff');
-  return features[name] ? null : <LockNotice key={lockReasons[name]} reason={lockReasons[name]}>{t(name)}</LockNotice>;
+  return features[name] ? null : <LockNotice key={lockReasons[name]} reason={featureReason(name, lockReasons[name])} featureKey={name}>{t(name)}</LockNotice>;
 }
 
 /** Trang vừa có trong khung quản trị vừa có bản công khai (Kho mẫu) hỏi trước khi dùng `useShop`. */
@@ -600,7 +600,7 @@ export function Shell({ children }: { children: ReactNode }) {
                     const active = isActive(n.href, path) && current?.href === n.href;
                     const content = <><NavIcon href={n.href} /><span className="side__label">{n.label}</span></>;
                     if (n.lock) return (
-                      <LockedButton key={n.href} label={n.label} reason={n.lock} current={active} className="side__locked">
+                      <LockedButton key={n.href} label={n.label} reason={n.lock} featureKey={featurePage(n.href)} current={active} className="side__locked">
                         {content}
                       </LockedButton>
                     );
@@ -850,7 +850,7 @@ export function Shell({ children }: { children: ReactNode }) {
             const active = isActive(n.href, path) && current?.href === n.href;
             const content = <><NavIcon href={n.href} /><span>{n.label}</span></>;
             return n.lock ? (
-              <LockedButton key={n.href} label={n.label} reason={n.lock} current={active} className="bottom-nav__locked">
+              <LockedButton key={n.href} label={n.label} reason={n.lock} featureKey={featurePage(n.href)} current={active} className="bottom-nav__locked">
                 {content}
               </LockedButton>
             ) : (

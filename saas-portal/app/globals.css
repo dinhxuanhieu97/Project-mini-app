@@ -145,6 +145,8 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .feature-lock > svg { flex-shrink: 0; }
 .feature-notice { display: grid; gap: 8px; overflow-wrap: anywhere; }
 .feature-notice .btn, .release-confirm a.btn { display: inline-flex; align-items: center; min-height: 44px; }
+.feature-lock__price { display: block; margin-top: 6px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.feature-lock__email { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; color: var(--primary); overflow-wrap: anywhere; }
 .side__locked { border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 .shell--collapsed .side--rail .side__locked > svg:last-child, .bottom-nav__locked > svg:last-child { position: absolute; top: 4px; left: calc(50% + 5px); width: 15px; height: 15px; border-radius: 4px; background: var(--surface); }
 .bottom-nav__locked > span { overflow-wrap: anywhere; }

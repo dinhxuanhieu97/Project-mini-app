@@ -1,3 +1,4 @@
+import { enableFeature } from './feature-fixture';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { operator, enableOtp } from './platform-fixture';
 import { setPlatformAdmin } from '../scripts/platform-admin';
@@ -47,6 +48,7 @@ describe('S511 A2 — người dùng và cửa hàng', () => {
     const s = await registerShop(http);
     const owner = await registerShop(http);
     const codes = await enableOtp(http, s);
+    await enableFeature(owner, 'members');
     await http.post('/v1/manage/members/invites').set(owner.h).send({ email: s.email, role: 'STAFF' }).expect(201);
     const invite = token();
     const post = (action: string, body: object) =>

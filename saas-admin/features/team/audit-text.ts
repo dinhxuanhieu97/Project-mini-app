@@ -1,6 +1,12 @@
 import { FEATURES, type FeatureKey } from '@saas/schema';
 import type { Translate } from '../../lib/i18n/messages';
 export const actions = {
+  'sales.support': 'audit.salesSupport',
+  'sales.features': 'audit.salesFeatures',
+  'sales.addons': 'audit.salesAddons',
+  'sales.free-plan': 'audit.salesFreePlan',
+  'credit.adjust': 'customers.wallet.adjust',
+  'credit.limits': 'customers.wallet.edit',
   'bank.add': 'banks.add',
   'bank.edit': 'banks.edit',
   'bank.disable': 'banks.disable',
@@ -38,7 +44,21 @@ export const actions = {
   'topup.assign': 'audit.assign',
   'topup.close': 'audit.close',
 } as const;
+const salesTargets = {
+  'sales.support': 'sales.support.title',
+  'sales.features': 'sales.features.title',
+  'sales.addons': 'sales.addons.title',
+  'sales.free-plan': 'sales.freePlan.title',
+} as const;
+export function targetName(t: Translate, action: string, label: string) {
+  return Object.hasOwn(salesTargets, action) ? display(t, salesTargets, action) : label;
+}
+
 const labels = {
+  balance: 'customers.balance', delta: 'customers.wallet.delta', note: 'customers.wallet.note',
+  once: 'customers.wallet.once', day: 'customers.wallet.day', category: 'customers.wallet.category',
+  COMPENSATION: 'customers.wallet.COMPENSATION', PROMOTION: 'customers.wallet.PROMOTION',
+  CORRECTION: 'customers.wallet.CORRECTION', OTHER: 'customers.wallet.OTHER',
   bank_code: 'banks.bank', account_number: 'banks.number', account_name: 'banks.name', va_number: 'banks.va',
   disabled_at: 'banks.disabledAt', created_at: 'banks.createdAt',
   assignee: 'miniapps.assignee', new: 'miniapps.new', need_help: 'miniapps.need_help', helping: 'miniapps.helping', ok: 'miniapps.ok',
@@ -79,5 +99,5 @@ export function auditValue(t: Translate, key: string, value: string | number | b
   if (key === 'enabled' && value === null) return t('customers.features.clear');
   if (value == null) return '—';
   // Ký hiệu hóa đơn, mã và dữ liệu khác có thể vô tình trùng một khóa.
-  return ['enabled', 'disabled', 'twoFactor', 'role', 'require2fa', 'resolution', 'action', 'status'].includes(key) ? labelName(t, String(value)) : String(value);
+  return ['category', 'enabled', 'disabled', 'twoFactor', 'role', 'require2fa', 'resolution', 'action', 'status'].includes(key) ? labelName(t, String(value)) : String(value);
 }

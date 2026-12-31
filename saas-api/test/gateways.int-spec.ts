@@ -1,4 +1,4 @@
-import { disableFeature } from './feature-fixture';
+import { disableFeature, enableFeature } from './feature-fixture';
 import { setMerchantStatus } from './helpers';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -75,7 +75,7 @@ describe('Trả qua ZaloPay', () => {
 
   const connect = (s: Shop, patch: object = {}) => http.put('/v1/manage/payments/gateways/zalopay').set(s.h).send({ ...KEYS, password: s.password, ...patch });
   async function openShop() {
-    const s = await registerShop(http);
+    const s = await enableFeature(await registerShop(http), 'wallet_gateways');
     await publishDraft(http, s.appId, s.h);
     return s;
   }
@@ -574,7 +574,7 @@ describe('ZaloPay chưa mở trên máy chủ', () => {
     try {
       await resetDb();
       const http = request(app.getHttpServer());
-      const s = await registerShop(http);
+      const s = await enableFeature(await registerShop(http), 'wallet_gateways');
       expect((await http.get('/v1/manage/payments/gateways').set(s.h).expect(200)).body).toEqual({ available: [], sandbox: [], gateways: [] });
       await http.put('/v1/manage/payments/gateways/zalopay').set(s.h).send({ ...KEYS, password: s.password }).expect(404);
     } finally {

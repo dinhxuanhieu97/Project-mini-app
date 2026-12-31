@@ -16,7 +16,7 @@ export const faq: FaqItem[] = [
   { group: 'Đơn, lịch và tiền', q: 'Muốn đơn tự báo đã thanh toán thì cần gì?', a: 'Một tài khoản SePay liên kết với tài khoản ngân hàng của bạn, rồi dán địa chỉ và khóa webhook theo hướng dẫn ở trang Thanh toán.' },
   { group: 'Đơn, lịch và tiền', q: 'Khách gọi điện đặt lịch thì ghi vào đâu?', a: 'Bấm Thêm lịch ở trang Lịch hẹn. Giờ đó được giữ chỗ, khách đặt trên mạng không chọn trùng được.' },
   { group: 'Đơn, lịch và tiền', q: 'Khách có nhận được thư nhắc lịch không?', a: 'Chưa. Hiện thư báo lịch mới và thư nhắc chỉ gửi cho cửa hàng.' },
-  { group: 'Vận hành và bảo mật', q: 'Nhân viên của tôi dùng chung được không?', a: 'Được. Bạn mời bằng email và chọn vai trò quản lý hoặc nhân viên. Chỉ chủ cửa hàng sửa được tài khoản nhận tiền.' },
+  { group: 'Vận hành và bảo mật', q: 'Nhân viên của tôi dùng chung được không?', a: 'Được. Hãy liên hệ đội hỗ trợ để mua thêm tính năng Thành viên, rồi mời bằng email và chọn vai trò quản lý hoặc nhân viên. Chỉ chủ cửa hàng sửa được tài khoản nhận tiền.' },
   { group: 'Vận hành và bảo mật', q: 'Cửa hàng khác có xem được khách của tôi không?', a: 'Không. Dữ liệu đơn, lịch và khách của mỗi cửa hàng được tách riêng.' },
   { group: 'Vận hành và bảo mật', q: 'Tôi quên mật khẩu thì làm sao?', a: 'Bấm Quên mật khẩu ở trang đăng nhập và nhập email. Liên kết đặt lại dùng được trong 30 phút.' },
   { group: 'Vận hành và bảo mật', q: 'Lỡ xóa cửa hàng có lấy lại được không?', a: 'Được trong 30 ngày, ở trang Cài đặt, nếu bạn chưa chọn xóa hẳn. Đã xóa hẳn thì không lấy lại được.' },

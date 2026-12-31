@@ -1,0 +1,78 @@
+{
+  "title": "销售与联系",
+  "intro": "编辑客服联系方式、功能价格、插件价格和免费版额度。每个区块单独保存，并需要安全验证。",
+  "needOtp": "请先启用双重身份验证，再保存更改。",
+  "saveSection": "保存更改",
+  "saved": "更改已保存。",
+  "emptyValue": "空",
+  "rateHint": "换算：1 Credit = 1,000đ。价格须为 1 至 1,000,000 之间的整数。",
+  "priceHint": "例如：600",
+  "invalidPrice": "请输入 1 至 1,000,000 之间的整数",
+  "staticDeployNote": "介绍页面将在下次部署后更新。",
+  "conflict": {
+    "message": "其他人刚刚修改了此设置。您输入的内容仍已保留。准备好查看最新版本时，请点击重新加载。",
+    "reload": "重新加载最新版本"
+  },
+  "confirm": {
+    "title": "确认保存更改",
+    "intro": "保存前请核对以下变更：",
+    "submit": "确认保存",
+    "reasonHint": "例如：第一季度价格调整"
+  },
+  "support": {
+    "title": "客服联系方式",
+    "detail": "显示在 Portal 已锁定功能弹窗中。任意一项均可留空。",
+    "hotline": "热线电话",
+    "hotlineHint": "例如：0912345678",
+    "zalo": "Zalo",
+    "zaloHint": "例如：0912345678 或 https://zalo.me/...",
+    "email": "邮箱",
+    "emailHint": "例如：support@example.com",
+    "hint": "Zalo 支持输入电话号码或 https://zalo.me/、https://oa.zalo.me/ 链接。"
+  },
+  "features": {
+    "title": "功能价格",
+    "detail": "每 12 个月的价格（Credit）。只有设为显示的功能才会在 Portal 上显示价格。",
+    "discount24": "购买 24 个月折扣（%）",
+    "discountHint": "例如：10",
+    "discountInvalid": "请输入 0 至 50 之间的整数",
+    "priceLabel": "12 个月价格（Credit）",
+    "visibility": "价格显示",
+    "shown": "客户可见",
+    "hidden": "尚未完成，已隐藏",
+    "shownBadge": "客户可见",
+    "hiddenBadge": "已隐藏 · 未完成",
+    "visibleToggle": "向客户显示此功能价格",
+    "names": {
+      "members": "店铺成员",
+      "wallet_gateways": "ZaloPay / MoMo 支付",
+      "minichat": "Mini Chat 消息",
+      "loyalty": "会员积分",
+      "minigame": "互动小游戏",
+      "affiliate": "分销推广"
+    }
+  },
+  "addons": {
+    "title": "插件价格",
+    "detail": "适用于扩容和新增分店插件。若客户仍按旧价格转账，款项会进入钱包，订单不会自动完成；客户需按新价格重新购买。",
+    "priceLabel": "价格（Credit）",
+    "months": "{count} 个月",
+    "status": "销售状态",
+    "selling": "在售",
+    "stopped": "已停售",
+    "activeToggle": "保持此插件在售",
+    "storageName": "新增 {count} GB 存储空间",
+    "branchName": "新增 {count} 家分店"
+  },
+  "freePlan": {
+    "title": "免费版额度",
+    "detail": "免费版新店铺可使用的上限。",
+    "products": "商品数量",
+    "branches": "分店数量",
+    "storageMb": "存储空间（MB）",
+    "each": "其他每种内容",
+    "hint": "例如：100",
+    "invalid": "请输入 {min} 至 1,000,000 之间的整数",
+    "lowerWarning": "现有店铺保留原额度，仅新店铺适用较低额度。"
+  }
+}

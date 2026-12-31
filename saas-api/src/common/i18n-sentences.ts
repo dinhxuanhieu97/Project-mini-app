@@ -3,10 +3,25 @@
  * `{ten}` giữ nguyên, `{#so}` là số có dấu ngăn, `{@cau}` là câu khác cũng tra bảng này. Bản dịch là bản nháp, chờ người soát (Q15).
  */
 export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])[] = [
+  ['Nhập số điện thoại Việt Nam hoặc số tổng đài bắt đầu bằng 1900 hay 1800.', 'Enter a Vietnamese phone number or a hotline starting with 1900 or 1800.', '请输入越南电话号码或以 1900 或 1800 开头的热线号码。'],
+  ['Nhập số di động Việt Nam hoặc đường dẫn bắt đầu bằng https://zalo.me/ hay https://oa.zalo.me/.', 'Enter a Vietnamese mobile number or a link starting with https://zalo.me/ or https://oa.zalo.me/.', '请输入越南手机号码或以 https://zalo.me/ 或 https://oa.zalo.me/ 开头的链接。'],
+  ['Nhập địa chỉ email đầy đủ, ví dụ hotro@example.com.', 'Enter a full email address, such as hotro@example.com.', '请输入完整的邮箱地址，例如 hotro@example.com。'],
+  ['Cần ít nhất 10 sản phẩm để dùng được mọi mẫu trong Kho mẫu.', 'Allow at least 10 products so all templates can be used.', '请至少允许添加 10 件商品，以便使用所有模板。'],
+  ['Cần ít nhất 2 MB để lưu đủ ảnh trong Kho mẫu.', 'Allow at least 2 MB for template images.', '请至少预留 2 MB 用于存放模板图片。'],
+  ['Cần ít nhất 10 mục mỗi loại để dùng được mọi mẫu trong Kho mẫu.', 'Allow at least 10 items of each type so all templates can be used.', '请允许每类至少添加 10 项内容，以便使用所有模板。'],
+  ['Cài đặt đã thay đổi. Hãy tải lại trang rồi sửa lại.', 'The settings have changed. Reload the page and make your changes again.', '设置已更改。请刷新页面后重新编辑。'],
+  ['Hãy kiểm tra lại thông tin đã nhập và bỏ các mục trùng nhau.', 'Check your entries and remove any duplicates.', '请检查填写的信息并删除重复项。'],
   ['Cửa hàng đang tắt tính năng này. Vui lòng liên hệ cửa hàng để được hỗ trợ.', 'This feature is off. Please contact the shop for help.', '店铺已关闭此功能。如需帮助，请联系店铺。'],
   ['Tính năng này đang tắt cho cửa hàng của bạn. Dữ liệu cũ vẫn còn. Liên hệ đội hỗ trợ nếu cần mở lại.', 'This feature is off for your shop. Your existing data is still here. Contact support to turn it back on.', '您的店铺已关闭此功能。原有数据仍然保留。如需重新开启，请联系支持团队。'],
   ['Cửa hàng đang tạm ngừng áp dụng mã giảm giá.', 'The shop is not accepting discount codes right now.', '店铺暂不接受优惠码。'],
   ['Chọn thời điểm hết hạn trong tương lai.', 'Choose a future expiration time.', '请选择将来的到期时间。'],
+  ['Ví không đủ Credit. Hãy giảm số Credit cần trừ.', 'The wallet has too little Credit. Reduce the amount to deduct.', '钱包 Credit 余额不足，请减少扣减数量。'],
+  ['Hạn mức đã thay đổi. Hãy tải lại trang.', 'The limits have changed. Reload the page.', '限额已更改，请刷新页面。'],
+  ['Yêu cầu này đã được ghi với nội dung khác. Hãy kiểm tra lịch sử Credit.', 'This request was recorded with different details. Check the Credit history.', '此请求已按其他内容记录，请查看 Credit 明细。'],
+  ['Vượt hạn mức mỗi lần. Hãy giảm số Credit hoặc nhờ Chủ nền tảng.', 'This exceeds the per-adjustment limit. Reduce the amount or ask the platform owner.', '超过单次限额，请减少数量或联系平台所有者。'],
+  ['Vượt hạn mức ngày. Hôm nay bạn còn được điều chỉnh {#n} Credit.', 'Daily limit exceeded. You can still adjust {n} Credit today.', '超过每日限额，今天还可调整 {n} Credit。'],
+  ['Hạn mức mỗi lần không được cao hơn hạn mức mỗi ngày.', 'The per-adjustment limit cannot exceed the daily limit.', '单次限额不能超过每日限额。'],
+  ['Số Credit phải khác 0.', 'Enter a nonzero Credit amount.', 'Credit 数量不能为 0。'],
   // Lỗi kiểm dữ liệu dùng chung (zod-vi.ts)
   ['Chưa nhập', 'Required', '未填写'],
   ['Phải là số', 'Must be a number', '必须是数字'],

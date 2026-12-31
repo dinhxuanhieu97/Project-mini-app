@@ -23,6 +23,10 @@
     "customers_export": "Download customer list",
     "label": "{name} (locked)",
     "plan": "This feature is available on a higher plan.",
+    "addon": "This advanced feature is sold separately. Contact support to turn it on.",
+    "addonPrice": "{price} per {months} months",
+    "callSupport": "Call support",
+    "chatZalo": "Message on Zalo",
     "admin": "This feature is off for your shop or account. Contact support to turn it back on.",
     "soon": "Coming soon"
   },
@@ -34,6 +38,7 @@
     "stock": "Stock tracking is off for new products.",
     "product_csv": "Adding products from Excel is off. You can still add products one at a time.",
     "customers_export": "Customer downloads are off. You can still view the list here.",
+    "members": "You can still manage shop members and invitations you’ve sent, but you can’t invite new people.",
     "wallet_gateways": "New connections and payment codes for ZaloPay and MoMo are off. Pending payments will still be recorded."
   },
   "crash": {

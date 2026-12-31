@@ -16,7 +16,7 @@ export const features: WithIcon[] = [
   { icon: 'calendar', title: 'Đặt lịch hẹn', body: 'Ngày giờ mở cửa, nhân viên, đổi giờ, thêm lịch cho khách gọi điện, thư nhắc gửi cho cửa hàng.' },
   { icon: 'bell', title: 'Báo đơn và lịch mới', body: 'Trang quản trị báo ngay khi đang mở; bật thêm email để không bỏ sót.' },
   { icon: 'box', title: 'Nội dung dễ cập nhật', body: 'Banner, ưu đãi, tin tức, chi nhánh. Nhập nhiều sản phẩm một lần bằng file CSV (tối đa 500 dòng).' },
-  { icon: 'users', title: 'Làm việc cùng nhân viên', body: 'Mời thành viên, phân quyền chủ, quản lý, nhân viên. Bật xác thực hai lớp khi cần.' },
+  { icon: 'users', title: 'Làm việc cùng nhân viên', body: 'Mở thêm tính năng Thành viên để mời nhân viên và chọn vai trò cho từng người.' },
 ];
 
 export const steps = [

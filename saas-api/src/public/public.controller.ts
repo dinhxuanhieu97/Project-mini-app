@@ -1,6 +1,7 @@
 import type { Response } from 'express';
 import { Controller, Get, Header, Query, Res } from '@nestjs/common';
 import { assertUuid } from '../common/errors';
+import { SalesSettingsService } from '../platform/sales-settings.service';
 import { LaunchService } from './launch.service';
 import { ShareCardService } from './share-card.service';
 
@@ -10,7 +11,14 @@ export class PublicController {
   constructor(
     private readonly launchService: LaunchService,
     private readonly shareCardService: ShareCardService,
+    private readonly sales: SalesSettingsService,
   ) {}
+
+  @Get('sales-info')
+  @Header('Cache-Control', 'public, max-age=60')
+  salesInfo() {
+    return this.sales.publicInfo();
+  }
 
   /** Thẻ meta của link bản web, nginx của saas-runtime chèn vào trang (S479). Mã sai cũng trả `200` thẻ mặc định. */
   @Get('share-card')

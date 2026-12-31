@@ -36,7 +36,8 @@
   "kind": {
     "topup": "Top-up",
     "addon": "Add-on purchase",
-    "adjust": "Adjustment"
+    "added": "Credit added by the platform",
+    "deducted": "Credit deducted by the platform"
   },
   "billing": {
     "title": "Invoices",

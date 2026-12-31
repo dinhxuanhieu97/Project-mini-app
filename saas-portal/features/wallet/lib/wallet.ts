@@ -13,6 +13,10 @@ export interface LedgerEntry {
   createdAt: string;
 }
 
+export function ledgerKind(entry: Pick<LedgerEntry, 'kind' | 'delta'>) {
+  return entry.kind === 'adjust' ? (entry.delta > 0 ? 'added' : 'deducted') : entry.kind;
+}
+
 /** Cách chuyển khoản vào tài khoản của nền tảng. */
 export interface TopupInfo {
   bankCode: string;

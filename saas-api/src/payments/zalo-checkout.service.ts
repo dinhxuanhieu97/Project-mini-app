@@ -7,7 +7,6 @@ import type { Channel } from '../common/channel';
 import { ApiError, badRequest, notFound } from '../common/errors';
 import { IpLimiter } from '../common/ip-limiter';
 import { tooManyRequests } from '../common/rate-limits';
-import { assertLive } from '../content/content.service';
 import { DbService } from '../db/db.service';
 import { ALERT_OPTIONS, GATEWAY_OPTIONS } from '../tokens';
 import type { GatewayOptions } from './gateways.service';
@@ -84,12 +83,16 @@ export class ZaloCheckoutService implements OnApplicationBootstrap {
 
   /** Đơn đang chờ khách xác nhận, tìm theo mã của thiết bị đã đặt. */
   private async waiting(c: PoolClient, merchantId: string, clientRef: string) {
-    await assertLive(c, merchantId);
+    // Tạm ngưng vẫn cho xác nhận đơn đã đặt khi Mini App còn bản xuất bản.
     const o = (
       await c.query(
         `SELECT o.id, o.code, o.status, o.total, o.paid_amount, z.order_id IS NOT NULL AS asked, z.confirmed_at
-         FROM orders o LEFT JOIN zalo_checkouts z ON z.order_id = o.id WHERE o.client_ref = $1`,
-        [clientRef],
+         FROM orders o JOIN merchants m ON m.id = o.merchant_id
+         JOIN apps a ON a.merchant_id = m.id AND a.kind = 'miniapp'
+         LEFT JOIN zalo_checkouts z ON z.order_id = o.id
+         WHERE o.client_ref = $1 AND m.id = $2 AND m.status IN ('active', 'suspended')
+           AND a.published_release_id IS NOT NULL`,
+        [clientRef, merchantId],
       )
     ).rows[0];
     if (!o) throw notFound('Không tìm thấy đơn hàng');
