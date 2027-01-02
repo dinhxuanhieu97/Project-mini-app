@@ -94,7 +94,7 @@
   "details": "View details",
   "plan": {
     "title": "Choose <mark>the right plan</mark>",
-    "body": "The Free plan includes every feature. If you need more storage or branches, buy just what you need.",
+    "body": "The Free plan includes sales and bookings. Team member access and e-wallet payments are sold separately.",
     "free": {
       "title": "Free",
       "body": "Enough to open your shop"
@@ -132,7 +132,7 @@
     },
     "price": {
       "q": "How much does it cost?",
-      "a": "The Free plan costs nothing. Use Credit to buy extra storage or branches. Each add-on lasts 12 months."
+      "a": "You can start for free. Extra storage and branch add-ons last 12 months. We do not accept real money for Credit top-ups during the trial."
     }
   },
   "allQuestions": "View all questions",

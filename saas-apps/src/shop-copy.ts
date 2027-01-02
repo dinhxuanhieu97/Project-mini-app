@@ -94,6 +94,7 @@ export const CART_COPY = {
   keepShopping: 'Tiếp tục mua sắm',
   myOrders: 'Đơn hàng và lịch hẹn',
   noOrders: 'Bạn chưa có đơn nào trên thiết bị này.',
+  noRecoverableOrders: 'Chưa tìm thấy đơn trả khi nhận có thể xem lại trên thiết bị này.',
   ordersNote: 'Gồm các đơn đặt trên thiết bị này.',
   ordersLoading: 'Đang tải đơn hàng…',
   ordersError: 'Không tải được đơn hàng. Kiểm tra mạng rồi thử lại.',

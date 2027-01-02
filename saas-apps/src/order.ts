@@ -1,5 +1,5 @@
 /** Gửi và xem lại đơn qua Public API. */
-import { GATEWAY_PROVIDERS, GatewayPayment, OrderCustomer, OrderQuote, OrderReceipt, PickupCustomer, ZaloCheckoutTicket, isGateway, type Fulfillment, type OrderInput, type PaymentMethod, type QuoteInput } from '@saas/schema';
+import { GATEWAY_PROVIDERS, GatewayPayment, OrderCustomer, OrderInput, OrderQuote, OrderReceipt, PickupCustomer, ZaloCheckoutTicket, isGateway, type Fulfillment, type PaymentMethod, type QuoteInput } from '@saas/schema';
 
 export interface CustomerForm {
   name: string;
@@ -153,4 +153,16 @@ export async function loadReceipt(apiUrl: string, merchantId: string, ref: strin
   } catch {
     return { ok: false, reason: 'error' };
   }
+}
+
+/** Giữ clientRef đi cùng biên nhận để thao tác Checkout luôn dùng đúng mã của đơn. */
+export async function loadOrderHistory(apiUrl: string, merchantId: string, refs: readonly string[], codOnly: boolean, fetchFn: typeof fetch = fetch) {
+  const validRefs = refs.filter((ref) => OrderInput.shape.clientRef.safeParse(ref).success);
+  const results = await Promise.all(validRefs.map(async (ref) => ({ ref, result: await loadReceipt(apiUrl, merchantId, ref, fetchFn) })));
+  return {
+    orders: results.flatMap(({ ref, result }) =>
+      result.ok && (!codOnly || result.receipt.paymentMethod === 'cod') ? [{ ref, order: result.receipt }] : [],
+    ),
+    failed: results.some(({ result }) => !result.ok && result.reason === 'error'),
+  };
 }

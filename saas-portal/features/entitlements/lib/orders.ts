@@ -11,12 +11,14 @@ export interface AddonOrder {
   name: string;
   status: AddonOrderStatus;
   priceCredit: number;
+  months: number;
+  balanceCredit: number;
   remainingVnd: number;
   /** Đã nhận được kể từ lúc bấm mua. */
   receivedVnd: number;
   expiresAt: string;
   grantedUntil: string | null;
-  /** null khi không còn chờ tiền, hoặc người xem chưa xác minh email. */
+  /** Chỉ có khi còn thiếu tiền và người xem đã xác minh email. */
   payment: TopupInfo | null;
 }
 
@@ -60,10 +62,15 @@ export async function openOrder(merchantId: string, key: string, priceCredit: nu
       method: 'POST', json: { priceCredit, requestId, paymentMethod }, merchantId,
     });
     if (!result?.order?.id && !result?.grantedUntil) throw new ApiFail(201, 'BAD_RESPONSE', browserT('errors')('unreadableWrite'));
-    saveId(item, null);
+    if (savedId(item) === requestId) saveId(item, null);
     return result;
   } catch (e) {
-    if (!uncertain(e)) saveId(item, null);
+    // S602: lỗi phiên, giới hạn lượt gọi… có thể xảy ra trước khi API tra mã cũ.
+    if (e instanceof ApiFail && e.status === 409 &&
+        ['PRICE_CHANGED', 'PAYMENT_CHANGED', 'REQUEST_REUSED', 'PLAN_TOO_FAR', 'TOPUP_UNAVAILABLE'].includes(e.code) &&
+        savedId(item) === requestId) {
+      saveId(item, null);
+    }
     throw e;
   }
 }

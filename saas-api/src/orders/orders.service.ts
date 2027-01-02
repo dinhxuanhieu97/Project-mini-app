@@ -154,7 +154,10 @@ export class OrdersService {
   private async byRef(c: PoolClient, clientRef: string, channel: Channel): Promise<OrderReceipt | undefined> {
     const r = await c.query(`${ORDER_SELECT} WHERE o.client_ref = $1`, [clientRef]);
     const row = r.rows[0];
-    if (!row) return undefined;
+    return row ? this.receiptForChannel(c, row, channel) : undefined;
+  }
+
+  private async receiptForChannel(c: PoolClient, row: any, channel: Channel): Promise<OrderReceipt> {
     const blocked = gatewayBlocked(row, channel);
     const info = transfer(row, blocked);
     const open = blocked ? undefined : await openPayment(c, row, this.gateways.now());
@@ -266,10 +269,21 @@ export class OrdersService {
   /** Thiết bị đã đặt xem lại đơn bằng mã ngẫu nhiên của chính nó. */
   receiptByRef(merchantId: string, clientRef: string, channel: Channel): Promise<OrderReceipt> {
     return this.db.withMerchant(merchantId, async (c) => {
-      await assertLive(c, merchantId);
-      const found = await this.byRef(c, clientRef, channel);
-      if (!found) throw notFound('Không tìm thấy đơn hàng');
-      return found;
+      // Khi tạm ngưng, chỉ thiết bị còn mã đơn COD thuộc Zalo Checkout mới mở được biên nhận.
+      const { rows } = await c.query(
+        `${ORDER_SELECT}
+         JOIN merchants m ON m.id = o.merchant_id
+         JOIN apps a ON a.merchant_id = m.id AND a.kind = 'miniapp'
+         WHERE o.client_ref = $1 AND m.id = $2 AND a.published_release_id IS NOT NULL
+           AND (m.status = 'active' OR (
+             m.status = 'suspended' AND $3::boolean AND o.payment_method = 'cod'
+             AND EXISTS (SELECT 1 FROM zalo_checkouts z WHERE z.order_id = o.id)
+           ))`,
+        [clientRef, merchantId, channel === 'zalo'],
+      );
+      const row = rows[0];
+      if (!row) throw notFound('Không tìm thấy đơn hàng');
+      return this.receiptForChannel(c, row, channel);
     });
   }
 

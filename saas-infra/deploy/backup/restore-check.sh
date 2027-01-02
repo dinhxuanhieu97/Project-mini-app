@@ -5,10 +5,17 @@ set -eu
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
 DUMP="${1:-$(ls -1 "$BACKUP_DIR"/db-*.dump 2>/dev/null | sort | tail -n 1)}"
 [ -n "$DUMP" ] && [ -f "$DUMP" ] || { echo "Không có bản sao lưu để thử" >&2; exit 1; }
-TMP="restore_check_$(date +%Y%m%d%H%M%S)"
+if [ -n "${MEDIA_DIR:-}" ]; then
+  name=$(basename "$DUMP" .dump)
+  archive="$(dirname "$DUMP")/media-${name#db-}.tar.gz"
+  [ -f "$archive" ] || { echo "Thiếu bản sao ảnh cùng thời điểm" >&2; exit 1; }
+  gzip -t "$archive"
+  tar -tzf "$archive" >/dev/null
+fi
+TMP="restore_check_$(date +%Y%m%d%H%M%S)_$$"
 cleanup() { dropdb --if-exists --no-password "$TMP" >/dev/null 2>&1 || true; }
-trap cleanup EXIT
 createdb --no-password "$TMP"
+trap cleanup EXIT
 pg_restore --no-password --exit-on-error --dbname="$TMP" "$DUMP"
 q() { psql --no-password -X -A -t -d "$1" -c "$2"; }
 # So bản khôi phục với chính DB gốc ở thời điểm dump: số migration, và có đủ các bảng chính.

@@ -22,7 +22,7 @@ import { ProductScreen } from './ProductScreen';
 import { ACCOUNT_COPY, CART_COPY, SERVICE_COPY } from './shop-copy';
 import { ordersCopy, sellsServicesOnly } from './shop-kind';
 import { createBackGuard } from './history';
-import { callShopPhone, chatOA, followOA, oaMessage } from './zmp';
+import { callShopPhone, chatOA, followOA, isInZalo, oaMessage } from './zmp';
 
 const ZaloDiagnostics = import.meta.env.MODE === 'zalo' && import.meta.env.VITE_ZALO_DIAG === '1'
   ? lazy(() => import('./ZaloDiagnostics'))
@@ -307,6 +307,23 @@ export function App() {
   }
 
   if (!result.ok) {
+    // Shop tạm ngưng cũng trả 404 khi mở app. Chỉ tra các biên nhận đã lưu cho shop này.
+    if (result.reason === 'not_published' && merchantId && !ephemeral && orderRefs.length > 0 && isInZalo()) {
+      return (
+        <div className="rt-frame blk-root">
+          <div className="rt-pagebar">
+            <h1>Đơn hàng</h1>
+          </div>
+          <p className="rt-section blk-note">Cửa hàng hiện chưa mở để đặt hàng.</p>
+          <OrdersScreen apiUrl={API_URL} merchantId={merchantId} refs={orderRefs} copy={ordersCopy(false)} codOnly />
+          <div className="rt-buybar">
+            <button type="button" className="blk-button rt-button--ghost blk-button--block" onClick={() => setAttempt((n) => n + 1)}>
+              Mở lại cửa hàng
+            </button>
+          </div>
+        </div>
+      );
+    }
     const e = ERRORS[result.reason];
     return (
       <div className="rt-frame blk-root">

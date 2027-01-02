@@ -1,8 +1,9 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useReducer } from 'react';
 import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { TOPUP_PRESETS, creditsFor, formatCredit, formatDelta, ledgerKind, parseAmount, type WalletView } from '../lib/wallet';
+import { initialWallet, walletLoad, walletQr } from '../lib/walletLoad';
 import { BillingSection } from './BillingSection';
 import { TransferDetails } from './TransferDetails';
 import { useAddonOrder } from '../../entitlements/lib/useAddonOrder';
@@ -16,41 +17,41 @@ import { Loading } from '../../../components/ui/Loading';
 export function Wallet() {
   const { shop, isManager } = useShop();
   const t = useTranslations('wallet');
+  if (!isManager) return <div className="alert">{t('managersOnly')}</div>;
+  return <ShopWallet key={shop.id} merchantId={shop.id} />;
+}
+
+function ShopWallet({ merchantId }: { merchantId: string }) {
+  const t = useTranslations('wallet');
   const addons = useTranslations('entitlements');
   const ex = useTranslations('common.example');
   const format = useFormat();
-  const { order } = useAddonOrder(shop.id, isManager, 15_000);
-  const [data, setData] = useState<WalletView>();
-  const [error, setError] = useState<unknown>();
-  const [input, setInput] = useState(() => format.number(500_000));
-  const [checking, setChecking] = useState(false);
+  const { order } = useAddonOrder(merchantId, true, 15_000);
+  const [state, dispatch] = useReducer(walletLoad, format.number(500_000), initialWallet);
+  const { input, data, request, error, status } = state;
   const amount = parseAmount(input);
-  const validAmount = amount !== null && !Number.isNaN(amount) ? amount : undefined;
-
-  const load = useCallback(
-    (n?: number) => api<WalletView>(`/api/proxy/manage/wallet${n ? `?amount=${n}` : ''}`, { merchantId: shop.id }),
-    [shop.id],
-  );
+  const validAmount = request.amount;
+  const checking = status === 'pending' && request.manual;
+  const qrUrl = walletQr(state);
+  const setInput = (input: string) => dispatch({ type: 'edit', input });
 
   useEffect(() => {
-    if (!isManager) return;
-    const timer = setTimeout(() => load(validAmount).then(setData).catch(setError), 300);
-    return () => clearTimeout(timer);
-  }, [load, validAmount, isManager]);
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const query = request.amount ? `?amount=${request.amount}` : '';
+        const data = await api<WalletView>(`/api/proxy/manage/wallet${query}`, { merchantId });
+        if (active) dispatch({ type: 'success', request, data });
+      } catch (error) {
+        if (active) dispatch({ type: 'failure', request, error });
+      }
+    }, request.manual ? 0 : 300);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [merchantId, request]);
 
-  async function recheck() {
-    setChecking(true);
-    try {
-      setData(await load(validAmount));
-      setError(undefined);
-    } catch (e) {
-      setError(e);
-    } finally {
-      setChecking(false);
-    }
-  }
-
-  if (!isManager) return <div className="alert">{t('managersOnly')}</div>;
   if (!data) return error ? <LoadError error={error} /> : <Loading shape="page" count={3} size="l" />;
 
   return (
@@ -106,12 +107,12 @@ export function Wallet() {
                     {t('topup.invoiceHelp')}
                   </p>
                   <div>
-                    <button type="button" className="btn" onClick={recheck} disabled={checking}>
+                    <button type="button" className="btn" onClick={() => dispatch({ type: 'recheck' })} disabled={checking}>
                       {checking ? t('topup.checking') : t('topup.recheck')}
                     </button>
                   </div>
                 </div>
-                {validAmount && <img className="topup__qr" src={data.topup.qrUrl} alt={t('topup.qr', { amount: format.vnd(validAmount), content: data.topup.content })} width={220} height={220} />}
+                {validAmount && qrUrl && <img className="topup__qr" src={qrUrl} alt={t('topup.qr', { amount: format.vnd(validAmount), content: data.topup.content })} width={220} height={220} />}
               </div>
             )}
           </section>

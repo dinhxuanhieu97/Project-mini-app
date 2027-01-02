@@ -215,17 +215,13 @@ export const guides: Guide[] = [
     slug: 'credit-va-tien-ich',
     group: 'Vận hành',
     icon: 'wallet',
-    title: 'Nạp Credit và mua thêm dung lượng',
-    lead: 'Dùng khi gói Miễn phí không còn đủ chỗ.',
+    title: 'Kiểm tra dung lượng và tìm hiểu về Credit',
+    lead: 'Trong giai đoạn thử nghiệm, nền tảng chưa nhận nạp Credit bằng tiền thật.',
     parts: [
       { heading: 'Xem đã dùng bao nhiêu', text: 'Trang **Tài nguyên** cho biết dung lượng ảnh, số sản phẩm và chi nhánh đã dùng so với giới hạn.' },
-      {
-        heading: 'Nạp Credit',
-        steps: ['Xác minh email nếu chưa làm.', 'Mở **Ví Credit**, phần **Nạp Credit**.', 'Quét mã QR hoặc chuyển khoản đúng nội dung ghi trên trang.', 'Bấm **Tôi đã chuyển, kiểm tra số dư**.'],
-      },
-      { heading: 'Mua tiện ích', text: 'Mở **Kho tiện ích**, chọn gói cần thêm. Tiện ích có hiệu lực 12 tháng từ lúc mua.' },
+      { heading: 'Xem tiện ích', text: 'Mở **Kho tiện ích** để xem các lựa chọn thêm dung lượng hoặc chi nhánh. Mỗi tiện ích có hiệu lực 12 tháng từ lúc mua.' },
     ],
-    note: '1 Credit = 1.000đ. Mỗi lần nạp được lập một hóa đơn, xem ở Ví Credit.',
+    note: '1 Credit = 1.000đ. Chính sách hoàn tiền, hóa đơn và thuế cho Credit sẽ được công bố trước khi nhận tiền thật.',
   },
 ];
 

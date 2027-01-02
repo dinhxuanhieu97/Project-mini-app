@@ -5,6 +5,7 @@ import { grantText, groupAddons, type Addon } from '../lib/addons';
 import { showPlans, type PlansView } from '../lib/plans';
 import { addonName, planName } from '../lib/usage';
 import { markOrderSeen, openOrder, seenOrder, uncertain, type AddonOrder, type PaymentMethod } from '../lib/orders';
+import { payPendingOrder, pendingOrderAction } from '../lib/pending-order';
 import { ORDER_URL, useAddonOrder } from '../lib/useAddonOrder';
 import { creditToVnd, formatCredit, type WalletView } from '../../wallet/lib/wallet';
 import { ApiFail, api, FEATURES_CHANGED } from '../../../lib/client';
@@ -36,14 +37,15 @@ export function Addons() {
   /** Vừa mua xong bằng Credit có sẵn. Mua bằng chuyển khoản thì lấy từ đơn. */
   const [bought, setBought] = useState<Bought>();
   /** `pay` = đang xem đơn chờ tiền; còn lại là khóa của món đang định mua. */
-  const [dialog, setDialog] = useState<{ pay: true } | { buy: string }>();
+  const [dialog, setDialog] = useState<{ pay: string } | { buy: string }>();
   /** Lần mua chưa rõ kết quả: Thử lại gửi đúng giá và cách trả khách đã đồng ý, không theo số vừa tải lại (S591, S594). */
   const [retry, setRetry] = useState<() => void>();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>();
   const [seen, setSeen] = useState<string | null>(null);
-  const paying = !!dialog && 'pay' in dialog;
-  const { order, put, load } = useAddonOrder(shop.id, isManager, paying ? POLL_OPEN_MS : POLL_MS);
+  const payingId = dialog && 'pay' in dialog ? dialog.pay : undefined;
+  const { order, put, load } = useAddonOrder(shop.id, isManager, payingId ? POLL_OPEN_MS : POLL_MS);
+  const payOrder = order?.id === payingId ? order : undefined;
 
   const loadList = () => api<Addon[]>('/api/proxy/manage/addons', { merchantId: shop.id }).then(setList);
   const loadPlans = () => api<PlansView>('/api/proxy/manage/plans', { merchantId: shop.id }).then(setPlans);
@@ -59,20 +61,25 @@ export function Addons() {
   }, [shop.id]);
 
   // Tiền vừa về, hoặc mới về một phần: số dư đã khác.
-  const paidMark = order && `${order.status}:${order.remainingVnd}`;
+  const paidMark = order && `${order.id}:${order.status}:${order.remainingVnd}`;
   useEffect(() => {
     if (!paidMark) return;
     Promise.all([loadWallet(), loadPlans()]).catch(() => undefined);
     if (order.status === 'done') planChanged();
   }, [paidMark]);
 
-  // Đơn bị người khác hủy trong lúc đang mở mã.
+  // Người khác có thể hủy hoặc thay đơn khi hộp đang mở.
   useEffect(() => {
-    if (paying && !order) setDialog(undefined);
-  }, [paying, order]);
+    if (payingId && !payOrder && !busy) setDialog(undefined);
+  }, [payingId, payOrder, busy]);
 
   const nameOf = (o: AddonOrder) => addonName({ key: o.addonKey, name: o.name }, t);
   const waiting = order?.status === 'pending' ? order : undefined;
+  const waitingAction = pendingOrderAction(waiting);
+  const waitingLabel = t(waitingAction === 'wallet' ? 'buy.confirmWallet' : 'buy.viewCode');
+  const confirming = payOrder && pendingOrderAction(payOrder) === 'wallet' ? payOrder : undefined;
+  const confirmingPlan = plans?.options.find((option) => option.key === confirming?.addonKey);
+  const confirmingPlanInfo = plans?.plans.find((plan) => plan.key === confirmingPlan?.planKey);
   const buyingPlan = dialog && 'buy' in dialog ? plans?.options.find((o) => o.key === dialog.buy) : undefined;
   const selectedPlan = buyingPlan && plans?.plans.find((p) => p.key === buyingPlan.planKey);
   const buying = buyingPlan ?? (dialog && 'buy' in dialog ? list?.find((a) => a.key === dialog.buy) : undefined);
@@ -119,7 +126,7 @@ export function Addons() {
           return;
         }
         put(r.order);
-        setDialog({ pay: true });
+        setDialog({ pay: r.order.id });
         return;
       }
       // Mua bằng Credit có sẵn: món này đang chờ tiền thì đơn chờ cũng vừa đóng, đã báo ở đây rồi nên không báo lại.
@@ -132,6 +139,11 @@ export function Addons() {
       // Món khác vừa dùng tiền trong ví: đơn đang chờ có thể phải trả thêm.
       await Promise.all([loadWallet(), loadPlans(), load()]);
       planChanged();
+    });
+
+  const confirmPending = (o: AddonOrder) =>
+    run(async () => {
+      put(await payPendingOrder(shop.id, o));
     });
 
   const cancel = (o: AddonOrder) =>
@@ -161,10 +173,13 @@ export function Addons() {
       <StatusNotice onDismiss={() => setDone(undefined)}>{done}</StatusNotice>
       {waiting && (
         <div className="alert alert--warn addon-wait">
-          <span>{t.rich('buy.waiting', { name: nameOf(waiting), amount: format.vnd(waiting.remainingVnd), b: (c) => <strong>{c}</strong> })}</span>
+          <span>{waitingAction === 'wallet'
+            ? t.rich('buy.walletReady', { name: nameOf(waiting), b: (c) => <strong>{c}</strong> })
+            : t.rich('buy.waiting', { name: nameOf(waiting), amount: format.vnd(waiting.remainingVnd), b: (c) => <strong>{c}</strong> })}
+          </span>
           <span className="actions">
-            <button type="button" className="btn" onClick={() => open({ pay: true })}>
-              {t('buy.viewCode')}
+            <button type="button" className="btn" disabled={busy} onClick={() => open({ pay: waiting.id })}>
+              {waitingLabel}
             </button>
             <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => { setDone(undefined); void cancel(waiting); }}>
               {t('buy.cancelShort')}
@@ -172,7 +187,7 @@ export function Addons() {
           </span>
         </div>
       )}
-      {order && !waiting && !paying && order.id !== seen && (
+      {order && !waiting && !payOrder && order.id !== seen && (
         order.status === 'done' ? (
           <StatusNotice onDismiss={() => dismiss(order)}>
             <OrderResult order={order} />
@@ -191,7 +206,8 @@ export function Addons() {
           waitingKey={waiting?.addonKey}
           canBuy={isManager && !!wallet && !busy}
           onBuy={(o) => open({ buy: o.key })}
-          onViewCode={() => open({ pay: true })}
+          waitingLabel={waitingLabel}
+          onResume={() => { if (waiting) open({ pay: waiting.id }); }}
           onFree={(v) => { setPlans(v); setDone(t('plans.freeDone')); planChanged(); }}
         />
       )}
@@ -214,8 +230,8 @@ export function Addons() {
                       <small className="muted">{t('shop.creditPrice', { credit: formatCredit(a.priceCredit, format) })}</small>
                     </span>
                     {waiting?.addonKey === a.key ? (
-                      <button type="button" className="btn btn--ghost" onClick={() => open({ pay: true })}>
-                        {t('buy.viewCode')}
+                      <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => open({ pay: waiting.id })}>
+                        {waitingLabel}
                       </button>
                     ) : (
                       <button type="button" className="btn" disabled={!isManager || !wallet || busy} onClick={() => open({ buy: a.key })}>
@@ -244,24 +260,37 @@ export function Addons() {
         />
       )}
       {bought && <BoughtDialog bought={bought} plans={plans} onClose={() => setBought(undefined)} />}
-      {paying && order?.status === 'done' && (
+      {payOrder?.status === 'done' && (
         <BoughtDialog
-          bought={{ key: order.addonKey, name: order.name, grantedUntil: order.grantedUntil! }}
+          bought={{ key: payOrder.addonKey, name: payOrder.name, grantedUntil: payOrder.grantedUntil! }}
           plans={plans}
           onClose={() => {
-            dismiss(order);
+            dismiss(payOrder);
             open(undefined);
           }}
         />
       )}
-      {paying && order && order.status !== 'done' && (
-        <PayAddon
-          order={order}
+      {confirming && (
+        <BuyAddon
+          key={confirming.id}
+          addon={{ key: confirming.addonKey, name: confirming.name, months: confirming.months, priceCredit: confirming.priceCredit }}
+          planLabel={confirmingPlanInfo && planName(confirmingPlanInfo, t)}
+          newExpiresAt={confirmingPlan?.newExpiresAt ?? undefined}
+          wallet={{ balance: confirming.balanceCredit, emailVerified: wallet?.emailVerified ?? false, topup: null }}
           busy={busy}
           error={failure}
-          onCancelOrder={() => void cancel(order)}
+          onBuy={() => void confirmPending(confirming)}
+          onClose={() => open(undefined)}
+        />
+      )}
+      {payOrder && !confirming && payOrder.status !== 'done' && (
+        <PayAddon
+          order={payOrder}
+          busy={busy}
+          error={failure}
+          onCancelOrder={() => void cancel(payOrder)}
           onClose={() => {
-            if (!waiting) dismiss(order);
+            if (!waiting) dismiss(payOrder);
             open(undefined);
           }}
         />

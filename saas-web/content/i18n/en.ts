@@ -205,7 +205,7 @@ export const en: Dictionary = {
   },
   plans: {
     title: 'Choose', mark: 'the right plan', suffix: '',
-    body: 'The Free plan includes every feature. If you need more storage or branches, buy just what you need.',
+    body: 'The Free plan includes sales and bookings. Team member access and e-wallet payments are sold separately.',
     free: {
       title: 'Free',
       body: 'Enough to open your shop',
@@ -260,7 +260,7 @@ export const en: Dictionary = {
       { q: 'Can I do this if I don’t know how to code?', a: 'Yes. Pick a template and replace the sample content. Drag and drop blocks on the dashboard.' },
       { q: 'Does the Mini App run in Zalo yet?', a: 'We’re still working on the version that runs in Zalo. For now, you can build and preview your shop on the web. You’ll be able to take real orders when the Zalo version is released.' },
       { q: 'Do I need to register my own Mini App with Zalo?', a: 'No. All shops share the platform’s Mini App. Each shop’s data is kept separate.' },
-      { q: 'How much does it cost?', a: 'The Free plan costs nothing. If you need more storage or branches, use Credit to buy add-ons. Each purchase lasts 12 months.' },
+      { q: 'How much does it cost?', a: 'You can start for free. Extra storage and branch add-ons last 12 months. We do not accept real money for Credit top-ups during the trial.' },
     ],
     more: 'See all questions',
   },

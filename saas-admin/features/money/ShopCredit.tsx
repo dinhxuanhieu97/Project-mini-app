@@ -40,7 +40,7 @@ export function Credit(props: Props) {
         { label: t('customers.wallet.delta'), right: true, cell: (l) => (l.delta > 0 ? '+' : '') + number(l.delta) },
         { label: t('customers.balance'), right: true, cell: (l) => number(l.balanceAfter) },
       ]} />
-      {open && <Adjust {...props} close={() => show(false)} reload={() => {
+      {open && <Adjust key={me.id + props.id} {...props} close={() => show(false)} reload={() => {
         if (page !== 1) change({});
         ledger.reload();
         props.reload();
@@ -53,37 +53,74 @@ function Adjust({ id, name, balance, close, reload }: Props & { close: () => voi
   const t = useTranslations('customers.wallet');
   const { number, vnd } = useFormat();
   const limits = useData<Limits>('credit-limits');
-  const [request] = useState(creditRequest);
-  const [sign, setSign] = useState(1);
-  const [amount, setAmount] = useState('');
+  const { me } = useSession();
+  const [request] = useState(() => {
+    try {
+      const store = creditRequest(me.id, id);
+      return { ...store, initial: store.read() };
+    } catch {
+      return null;
+    }
+  });
+  const [pending, setPending] = useState(request?.initial);
+  const [checked, setChecked] = useState(false);
+  const [sign, setSign] = useState(pending && pending.delta < 0 ? -1 : 1);
+  const [amount, setAmount] = useState(pending ? String(Math.abs(pending.delta)) : '');
   const delta = /^[0-9]+$/.test(amount) ? sign * Number(amount) : 0;
-  const warning = limits.data && creditWarning(delta, balance, limits.data);
+  const warning = !pending && limits.data && creditWarning(delta, balance, limits.data);
   return (
-    <ConfirmDialog title={t('adjust') + ' · ' + name} level={3} close={close} kind="own"
-      submit={t(sign > 0 ? 'add' : 'subtract')} danger={sign < 0} disabled={!limits.data || !!warning}
+    <ConfirmDialog title={t('adjust') + ' · ' + name} level={3} close={() => {
+        close();
+        if (pending) reload();
+      }} kind="own"
+      submit={t(pending ? 'retryAdjustment' : sign > 0 ? 'add' : 'subtract')} danger={sign < 0} disabled={!request || (!pending && (!limits.data || !!warning))}
       save={async (input) => {
+        if (!request) throw new Error(t('storageError'));
+        const attempt = await request.begin(delta, input, pending ?? null).catch(() => { throw new Error(t('storageError')); });
+        if (!attempt) throw new Error(t('mismatch'));
         try {
-          await api('shops/' + id + '/credit-adjustments', { ...input, delta, clientRef: request.id() });
+          const result = await api<{ balance: number }>('shops/' + id + '/credit-adjustments', {
+            ...input, delta, clientRef: attempt.clientRef,
+          });
+          if (!Number.isSafeInteger(result?.balance)) throw new Error(t('pendingAdjustment'));
+          request.finish(attempt.clientRef);
         } catch (err) {
-          request.failed(err instanceof RequestError ? err.code : undefined);
+          request.failed(attempt.clientRef, !!pending, err instanceof RequestError ? err.code : undefined);
+          setPending(request.read());
           throw err;
         }
         reload();
         return t('done');
       }}>
+      {!request && <ErrorBox>{t('storageError')}</ErrorBox>}
+      {pending && request && (
+        <div className="grid gap-2" role="status">
+          <ErrorBox>{t('pendingAdjustment')}</ErrorBox>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 select-none">
+            <input type="checkbox" className="size-5 min-h-0 w-5 shrink-0 p-0 accent-primary"
+              checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+            {t('verified')}
+          </label>
+          <Button tone="plain" disabled={!checked} onClick={() => {
+            request.finish(pending.clientRef);
+            close();
+            reload();
+          }}>{t('resolve')}</Button>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Label title={t('direction')}>
-          <select value={sign} onChange={(e) => setSign(Number(e.target.value))}>
+          <select disabled={!!pending} value={sign} onChange={(e) => setSign(Number(e.target.value))}>
             <option value="1">{t('add')}</option>
             <option value="-1">{t('subtract')}</option>
           </select>
         </Label>
         <Field label={t('amount')} required inputMode="numeric" pattern="[0-9]+" maxLength={7}
-          placeholder="100" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          readOnly={!!pending} placeholder="100" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </div>
       <div aria-live="polite" className="grid gap-1 rounded-control bg-canvas p-3">
         <p>{t('rate', { unit: vnd(1000) })}</p>
-        {amount && warning !== 'invalid' && (
+        {!pending && amount && warning !== 'invalid' && (
           <strong>{t('preview', { before: number(balance), after: number(balance + delta), value: vnd(Math.abs(delta) * 1000) })}</strong>
         )}
         {limits.data ? (
@@ -92,7 +129,8 @@ function Adjust({ id, name, balance, close, reload }: Props & { close: () => voi
         {amount && warning && <ErrorBox>{t(warning)}</ErrorBox>}
       </div>
       <Label title={t('category')}>
-        <select name="category" required defaultValue="">
+        {pending && <input type="hidden" name="category" value={pending.category} />}
+        <select disabled={!!pending} name={pending ? undefined : 'category'} required defaultValue={pending?.category ?? ''}>
           <option value="" disabled>{t('choose')}</option>
           {(['COMPENSATION', 'PROMOTION', 'CORRECTION', 'OTHER'] as const).map((c) => <option key={c} value={c}>{t(c)}</option>)}
         </select>

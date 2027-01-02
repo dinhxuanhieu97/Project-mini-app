@@ -21,14 +21,12 @@ interface Props {
   merchantId: string;
   appId: string | null;
   voucher?: ManageVoucher;
-  /** Nhân viên chỉ xem. */
-  manager: boolean;
   onDone: (kind: 'created' | 'saved' | 'stopped', v: ManageVoucher) => void;
   onBack: () => void;
 }
 
 /** Tạo, sửa hoặc xem một mã: biểu mẫu bên trái, vé như khách thấy bên phải. */
-export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onBack }: Props) {
+export function VoucherEditor({ merchantId, appId, voucher, onDone, onBack }: Props) {
   const t = useTranslations('vouchers');
   const common = useTranslations('common');
   const format = useFormat();
@@ -43,8 +41,9 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
   const heading = useRef<HTMLHeadingElement>(null);
   const stopped = voucher?.status === 'stopped';
   const over = !!voucher && ['used_up', 'ended', 'stopped'].includes(voucher.status);
-  const { features } = useShop();
-  const editable = manager && !stopped && features.vouchers;
+  const { canEdit, isManager, features } = useShop();
+  const editable = canEdit && !stopped && features.vouchers;
+  const canStop = isManager && !!voucher && !stopped;
   const dirty = editable && !sameForm(form, initial);
   useUnsaved(dirty);
   useEffect(() => heading.current?.focus(), []);
@@ -95,7 +94,7 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
   }
 
   async function stop() {
-    if (!voucher) return;
+    if (!canStop || !voucher || busy) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -161,7 +160,7 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
           </div>
           {voucher && voucher.used > 0 && <p className="muted">{t('form.used', { uses: usesText(voucher, t), amount: format.vnd(voucher.saved) })}</p>}
           <FeatureOff name="vouchers" />
-          {!manager ? <p className="muted">{t('form.managersOnly')}</p> : stopped ? <p className="alert">{t('form.stoppedNote')}</p> : voucher?.locked && <p className="alert">{t('form.locked')}</p>}
+          {!isManager ? <p className="muted">{t('form.managersOnly')}</p> : stopped ? <p className="alert">{t('form.stoppedNote')}</p> : voucher?.locked && <p className="alert">{t('form.locked')}</p>}
 
           <Segmented
             legend={t('form.type')}
@@ -224,7 +223,7 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
           </p>
           <ErrorBox error={error} />
 
-          {ask === 'big' && big ? (
+          {ask === 'big' && editable && big ? (
             <div className="alert alert--warn stack" role="alertdialog" aria-labelledby="vc-big-title" aria-describedby="vc-big-body">
               <strong id="vc-big-title">{t('confirm.title')}</strong>
               <p id="vc-big-body">{t('confirm.body', { offer: offerText(read.body, t, format), goods: format.vnd(big.goods), pay: format.vnd(big.pay) })}</p>
@@ -237,7 +236,7 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
                 </button>
               </div>
             </div>
-          ) : ask === 'stop' && voucher ? (
+          ) : ask === 'stop' && canStop && voucher ? (
             <div className="alert alert--error stack" role="alertdialog" aria-labelledby="vc-stop-title" aria-describedby="vc-stop-body">
               <strong id="vc-stop-title">{t('stop.title', { code: voucher.code })}</strong>
               <p id="vc-stop-body">{t('stop.body')}</p>
@@ -251,7 +250,7 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
               </div>
             </div>
           ) : (
-            manager && !stopped && (
+            isManager && !stopped && (
               <div className="actions">
                 {editable && <button type="submit" className="btn" disabled={busy}>
                   {busy ? common('saving') : t(voucher ? 'form.save' : 'form.submit')}
@@ -259,7 +258,7 @@ export function VoucherEditor({ merchantId, appId, voucher, manager, onDone, onB
                 <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => confirmDiscard(dirty) && onBack()}>
                   {common('cancel')}
                 </button>
-                {voucher && (
+                {canStop && (
                   <button type="button" className="btn btn--ghost btn--danger-text voucher-form__stop" disabled={busy} onClick={() => setAsk('stop')}>
                     {t('form.stop')}
                   </button>

@@ -1,17 +1,35 @@
 import { creditRequest, creditWarning } from './credit';
 import { allowedPath } from '../../lib/bff';
 
-it('giữ mã khi mất phản hồi, kể cả khi lần sau nhập sai mã xác thực', () => {
-  const request = creditRequest();
-  const first = request.id();
-  request.failed();
-  expect(request.id()).toBe(first);
-  request.failed('INVALID_OTP');
-  expect(request.id()).toBe(first);
-  const rejected = creditRequest();
-  const old = rejected.id();
-  rejected.failed('CREDIT_DAY_LIMIT');
-  expect(rejected.id()).not.toBe(old);
+it('giữ đúng giao dịch qua đóng mở, đổi shop, mất phản hồi và lỗi xác thực', async () => {
+  const data = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+    removeItem: (key: string) => data.delete(key),
+  };
+  const open = () => creditRequest('admin', 'shop', storage);
+  const input = { category: 'OTHER', note: 'visible', reason: 'internal', password: 'secret', otp: 'otp-value' };
+  const first = (await open().begin(-50, input, null))!;
+  for (const value of [input.note, input.reason, input.password, input.otp]) expect([...data.values()].join()).not.toContain(value);
+  expect(creditRequest('admin', 'other', storage).read()).toBeNull();
+  expect(creditRequest('other', 'shop', storage).read()).toBeNull();
+  open().failed(first.clientRef, false);
+  for (const code of ['EXPIRED', 'INVALID_OTP', 'CREDIT_DAY_LIMIT', 'CREDIT_REF_CONFLICT']) {
+    const retry = await open().begin(-50, { ...input, otp: 'new', note: ' visible ' }, open().read());
+    expect(retry).toEqual(first);
+    open().failed(first.clientRef, true, code);
+  }
+  expect(await open().begin(50, input, first)).toBeNull();
+  expect(await open().begin(-50, { ...input, reason: 'changed' }, first)).toBeNull();
+  expect(await open().begin(-50, input, null)).toBeNull();
+  open().finish(first.clientRef);
+  const next = (await open().begin(-50, input, null))!;
+  expect(next.clientRef).not.toBe(first.clientRef);
+  open().finish(first.clientRef);
+  expect(open().read()).toEqual(next);
+  open().failed(next.clientRef, false, 'CREDIT_DAY_LIMIT');
+  expect(open().read()).toBeNull();
 });
 
 it('chặn cả cộng và trừ vượt mức, cho về 0 và giới hạn số gõ nhầm của Chủ nền tảng', () => {

@@ -47,13 +47,48 @@ describe('S591: thử mua lại', () => {
     expect(id(3)).not.toBe(id(0));
   });
 
+  it.each([400, 401, 403, 404, 409, 429])('S602: mất phản hồi rồi thử lại gặp %i', async (status) => {
+    const buy = (shop = 'shop') => openOrder(shop, 'a', 299, 'wallet');
+    const id = (i: number) => (post.mock.calls[i]![1]!.json as { requestId: string }).requestId;
+    post.mockRejectedValueOnce(new ApiFail(0, 'NETWORK', ''))
+      .mockRejectedValueOnce(new ApiFail(status, 'ERROR', ''))
+      .mockResolvedValue({ grantedUntil: 'ok', order: null });
+    await expect(buy()).rejects.toMatchObject({ code: 'NETWORK' });
+    await expect(buy()).rejects.toMatchObject({ status });
+    expect(id(1)).toBe(id(0));
+    requestIds.clear();
+    await buy('other');
+    expect(id(2)).not.toBe(id(0));
+    await buy();
+    expect(id(3)).toBe(id(0));
+    await buy();
+    expect(id(4)).not.toBe(id(0));
+  });
+
+  it('S602: phản hồi muộn không xóa mã của giao dịch tiếp theo', async () => {
+    const buy = () => openOrder('shop', 'a', 299, 'wallet');
+    const result = { grantedUntil: 'ok', order: null };
+    let finish!: () => void;
+    const delayed = new Promise<typeof result>((resolve) => { finish = () => resolve(result); });
+    post.mockReturnValueOnce(delayed).mockResolvedValueOnce(result)
+      .mockRejectedValueOnce(new ApiFail(0, 'NETWORK', '')).mockResolvedValue(result);
+    const first = buy();
+    await buy();
+    await expect(buy()).rejects.toMatchObject({ code: 'NETWORK' });
+    finish();
+    await first;
+    requestIds.clear();
+    await buy();
+    expect(post.mock.calls[3]![1]!.json).toEqual(post.mock.calls[2]![1]!.json);
+  });
+
   it('giữ mã nếu máy chủ trả về thân rỗng', async () => {
     post.mockResolvedValueOnce({});
     await expect(openOrder('shop', 'a', 299, 'wallet')).rejects.toMatchObject({ code: 'BAD_RESPONSE' });
     expect(requestIds.size).toBe(1);
   });
 
-  it.each(['PRICE_CHANGED', 'PAYMENT_CHANGED'])('bỏ mã khi biết chắc mua thất bại (%s)', async (code) => {
+  it.each(['PRICE_CHANGED', 'PAYMENT_CHANGED', 'REQUEST_REUSED', 'PLAN_TOO_FAR', 'TOPUP_UNAVAILABLE'])('bỏ mã khi biết chắc mua thất bại (%s)', async (code) => {
     post.mockRejectedValueOnce(new ApiFail(409, code, ''));
     await expect(openOrder('shop', 'a', 299, 'bank')).rejects.toMatchObject({ status: 409 });
     expect(post.mock.calls[0]![1]!.json).toMatchObject({ paymentMethod: 'bank' });

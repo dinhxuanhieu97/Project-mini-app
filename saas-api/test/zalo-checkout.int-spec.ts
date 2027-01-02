@@ -90,7 +90,9 @@ describe('Xác nhận đơn qua Zalo Checkout', () => {
   const ticket = (s: Shop, ref: string, headers: Record<string, string> = IN_ZALO) => http.post(`/v1/public/orders/${ref}/zalo-checkout`).set(headers).query({ merchantId: s.merchantId });
   const opened = (s: Shop, ref: string, orderId: unknown) => http.post(`/v1/public/orders/${ref}/zalo-checkout/opened`).set(IN_ZALO).query({ merchantId: s.merchantId }).send({ orderId });
   const notify = async (body: unknown) => (await http.post('/v1/public/webhooks/zalo-checkout/notify').send(body as object).expect(200)).body.returnCode;
-  const receipt = async (s: Shop, ref: string, headers: Record<string, string> = IN_ZALO) => (await http.get(`/v1/public/orders/${ref}`).set(headers).query({ merchantId: s.merchantId }).expect(200)).body;
+  const getReceipt = (s: Shop, ref: string, headers: Record<string, string> = IN_ZALO) =>
+    http.get(`/v1/public/orders/${ref}`).set(headers).query({ merchantId: s.merchantId });
+  const receipt = async (s: Shop, ref: string, headers: Record<string, string> = IN_ZALO) => (await getReceipt(s, ref, headers).expect(200)).body;
   const managed = async (s: Shop) => (await http.get('/v1/manage/orders').set(s.h).expect(200)).body.items[0];
   const setStatus = (s: Shop, id: string, status: string) => http.put(`/v1/manage/orders/${id}/status`).set(s.h).send({ status }).expect(200);
   const run = () => app.get(ZaloCheckoutService).run();
@@ -137,12 +139,33 @@ describe('Xác nhận đơn qua Zalo Checkout', () => {
     expect(res.status).toBe(201);
     await setMerchantStatus(s.merchantId, 'suspended');
     await again().expect(404);
+    await http.get('/v1/public/miniapp-launch').set(IN_ZALO).query({ merchantId: s.merchantId }).expect(404);
+    expect(await receipt(s, ref)).toEqual(res.body);
     const id = zalo.open((await ticket(s, ref).expect(200)).body);
     await opened(s, ref, id).expect(204);
     expect(await notify(zalo.notice(id))).toBe(1);
     expect((await rows())[0].confirmed_at).not.toBeNull();
-    await setMerchantStatus(s.merchantId, 'active');
-    expect(await receipt(s, ref)).toMatchObject({ paymentStatus: 'unpaid', paidAmount: 0, status: 'new' });
+    const after = await receipt(s, ref);
+    expect(after).toMatchObject({ code: res.body.code, paymentStatus: 'unpaid', paidAmount: 0, status: 'new' });
+    expect(after.zaloUnconfirmed).toBeUndefined();
+  });
+
+  it('tạm ngưng chỉ mở biên nhận theo đúng shop và mã của đơn COD thuộc Zalo Checkout', async () => {
+    const s = await openShop();
+    const other = await openShop();
+    const web = { 'user-agent': 'Mozilla/5.0 Zalo', origin: 'https://shop.example' };
+    const { ref, res } = await place(s);
+    const webOrder = await place(s, { headers: web });
+    const zeroOrder = await place(s, { price: 0 });
+    expect([res.status, webOrder.res.status, zeroOrder.res.status]).toEqual([201, 201, 201]);
+    await setMerchantStatus(s.merchantId, 'suspended');
+    await setMerchantStatus(other.merchantId, 'suspended');
+
+    await getReceipt(other, ref).expect(404);
+    await getReceipt(s, randomUUID()).expect(404);
+    await getReceipt(s, ref, web).expect(404);
+    await getReceipt(s, webOrder.ref).expect(404);
+    await getReceipt(s, zeroOrder.ref).expect(404);
   });
 
   it.each(['deleted', 'unpublished'])('chặn xác nhận khi cửa hàng %s', async status => {
@@ -151,6 +174,7 @@ describe('Xác nhận đơn qua Zalo Checkout', () => {
     const id = zalo.open((await ticket(s, ref).expect(200)).body);
     if (status === 'deleted') await adminSql("UPDATE merchants SET status='deleted', deleted_at=now() WHERE id=$1", [s.merchantId]);
     else await adminSql('UPDATE apps SET published_release_id=NULL WHERE id=$1', [s.appId]);
+    await getReceipt(s, ref).expect(404);
     await ticket(s, ref).expect(404);
     await opened(s, ref, id).expect(404);
   });

@@ -17,6 +17,8 @@ export interface AddonOrderView {
   name: string;
   status: AddonOrderStatus;
   priceCredit: number;
+  months: number;
+  balanceCredit: number;
   /** Còn phải trả ngay lúc này: giá trừ số dư. */
   remainingVnd: number;
   /** Đã nhận được kể từ lúc bấm mua; lớn hơn 0 mà đơn vẫn chờ là trả thiếu. */
@@ -24,11 +26,11 @@ export interface AddonOrderView {
   expiresAt: string;
   /** Chỉ có khi `done`: tiện ích dùng được tới lúc này. */
   grantedUntil: string | null;
-  /** Chỉ có khi `pending`; null nếu người xem chưa xác minh email. */
+  /** Chỉ có khi còn thiếu tiền và người xem đã xác minh email. */
   payment: TopupInfo | null;
 }
 
-/** `grantedUntil` có giá trị là đã mua xong bằng Credit có sẵn; không thì `order` là đơn đang chờ tiền. */
+/** Mua ngay trả `grantedUntil`; các lượt gắn với một đơn trả `order`. */
 export interface AddonOrderOpened {
   grantedUntil: string | null;
   order: AddonOrderView | null;
@@ -37,8 +39,9 @@ export interface AddonOrderOpened {
 const Input = z.object({
   priceCredit: z.number().int().min(0),
   requestId: z.string().uuid().optional(),
-  paymentMethod: z.enum(['wallet', 'bank']).optional(),
-});
+  paymentMethod: z.enum(['wallet', 'bank', 'pending-wallet']).optional(),
+  pendingOrderId: z.string().uuid().optional(),
+}).refine((input) => Boolean(input.pendingOrderId) === (input.paymentMethod === 'pending-wallet'));
 /** Kết quả của đơn đã đóng còn được nhắc trong bấy nhiêu ngày. */
 const SHOWN_DAYS = 7;
 const iso = (d: unknown) => new Date(d as string).toISOString();
@@ -64,8 +67,15 @@ export class AddonOrdersService {
       }
       const account = await this.wallet.receivingAccount(c);
       try {
+        const now = this.authOpts.now?.() ?? new Date();
+        if (input.data.pendingOrderId) {
+          await c.query('SELECT addon_order_pay_from_wallet($1, $2, $3, $4)', [
+            input.data.pendingOrderId, key, input.data.priceCredit, now,
+          ]);
+          return { grantedUntil: null, order: await this.latest(c, verified, input.data.pendingOrderId) };
+        }
         const r = await c.query('SELECT order_id, granted_until FROM addon_order_open($1, $2, $3, $4, $5, $6)', [
-          key, input.data.priceCredit, this.authOpts.now?.() ?? new Date(), verified && !!account, input.data.requestId, input.data.paymentMethod,
+          key, input.data.priceCredit, now, verified && !!account, input.data.requestId, input.data.paymentMethod,
         ]);
         const { order_id: id, granted_until: until } = r.rows[0];
         return id ? { grantedUntil: null, order: await this.latest(c, verified, id) } : { grantedUntil: iso(until), order: null };
@@ -102,7 +112,7 @@ export class AddonOrdersService {
   private async latest(c: PoolClient, verified: boolean, id?: string): Promise<AddonOrderView | null> {
     const o = (
       await c.query(
-        `SELECT o.id, o.addon_key, a.name, o.price_credit, o.due_credit, o.expires_at, o.granted_until, addon_order_state(o) AS state, w.balance, w.topup_code,
+        `SELECT o.id, o.addon_key, a.name, a.months, o.price_credit, o.due_credit, o.expires_at, o.granted_until, addon_order_state(o) AS state, w.balance, w.topup_code,
                 coalesce(o.closed_at, o.expires_at) > now() - make_interval(days => ${SHOWN_DAYS}) AS recent
          FROM addon_orders o JOIN addons a ON a.key = o.addon_key JOIN wallets w ON w.merchant_id = o.merchant_id
          WHERE ($1::uuid IS NULL OR o.id = $1)
@@ -111,13 +121,16 @@ export class AddonOrdersService {
     ).rows[0];
     // Thử lại phải trả đúng đơn cũ, kể cả khi đã có đơn khác.
     if (!o || (!id && (!o.recent || o.state === 'cancelled' || o.state === 'replaced'))) return null;
-    const remainingVnd = Math.max(0, Number(o.price_credit) - Number(o.balance)) * CREDIT_VND;
+    const balanceCredit = Number(o.balance);
+    const remainingVnd = Math.max(0, Number(o.price_credit) - balanceCredit) * CREDIT_VND;
     return {
       id: o.id,
       addonKey: o.addon_key,
       name: o.name,
       status: o.state,
       priceCredit: Number(o.price_credit),
+      months: o.months,
+      balanceCredit,
       remainingVnd,
       receivedVnd: Math.max(0, Number(o.due_credit) * CREDIT_VND - remainingVnd),
       expiresAt: iso(o.expires_at),
