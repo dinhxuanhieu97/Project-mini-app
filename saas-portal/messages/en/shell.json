@@ -1,4 +1,13 @@
 {
+  "suspended": {
+    "title": "This shop is suspended",
+    "reason": "Reason: {reason}",
+    "askOwner": "Ask the shop owner why.",
+    "impact": "Customers can’t open the Mini App right now. All shop data is safe.",
+    "email": "Please check the email sent to the shop owner.",
+    "reload": "Reload",
+    "still": "This shop is still suspended. Contact support to reopen it."
+  },
   "group": {
     "sales": "Sales",
     "content": "Content",

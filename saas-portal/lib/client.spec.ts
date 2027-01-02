@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { api, failMessage } from './client';
+import { api, failMessage, MERCHANT_SUSPENDED } from './client';
 import { setPage } from './i18n/browser';
 import type { Locale } from './i18n/locales';
 import type { Messages } from './i18n/messages';
@@ -19,6 +19,15 @@ describe('câu lỗi từ API (S462)', () => {
     setPage(locale, { errors: messages } as unknown as Messages);
     global.fetch = (async () => new Response(JSON.stringify(RAW), { status: 500 })) as typeof fetch;
     await expect(api('/api/proxy/manage/orders')).rejects.toMatchObject({ status: 500, code: 'ERROR', message: messages.upstream });
+  });
+
+  it('báo cho Shell khi cửa hàng vừa bị tạm ngưng và vẫn trả lỗi cho nơi gọi', async () => {
+    const dispatchEvent = jest.fn();
+    Object.assign(window, { dispatchEvent });
+    const body = { code: 'MERCHANT_SUSPENDED', message: 'Cửa hàng đang bị tạm ngưng' };
+    global.fetch = async () => new Response(JSON.stringify(body), { status: 403 });
+    await expect(api('/api/proxy/manage/orders')).rejects.toMatchObject(body);
+    expect(dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({ type: MERCHANT_SUSPENDED }));
   });
 
   it('giữ câu API đã soạn: lỗi 4xx và lỗi 5xx có mã', () => {

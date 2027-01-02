@@ -1,4 +1,13 @@
 {
+  "suspended": {
+    "title": "Cửa hàng đang tạm ngưng",
+    "reason": "Lý do: {reason}",
+    "askOwner": "Hãy hỏi chủ cửa hàng để biết lý do.",
+    "impact": "Khách tạm thời không mở được Mini App. Dữ liệu của cửa hàng vẫn còn nguyên.",
+    "email": "Vui lòng xem thư đã gửi cho chủ cửa hàng.",
+    "reload": "Tải lại",
+    "still": "Cửa hàng vẫn đang tạm ngưng. Hãy liên hệ hỗ trợ để được mở lại."
+  },
   "group": {
     "sales": "Bán hàng",
     "content": "Nội dung",

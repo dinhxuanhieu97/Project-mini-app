@@ -446,14 +446,22 @@ export class AuthService {
 
   async listMerchants(c: PoolClient, userId: string) {
     const r = await c.query(
-      `SELECT m.id, m.name, mm.role, a.id AS app_id
+      `SELECT m.id, m.name, mm.role, a.id AS app_id, m.status, m.suspended_at, m.suspended_reason
        FROM merchant_members mm
        JOIN merchants m ON m.id = mm.merchant_id
        LEFT JOIN apps a ON a.merchant_id = m.id AND a.kind = 'miniapp'
        WHERE mm.user_id = $1 AND m.status <> 'deleted' ORDER BY m.created_at`,
       [userId],
     );
-    return r.rows.map((row) => ({ id: row.id, name: row.name, role: row.role as Role, appId: row.app_id as string | null }));
+    return r.rows.map((row) => ({
+      id: row.id, name: row.name, role: row.role as Role, appId: row.app_id as string | null,
+      ...(row.status === 'suspended' && {
+        suspended: {
+          at: row.suspended_at?.toISOString() ?? null,
+          ...(row.role === 'OWNER' && row.suspended_reason ? { reason: row.suspended_reason } : {}),
+        },
+      }),
+    }));
   }
 
   /** Cấp phiên mới. Nơi gọi phải đang giữ khóa dòng `users` (lockUser) hoặc vừa tạo tài khoản trong cùng transaction. */

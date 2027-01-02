@@ -50,7 +50,9 @@ function Choose({ slug, name }: Props) {
   const router = useRouter();
   const m = shop.id;
   const base = `/api/proxy/manage/apps/${shop.appId}/draft`;
-  const [goal, setGoal] = useState<Goal>(isManager ? 'switch' : 'create');
+  const [selected, setGoal] = useState<Goal>(isManager ? 'switch' : 'create');
+  const suspended = !!shop.suspended;
+  const goal = suspended ? 'create' : selected;
   const [clearOld, setClearOld] = useState(false);
   const [demo, setDemo] = useState(false);
   const [newDemo, setNewDemo] = useState(true);
@@ -66,8 +68,8 @@ function Choose({ slug, name }: Props) {
   useEffect(() => {
     // Hai thông tin này chỉ để báo trước; đọc lỗi thì máy chủ vẫn kiểm lúc bấm.
     api<{ shops?: ShopQuota }>('/api/proxy/auth/me').then((me) => setQuota(me.shops), () => undefined);
-    api<Draft>(base, { merchantId: m }).then((d) => setCurrent(d.templateId), () => undefined);
-  }, [base, m]);
+    if (!suspended) api<Draft>(base, { merchantId: m }).then((d) => setCurrent(d.templateId), () => undefined);
+  }, [base, m, suspended]);
 
   /** Giữ `busy` khi thành công: trang đang chuyển đi. */
   async function run(action: () => Promise<boolean | void>) {
@@ -130,7 +132,7 @@ function Choose({ slug, name }: Props) {
     <form className="g-use" onSubmit={submit} method="post">
       <fieldset disabled={busy}>
         <legend>{t('title')}</legend>
-        {option(
+        {!suspended && option(
           'switch',
           t('switch', { shop: shop.name }),
           !isManager ? t('managerOnly') : t(current === slug ? 'switchCurrent' : 'switchHelp'),

@@ -131,6 +131,7 @@ export const BOOKING_COPY = {
   time: 'Chọn giờ',
   loading: 'Đang tải…',
   loadingSlots: 'Đang tìm giờ trống…',
+  suspended: 'Cửa hàng đang tạm ngưng nhận lịch.',
   slotsError: 'Không tải được giờ trống. Kiểm tra mạng rồi chọn lại ngày.',
   full: 'Ngày này đã hết giờ trống. Chọn ngày khác.',
   contact: 'Người đặt',

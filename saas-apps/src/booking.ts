@@ -1,5 +1,6 @@
 /** Đặt lịch qua Public API. */
 import { BookingCustomer, BookingOptions, BookingReceipt, BookingSlots, type BookingInput } from '@saas/schema';
+import { BOOKING_COPY as COPY } from './shop-copy';
 
 export interface BookingForm {
   name: string;
@@ -28,24 +29,30 @@ export const bookingTime = (iso: string) =>
 const url = (apiUrl: string, path: string, query: Record<string, string>) => `${apiUrl.replace(/\/$/, '')}/v1/public/${path}?${new URLSearchParams(query)}`;
 const accept = { headers: { accept: 'application/json' } };
 
-export async function loadBookingOptions(apiUrl: string, merchantId: string, fetchFn: typeof fetch = fetch): Promise<BookingOptions | undefined> {
+type LoadResult<T> = { ok: true; data: T } | { ok: false; message: string };
+
+async function load<T>(endpoint: string, parse: (body: unknown) => T, fallback: string, fetchFn: typeof fetch): Promise<LoadResult<T>> {
   try {
-    const res = await fetchFn(url(apiUrl, 'booking-options', { merchantId }), accept);
-    return res.ok ? BookingOptions.parse(await res.json()) : undefined;
+    const res = await fetchFn(endpoint, accept);
+    if (res.ok) return { ok: true, data: parse(await res.json()) };
+    if (res.status === 404) return { ok: false, message: COPY.suspended };
+    if (res.status >= 400 && res.status < 500) {
+      const body = await res.json();
+      if (typeof body?.message === 'string' && body.message.trim()) return { ok: false, message: body.message };
+    }
   } catch {
-    return undefined;
+    // Mất mạng hoặc dữ liệu không đọc được.
   }
+  return { ok: false, message: fallback };
 }
 
-/** undefined = không hỏi được (mạng, dịch vụ ngừng nhận). */
-export async function loadSlots(apiUrl: string, query: { merchantId: string; serviceId: string; date: string; staffId?: string }, fetchFn: typeof fetch = fetch): Promise<string[] | undefined> {
+export function loadBookingOptions(apiUrl: string, merchantId: string, fetchFn: typeof fetch = fetch) {
+  return load(url(apiUrl, 'booking-options', { merchantId }), (body) => BookingOptions.parse(body), COPY.loadError, fetchFn);
+}
+
+export function loadSlots(apiUrl: string, query: { merchantId: string; serviceId: string; date: string; staffId?: string }, fetchFn: typeof fetch = fetch) {
   const { staffId, ...rest } = query;
-  try {
-    const res = await fetchFn(url(apiUrl, 'booking-slots', { ...rest, ...(staffId ? { staffId } : {}) }), accept);
-    return res.ok ? BookingSlots.parse(await res.json()).slots : undefined;
-  } catch {
-    return undefined;
-  }
+  return load(url(apiUrl, 'booking-slots', { ...rest, ...(staffId ? { staffId } : {}) }), (body) => BookingSlots.parse(body).slots, COPY.slotsError, fetchFn);
 }
 
 export type BookResult =
@@ -67,7 +74,7 @@ export async function submitBooking(apiUrl: string, merchantId: string, input: B
       const parsed = BookingReceipt.safeParse(body);
       return parsed.success ? { ok: true, receipt: parsed.data } : { ok: false, message: OFFLINE, stale: false };
     }
-    if (res.status === 404) return { ok: false, message: 'Cửa hàng đang tạm ngưng nhận lịch.', stale: false };
+    if (res.status === 404) return { ok: false, message: COPY.suspended, stale: false };
     if (res.status < 500 && typeof body.message === 'string') return { ok: false, message: body.message, stale: res.status === 409 };
     return { ok: false, message: OFFLINE, stale: false };
   } catch {

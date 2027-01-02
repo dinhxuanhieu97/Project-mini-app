@@ -1,5 +1,5 @@
 import { ServiceList, formatVnd, type BlockData } from '@saas/blocks';
-import { BOOKING_STATUS_LABELS, type BookingOptions, type BookingReceipt } from '@saas/schema';
+import { BOOKING_STATUS_LABELS, type BookingReceipt } from '@saas/schema';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { bookingTime, checkBooking, dayLabel, loadBooking, loadBookingOptions, loadSlots, submitBooking, type BookingErrors, type BookingForm } from './booking';
 import { ACCOUNT_COPY, BOOKING_COPY as COPY } from './shop-copy';
@@ -29,10 +29,11 @@ interface Props {
 }
 
 export function BookingScreen({ apiUrl, merchantId, service, form, onForm, onBrowse, onBooked, onPrivacy }: Props) {
-  const [options, setOptions] = useState<BookingOptions | null>();
+  const [result, setResult] = useState<Awaited<ReturnType<typeof loadBookingOptions>>>();
+  const options = result?.ok ? result.data : undefined;
   const [date, setDate] = useState<string>();
   const [staffId, setStaffId] = useState('');
-  const [slots, setSlots] = useState<string[] | null>();
+  const [slots, setSlots] = useState<Awaited<ReturnType<typeof loadSlots>>>();
   const [time, setTime] = useState<string>();
   const [errors, setErrors] = useState<BookingErrors>({});
   const [failure, setFailure] = useState<string>();
@@ -44,10 +45,11 @@ export function BookingScreen({ apiUrl, merchantId, service, form, onForm, onBro
 
   useEffect(() => {
     let cancelled = false;
-    setOptions(undefined);
-    void loadBookingOptions(apiUrl, merchantId).then((o) => {
+    setResult(undefined);
+    void loadBookingOptions(apiUrl, merchantId).then((r) => {
       if (cancelled) return;
-      setOptions(o ?? null);
+      setResult(r);
+      const o = r.ok ? r.data : undefined;
       setDate((d) => (d && o?.dates.includes(d) ? d : o?.dates[0]));
     });
     return () => {
@@ -61,20 +63,20 @@ export function BookingScreen({ apiUrl, merchantId, service, form, onForm, onBro
     setSlots(undefined);
     void loadSlots(apiUrl, { merchantId, serviceId, date, staffId: staffId || undefined }).then((list) => {
       if (cancelled) return;
-      setSlots(list ?? null);
-      setTime((t) => (t && list?.includes(t) ? t : undefined));
+      setSlots(list);
+      setTime((t) => (t && list.ok && list.data.includes(t) ? t : undefined));
     });
     return () => {
       cancelled = true;
     };
-  }, [apiUrl, merchantId, serviceId, date, staffId, options, round]);
+  }, [apiUrl, merchantId, serviceId, date, staffId, options]);
 
-  const message = !service ? COPY.gone : options === null ? COPY.loadError : options && !options.enabled ? COPY.closed : undefined;
+  const message = !service ? COPY.gone : result && !result.ok ? result.message : options && !options.enabled ? COPY.closed : undefined;
   if (message || !service || !options) {
     return (
       <div className="rt-center" role="status">
         {message ?? COPY.loading}
-        {options === null ? (
+        {result && !result.ok ? (
           <button type="button" className="blk-button" onClick={() => setRound((n) => n + 1)}>
             {COPY.retry}
           </button>
@@ -159,13 +161,16 @@ export function BookingScreen({ apiUrl, merchantId, service, form, onForm, onBro
           <h2 className="rt-slots__title">{COPY.time}</h2>
           {slots === undefined && date ? (
             <p className="blk-note">{COPY.loadingSlots}</p>
-          ) : slots === null ? (
-            <p className="rt-warn">{COPY.slotsError}</p>
-          ) : !slots?.length ? (
+          ) : slots && !slots.ok ? (
+            <>
+              <p className="rt-warn">{slots.message}</p>
+              <button type="button" className="blk-button" onClick={() => setRound((n) => n + 1)}>{COPY.retry}</button>
+            </>
+          ) : !slots?.data.length ? (
             <p className="blk-note">{COPY.full}</p>
           ) : (
             <div className="rt-slots">
-              {slots.map((t) => (
+              {slots.data.map((t) => (
                 <button key={t} type="button" className="rt-pick" aria-pressed={t === time} onClick={() => (setTime(t), setFailure(undefined))}>
                   {t}
                 </button>

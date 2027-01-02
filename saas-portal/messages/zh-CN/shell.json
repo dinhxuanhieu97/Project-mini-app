@@ -1,4 +1,13 @@
 {
+  "suspended": {
+    "title": "店铺已暂停营业",
+    "reason": "原因：{reason}",
+    "askOwner": "请向店主了解原因。",
+    "impact": "顾客暂时无法打开小程序。店铺数据仍完整保留。",
+    "email": "请查看发给店主的邮件。",
+    "reload": "重新加载",
+    "still": "店铺仍处于暂停状态。请联系客服重新开通。"
+  },
   "group": {
     "sales": "销售",
     "content": "内容",
