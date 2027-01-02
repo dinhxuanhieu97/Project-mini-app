@@ -6,4 +6,4 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
   if (!allowedPath(req.method, path)) return new Response(null, { status: 404 });
   return handle(req, path.join('/'));
 }
-export { proxy as GET, proxy as PUT, proxy as POST };
+export { proxy as DELETE, proxy as GET, proxy as PUT, proxy as POST };

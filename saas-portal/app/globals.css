@@ -561,6 +561,8 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .txns .muted { margin: 0; }
 .txns__content { flex-basis: 100%; overflow-wrap: anywhere; }
 .sepay-state { margin: 0; }
+#sepay-api :is(input, .pw__toggle) { min-height: 44px; min-width: 0; }
+#sepay-api .pw__toggle { width: 44px; }
 .more > summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
 .more > summary::before { content: '▸'; margin-right: 8px; }
 .more[open] > summary::before { content: '▾'; }

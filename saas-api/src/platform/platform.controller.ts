@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, Ip, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Ip, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { Auth, AuthGuard } from '../auth/auth.guard';
 import { assertUuid, badRequest } from '../common/errors';
 import { PlatformAdminGuard, PlatformCan, PlatformContext } from './platform-admin.guard';
@@ -96,6 +96,18 @@ export class PlatformController {
   @Post('bank-accounts')
   addBank(@Auth() a: PlatformContext, @Body() body: unknown) {
     return this.banks.change(a, 'add', null, body);
+  }
+
+  @PlatformCan('bank.manage')
+  @Put('bank-accounts/sepay-api')
+  putSepayApi(@Auth() a: PlatformContext, @Body() body: unknown) {
+    return this.banks.sepayApi(a, body, true);
+  }
+
+  @PlatformCan('bank.manage')
+  @Delete('bank-accounts/sepay-api')
+  deleteSepayApi(@Auth() a: PlatformContext, @Body() body: unknown) {
+    return this.banks.sepayApi(a, body, false);
   }
 
   @PlatformCan('bank.manage')

@@ -3,6 +3,12 @@
  * `{ten}` giữ nguyên, `{#so}` là số có dấu ngăn, `{@cau}` là câu khác cũng tra bảng này. Bản dịch là bản nháp, chờ người soát (Q15).
  */
 export const SENTENCES: readonly (readonly [vi: string, en: string, zh: string])[] = [
+  ['Khóa API sai hoặc đã tắt. Hãy chép lại khóa đang hoạt động từ SePay.', 'Invalid or disabled API token. Copy an active token from SePay.', 'API 密钥无效或已停用。请从 SePay 复制有效密钥。'],
+  ['Vào API Access trên SePay, sửa khóa và chọn “Mọi IP”.', 'In SePay API Access, edit the key and select “All IPs”.', '在 SePay 的 API Access 中编辑密钥，选择“所有 IP”。'],
+  ['Vào API Access trên SePay, sửa khóa và cho phép IP {ip}.', 'In SePay API Access, edit the key and allow IP {ip}.', '在 SePay 的 API Access 中编辑密钥，允许 IP {ip}。'],
+  ['Khóa này không thấy tài khoản nhận tiền. Hãy kiểm tra số tài khoản và công ty trên SePay.', 'This token cannot see the receiving account. Check the account number and company in SePay.', '该密钥无法访问收款账户。请核对 SePay 中的账号和公司。'],
+  ['SePay đang giới hạn số lần kiểm tra. Hãy thử lại sau.', 'SePay is limiting requests. Try again later.', 'SePay 正在限制请求次数。请稍后重试。'],
+  ['Chưa kết nối được với SePay. Hãy thử lại sau.', 'Cannot connect to SePay. Try again later.', '无法连接 SePay。请稍后重试。'],
   ['Nhập số điện thoại Việt Nam hoặc số tổng đài bắt đầu bằng 1900 hay 1800.', 'Enter a Vietnamese phone number or a hotline starting with 1900 or 1800.', '请输入越南电话号码或以 1900 或 1800 开头的热线号码。'],
   ['Nhập số di động Việt Nam hoặc đường dẫn bắt đầu bằng https://zalo.me/ hay https://oa.zalo.me/.', 'Enter a Vietnamese mobile number or a link starting with https://zalo.me/ or https://oa.zalo.me/.', '请输入越南手机号码或以 https://zalo.me/ 或 https://oa.zalo.me/ 开头的链接。'],
   ['Nhập địa chỉ email đầy đủ, ví dụ hotro@example.com.', 'Enter a full email address, such as hotro@example.com.', '请输入完整的邮箱地址，例如 hotro@example.com。'],

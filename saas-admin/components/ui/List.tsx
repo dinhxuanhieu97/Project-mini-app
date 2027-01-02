@@ -79,13 +79,14 @@ export function StatusBadge({
   tone = 'info',
 }: {
   children: ReactNode;
-  tone?: 'success' | 'warning' | 'info' | 'neutral';
+  tone?: 'success' | 'warning' | 'info' | 'neutral' | 'danger';
 }) {
   return (
     <span
       className={
         'inline-block shrink-0 rounded-full px-3 py-1 text-xs font-semibold ' +
         {
+          danger: 'bg-danger/5 text-danger',
           success: 'bg-success-soft text-success',
           warning: 'bg-warning-soft text-warning',
           info: 'bg-primary-soft text-primary',

@@ -15,7 +15,7 @@ export async function syncPlatformSecrets(adminUrl: string, webhookKey: string |
     if (webhookKey) {
       await c.query(
         `INSERT INTO platform_secrets (name, value_hash) VALUES ('sepay_platform_webhook', $1)
-         ON CONFLICT (name) DO UPDATE SET value_hash = EXCLUDED.value_hash, updated_at = now()`,
+         ON CONFLICT (name) DO UPDATE SET value_hash = EXCLUDED.value_hash, webhook_key_enc = NULL, updated_at = now()`,
         [hashWebhookKey(webhookKey)],
       );
     } else await c.query(`DELETE FROM platform_secrets WHERE name = 'sepay_platform_webhook'`);

@@ -24,7 +24,8 @@ it('chỉ chuyển đúng các đường nội bộ đã khai, tách đăng nh�
       'invoices/' + id + '/issue',
       'invoices/' + id + '/revise',
     ],
-    PUT: ['bank-accounts/env', 'bank-accounts/' + id, 'security', 'account'],
+    DELETE: ['bank-accounts/sepay-api'],
+    PUT: ['bank-accounts/sepay-api', 'bank-accounts/env', 'bank-accounts/' + id, 'security', 'account'],
   }))
     for (const path of paths) expect(allowedPath(method, ['platform', ...path.split('/')])).toBe(true);
   for (const path of [

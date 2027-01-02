@@ -58,6 +58,52 @@ describe('SePay với ngân hàng thật và ghi nhận tay', () => {
   const status = async (s: Shop) => (await http.get('/v1/manage/payments/account').set(s.h).expect(200)).body.sepay;
   const post = (s: Shop, path: string, body: object = {}) => http.post(`/v1/manage/payments/${path}`).set(s.h).send(body);
 
+  it('S617: chỉ xác nhận khoản làm đơn đủ tiền và giữ kết quả khi gửi lặp', async () => {
+    const s = await bankShop();
+    const a = await order(s, 5000);
+    const b = await order(s, 5000);
+    const cancelled = await order(s, 5000);
+    await http.put(`/v1/manage/orders/${cancelled.id}/status`).set(s.h).send({ status: 'cancelled' }).expect(200);
+    const send = (id: number, success: boolean, patch: object) =>
+      hook(s, { id, content: a.transfer.content, transferAmount: 5000, ...patch }).expect(200, { success });
+    for (let i = 0; i < 2; i++) {
+      await send(1, false, { transferAmount: 2000 });
+      await send(2, true, { transferAmount: 3000 });
+      await send(3, false, {});
+      await send(4, true, { content: b.transfer.content, transferAmount: 6000 });
+      await send(5, false, { content: cancelled.transfer.content });
+      await send(6, false, { accountNumber: '99998888' });
+      await send(7, false, { transferType: 'out' });
+      await send(8, false, { transferAmount: 0 });
+      await send(9, false, { content: 'sai ma' });
+      await send(10, false, { content: a.code + ' ' + b.code });
+    }
+    s.key = (await post(s, 'account/webhook-key', { password: s.password }).expect(200)).body.webhookKey;
+    await send(2, true, { transferAmount: 3000 });
+    const tx = (await list(s)).items.find((t) => t.review === 'UNMATCHED');
+    const target = await order(s, 5000);
+    await post(s, `transactions/${tx.id}/assign`, { orderCode: target.code }).expect(200);
+    await send(9, false, { content: 'sai ma' });
+    const assigned = (await list(s)).items.find((t) => t.id === tx.id);
+    await post(s, `actions/${assigned.handled.id}/undo`).expect(204);
+    await send(9, false, { content: 'sai ma' });
+    await post(s, `transactions/${tx.id}/dismiss`).expect(204);
+    await send(9, false, { content: 'sai ma' });
+    await adminSql('UPDATE bank_transactions SET confirmed = NULL WHERE id = $1', [tx.id]);
+    await send(9, true, { content: 'sai ma' });
+  });
+
+  it('S617: hai khoản cùng lúc, chỉ khoản đầu được xác nhận', async () => {
+    const s = await bankShop();
+    const a = await order(s, 5000);
+    const send = (id: number) => hook(s, { id, content: a.transfer.content, transferAmount: 5000 }).expect(200);
+    const both = async () => (await Promise.all([send(11), send(12)])).map((r) => r.body.success);
+    const first = await both();
+    expect([...first].sort()).toEqual([false, true]);
+    expect(await both()).toEqual(first);
+    expect((await find(s, a.id)).paidAmount).toBe(5000);
+  });
+
   describe('số tài khoản ảo', () => {
     it('khách chuyển vào VA; tiền báo qua VA hoặc số chính đều được ghi nhận', async () => {
       const s = await bankShop({ bankCode: 'BIDV', vaNumber: VA });
@@ -251,10 +297,12 @@ describe('SePay với ngân hàng thật và ghi nhận tay', () => {
       expect(ManageOrder.strict().safeParse(paid).success).toBe(true);
       expect(paid).toMatchObject({ paymentStatus: 'paid', received: { amount: 5000 } });
       expect((await post(s, `orders/${a.id}/received`, { amount: 5000 }).expect(409)).body.code).toBe('ORDER_PAID');
-      await hook(s, { content: a.transfer.content, transferAmount: 5000 }).expect(200);
+      const transfer = { id: ++txn, content: a.transfer.content, transferAmount: 5000 };
+      await hook(s, transfer).expect(200, { success: false });
       const t = (await list(s)).items[0];
       expect(t).toMatchObject({ review: 'ALREADY_MARKED', orderCode: a.code, needsCheck: true });
       await post(s, `actions/${paid.received.id}/undo`).expect(204);
+      await hook(s, transfer).expect(200, { success: false });
       expect(await find(s, a.id)).toMatchObject({ paymentStatus: 'unpaid', paidAmount: 0 });
       expect((await find(s, a.id)).received).toBeUndefined();
       await post(s, `transactions/${t.id}/assign`, { orderCode: a.code }).expect(200);

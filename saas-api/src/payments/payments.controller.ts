@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Req, Delete, Get, Headers, HttpCode, Inject, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import { sepayAuth } from './sepay-hmac';
 import { ALL_ROLES, Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
 import { channelOf } from '../common/channel';
 import { assertUuid } from '../common/errors';
@@ -32,6 +34,18 @@ export class PaymentsController {
   @MerchantRoles('OWNER')
   async save(@Auth() a: AuthContext, @Body() body: unknown) {
     return { ...(await this.payments.saveAccount(a.merchantId!, a.userId, body)), webhookUrl: this.webhookUrl(a.merchantId!) };
+  }
+
+  @MerchantRoles('OWNER')
+  @Put('account/sepay-api')
+  putSepayApi(@Auth() a: AuthContext, @Body() body: unknown) {
+    return this.payments.sepayApi(a.merchantId!, a.userId, body, true);
+  }
+
+  @MerchantRoles('OWNER')
+  @Delete('account/sepay-api')
+  deleteSepayApi(@Auth() a: AuthContext, @Body() body: unknown) {
+    return this.payments.sepayApi(a.merchantId!, a.userId, body, false);
   }
 
   @Post('account/webhook-key')
@@ -102,11 +116,11 @@ export class PublicPaymentsController {
     return this.payments.options(assertUuid(merchantId, 'merchantId'), channelOf(agent, origin));
   }
 
-  /** SePay chỉ coi là thành công khi nhận HTTP 200 với đúng thân `{"success": true}`. */
+  /** Trả 200 khi xử lý xong, success chỉ đúng nếu khoản này giúp đơn đủ tiền. */
   @Post('webhooks/sepay')
   @HttpCode(200)
-  async sepay(@Query('merchantId') merchantId: unknown, @Body() body: unknown, @Headers('authorization') authorization?: string) {
-    await this.payments.ingest(assertUuid(merchantId, 'merchantId'), authorization, body);
-    return { success: true };
+  async sepay(@Query('merchantId') merchantId: unknown, @Body() body: unknown, @Req() req: Request) {
+    const success = await this.payments.ingest(assertUuid(merchantId, 'merchantId'), sepayAuth(req), body);
+    return { success };
   }
 }

@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Headers, HttpCode, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Req, Get, HttpCode, Post, Put, Query, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import { sepayAuth } from '../payments/sepay-hmac';
 import { Auth, AuthContext, AuthGuard, MerchantRoles } from '../auth/auth.guard';
 import { AuthService } from '../auth/auth.service';
 import { badRequest } from '../common/errors';
@@ -49,11 +51,11 @@ export class BillingController {
 export class PublicWalletController {
   constructor(private readonly wallet: WalletService) {}
 
-  /** SePay của tài khoản nền tảng. SePay chỉ coi là thành công khi nhận HTTP 200 với `{"success": true}`. */
+  /** Trả 200 khi xử lý xong, success chỉ đúng nếu khoản này đã cộng Credit. */
   @Post('sepay-platform')
   @HttpCode(200)
-  async sepay(@Body() body: unknown, @Headers('authorization') authorization?: string) {
-    await this.wallet.ingest(authorization, body);
-    return { success: true };
+  async sepay(@Body() body: unknown, @Req() req: Request) {
+    const success = await this.wallet.ingest(sepayAuth(req), body);
+    return { success };
   }
 }

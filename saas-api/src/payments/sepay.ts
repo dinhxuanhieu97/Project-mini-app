@@ -19,7 +19,7 @@ export interface BankTransfer {
 }
 
 /** Số tiền: SePay có lúc gửi số, có lúc gửi chuỗi "19689000.00". Chỉ nhận số nguyên VND không âm. */
-const amountSchema = z.union([z.number(), z.string().regex(/^\d+(\.0+)?$/)]).transform((v, ctx) => {
+export const amountSchema = z.union([z.number(), z.string().regex(/^\d+(\.0+)?$/)]).transform((v, ctx) => {
   const n = Number(v);
   if (!Number.isSafeInteger(n) || n < 0) {
     ctx.addIssue({ code: 'custom', message: 'Số tiền phải là số nguyên VND' });

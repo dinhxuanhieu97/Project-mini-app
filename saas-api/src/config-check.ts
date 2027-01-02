@@ -3,6 +3,8 @@
  * Hàm thuần để kiểm thử được; config.ts gọi với giá trị đọc từ biến môi trường.
  */
 
+import { isIP } from 'node:net';
+
 export interface ConfigForCheck {
   isProd: boolean;
   port: number;
@@ -12,6 +14,8 @@ export interface ConfigForCheck {
   secretKey: string;
   alertIntervalMs: number;
   paymentCheckIntervalMs: number;
+  serverIps?: string[];
+  sepayIntervalMs?: number;
   portalUrl: string;
   adminUrl?: string | null;
   publicBaseUrl: string;
@@ -66,6 +70,9 @@ export function checkConfig(c: ConfigForCheck): { errors: string[]; warnings: st
   const warnings: string[] = [];
   if (!Number.isInteger(c.port) || c.port < 1 || c.port > 65535) errors.push('PORT không hợp lệ');
   if (!Number.isFinite(c.alertIntervalMs) || c.alertIntervalMs < 0) errors.push('ALERT_INTERVAL_MS không hợp lệ');
+  if (c.serverIps?.some(ip => !isIP(ip) || ip.includes('%'))) errors.push('SERVER_PUBLIC_IP không hợp lệ');
+  if (c.sepayIntervalMs !== undefined && (!Number.isSafeInteger(c.sepayIntervalMs) || c.sepayIntervalMs < 0 || c.sepayIntervalMs > 2147483647))
+    errors.push('SEPAY_CHECK_INTERVAL_MS không hợp lệ');
   if (!Number.isFinite(c.paymentCheckIntervalMs) || c.paymentCheckIntervalMs < 0) errors.push('PAYMENT_CHECK_INTERVAL_MS không hợp lệ');
   if (c.jwtSecret.length < 32) errors.push('JWT_SECRET phải dài ít nhất 32 ký tự');
   if (c.secretKey.length < 32) errors.push('SECRET_KEY phải dài ít nhất 32 ký tự');

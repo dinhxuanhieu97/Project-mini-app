@@ -137,6 +137,7 @@ export function Topups() {
             cell: (t) => (
               <>
                 <strong>{time(t.transactionAt)}</strong>
+                {t.backfilled && <small className="block text-primary">{text('banks.auto.recovered')}</small>}
                 <p className="text-muted">{t.referenceCode || text('topups.noRef')}</p>
               </>
             ),

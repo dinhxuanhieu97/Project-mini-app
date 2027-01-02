@@ -1,4 +1,34 @@
 {
+  "auto": {
+    "title": "Find missed payments",
+    "recommended": "Recommended",
+    "intro": "After a SePay connection loss, the system finds missed transfers and applies them to orders.",
+    "enable": "Enable",
+    "change": "Change token",
+    "disable": "Disable",
+    "waiting": "Enabled. Waiting for the first check.",
+    "ok": "Automatic checks are on. Last checked at {at}.",
+    "BAD_TOKEN": "Invalid or disabled token. Enter an active API token.",
+    "IP_BLOCKED": "In SePay API Access, edit the key and select “All IPs”.",
+    "ACCOUNT_MISSING": "Check that the receiving account belongs to the company that issued the SePay token.",
+    "RATE_LIMITED": "SePay is limiting requests. We will retry automatically.",
+    "UNREACHABLE": "Cannot connect to SePay. We will retry automatically.",
+    "different": "This is different from the webhook key.",
+    "scope": "This token gives full access to your SePay account. It is stored encrypted and used only to read transactions.",
+    "token": "Paste API Token",
+    "stop": "Once disabled, you will need to check for missed payments yourself.",
+    "recovered": "Recovered",
+    "cancel": "Cancel",
+    "visit": "Go to my.sepay.vn.",
+    "company": "Open Company settings.",
+    "access": "Select API Access.",
+    "addApi": "Select “+ Add API”.",
+    "active": "Set the status to Active.",
+    "add": "Select Add.",
+    "copyToken": "Copy the API Token.",
+    "blockedIp": "In SePay API Access, edit the key and allow IP {ip}.",
+    "allowIp": "For better security, under Allowed API IPs select “Only listed IPs” and enter {ip}."
+  },
   "title": "Payments",
   "account": {
     "loading": "Loading the receiving account…",
@@ -35,6 +65,7 @@
     "webhook": "Add a webhook for incoming transactions. In the address field, paste:",
     "accounts": "Select the bank account above. If you have a VA number, select it too.",
     "apiKey": "Choose “API Key” authentication and paste your shop’s webhook key.",
+    "verify": "Turn on “Dùng để xác thực thanh toán” so SePay only marks a payment as successful once the order is paid in full.",
     "code": "Leave “Chỉ gửi khi có mã thanh toán” (only send when there is a payment code) off, so payments without an order code still show up here.",
     "retry": "Turn on “Tự động gửi lại khi server trả lỗi” (resend when the server returns an error), so no payment is missed when the connection is unstable.",
     "none": "SePay doesn’t support {bank} yet, so orders won’t be marked “Paid” automatically. When you see the money in your banking app, go to Orders and select “Money received”.",
@@ -47,10 +78,13 @@
       "error": "Problem",
       "BAD_KEY": "SePay sent a message with the wrong webhook key at {at}. Select “Create a new webhook key” above, then paste the new key into SePay.",
       "BAD_DATA": "SePay sent a message the system couldn’t read at {at}. Your customer’s money is still in your account. Check your banking app and let support know.",
-      "OTHER_ACCOUNT": "SePay is reporting money for a different account, at {at}. Check that the account number and VA above match the account selected on SePay."
+      "OTHER_ACCOUNT": "SePay is reporting money for a different account, at {at}. Check that the account number and VA above match the account selected on SePay.",
+      "NEED_NEW_KEY": "SePay is using HMAC, but this key predates HMAC support. Create a new key and paste it into SePay."
     },
-    "keyOnce": "Webhook key (shown only once, copy it now):",
-    "keyHidden": "The webhook key is only shown when created. If you lose it, create a new one and update it on SePay."
+    "keyOnce": "This webhook key is shown only once. Copy it and paste it into SePay now.",
+    "keyHidden": "The webhook key is only shown when created. If you lose it, create a new one and update it on SePay.",
+    "hmac": "Under Security, select “HMAC-SHA256” and paste this key into Secret Key.",
+    "upgrade": "For better security, create a new key, then select “HMAC-SHA256” in SePay and paste the new key."
   },
   "gateway": {
     "off": "Turned off",

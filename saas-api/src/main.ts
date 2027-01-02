@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { captureSepayBody } from './payments/sepay-hmac';
 import { NestFactory } from '@nestjs/core';
 import { HttpStatus } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
@@ -32,7 +33,7 @@ export function configureApp(app: NestExpressApplication, opts: { corsOrigins?: 
   // Không dùng cookie nên không bật credentials.
   app.enableCors({ origin: opts.corsOrigins ?? [], methods: ['GET', 'POST', 'PUT', 'DELETE'], maxAge: 600 });
   // App Config có thể lớn hơn mặc định 100kb.
-  app.useBodyParser('json', { limit: '512kb' });
+  app.useBodyParser('json', { limit: '512kb', verify: captureSepayBody });
   // Tải ảnh: thân request là nội dung file.
   app.useBodyParser('raw', { type: ['image/jpeg', 'image/png', 'image/webp'], limit: DEFAULT_MEDIA_LIMITS.maxBytes });
   app.use((error: { type?: string }, req: Request, res: Response, next: NextFunction) => {
@@ -53,7 +54,7 @@ async function bootstrap() {
       media: { ...DEFAULT_MEDIA_LIMITS, dir: config.mediaDir, publicBaseUrl: config.publicBaseUrl },
       wallet: { account: config.platformBank ? platformAccount(config.platformBank) : null, vatRate: parseVatRate(process.env.PLATFORM_VAT_RATE) },
       plansOnSale: config.plansOnSale,
-      gateways: { zalopay: config.zalopayEnv, momo: config.momoEnv, zaloCheckout: config.zaloCheckoutEnv, intervalMs: config.paymentCheckIntervalMs },
+      gateways: { zalopay: config.zalopayEnv, momo: config.momoEnv, zaloCheckout: config.zaloCheckoutEnv, intervalMs: config.paymentCheckIntervalMs, sepayIntervalMs: config.sepayIntervalMs, serverIps: config.serverIps },
       alerts: {
         secretKey: config.secretKey,
         intervalMs: config.alertIntervalMs,

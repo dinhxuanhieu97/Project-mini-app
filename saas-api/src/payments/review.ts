@@ -5,9 +5,9 @@ import { enqueuePaymentAlert } from '../alerts/enqueue';
 
 /** Tiền về từ chuyển khoản và từ cổng, cùng một dạng cột. */
 export const RECEIPTS = {
-  bank: `SELECT id, 'bank' AS source, amount, content, account_number, sub_account, transaction_at, review, order_id, received_at FROM bank_transactions`,
+  bank: `SELECT id, 'bank' AS source, amount, content, account_number, sub_account, transaction_at, review, order_id, received_at, backfilled FROM bank_transactions`,
   gateway: `SELECT i.id, g.provider AS source, i.paid_amount AS amount, COALESCE(i.provider_txn_id, i.provider_ref) AS content, g.public_id AS account_number,
-                   NULL AS sub_account, i.paid_at AS transaction_at, i.review, i.order_id, i.settled_at AS received_at
+                   NULL AS sub_account, i.paid_at AS transaction_at, i.review, i.order_id, i.settled_at AS received_at, false AS backfilled
             FROM payment_intents i JOIN payment_gateways g ON g.id = i.gateway_id WHERE i.status = 'paid'`,
 };
 

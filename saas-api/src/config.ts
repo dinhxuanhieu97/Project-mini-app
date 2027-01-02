@@ -37,6 +37,8 @@ export const config = {
   secretKey: env('SECRET_KEY', 'local-dev-only-secret-box-key-not-for-production'),
   alertIntervalMs: Number(env('ALERT_INTERVAL_MS', '10000')),
   // Tách khỏi chu kỳ gửi thư: tắt thư báo thì vẫn phải hỏi lại tiền (S438). Không bắt buộc đặt ở production.
+  serverIps: process.env.SERVER_PUBLIC_IP ? process.env.SERVER_PUBLIC_IP.split(',').map(ip => ip.trim()) : [],
+  sepayIntervalMs: Number(process.env.SEPAY_CHECK_INTERVAL_MS || 60000),
   paymentCheckIntervalMs: Number(process.env.PAYMENT_CHECK_INTERVAL_MS || 10000),
   portalUrl: env('PORTAL_URL', 'http://localhost:3200'),
   adminUrl: process.env.ADMIN_URL || null,
