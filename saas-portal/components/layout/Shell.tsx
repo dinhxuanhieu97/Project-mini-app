@@ -27,8 +27,7 @@ import { LocaleMenuItems, LocalePicker } from '../ui/LocalePicker';
 import { LocaleFlag } from '../ui/LocaleFlag';
 import { NavIcon } from '../ui/NavIcon';
 import { LockedButton, LockNotice } from '../../features/entitlements/components/FeatureLock';
-import { featurePage, featureReason, menuLock, type FeaturePage } from '../../features/entitlements/lib/locks';
-import { COMING_SOON } from '../../features/coming-soon/lib/catalog';
+import { advancedPages, featurePage, featureReason, menuLock, type FeaturePage } from '../../features/entitlements/lib/locks';
 
 export interface ShopInfo {
   id: string;
@@ -38,7 +37,7 @@ export interface ShopInfo {
   suspended?: { at: string | null; reason?: string };
 }
 interface Me {
-  user: { id: string; email: string; name: string; emailVerified?: boolean; twoFactorEnabled?: boolean };
+  user: { id: string; email: string; name: string; emailVerified?: boolean; twoFactorEnabled?: boolean; isPlatformOwner?: boolean };
   merchants: ShopInfo[];
 }
 
@@ -115,7 +114,7 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: 'group.soon',
-    items: COMING_SOON.map((p) => ({ href: `/${p.slug}`, label: `soon.${p.slug}` as ShellKey })),
+    items: [],
   },
   {
     title: 'group.account',
@@ -570,11 +569,19 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
     );
 
-  const allNav = NAV_GROUPS.map((g) => ({
-    key: g.title,
-    title: g.title && t(g.title),
-    items: g.items.map((n) => ({ ...n, label: t(n.label), lock: menuLock(n.href, own), checking: checkingPlan && !!featurePage(n.href) })),
-  }));
+  const allNav = NAV_GROUPS.map((g) => {
+    const items: NavGroup['items'] = g.title === 'group.soon'
+      ? advancedPages(me.user.isPlatformOwner === true).map((p) => ({
+          href: `/${p.slug}`,
+          label: (p.slug === 'minichat' || p.slug === 'more' ? `nav.${p.slug}` : `soon.${p.slug}`) as ShellKey,
+        }))
+      : g.items;
+    return {
+      key: g.title,
+      title: g.title && t(g.title),
+      items: items.map((n) => ({ ...n, label: t(n.label), lock: menuLock(n.href, own, me.user.isPlatformOwner === true), checking: checkingPlan && !!featurePage(n.href) })),
+    };
+  });
   const flatNav = allNav.flatMap((g) => g.items.map((n) => ({ ...n, group: g.title })));
   const current = flatNav.find((n) => n.href === path) ?? flatNav.find((n) => isActive(n.href, path));
   const shopName = shop?.name ?? 'Mini App Portal';
@@ -600,12 +607,6 @@ export function Shell({ children }: { children: ReactNode }) {
         {allNav.map((g) => {
           const open = !g.key || !closed.includes(g.key);
           const count = g.items.reduce((sum, n) => sum + (waiting[n.href]?.count ?? 0), 0);
-          // Trang chưa làm xong: chỉ còn tiêu đề khóa, không xổ ra; bấm thì báo “Sắp ra mắt” (S589).
-          if (g.key === 'group.soon') return (
-            <div key={g.key} className="side__group">
-              <LockedButton label={g.title!} reason="soon" className="side__group-title"><span>{g.title}</span></LockedButton>
-            </div>
-          );
           return (
             <div key={g.key ?? 'main'} className={`side__group${open ? '' : ' side__group--closed'}`}>
               {g.key && (

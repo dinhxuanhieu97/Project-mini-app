@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderText } from '../../../lib/i18n/testing';
 import { COMING_SOON } from '../../coming-soon/lib/catalog';
 import { LockDialog, LockNotice } from '../components/FeatureLock';
-import { featureReason, menuLock } from './locks';
+import { advancedPages, featureReason, menuLock } from './locks';
 import { contactLinksOf, featurePriceOf, safeZaloUrl } from './sales-info';
 
 describe('khóa tính năng', () => {
@@ -81,4 +81,13 @@ describe('khóa tính năng', () => {
     expect(links.zalo).toBeNull();
     expect(featurePriceOf({ features: { members: { priceCredit: 600, months: 12 } } }, 'members', 'vi')).toEqual({ price: '600.000đ', months: 12 });
   });
+});
+
+it('S620 chỉ chủ nền tảng thấy đủ mục nâng cao và mở banner đang phát triển', () => {
+  expect(advancedPages(false).map(p => p.slug)).toEqual(['minichat', 'more']);
+  expect(advancedPages(true).map(p => p.slug)).toEqual(['minichat', ...COMING_SOON.map(p => p.slug)]);
+  for (const p of COMING_SOON) expect(menuLock('/' + p.slug, undefined, true)).toBeUndefined();
+  expect(menuLock('/more', undefined, false)).toBe('soon');
+  expect(menuLock('/minichat')).toBeUndefined();
+  expect(menuLock('/members', { features: { ...FEATURES, members: false } }, true)).toBe('admin');
 });

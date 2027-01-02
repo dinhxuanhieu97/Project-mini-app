@@ -402,7 +402,11 @@ export class AuthService {
   me(userId: string) {
     return this.db.withContext({ userId }, async (c) => {
       const u = await c.query(
-        'SELECT id, email, name, locale, email_verified_at IS NOT NULL AS "emailVerified", totp_enabled_at IS NOT NULL AS "twoFactorEnabled", is_platform_admin() AS "isPlatformAdmin" FROM users WHERE id = $1',
+        `SELECT id, email, name, locale, email_verified_at IS NOT NULL AS "emailVerified",
+                totp_enabled_at IS NOT NULL AS "twoFactorEnabled", is_platform_admin() AS "isPlatformAdmin",
+                EXISTS (SELECT 1 FROM platform_admins a WHERE a.user_id=users.id
+                        AND a.role='SUPER' AND users.disabled_at IS NULL) AS "isPlatformOwner"
+           FROM users WHERE id = $1`,
         [userId],
       );
       // Hạn mức để trang tạo cửa hàng báo trước, không chờ tới lỗi SHOP_LIMIT (S226).

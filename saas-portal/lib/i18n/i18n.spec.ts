@@ -27,6 +27,8 @@ const CONVERTED = [
   'app/reset-password',
   'app/verify-email',
   'features/auth',
+  'features/minichat',
+  'app/(admin)/minichat',
   'features/members',
   'features/setup',
   'app/(admin)/page.tsx',

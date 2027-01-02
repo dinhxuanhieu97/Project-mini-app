@@ -29,6 +29,7 @@ const PATHS: Record<string, string> = {
   '/survey': 'M6 4h12v17H6zM9 4V2h6v2M9 10h6M9 14h6M9 18h3',
   '/queue': 'M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Zm8 0v8',
   '/minichat': 'M4 5h16v11H10l-4 4v-4H4V5Zm4 4h8',
+  '/more': 'M5 12h.01M12 12h.01M19 12h.01',
   '/minigame': 'M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5 2l-1-1H9l-1 1a3 3 0 0 1-5-2v-2a4 4 0 0 1 4-4Zm1 3v3M6.5 12.5h3M16 12h.01M18 14h.01',
   '/domain': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
 };

@@ -46,14 +46,6 @@
         "3": "Gọi số từ màn hình quản lý"
       }
     },
-    "minichat": {
-      "tagline": "Khung trò chuyện nổi để khách hỏi nhanh cửa hàng.",
-      "plans": {
-        "1": "Bật nút chat nổi trong Mini App",
-        "2": "Nhận và trả lời tin nhắn tại Portal",
-        "3": "Báo khi có tin mới"
-      }
-    },
     "minigame": {
       "tagline": "Trò chơi nhỏ như vòng quay may mắn để kéo khách tương tác.",
       "plans": {

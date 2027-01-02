@@ -18,7 +18,6 @@ export const COMING_SOON: ComingSoonPage[] = [
   { slug: 'warranty' },
   { slug: 'survey' },
   { slug: 'queue' },
-  { slug: 'minichat' },
   { slug: 'minigame' },
   { slug: 'domain' },
 ];

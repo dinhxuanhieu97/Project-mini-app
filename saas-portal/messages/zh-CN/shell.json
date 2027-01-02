@@ -40,7 +40,9 @@
     "members": "成员",
     "usage": "资源用量",
     "wallet": "Credit 钱包",
-    "account": "设置"
+    "account": "设置",
+    "minichat": "MiniChat",
+    "more": "敬请期待"
   },
   "role": {
     "OWNER": "店主",
@@ -93,7 +95,6 @@
     "warranty": "电子保修",
     "survey": "问卷调查",
     "queue": "排队取号",
-    "minichat": "MiniChat",
     "minigame": "MiniGame",
     "domain": "自定义域名"
   }

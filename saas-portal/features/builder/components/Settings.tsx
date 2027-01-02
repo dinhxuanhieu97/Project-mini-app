@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'use-intl';
-import { RUNTIME_CAPABILITIES, SYSTEM_PAGES, type AppConfig, type SystemPage } from '@saas/schema';
-import { NAV_TONES, RUNTIME_VERSION, ZALO_MAX_TABS, addNavItem, move, navToneOf, patchNavStyle, withNavTone } from '../lib/builder';
+import { SYSTEM_PAGES, type AppConfig, type SystemPage } from '@saas/schema';
+import { NAV_TONES, ZALO_MAX_TABS, addNavItem, move, navToneOf, patchNavStyle, withNavTone } from '../lib/builder';
 import { OptionalColor } from './fields';
 import { LevelSelect, RADIUS_LEVELS, SHADOW_LEVELS, SPACE_LEVELS } from './LevelSelect';
 import { ColorField } from '../../../components/ui/ColorField';
@@ -11,9 +11,6 @@ import { ShopLogoField } from './ShopLogoField';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 
 type Edit = { config: AppConfig; disabled: boolean; onChange: (c: AppConfig) => void };
-
-/** Tính năng đi kèm: bật được khi phiên bản Mini App đã được Zalo thẩm định hỗ trợ (ADR-001 D2). */
-const FEATURES = ['miniChat', 'miniGame'] as const;
 
 export function ThemeEditor({ config, disabled, onChange }: Edit) {
   const t = useTranslations('builder.theme');
@@ -55,24 +52,13 @@ export function ThemeEditor({ config, disabled, onChange }: Edit) {
           <ColorField label={t('pageTo')} value={bg.to} onChange={(to) => setBg({ ...bg, to })} />
         </>
       )}
-      <div className="field" role="group" aria-label={t('features')}>
-        <span>{t('features')}</span>
-        {FEATURES.map((f) => {
-          const supported = RUNTIME_CAPABILITIES[RUNTIME_VERSION]!.features.includes(f);
-          return (
-            <label className="check" key={f}>
-              <input
-                type="checkbox"
-                checked={config.features[f]}
-                disabled={!supported && !config.features[f]}
-                onChange={(e) => onChange({ ...config, features: { ...config.features, [f]: e.target.checked } })}
-              />{' '}
-              {t(`feature.${f}.label`)}
-              <small className="muted"> {supported ? t(`feature.${f}.hint`) : t('unsupported')}</small>
-            </label>
-          );
-        })}
-      </div>
+      {config.features.miniGame && (
+        <label className="check">
+          <input type="checkbox" checked onChange={() => onChange({ ...config, features: { ...config.features, miniGame: false } })} />
+          {t('feature.miniGame.label')}
+          <small className="muted"> {t('unsupported')}</small>
+        </label>
+      )}
     </fieldset>
   );
 }

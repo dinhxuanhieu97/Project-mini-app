@@ -46,14 +46,6 @@
         "3": "Call numbers from the management screen"
       }
     },
-    "minichat": {
-      "tagline": "A floating chat box so customers can ask quick questions.",
-      "plans": {
-        "1": "Turn on the floating chat button in the Mini App",
-        "2": "Receive and answer messages in the Portal",
-        "3": "Get notified about new messages"
-      }
-    },
     "minigame": {
       "tagline": "Small games such as a lucky wheel to engage customers.",
       "plans": {

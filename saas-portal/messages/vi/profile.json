@@ -93,5 +93,22 @@
     "on": "Khách thấy \"Liên hệ\" thay cho giá và bấm để nhắn hoặc gọi bạn. Khách không đặt hàng được. Giá bạn đã nhập vẫn được giữ.",
     "off": "Đang tắt: khách thấy giá và đặt hàng như bình thường.",
     "needContact": "Khách chưa có cách liên hệ bạn. Hãy nhập Mã Zalo OA hoặc số điện thoại."
+  },
+  "miniChat": {
+    "title": "MiniChat",
+    "toggle": "Chat với shop",
+    "reply": "Bạn trả lời khách trong Zalo OA",
+    "intro": "Cho khách nhắn Zalo với cửa hàng từ Mini App. Zalo OA là trang Zalo chính thức của cửa hàng.",
+    "locked": "Bạn chưa thể thay đổi. Hãy kiểm tra gói sử dụng và trạng thái cửa hàng.",
+    "readOnly": "Bạn chỉ có quyền xem. Chủ cửa hàng hoặc quản lý có thể bật, tắt chat.",
+    "oaReady": "Đã nhập mã Zalo OA.",
+    "oaMissing": "Chưa nhập mã Zalo OA. Khách cần mã này để nhắn cho cửa hàng.",
+    "oaEnter": "Nhập mã Zalo OA",
+    "oaEdit": "Xem mã Zalo OA",
+    "publishHint": "Thay đổi chỉ được lưu vào bản nháp. Khách chưa thấy cho tới khi bạn xuất bản ở Giao diện. Bấm nhầm thì gạt công tắc lại.",
+    "builder": "Đến Giao diện để xuất bản",
+    "conflict": "Bản nháp đã được sửa ở nơi khác. Đã tải lại bản mới; hãy kiểm tra công tắc rồi thử lại.",
+    "saved": "Đã lưu. Khách chưa thấy thay đổi cho tới khi xuất bản ở Giao diện.",
+    "noApp": "Cửa hàng chưa có giao diện. Hãy tạo giao diện trước khi bật chat."
   }
 }

@@ -40,7 +40,9 @@
     "members": "Thành viên",
     "usage": "Tài nguyên",
     "wallet": "Ví Credit",
-    "account": "Cài đặt"
+    "account": "Cài đặt",
+    "minichat": "MiniChat",
+    "more": "Sắp có thêm"
   },
   "role": {
     "OWNER": "Chủ cửa hàng",
@@ -93,7 +95,6 @@
     "warranty": "Bảo hành điện tử",
     "survey": "Khảo sát",
     "queue": "Lấy số thứ tự",
-    "minichat": "MiniChat",
     "minigame": "MiniGame",
     "domain": "Tên miền riêng"
   }
