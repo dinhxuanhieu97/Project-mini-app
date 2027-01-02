@@ -33,7 +33,7 @@ const FLAGS: Record<Locale, React.ReactNode> = {
 /** Lá cờ đi kèm tên hoặc mã ngôn ngữ. Chỉ để trang trí: chữ bên cạnh mới là nhãn. Không dùng emoji cờ vì Windows không vẽ. */
 export function LocaleFlag({ locale }: { locale: Locale }) {
   return (
-    <svg className="locale-flag" viewBox="0 0 30 20" width={21} height={14} aria-hidden="true">
+    <svg className="locale-flag shrink-0 rounded-[2px] ring-1 ring-line" viewBox="0 0 30 20" width={21} height={14} aria-hidden="true">
       {FLAGS[locale]}
     </svg>
   );

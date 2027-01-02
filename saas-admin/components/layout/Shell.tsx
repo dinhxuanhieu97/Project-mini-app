@@ -9,6 +9,7 @@ import { Login } from '../../features/auth/Login';
 import { Button, Dialog, Toast } from '../ui/Controls';
 import { ErrorState, Skeleton, EmptyState } from '../ui/List';
 import { Icon, Brand } from '../ui/Icon';
+import { LocalePicker } from '../ui/LocaleSwitch';
 import { AccountRow } from './AccountMenu';
 import { Foot, Topbar } from './Topbar';
 
@@ -191,7 +192,10 @@ export function Shell({ children }: { children: ReactNode }) {
       {message && <Toast key={version} message={message} close={() => notify('')} />}
       {expired && (
         <Dialog title={t('shell.expired')}>
-          <p className="mb-4">{t('shell.resume')}</p>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p>{t('shell.resume')}</p>
+            <LocalePicker />
+          </div>
           <Login
             email={me.email}
             success={async () => {

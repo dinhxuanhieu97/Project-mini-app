@@ -1,6 +1,6 @@
 'use client';
-import { useTranslations, useLocale } from 'use-intl';
-import { LocaleSwitch } from '../../components/ui/LocaleSwitch';
+import { useTranslations } from 'use-intl';
+import { LocalePicker } from '../../components/ui/LocaleSwitch';
 import { useContext, useState } from 'react';
 import { api, Portal, RequestError } from '../../lib/client';
 import { Field, PasswordField, Button, OtpField, ErrorBox } from '../../components/ui/Controls';
@@ -14,11 +14,7 @@ export function Settings() {
   );
 }
 type LoginProps = { email?: string; success?: () => void | Promise<void> };
-export function Login(props: LoginProps) {
-  const [draft, setDraft] = useState('');
-  return <LoginForm key={useLocale()} {...props} draft={draft} setDraft={setDraft} />;
-}
-function LoginForm({ email, success, draft, setDraft }: LoginProps & { draft: string; setDraft: (value: string) => void }) {
+export function Login({ email, success }: LoginProps) {
   const t = useTranslations();
   const [otp, step] = useState(false),
     [busy, setBusy] = useState(false),
@@ -58,8 +54,7 @@ function LoginForm({ email, success, draft, setDraft }: LoginProps & { draft: st
             placeholder={t('common.emailHint')}
             required
             maxLength={254}
-            defaultValue={email ?? draft}
-            onChange={(e) => setDraft(e.currentTarget.value)}
+            defaultValue={email}
             readOnly={!!email}
           />
           <PasswordField label={t('auth.password')} />
@@ -88,7 +83,6 @@ function LoginForm({ email, success, draft, setDraft }: LoginProps & { draft: st
             {t('auth.back')}
           </Button>
         )}
-        <LocaleSwitch disabled={busy} />
       </fieldset>
     </form>
   );
@@ -98,7 +92,10 @@ export function LoginPage() {
   return (
     <main className="grid min-h-dvh place-items-center p-4">
       <section className="min-w-0 w-full max-w-md rounded-panel border border-line bg-surface p-4 shadow-sm sm:p-9">
-        <Brand />
+        <header className="flex items-center justify-between gap-3">
+          <Brand />
+          <LocalePicker />
+        </header>
         <h1 className="mt-8 text-2xl font-bold">{t('common.login')}</h1>
         <p className="mt-1 mb-6 text-muted">{t('auth.intro')}</p>
         <Login />
