@@ -1,6 +1,7 @@
 'use client';
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
+import { CopyButton } from '../../components/ui/CopyButton';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Button, Dialog, ErrorBox, Field, PasswordField } from '../../components/ui/Controls';
 import { Panel, StatusBadge } from '../../components/ui/List';
@@ -200,7 +201,6 @@ function Scan({ secret, otpauthUri }: Setup) {
 /** Mã chỉ hiện một lần: không đóng bằng Esc hay bấm ra ngoài, phải bấm nút xác nhận đã cất. */
 function Keep({ codes, close }: { codes: string[]; close: () => void }) {
   const t = useTranslations();
-  const [copied, set] = useState<boolean>();
   return (
     <Dialog title={t('account.codes')}>
       <div className="grid gap-4">
@@ -210,22 +210,8 @@ function Keep({ codes, close }: { codes: string[]; close: () => void }) {
             <li key={code}>{code}</li>
           ))}
         </ul>
-        {copied === false && <ErrorBox>{t('account.copyFailed')}</ErrorBox>}
         <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
-          <Button
-            tone="plain"
-            aria-live="polite"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(codes.join('\n'));
-                set(true);
-              } catch {
-                set(false);
-              }
-            }}
-          >
-            {copied ? t('account.copied') : t('account.copy')}
-          </Button>
+          <CopyButton codes value={codes.join('\n')} />
           <Button onClick={close}>{t('account.stored')}</Button>
         </div>
       </div>

@@ -13,6 +13,7 @@ export type TopupReview = 'UNMATCHED' | 'AMBIGUOUS' | 'OTHER_ACCOUNT' | 'TOO_SMA
 export type TopupResolution = 'ASSIGNED' | 'REFUNDED' | 'IGNORED';
 
 export interface PlatformTopup {
+  backfilled: boolean;
   id: string;
   amount: number;
   content: string;
@@ -98,6 +99,7 @@ export class PlatformService {
       return r.rows.map((t) => ({
         id: t.id,
         amount: Number(t.amount),
+        backfilled: t.backfilled,
         content: t.content,
         accountNumber: t.account_number,
         referenceCode: t.reference_code,

@@ -16,6 +16,7 @@ const routes = {
   'GET credit-limits': 'money.read', 'PUT credit-limits': 'money.limits',
   'GET shops/:id/ledger': 'money.read', 'POST shops/:id/credit-adjustments': 'money.adjust',
   'GET bank-accounts': 'bank.manage', 'POST bank-accounts': 'bank.manage',
+  'PUT bank-accounts/sepay-api': 'bank.manage', 'DELETE bank-accounts/sepay-api': 'bank.manage',
   'PUT bank-accounts/:id': 'bank.manage', 'POST bank-accounts/:id/disable': 'bank.manage',
   'GET miniapps': 'customers.read', 'GET miniapps/:shopId': 'customers.read',
   'PUT miniapps/:shopId/support': 'customers.support',
@@ -122,7 +123,7 @@ describe('S511 — phân quyền nền tảng', () => {
       if (perm === 'public' || key === 'POST auth/logout') continue;
       const [method, path] = key.split(' ') as [string, string];
       const url = root + path.replace(':shopId', a.merchantId).replace(/:(id|userId)/, path.startsWith('shops/') ? a.merchantId : a.userId).replace(':key', 'stock').replace(':code', 'NAP0000000000');
-      const r = await (method === 'GET' ? http.get(url) : method === 'PUT' ? http.put(url) : http.post(url)).set(headers);
+      const r = await (method === 'GET' ? http.get(url) : method === 'PUT' ? http.put(url) : method === 'DELETE' ? http.delete(url) : http.post(url)).set(headers);
       const allowed = perm === 'session' || (money && (PLATFORM_PERMISSIONS[role as PlatformRole] as readonly string[]).includes(perm));
       const status = outside || portal || !allowed ? 403 : noBody[key] ?? (method !== 'GET' ? 400 : path.includes(':code') ? 404 : 200);
       expect([key, r.status]).toEqual([key, status]);

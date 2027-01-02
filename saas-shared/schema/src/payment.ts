@@ -65,11 +65,18 @@ export type PaymentAccount = z.infer<typeof PaymentAccount>;
  * Tình trạng nối SePay của tài khoản đang cài.
  * BAD_KEY: sai khóa webhook. BAD_DATA: tin không đọc được. OTHER_ACCOUNT: SePay đang báo tiền của tài khoản khác.
  */
+export type AutoCheck = { on: false } | {
+  on: true;
+  state: 'waiting' | 'ok' | 'error';
+  at?: string;
+  error?: 'BAD_TOKEN' | 'IP_BLOCKED' | 'ACCOUNT_MISSING' | 'RATE_LIMITED' | 'UNREACHABLE';
+};
+
 export const SepayStatus = z.object({
   state: z.enum(['waiting', 'ok', 'error']),
   /** Lúc nhận tin gần nhất, đúng hoặc lỗi theo `state`. */
   at: z.iso.datetime().optional(),
-  error: z.enum(['BAD_KEY', 'BAD_DATA', 'OTHER_ACCOUNT']).optional(),
+  error: z.enum(['NEED_NEW_KEY', 'BAD_KEY', 'BAD_DATA', 'OTHER_ACCOUNT']).optional(),
 });
 export type SepayStatus = z.infer<typeof SepayStatus>;
 
@@ -191,6 +198,7 @@ export const AssignableOrder = z.object({
 export type AssignableOrder = z.infer<typeof AssignableOrder>;
 
 export const BankTransaction = z.object({
+  backfilled: z.boolean(),
   id: z.uuid(),
   /** Tiền vào từ đâu. `content` là nội dung chuyển khoản hoặc mã giao dịch bên cổng. */
   source: z.enum(['bank', ...GATEWAY_PROVIDERS]),

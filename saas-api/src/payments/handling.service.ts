@@ -19,6 +19,7 @@ function view(t: any): BankTransaction {
   return {
     id: t.id,
     source: t.source,
+    backfilled: t.backfilled,
     amount: Number(t.amount),
     content: t.content,
     accountNumber: t.account_number,

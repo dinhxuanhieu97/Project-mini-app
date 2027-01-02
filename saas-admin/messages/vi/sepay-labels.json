@@ -1,0 +1,6 @@
+{
+  "url": "Tiền vào",
+  "verify": "Dùng để xác thực thanh toán",
+  "code": "Chỉ gửi khi có mã thanh toán",
+  "retry": "Tự động gửi lại khi server trả lỗi"
+}

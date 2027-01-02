@@ -51,6 +51,8 @@ import { GatewaysController, PublicGatewaysController } from './payments/gateway
 import { GatewaysService, type GatewayOptions } from './payments/gateways.service';
 import { ZaloCheckoutController } from './payments/zalo-checkout.controller';
 import { ZaloCheckoutService } from './payments/zalo-checkout.service';
+import { SepayAccess } from './payments/sepay-access';
+import { SepayChecker } from './payments/sepay-checker';
 import { PaymentChecker } from './payments/payment-checker';
 import { PublicController } from './public/public.controller';
 import { ShippingController } from './shipping/shipping.controller';
@@ -175,6 +177,8 @@ export class AppModule {
         GatewaysService,
         ZaloCheckoutService,
         PaymentChecker,
+        SepayAccess,
+        SepayChecker,
         HandlingService,
         PaymentsService,
         { provide: ALERT_OPTIONS, useFactory: () => ({ intervalMs: 0, portalUrl: null, mailer: new SmtpMailSender(), ...opts.alerts }) },

@@ -117,6 +117,7 @@ export function Transactions({ merchantId }: { merchantId: string }) {
                 <strong>+{format.vnd(t.amount)}</strong>
                 {t.orderCode && <span>{t.orderCode}</span>}
                 <span className="muted">{format.dateTime(t.paidAt)}</span>
+                {t.backfilled && <small className="badge">{tr('auto.recovered')}</small>}
                 {t.review && !t.handled && <span className={`badge badge--pay-${t.needsCheck ? 'unpaid' : 'cod'}`}>{tr(`reason.${t.review}`)}</span>}
                 <span className="muted txns__content">
                   {t.source === 'bank'

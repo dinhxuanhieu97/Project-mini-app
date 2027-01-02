@@ -31,6 +31,8 @@ export interface GatewayOptions {
   zaloCheckout: ZaloCheckoutEnv | null;
   /** Chu kỳ tác vụ hỏi lại các khoản đang chờ; dưới 1000 là tắt. */
   intervalMs: number;
+  serverIps?: string[];
+  sepayIntervalMs?: number;
   /** Số lần tạo mã tối đa từ một IP trong 10 phút. */
   perIp: number;
   fetch?: typeof fetch;
@@ -324,7 +326,7 @@ export class GatewaysService {
     const order = (await c.query('SELECT id, status, total, paid_amount FROM orders WHERE id = $1 FOR UPDATE', [i.order_id])).rows[0];
     const now = this.now();
     const paidAt = n.paidAt && n.paidAt < now ? n.paidAt : now;
-    const review = (await applyPayment(c, merchantId, order, n.amount, paidAt)) ?? (n.amount !== Number(i.amount) ? 'AMOUNT_MISMATCH' : null);
+    const review = (await applyPayment(c, merchantId, order, n.amount, paidAt)).review ?? (n.amount !== Number(i.amount) ? 'AMOUNT_MISMATCH' : null);
     await c.query(
       `UPDATE payment_intents SET status = 'paid', provider_txn_id = $2, paid_amount = $3, paid_at = $4, settled_at = $5, review = $6, next_check_at = NULL WHERE id = $1`,
       [intentId, n.txnId, n.amount, paidAt, now, review],

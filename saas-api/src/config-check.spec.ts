@@ -125,3 +125,9 @@ it('ADMIN_URL tùy chọn, chỉ chấp nhận HTTPS ngoài máy local khi chạ
     expect(checkConfig({ ...prod, adminUrl }).errors.join()).toContain('ADMIN_URL');
   }
 });
+
+it('SERVER_PUBLIC_IP chỉ nhận từng địa chỉ IPv4 hoặc IPv6', () => {
+  expect(checkConfig({ ...prod, serverIps: ['192.0.2.1', '2001:db8::1'] }).errors).toEqual([]);
+  for (const ip of ['', 'example.com', '256.0.0.1', '::1/64', 'fe80::1%eth0'])
+    expect(checkConfig({ ...prod, serverIps: ['192.0.2.1', ip] }).errors).toContain('SERVER_PUBLIC_IP không hợp lệ');
+});

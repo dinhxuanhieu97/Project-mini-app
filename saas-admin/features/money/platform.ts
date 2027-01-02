@@ -35,6 +35,7 @@ export interface PlatformInvoice extends Invoice {
 export type RevisionAction = 'REPLACED' | 'CORRECTED';
 
 export interface PlatformTopup {
+  backfilled: boolean;
   id: string;
   amount: number;
   content: string;

@@ -62,6 +62,7 @@ export function allowedPath(method: string, segments: string[]) {
   if (segments[0] !== 'platform' || segments.some((x) => !/^[a-zA-Z0-9_-]+$/.test(x))) return false;
   const path = segments.slice(1).join('/');
   if (path === 'credit-limits') return method === 'GET' || method === 'PUT';
+  if (path === 'bank-accounts/sepay-api') return method === 'PUT' || method === 'DELETE';
   if (segments[1] === 'bank-accounts') {
     if (segments.length === 2) return method === 'GET' || method === 'POST';
     if (segments[2] !== 'env' && !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(segments[2] ?? '')) return false;

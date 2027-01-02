@@ -1,4 +1,34 @@
 {
+  "auto": {
+    "title": "Tự tìm khoản bị sót",
+    "recommended": "Nên bật",
+    "intro": "Khi mất kết nối với SePay, hệ thống tự tìm lại tiền khách đã chuyển và ghi vào đơn.",
+    "enable": "Bật",
+    "change": "Đổi khóa",
+    "disable": "Tắt",
+    "waiting": "Đã bật. Đang chờ lần kiểm tra đầu tiên.",
+    "ok": "Đang tự kiểm tra. Lần gần nhất lúc {at}.",
+    "BAD_TOKEN": "Khóa sai hoặc đã tắt. Hãy đổi sang khóa API đang hoạt động.",
+    "IP_BLOCKED": "Vào API Access trên SePay, sửa khóa và chọn “Mọi IP”.",
+    "ACCOUNT_MISSING": "Hãy kiểm tra tài khoản nhận tiền có nằm trong công ty đã cấp khóa SePay không.",
+    "RATE_LIMITED": "SePay đang giới hạn số lần kiểm tra. Hệ thống sẽ tự thử lại.",
+    "UNREACHABLE": "Chưa nối được SePay. Hệ thống sẽ tự thử lại.",
+    "different": "Khóa này khác khóa webhook.",
+    "scope": "Khóa này có toàn quyền trên tài khoản SePay, được lưu mã hóa và chỉ dùng để xem giao dịch.",
+    "token": "Dán API Token",
+    "stop": "Sau khi tắt, bạn cần tự kiểm tra các khoản SePay báo sót.",
+    "recovered": "Tự tìm lại",
+    "cancel": "Hủy",
+    "visit": "Vào my.sepay.vn.",
+    "company": "Mở Cấu hình Công ty.",
+    "access": "Chọn API Access.",
+    "addApi": "Bấm “+ Thêm API”.",
+    "active": "Chọn trạng thái “Hoạt động”.",
+    "add": "Bấm “Thêm”.",
+    "copyToken": "Chép API Token.",
+    "blockedIp": "Vào API Access trên SePay, sửa khóa và cho phép IP {ip}.",
+    "allowIp": "Để an toàn hơn, ở mục IP được phép gọi API chọn “Chỉ IP trong danh sách” và nhập {ip}."
+  },
   "title": "Thanh toán",
   "account": {
     "loading": "Đang tải tài khoản nhận tiền…",
@@ -35,6 +65,7 @@
     "webhook": "Thêm webhook cho giao dịch tiền vào. Ở ô địa chỉ, dán:",
     "accounts": "Chọn tài khoản ngân hàng ở trên. Có số VA thì chọn cả số VA.",
     "apiKey": "Chọn xác thực “API Key” và dán khóa webhook của cửa hàng.",
+    "verify": "Bật “Dùng để xác thực thanh toán”, để SePay chỉ ghi Thành công khi đơn đã đủ tiền.",
     "code": "Để tắt “Chỉ gửi khi có mã thanh toán”, để khoản khách quên ghi mã vẫn hiện ở đây.",
     "retry": "Bật “Tự động gửi lại khi server trả lỗi”, để không sót tiền khi mạng chập chờn.",
     "none": "SePay chưa hỗ trợ {bank} nên đơn không tự chuyển “Đã thanh toán”. Khi thấy tiền trong app ngân hàng, vào Đơn hàng và bấm “Đã nhận tiền”.",
@@ -47,10 +78,13 @@
       "error": "Có lỗi",
       "BAD_KEY": "SePay gửi tin với khóa webhook không đúng, lúc {at}. Bấm “Tạo khóa webhook mới” ở trên, rồi dán khóa mới vào SePay.",
       "BAD_DATA": "SePay gửi tin mà hệ thống không đọc được, lúc {at}. Tiền của khách vẫn ở tài khoản của bạn. Hãy kiểm tra app ngân hàng và báo cho bộ phận hỗ trợ.",
-      "OTHER_ACCOUNT": "SePay đang báo tiền của một tài khoản khác, lúc {at}. Kiểm tra số tài khoản và số VA ở trên có đúng tài khoản đã chọn trên SePay không."
+      "OTHER_ACCOUNT": "SePay đang báo tiền của một tài khoản khác, lúc {at}. Kiểm tra số tài khoản và số VA ở trên có đúng tài khoản đã chọn trên SePay không.",
+      "NEED_NEW_KEY": "SePay đang gửi kiểu HMAC nhưng khóa này tạo từ trước. Hãy tạo khóa mới rồi dán lại vào SePay."
     },
-    "keyOnce": "Khóa webhook (chỉ hiện một lần, chép ngay):",
-    "keyHidden": "Khóa webhook chỉ hiện lúc tạo. Mất khóa thì tạo khóa mới rồi cập nhật trên SePay."
+    "keyOnce": "Khóa webhook chỉ hiện một lần. Hãy chép và dán ngay vào SePay.",
+    "keyHidden": "Khóa webhook chỉ hiện lúc tạo. Mất khóa thì tạo khóa mới rồi cập nhật trên SePay.",
+    "hmac": "Ở mục Bảo mật, chọn “HMAC-SHA256” và dán khóa này vào ô Secret Key.",
+    "upgrade": "Muốn an toàn hơn: tạo khóa mới, rồi trên SePay chọn “HMAC-SHA256” và dán khóa mới."
   },
   "gateway": {
     "off": "Đang tắt",

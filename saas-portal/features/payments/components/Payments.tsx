@@ -1,11 +1,13 @@
 'use client';
-import { BANKS, findBank, type PaymentAccount, type SepayStatus } from '@saas/schema';
+import { BANKS, findBank, type AutoCheck, type PaymentAccount, type SepayStatus } from '@saas/schema';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'use-intl';
 import { api } from '../../../lib/client';
 import { useFormUnsaved } from '../../../lib/useUnsaved';
+import { useCopyButton } from '../../../components/ui/useCopyButton';
 import { useShop } from '../../../components/layout/Shell';
 import { ErrorBox, LoadError, StatusNotice } from '../../../components/ui/ui';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { SelectMenu } from '../../../components/ui/SelectMenu';
 import { useFormat } from '../../../lib/i18n/provider';
@@ -19,6 +21,9 @@ const REFRESH_MS = 30_000;
 
 interface AccountData {
   account: PaymentAccount | null;
+  serverIps?: string[];
+  hmacReady: boolean;
+  autoCheck: AutoCheck;
   sepay: SepayStatus;
   webhookUrl: string;
   webhookKey?: string;
@@ -81,7 +86,7 @@ function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: stri
   // Shop làm theo hướng dẫn trên SePay rồi quay lại đây xem: tự cập nhật tình trạng, không đụng tới form.
   useEffect(() => {
     const timer = setInterval(() => {
-      api<AccountData>(`${BASE}/account`, { merchantId }).then((r) => setData((d) => d && { ...d, sepay: r.sepay }), () => undefined);
+      api<AccountData>(`${BASE}/account`, { merchantId }).then((r) => setData((d) => d && { ...d, sepay: r.sepay, autoCheck: r.autoCheck, hmacReady: r.hmacReady, serverIps: r.serverIps }), () => undefined);
     }, REFRESH_MS);
     return () => clearInterval(timer);
   }, [merchantId]);
@@ -100,7 +105,7 @@ function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: stri
       if (rotate) {
         const r = await api<{ webhookKey: string }>(`${BASE}/account/webhook-key`, { method: 'POST', json: { password: value('password') }, merchantId });
         setKey(r.webhookKey);
-        setData((d) => d && { ...d, sepay: { state: 'waiting' } });
+        setData((d) => d && { ...d, hmacReady: true, sepay: { state: 'waiting' } });
       } else {
         const r = await api<AccountData>(`${BASE}/account`, {
           method: 'PUT',
@@ -108,7 +113,7 @@ function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: stri
           merchantId,
         });
         const old = data?.account && receiving(data.account);
-        setData(r);
+        setData({ ...data!, ...r, hmacReady: !!r.webhookKey || data!.hmacReady });
         setPicked(undefined);
         if (r.webhookKey) setKey(r.webhookKey);
         setSaved(
@@ -217,8 +222,9 @@ function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: stri
                   </li>
                   <li>{t('sepay.accounts')}</li>
                   <li>
-                    {t('sepay.apiKey')} {!key && <span className="muted">{t('sepay.keyHidden')}</span>}
+                    {data.hmacReady ? t('sepay.hmac') : <>{t('sepay.apiKey')} <span className="muted">{t('sepay.upgrade')}</span></>} {!key && <span className="muted">{t('sepay.keyHidden')}</span>}
                   </li>
+                  <li>{t('sepay.verify')}</li>
                   <li>{t('sepay.code')}</li>
                   <li>{t('sepay.retry')}</li>
                 </ol>
@@ -227,6 +233,7 @@ function Account({ merchantId, isOwner, userEmail, onReady }: { merchantId: stri
           )}
         </section>
       )}
+      {a && <AutomaticCheck serverIps={data.serverIps} check={data.autoCheck} merchantId={merchantId} owner={isOwner} reload={load} />}
     </>
   );
 }
@@ -240,5 +247,63 @@ function SepayState({ status }: { status: SepayStatus }) {
       <span className={`badge badge--pay-${status.state === 'ok' ? 'paid' : 'unpaid'}`}>{t(status.state)}</span>{' '}
       {status.state === 'waiting' ? t('waitingText') : status.state === 'ok' ? t('okText', { at }) : t(status.error ?? 'BAD_DATA', { at })}
     </p>
+  );
+}
+
+export function AutomaticCheck({ serverIps, check, merchantId, owner, reload }: { serverIps?: string[]; check: AutoCheck; merchantId: string; owner: boolean; reload: () => void }) {
+  const ip = serverIps?.join(', ');
+  const copy = useCopyButton();
+  const t = useTranslations('payments.auto');
+  const payments = useTranslations('payments');
+  const format = useFormat();
+  const [action, open] = useState<'enable' | 'change' | 'disable'>();
+  const [busy, setBusy] = useState(false);
+  const [error, fail] = useState<unknown>();
+  const close = () => { open(undefined); fail(undefined); };
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const json = Object.fromEntries(new FormData(e.currentTarget));
+    setBusy(true);
+    fail(undefined);
+    try {
+      await api(`${BASE}/account/sepay-api`, { merchantId, method: action === 'disable' ? 'DELETE' : 'PUT', json });
+      close();
+      reload();
+    } catch (err) { fail(err); } finally { setBusy(false); }
+  }
+  return (
+    <section className="card stack">
+      <h2>{t('title')} {!check.on && <small className="badge">{t('recommended')}</small>}</h2>
+      <p>{t('intro')}</p>
+      {check.on && <p role="status">{check.error ? t(check.error === 'IP_BLOCKED' && ip ? 'blockedIp' : check.error, { ip: ip ?? '' }) : check.at ? t('ok', { at: format.dateTime(check.at) }) : t('waiting')}</p>}
+      {owner && <div className="actions">
+        <button type="button" className="btn btn--ghost" onClick={() => open(check.on ? 'change' : 'enable')}>{t(check.on ? 'change' : 'enable')}</button>
+        {check.on && <button type="button" className="btn btn--ghost" onClick={() => open('disable')}>{t('disable')}</button>}
+      </div>}
+      {action && <ConfirmDialog title={t('title')} busy={busy} onCancel={close} summary={action === 'disable' ? t('stop') : <ol className="steps">
+          <li>{t('visit')}</li>
+          <li>{t('company')}</li>
+          <li>{t('access')}</li>
+          <li>{t('addApi')}</li>
+          <li>{t('active')}</li>
+          {ip && <li>{t('allowIp', { ip })} {copy('IP', ip)}</li>}
+          <li>{t('add')}</li>
+          <li>{t('copyToken')}</li>
+        </ol>}
+        actions={<>
+          <button type="button" disabled={busy} className="btn btn--ghost" onClick={close}>{t('cancel')}</button>
+          <button type="submit" form="sepay-api" disabled={busy} className="btn">{t(action)}</button>
+        </>}>
+        <form id="sepay-api" className="stack" method="post" onSubmit={submit}>
+          {action !== 'disable' && <>
+            <strong>{t('different')}</strong>
+            <p>{t('scope')}</p>
+            <label className="field"><span>{t('token')}</span><input name="token" type="password" autoComplete="off" maxLength={2048} required disabled={busy} /></label>
+          </>}
+          <label className="field"><span>{payments('account.password')}</span><PasswordInput name="password" autoComplete="current-password" required disabled={busy} /></label>
+          <ErrorBox error={error} />
+        </form>
+      </ConfirmDialog>}
+    </section>
   );
 }

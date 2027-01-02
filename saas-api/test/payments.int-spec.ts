@@ -95,8 +95,8 @@ describe('Chuyển khoản tự đối soát', () => {
     expect(placed).toMatchObject({ paymentMethod: 'bank', paymentStatus: 'unpaid', transfer: { amount: 100000, content: placed.code.replace('-', ''), accountNumber: ACCOUNT } });
 
     const part = { id: 7, content: `abc ${placed.transfer.content.toLowerCase()} xyz`, transferAmount: 40000 };
-    expect((await hook(s, s.key, part).expect(200)).body).toEqual({ success: true });
-    await hook(s, s.key, part).expect(200);
+    await hook(s, s.key, part).expect(200, { success: false });
+    await hook(s, s.key, part).expect(200, { success: false });
     expect(await receipt(s, o.clientRef)).toMatchObject({ paymentStatus: 'partial', paidAmount: 40000, transfer: { amount: 60000 } });
 
     await hook(s, s.key, { content: placed.transfer.content, transferAmount: 70000 }).expect(200);
