@@ -162,7 +162,7 @@ export const MAIL: Record<UserLocale, MailText> = {
     supportReset: { subject: 'Đội hỗ trợ đã tắt xác thực 2 lớp', text: 'Bạn đã được đăng xuất trên mọi thiết bị. Hãy đăng nhập Portal và bật lại xác thực 2 lớp. Nếu bạn không yêu cầu thay đổi này, hãy liên hệ hỗ trợ ngay.' },
     twoFactorOff: {
       subject: '[Mini App Portal] Đã tắt xác thực 2 lớp',
-      text: 'Tài khoản Mini App Portal của bạn vừa tắt xác thực 2 lớp. Nếu bạn là chủ cửa hàng, bạn sẽ không sửa được cửa hàng cho đến khi bật lại.\n\nKhông phải bạn làm thì dùng "Quên mật khẩu" ngay và liên hệ hỗ trợ.',
+      text: 'Tài khoản Mini App Portal của bạn vừa tắt xác thực 2 lớp. Từ nay bạn không cần mã xác thực 2 lớp khi đăng nhập.\n\nKhông phải bạn làm thì dùng "Quên mật khẩu" ngay và liên hệ hỗ trợ.',
     },
     linked: (name) => ({
       subject: `[Mini App Portal] Đã nối đăng nhập bằng ${name}`,
@@ -311,7 +311,7 @@ export const MAIL: Record<UserLocale, MailText> = {
     supportReset: { subject: 'Support turned off two-step verification', text: 'You have been signed out on all devices. Sign in to Portal and turn two-step verification back on. If you did not request this change, contact support immediately.' },
     twoFactorOff: {
       subject: '[Mini App Portal] Two-step verification is off',
-      text: 'Two-step verification was just turned off for your Mini App Portal account. If you own a shop, you can’t edit it until you turn this back on.\n\nIf this wasn’t you, use “Forgot password” now and contact support.',
+      text: 'Two-step verification was just turned off for your Mini App Portal account. You no longer need a verification code to sign in.\n\nIf this wasn’t you, use “Forgot password” now and contact support.',
     },
     linked: (name) => ({
       subject: `[Mini App Portal] ${name} sign-in linked`,
@@ -450,7 +450,7 @@ export const MAIL: Record<UserLocale, MailText> = {
     supportReset: { subject: '支持团队已关闭两步验证', text: '你的所有设备均已退出登录。请登录 Portal 重新开启两步验证。如果你未申请此更改，请立即联系支持团队。' },
     twoFactorOff: {
       subject: '[Mini App Portal] 已关闭两步验证',
-      text: '您的 Mini App Portal 账号刚刚关闭了两步验证。如果您是店主，重新开启之前将无法编辑店铺。\n\n如非您本人操作，请立即使用“忘记密码”，并联系客服。',
+      text: '您的 Mini App Portal 账号刚刚关闭了两步验证。今后登录时无需输入两步验证码。\n\n如非您本人操作，请立即使用“忘记密码”，并联系客服。',
     },
     linked: (name) => ({
       subject: `[Mini App Portal] 已绑定 ${name} 登录`,

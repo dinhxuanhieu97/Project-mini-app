@@ -20,6 +20,12 @@ const all = (l: 'vi' | 'en' | 'zh-CN') => {
 };
 
 describe('Chữ của thư', () => {
+  it('tắt xác thực 2 lớp không ngăn chủ cửa hàng chỉnh sửa', () => {
+    for (const locale of ['vi', 'en', 'zh-CN'] as const) {
+      expect(MAIL[locale].twoFactorOff.text).not.toMatch(/sửa được cửa hàng|edit it until|无法编辑店铺/);
+    }
+  });
+
   it('bản tiếng Anh và tiếng Trung không sót tiếng Việt, giữ đủ liên kết, tên và thời hạn', () => {
     const vi = all('vi');
     for (const l of ['en', 'zh-CN'] as const) {

@@ -1,28 +1,15 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocale, useTranslations } from 'use-intl';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { Icon } from '../../../components/ui/IconButton';
 import type { LockReason } from '../lib/locks';
-import { contactLinksOf, featurePriceOf, fetchSalesInfo, type SalesInfo } from '../lib/sales-info';
+import { featurePriceOf, type SalesInfo } from '../lib/sales-info';
+import { SupportLinks, useSalesInfo } from './SupportLinks';
 
-function useSalesInfo(reason: LockReason, initial?: SalesInfo | null) {
-  const needs = reason === 'addon' || reason === 'admin';
-  const [info, setInfo] = useState<SalesInfo | null>(initial ?? null);
-  useEffect(() => {
-    if (!needs || initial !== undefined) return;
-    let active = true;
-    void fetchSalesInfo().then((data) => {
-      if (active) setInfo(data);
-    });
-    return () => {
-      active = false;
-    };
-  }, [needs, initial]);
-  return needs ? info : null;
-}
+const needsSupport = (reason: LockReason) => reason === 'addon' || reason === 'admin';
 
 function LockMessage({ reason, featureKey, salesInfo }: { reason: LockReason; featureKey?: string; salesInfo?: SalesInfo | null }) {
   const t = useTranslations('common.lock');
@@ -38,9 +25,7 @@ function LockMessage({ reason, featureKey, salesInfo }: { reason: LockReason; fe
 
 function LockActions({ reason, close, salesInfo }: { reason: LockReason; close: () => void; salesInfo?: SalesInfo | null }) {
   const t = useTranslations('common');
-  const lock = useTranslations('common.lock');
   const shell = useTranslations('shell');
-  const contact = reason === 'addon' || reason === 'admin' ? contactLinksOf(salesInfo) : null;
   return (
     <>
       <button type="button" className="btn btn--ghost" onClick={close}>{t('close')}</button>
@@ -49,21 +34,7 @@ function LockActions({ reason, close, salesInfo }: { reason: LockReason; close: 
           {shell('seePlan')}
         </Link>
       )}
-      {contact?.zalo && (
-        <a className="btn btn--ghost" href={contact.zalo} target="_blank" rel="noopener noreferrer">
-          {lock('chatZalo')}
-        </a>
-      )}
-      {contact?.hotline && (
-        <a className="btn" href={contact.hotline.href} aria-label={`${lock('callSupport')} ${contact.hotline.display}`}>
-          {lock('callSupport')}
-        </a>
-      )}
-      {contact?.email && (
-        <a className="feature-lock__email" href={contact.email.href}>
-          {contact.email.display}
-        </a>
-      )}
+      <SupportLinks salesInfo={salesInfo} />
     </>
   );
 }
@@ -81,7 +52,7 @@ export function LockDialog({
   salesInfo?: SalesInfo | null;
   close: () => void;
 }) {
-  const salesInfo = useSalesInfo(reason, initialSalesInfo);
+  const salesInfo = useSalesInfo(needsSupport(reason), initialSalesInfo);
   return (
     <ConfirmDialog
       title={label}
@@ -129,7 +100,7 @@ export function LockNotice({
   children: ReactNode;
 }) {
   const [closed, setClosed] = useState(false);
-  const salesInfo = useSalesInfo(reason, initialSalesInfo);
+  const salesInfo = useSalesInfo(needsSupport(reason), initialSalesInfo);
   if (closed) return null;
   return (
     <div className="alert feature-notice">

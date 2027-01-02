@@ -1,4 +1,4 @@
-import { bookingTime, checkBooking, dayLabel, loadSlots, submitBooking } from './booking';
+import { bookingTime, checkBooking, dayLabel, loadBookingOptions, loadSlots, submitBooking } from './booking';
 
 const reply = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
 
@@ -19,7 +19,29 @@ describe('đặt lịch', () => {
     expect(await submitBooking('http://api', 'm', input, reply(409, { message: 'Giờ này vừa hết chỗ.' }))).toEqual({ ok: false, message: 'Giờ này vừa hết chỗ.', stale: true });
     const offline = await submitBooking('http://api', 'm', input, (async () => Promise.reject(new Error('x'))) as typeof fetch);
     expect(offline).toMatchObject({ ok: false, stale: false });
-    expect(await loadSlots('http://api', { merchantId: 'm', serviceId: 's', date: '2027-03-01' }, reply(200, { slots: ['09:00'] }))).toEqual(['09:00']);
-    expect(await loadSlots('http://api', { merchantId: 'm', serviceId: 's', date: '2027-03-01' }, reply(409, {}))).toBeUndefined();
+    expect(await submitBooking('http://api', 'm', input, reply(404, {}))).toMatchObject({ message: 'Cửa hàng đang tạm ngưng nhận lịch.' });
+  });
+
+  const query = { merchantId: 'm', serviceId: 's', date: '2027-03-01' };
+  it('tải được ngày và giờ trống', async () => {
+    const options = { enabled: true, dates: [query.date], staff: [] };
+    expect(await loadBookingOptions('http://api', 'm', reply(200, options))).toEqual({ ok: true, data: options });
+    expect(await loadSlots('http://api', query, reply(200, { slots: ['09:00'] }))).toEqual({ ok: true, data: ['09:00'] });
+  });
+
+  it.each([
+    [404, { message: 'Không tìm thấy' }, 'Cửa hàng đang tạm ngưng nhận lịch.'],
+    [409, { message: 'Chọn ngày khác.' }, 'Chọn ngày khác.'],
+  ] as const)('tải ngày và giờ khi gặp lỗi %i', async (status, body, message) => {
+    const error = { ok: false, message };
+    expect(await loadBookingOptions('http://api', 'm', reply(status, body))).toEqual(error);
+    expect(await loadSlots('http://api', query, reply(status, body))).toEqual(error);
+  });
+
+  it('giữ lời nhắc kiểm tra mạng nếu không có câu lỗi dùng được', async () => {
+    for (const fetchFn of [reply(409, {}), reply(500, { message: 'Internal error' }), reply(200, {}), async () => { throw new Error(); }]) {
+      expect(await loadBookingOptions('http://api', 'm', fetchFn)).toMatchObject({ message: expect.stringContaining('Kiểm tra mạng rồi thử lại') });
+      expect(await loadSlots('http://api', query, fetchFn)).toMatchObject({ message: expect.stringContaining('Kiểm tra mạng rồi chọn lại ngày') });
+    }
   });
 });

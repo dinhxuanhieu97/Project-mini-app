@@ -29,10 +29,10 @@ function useFeed<T extends { id: string; status: string }>(url: string, merchant
   const seen = useRef<string>(undefined);
 
   useEffect(() => {
-    if (!merchantId) return;
     seen.current = undefined;
     setCount(0);
     setArrived(undefined);
+    if (!merchantId) return;
     let cancelled = false;
     let asked = 0;
     const poll = () => {

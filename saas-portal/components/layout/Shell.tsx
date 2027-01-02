@@ -2,10 +2,11 @@
 import { FEATURES, type FeatureFlags, type FeatureLockReasons } from '@saas/schema';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent, type SyntheticEvent } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocale, useTranslations } from 'use-intl';
-import { api, FEATURES_CHANGED } from '../../lib/client';
+import { api, FEATURES_CHANGED, MERCHANT_SUSPENDED } from '../../lib/client';
+import { SuspendedShop } from './SuspendedShop';
 import type { T } from '../../lib/i18n/messages';
 import { useFormat, useOpenLocales } from '../../lib/i18n/provider';
 import { tabTitle } from '../../features/alerts/lib/alerts';
@@ -34,6 +35,7 @@ export interface ShopInfo {
   name: string;
   role: 'OWNER' | 'ADMIN' | 'STAFF';
   appId: string | null;
+  suspended?: { at: string | null; reason?: string };
 }
 interface Me {
   user: { id: string; email: string; name: string; emailVerified?: boolean; twoFactorEnabled?: boolean };
@@ -41,7 +43,7 @@ interface Me {
 }
 
 /**
- * `canEdit`: được sửa nội dung (không phải STAFF, gói chưa hết hạn, chủ shop đã bật 2FA). `isManager`: OWNER/ADMIN, kể cả khi bị khóa.
+ * `canEdit`: được sửa nội dung (không phải STAFF, gói chưa hết hạn, cửa hàng đang hoạt động). `isManager`: OWNER/ADMIN, kể cả khi bị khóa.
  * `userId`, `userEmail`: tài khoản đang đăng nhập.
  */
 const ShopContext = createContext<{ features: FeatureFlags; lockReasons: FeatureLockReasons; shop: ShopInfo; canEdit: boolean; isManager: boolean; userId: string; userEmail: string; emailVerified: boolean; renameShop: (name: string) => void } | null>(null);
@@ -452,21 +454,48 @@ export function Shell({ children }: { children: ReactNode }) {
       .catch(setError);
   }, []);
 
+  const shop = me?.merchants.find((s) => s.id === shopId);
+  const suspended = !!shop?.suspended;
+  const activeShopId = suspended ? undefined : shop?.id;
+  // Nhiều yêu cầu có thể cùng báo tạm ngưng. Giữ nguyên trang và lựa chọn trong lúc kiểm tra.
+  const refreshing = useRef(false);
+  const refreshMe = useCallback(async () => {
+    if (refreshing.current) return false;
+    refreshing.current = true;
+    setError(undefined);
+    try {
+      const next = await api<Me>('/api/proxy/auth/me');
+      setMe(next);
+      setShopId((id) => next.merchants.some((m) => m.id === id) ? id : next.merchants[0]?.id);
+      return true;
+    } catch (e) {
+      setError(e);
+      return false;
+    } finally {
+      refreshing.current = false;
+    }
+  }, []);
+  useEffect(() => {
+    const event = suspended ? 'focus' : MERCHANT_SUSPENDED;
+    window.addEventListener(event, refreshMe);
+    return () => window.removeEventListener(event, refreshMe);
+  }, [suspended, refreshMe]);
+
   const [usage, setUsage] = useState<{ id: string } & Pick<UsageSummary, 'plan' | 'features' | 'pending' | 'lockReasons'>>();
   const [usageFallbackId, setUsageFallbackId] = useState<string>();
   useEffect(() => {
-    if (!shopId) return;
+    if (!activeShopId) { setUsage(undefined); return; }
     let active = true;
     // Chỉ chờ lần đầu của cửa hàng này. Nếu mạng treo, vẫn mở trang và nhận kết quả đến muộn.
     setUsageFallbackId(undefined);
-    const fallback = () => { if (active) setUsageFallbackId(shopId); };
+    const fallback = () => { if (active) setUsageFallbackId(activeShopId); };
     const timer = setTimeout(fallback, 5_000);
     let latest = 0;
     const load = () => {
       const request = ++latest;
-      api<UsageSummary>('/api/proxy/manage/entitlements/summary', { merchantId: shopId })
+      api<UsageSummary>('/api/proxy/manage/entitlements/summary', { merchantId: activeShopId })
         .then(({ plan, features, pending, lockReasons }) => {
-          if (active && request === latest) setUsage({ id: shopId, plan, features, pending, lockReasons });
+          if (active && request === latest) setUsage({ id: activeShopId, plan, features, pending, lockReasons });
         })
         .catch(() => { if (request === latest) fallback(); })
         .finally(() => { if (request === latest) clearTimeout(timer); });
@@ -480,18 +509,18 @@ export function Shell({ children }: { children: ReactNode }) {
       window.removeEventListener('focus', load);
       window.removeEventListener(FEATURES_CHANGED, load);
     };
-  }, [shopId]);
-  const own = usage?.id === shopId ? usage : undefined;
-  const checkingPlan = !!shopId && !own && usageFallbackId !== shopId;
+  }, [activeShopId]);
+  const own = usage?.id === activeShopId ? usage : undefined;
+  const checkingPlan = !!activeShopId && !own && usageFallbackId !== activeShopId;
   const plan = own?.plan;
   const notice = plan ? planNotice(plan, new Date(), alerts, entitlements, format) : null;
 
-  const orders = useNewOrders(shopId);
-  const bookings = useNewBookings(shopId);
-  const feedback = useNewFeedback(shopId);
-  const payments = usePaymentChecks(shopId);
+  const orders = useNewOrders(activeShopId);
+  const bookings = useNewBookings(activeShopId);
+  const feedback = useNewFeedback(activeShopId);
+  const payments = usePaymentChecks(activeShopId);
   // Chuông và menu cùng đọc một nguồn: `notices`. Mở một trang thì thông báo của trang đó thành đã đọc ở cả hai nơi.
-  const notices = useNotices(shopId, me?.user.id, notice);
+  const notices = useNotices(activeShopId, me?.user.id, notice);
   const pending: Record<string, { count: number; label: string } | undefined> = {
     '/orders': { count: orders.count, label: t('waiting.orders', { n: orders.count }) },
     '/bookings': { count: bookings.count, label: t('waiting.bookings', { n: bookings.count }) },
@@ -540,7 +569,6 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
       </div>
     );
-  const shop = me.merchants.find((s) => s.id === shopId);
 
   const allNav = NAV_GROUPS.map((g) => ({
     key: g.title,
@@ -791,7 +819,7 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
         </div>
         <LocalePicker signedIn />
-        {shop && <NotificationBell key={`${me.user.id}:${shop.id}`} notices={notices} />}
+        {shop && !suspended && <NotificationBell key={`${me.user.id}:${shop.id}`} notices={notices} />}
         <div className="account" ref={accountRef}>
           <button type="button" className="account__btn" aria-label={t('account')} aria-haspopup="menu" aria-expanded={account} onClick={() => setAccount((a) => !a)}>
             <span className="avatar avatar--round">{initial(userName)}</span>
@@ -817,15 +845,18 @@ export function Shell({ children }: { children: ReactNode }) {
           // key theo shop: đổi cửa hàng thì dựng lại toàn bộ trang, không lẫn dữ liệu.
           <ShopContext.Provider
             key={shop.id}
-            value={{ features: own?.features ?? FEATURES, lockReasons: own?.lockReasons ?? {}, shop, canEdit: shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, userEmail: me.user.email, emailVerified: me.user.emailVerified !== false, renameShop: (name) => setMe({ ...me, merchants: me.merchants.map((m) => (m.id === shop.id ? { ...m, name } : m)) }) }}
+            value={{ features: own?.features ?? FEATURES, lockReasons: own?.lockReasons ?? {}, shop, canEdit: !suspended && shop.role !== 'STAFF' && !plan?.locked, isManager: shop.role !== 'STAFF', userId: me.user.id, userEmail: me.user.email, emailVerified: me.user.emailVerified !== false, renameShop: (name) => setMe({ ...me, merchants: me.merchants.map((m) => (m.id === shop.id ? { ...m, name } : m)) }) }}
           >
             {notice && (
               <div className={`alert flash ${notice.tone === 'error' ? 'alert--error' : ''}`} role="status">
                 {notice.text} {path !== '/addons' && <Link href="/addons">{t('seePlan')}</Link>}
               </div>
             )}
-            {shop.role === 'STAFF' && <div className="alert">{t('staffNote')}</div>}
-            {children}
+            {shop.suspended ? (
+              <SuspendedShop owner={shop.role === 'OWNER'} reason={shop.suspended.reason} reload={refreshMe} />
+            ) : shop.role === 'STAFF' && <div className="alert">{t('staffNote')}</div>}
+            {suspended && error ? <ErrorBox error={error} /> : null}
+            {(!suspended || opensWithoutShop(path)) && children}
           </ShopContext.Provider>
         ) : (
           <div className={isGalleryPath(path) ? 'stack stack--wide' : 'stack'}>

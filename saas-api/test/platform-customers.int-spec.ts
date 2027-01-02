@@ -227,6 +227,27 @@ describe('S511 A2 — người dùng và cửa hàng', () => {
     await http.post('/v1/auth/refresh').send({ refreshToken: b.refreshToken }).expect(401);
   });
 
+  it('auth/me chỉ cho chủ cửa hàng xem lý do tạm ngưng', async () => {
+    const a = await operator(http);
+    const owner = await registerShop(http);
+    const admin = await registerShop(http);
+    const staff = await registerShop(http);
+    await addMember(owner.merchantId, admin.userId, 'ADMIN');
+    await addMember(owner.merchantId, staff.userId, 'STAFF');
+    const shop = async (user: typeof owner) => {
+      const { body } = await http.get('/v1/auth/me').set('Authorization', 'Bearer ' + user.accessToken).expect(200);
+      return body.merchants.find((m: { id: string }) => m.id === owner.merchantId);
+    };
+    const url = root + 'shops/' + owner.merchantId;
+    await http.post(url + '/suspend').set(a.h).send({ reason, password: a.password }).expect(200);
+    expect((await shop(owner)).suspended).toEqual({ at: expect.any(String), reason });
+    for (const member of [staff, admin]) {
+      expect((await shop(member)).suspended).toStrictEqual({ at: expect.any(String) });
+    }
+    await http.post(url + '/resume').set(a.h).send({ reason }).expect(200);
+    expect(await shop(owner)).not.toHaveProperty('suspended');
+  });
+
   it('tạm ngưng giữ ví, báo từng chủ, lỗi thư vẫn mở lại được và bỏ qua shop đã xóa', async () => {
     const a = await operator(http);
     const s = await registerShop(http);
