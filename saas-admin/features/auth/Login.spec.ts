@@ -28,3 +28,16 @@ it.each(LOCALES)('đăng nhập dùng nút ngôn ngữ của thanh quản trị 
   expect(page).not.toContain('aria-pressed=');
   expect(page).toMatch(/<\/header>.*<form\b/);
 });
+
+it.each(LOCALES)('đăng nhập có sẵn ba ô, mã 2 lớp ban đầu không bắt buộc (%s)', (locale) => {
+  const messages = messagesOf(locale);
+  const page = renderToStaticMarkup(createElement(I18nProvider, { locale, messages, children: createElement(LoginPage) }));
+  const inputs = page.match(/<input\b[^>]*>/g) ?? [];
+  expect(inputs).toHaveLength(3);
+  expect(inputs[0]).toContain('name="email"');
+  expect(inputs[1]).toContain('name="password"');
+  expect(inputs[2]).toContain('name="otp"');
+  expect(inputs[2]).toMatch(/autocomplete="one-time-code"/i);
+  expect(inputs[2]).not.toMatch(/\brequired\b/);
+  expect(page).toContain(messages.auth.otpHelp);
+});

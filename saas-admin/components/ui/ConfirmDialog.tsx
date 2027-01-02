@@ -94,7 +94,12 @@ export function ConfirmDialog({
               placeholder={t('common.noteExample')}
             />
           )}
-          {fields.includes('password') && <PasswordField />}
+          {fields.includes('password') && (
+            <>
+              <input type="text" hidden tabIndex={-1} aria-hidden="true" autoComplete="username" readOnly value={me.email} />
+              <PasswordField />
+            </>
+          )}
           {fields.includes('otp') && <OtpField />}
           {error && <ErrorBox>{error}</ErrorBox>}
           <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">

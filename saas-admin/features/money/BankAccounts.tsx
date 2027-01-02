@@ -37,6 +37,29 @@ function Details({ account }: { account: Account }) {
   );
 }
 
+export function BankFields({ editing }: { editing?: Account }) {
+  const t = useTranslations('banks');
+  return (
+    <>
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <Label title={t('bank')}>
+          <select name="bankCode" autoComplete="off" required defaultValue={findBank(editing?.bankCode ?? '')?.code ?? ''}>
+            <option value="" disabled>{t('choose')}</option>
+            {BANKS.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
+          </select>
+        </Label>
+        <Field label={t('number')} name="accountNumber" autoComplete="off" required pattern="[0-9A-Za-z]{4,30}" maxLength={30} defaultValue={editing?.accountNumber} />
+        <Field label={t('name')} name="accountName" autoComplete="off" required maxLength={120} defaultValue={editing?.accountName} />
+        <Field label={t('optionalVa')} name="vaNumber" autoComplete="off" pattern="[0-9A-Za-z]{4,30}" maxLength={30} defaultValue={editing?.vaNumber ?? ''} />
+      </div>
+      <div>
+        <Field label={t('key')} type="password" name="webhookKey" autoComplete="new-password" required={!editing} maxLength={512} pattern="[!-~]+" />
+        <p className="mt-1 text-sm text-muted">{t(editing ? 'keepKey' : 'secret')}</p>
+      </div>
+    </>
+  );
+}
+
 export function BankAccounts() {
   const t = useTranslations('banks');
   const { time } = useFormat();
@@ -115,21 +138,7 @@ export function BankAccounts() {
           ) : (
             <>
               <p>{t(action.kind === 'add' && current ? 'replace' : 'immediate')}</p>
-              <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-                <Label title={t('bank')}>
-                  <select name="bankCode" required defaultValue={findBank(editing?.bankCode ?? '')?.code ?? ''}>
-                    <option value="" disabled>{t('choose')}</option>
-                    {BANKS.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
-                  </select>
-                </Label>
-                <Field label={t('number')} name="accountNumber" required pattern="[0-9A-Za-z]{4,30}" maxLength={30} defaultValue={editing?.accountNumber} />
-                <Field label={t('name')} name="accountName" required maxLength={120} defaultValue={editing?.accountName} />
-                <Field label={t('optionalVa')} name="vaNumber" pattern="[0-9A-Za-z]{4,30}" maxLength={30} defaultValue={editing?.vaNumber ?? ''} />
-              </div>
-              <div>
-                <Field label={t('key')} type="password" name="webhookKey" autoComplete="off" required={!editing} maxLength={512} pattern="[!-~]+" />
-                <p className="mt-1 text-sm text-muted">{t(editing ? 'keepKey' : 'secret')}</p>
-              </div>
+              <BankFields editing={editing} />
             </>
           )}
         </ConfirmDialog>

@@ -72,20 +72,20 @@ export function PasswordField({ label, ...props }: ComponentProps<'input'> & { l
     </div>
   );
 }
-export function OtpField() {
+export function OtpField({ required = true, help }: { required?: boolean; help?: string }) {
   const t = useTranslations();
   return (
     <div>
       <Field
         label={t('common.otp')}
         name="otp"
-        required
+        required={required}
         placeholder={t('common.otpHint')}
         autoComplete="one-time-code"
         maxLength={9}
         pattern="[0-9]{6}|[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}"
       />
-      <p className="mt-1 text-sm text-muted">{t('common.otpHelp')}</p>
+      <p className="mt-1 text-sm text-muted">{help ?? t('common.otpHelp')}</p>
     </div>
   );
 }

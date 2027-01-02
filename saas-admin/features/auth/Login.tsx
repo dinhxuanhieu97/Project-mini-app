@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'use-intl';
 import { LocalePicker } from '../../components/ui/LocaleSwitch';
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { api, Portal, RequestError } from '../../lib/client';
 import { Field, PasswordField, Button, OtpField, ErrorBox } from '../../components/ui/Controls';
 import { Brand } from '../../components/ui/Icon';
@@ -16,11 +16,20 @@ export function Settings() {
 type LoginProps = { email?: string; success?: () => void | Promise<void> };
 export function Login({ email, success }: LoginProps) {
   const t = useTranslations();
-  const [otp, step] = useState(false),
+  const ref = useRef<HTMLFormElement>(null);
+  const [otpRequired, setOtpRequired] = useState(false),
     [busy, setBusy] = useState(false),
     [error, fail] = useState<RequestError>();
+  useEffect(() => {
+    if (busy || (error?.code !== 'OTP_REQUIRED' && error?.code !== 'INVALID_OTP')) return;
+    const otp = ref.current?.querySelector<HTMLInputElement>('[name=otp]');
+    if (!otp) return;
+    if (error.code === 'INVALID_OTP') otp.value = '';
+    otp.focus();
+  }, [busy, error]);
   return (
     <form
+      ref={ref}
       method="post"
       onSubmit={async (e) => {
         e.preventDefault();
@@ -35,17 +44,14 @@ export function Login({ email, success }: LoginProps) {
           else location.replace('/');
         } catch (err) {
           const error = err as RequestError;
-          if (error.code === 'OTP_REQUIRED') {
-            step(true);
-            requestAnimationFrame(() => form.querySelector<HTMLInputElement>('[name=otp]')?.focus());
-          } else fail(error);
+          if (error.code === 'OTP_REQUIRED') setOtpRequired(true);
+          fail(error);
           setBusy(false);
         }
       }}
     >
       <fieldset className="grid min-w-0 gap-5" disabled={busy}>
-        {otp && <p>{t.rich('auth.verify', { account: email || t('auth.account'), b: (text) => <strong>{text}</strong> })}</p>}
-        <div className={otp ? 'hidden' : 'grid gap-4'}>
+        <div className="grid gap-4">
           <Field
             label={t('auth.email')}
             name="email"
@@ -56,33 +62,26 @@ export function Login({ email, success }: LoginProps) {
             maxLength={254}
             defaultValue={email}
             readOnly={!!email}
+            onChange={() => {
+              setOtpRequired(false);
+              if (error?.code === 'OTP_REQUIRED' || error?.code === 'INVALID_OTP') fail(undefined);
+            }}
           />
           <PasswordField label={t('auth.password')} />
+          <OtpField required={otpRequired} help={otpRequired ? undefined : t('auth.otpHelp')} />
         </div>
-        {otp && <OtpField />}
         {error && (
           <ErrorBox>
             {error.code === 'STAFF_2FA_REQUIRED' ? (
               <>{t.rich('auth.required', { settings: () => <Settings /> })}</>
             ) : (
-              error.message
+              error.code === 'OTP_REQUIRED' ? t('auth.otpRequired') : error.message
             )}
           </ErrorBox>
         )}
         <Button type="submit" disabled={busy}>
-          {busy ? t('auth.checking') : otp ? t('auth.confirm') : t('common.login')}
+          {busy ? t('auth.checking') : t('common.login')}
         </Button>
-        {otp && (
-          <Button
-            tone="quiet"
-            onClick={() => {
-              step(false);
-              fail(undefined);
-            }}
-          >
-            {t('auth.back')}
-          </Button>
-        )}
       </fieldset>
     </form>
   );
