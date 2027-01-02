@@ -93,5 +93,22 @@
     "on": "Customers see “Liên hệ” (Contact) instead of prices and tap to message or call you. They cannot place orders. The prices you entered are kept.",
     "off": "Off: customers see prices and place orders as usual.",
     "needContact": "Customers have no way to contact you yet. Enter your Zalo OA ID or phone number."
+  },
+  "miniChat": {
+    "title": "MiniChat",
+    "toggle": "Chat with the shop",
+    "reply": "You reply to customers in Zalo OA",
+    "intro": "Let customers message your shop on Zalo from the Mini App. Zalo OA is your shop’s official Zalo page.",
+    "locked": "Changes are unavailable. Check your plan and shop status.",
+    "readOnly": "You have view access. The shop owner or a manager can turn chat on or off.",
+    "oaReady": "Zalo OA ID added.",
+    "oaMissing": "No Zalo OA ID yet. Customers need it to message your shop.",
+    "oaEnter": "Enter Zalo OA ID",
+    "oaEdit": "View Zalo OA ID",
+    "publishHint": "Changes are saved to the draft. Customers will see them after you publish in Design. Turn the switch back if you change your mind.",
+    "builder": "Go to Design to publish",
+    "conflict": "The draft changed elsewhere. The latest draft has been loaded; check the switch and try again.",
+    "saved": "Saved. Customers will see the change after you publish in Design.",
+    "noApp": "Your shop has no design yet. Create one before turning on chat."
   }
 }

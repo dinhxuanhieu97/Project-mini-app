@@ -40,7 +40,9 @@
     "members": "Members",
     "usage": "Usage",
     "wallet": "Credit wallet",
-    "account": "Settings"
+    "account": "Settings",
+    "minichat": "MiniChat",
+    "more": "More soon"
   },
   "role": {
     "OWNER": "Owner",
@@ -93,7 +95,6 @@
     "warranty": "Digital warranty",
     "survey": "Surveys",
     "queue": "Queue numbers",
-    "minichat": "MiniChat",
     "minigame": "MiniGame",
     "domain": "Custom domain"
   }

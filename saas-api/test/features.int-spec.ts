@@ -24,6 +24,28 @@ describe('BR-A10 — bật tắt tính năng', () => {
   const flags = async (t = s) => (await summary(t)).features;
   const put = (a: Shop, path: string, enabled: boolean | null, extra = {}) =>
     http.put(path + '/bookings').set(a.h).send({ enabled, reason, password: a.password, ...extra });
+  it.each(['SUPER', 'ADMIN', null])('S620 quyền theo chủ cửa hàng %s và me', async role => {
+    if (role) await adminSql('INSERT INTO platform_admins(user_id,role) VALUES($1,$2)', [s.userId, role]);
+    const me = (await http.get('/v1/auth/me').set(s.h).expect(200)).body;
+    expect(me.user.isPlatformOwner).toBe(role === 'SUPER');
+    expect(await flags()).toEqual({ ...FEATURES, members: role === 'SUPER', wallet_gateways: role === 'SUPER' });
+    const b = await registerShop(http, 'Shop khác');
+    await addMember(b.merchantId, s.userId, 'ADMIN');
+    expect(await flags({ ...s, h: { ...s.h, 'x-merchant-id': b.merchantId } })).toEqual({ ...FEATURES, members: false, wallet_gateways: false });
+  });
+  it('S620 cài tắt shop và tài khoản thắng SUPER, chủ bị khóa mất quyền mở', async () => {
+    await adminSql("INSERT INTO platform_admins(user_id,role) VALUES($1,'SUPER')", [s.userId]);
+    const a = await operator(http);
+    const read = async () => (await http.get(shop()).set(a.h).expect(200)).body.features;
+    for (const d of Object.values(await read())) expect(d).toMatchObject({ enabled: true, source: 'default' });
+    await put(a, user(), false).expect(200);
+    expect((await read()).bookings).toMatchObject({ enabled: false, source: 'user' });
+    await put(a, shop(), false).expect(200);
+    expect((await read()).bookings).toMatchObject({ enabled: false, source: 'shop' });
+    await adminSql('UPDATE users SET disabled_at=now() WHERE id=$1', [s.userId]);
+    expect((await read()).members.enabled).toBe(false);
+    expect((await read()).wallet_gateways.enabled).toBe(false);
+  });
   it('chỉ khóa hai tính năng bán riêng theo gói', async () => {
     expect(FEATURES).toMatchObject({ members: true, wallet_gateways: true });
     expect(await flags()).toEqual({ ...FEATURES, members: false, wallet_gateways: false });
