@@ -61,6 +61,11 @@ export function MenuButton({
         aria-expanded={open}
         aria-busy={busy}
         onClick={() => setOpen(!open)}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          e.preventDefault();
+          setOpen(true);
+        }}
       >
         {face}
       </button>
