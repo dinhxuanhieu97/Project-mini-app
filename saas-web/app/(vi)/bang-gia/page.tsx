@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Steps } from '../../../components/Cards';
+import { vi } from '../../../content/i18n/vi';
 import { Cta } from '../../../components/Cta';
 import { FaqList } from '../../../components/FaqList';
 import { Icon } from '../../../components/Icon';
@@ -10,23 +10,17 @@ import { features } from '../../../content/features';
 import { addons, freeLimits, vnd } from '../../../content/pricing';
 import { portal } from '../../../content/site';
 
-export const metadata: Metadata = { title: 'Bảng giá tạo Mini App', description: 'Bắt đầu với gói Miễn phí, cần thêm dung lượng hoặc chi nhánh thì mua riêng phần đó. Xem bảng giá tạo Mini App bán hàng và đặt lịch.' };
+export const metadata: Metadata = { title: 'Bảng giá tạo Mini App', description: 'Xem hạn mức gói Miễn phí và giá tiện ích mở rộng. Thành viên và thanh toán qua ví điện tử được bán riêng.' };
 
 const groups = [
   { title: 'Thêm dung lượng ảnh', body: 'Khi ảnh sản phẩm vượt 200 MB có sẵn.', icon: 'cloud', items: addons.filter((a) => a.key.startsWith('storage-')) },
   { title: 'Thêm chi nhánh', body: 'Khi cần nhiều hơn 50 chi nhánh có sẵn.', icon: 'store', items: addons.filter((a) => a.key.startsWith('branch-')) },
 ] as const;
 
-const pay = [
-  { title: 'Nạp Credit', body: '1 Credit = 1.000đ. Chuyển khoản đúng nội dung ghi ở trang Ví Credit.' },
-  { title: 'Chọn tiện ích', body: 'Mở Kho tiện ích và mua đúng phần đang thiếu.' },
-  { title: 'Dùng 12 tháng', body: 'Tính từ lúc mua. Mỗi lần nạp được lập hóa đơn.' },
-];
-
 export default function Pricing() {
   return (
     <>
-      <PageHead current="Bảng giá" title="Bắt đầu miễn phí, thiếu gì mua nấy" lead="Mọi tính năng đều có trong gói Miễn phí. Chỉ trả thêm khi cần nhiều dung lượng hoặc chi nhánh hơn." />
+      <PageHead current="Bảng giá" title="Bắt đầu miễn phí" lead={vi.plans.body} />
       <section className="section">
         <div className="wrap plan">
           <div className="plan__main">
@@ -87,8 +81,9 @@ export default function Pricing() {
       </section>
       <section className="section">
         <div className="wrap">
-          <h2>Cách thanh toán</h2>
-          <Steps items={pay} />
+          <h2>Credit trong giai đoạn thử nghiệm</h2>
+          <p>1 Credit = 1.000đ. Nền tảng chưa nhận nạp Credit bằng tiền thật.</p>
+          <p>Chính sách hoàn tiền, hóa đơn và thuế cho Credit sẽ được công bố trước khi nhận tiền thật.</p>
         </div>
       </section>
       <section className="section band">

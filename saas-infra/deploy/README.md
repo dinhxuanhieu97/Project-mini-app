@@ -27,23 +27,17 @@ Pilot chạy trên VPS `157.10.200.117` cùng PNTicket và các site khác. Cổ
 
 - Trên máy chủ: `~/saas-miniapp` chứa `compose.yml`, `compose.shared.yml`, `.env` (có `SHARED_PROXY_NETWORK=edge`).
 - Site SaaS trên edge: `~/edge/conf/sites/saas-miniapp.caddy`, bản chuẩn là [`edge-site.caddy`](edge-site.caddy). Sửa ở repo rồi chép lên, `docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile`, rồi `caddy reload`. Chỉ sửa file của SaaS.
-- Máy chủ RAM nhỏ: build ảnh ở máy local rồi chép lên:
-  ```sh
-  docker buildx build --platform linux/amd64 --load -f saas-infra/docker/api.Dockerfile -t saas-api:<ngày> .     # tương tự portal, admin và web
-  docker buildx build --platform linux/amd64 --load -f saas-infra/docker/runtime.Dockerfile --build-arg VITE_API_URL=https://<API_DOMAIN> -t saas-runtime:<ngày> .
-  docker save saas-api:<ngày> saas-portal:<ngày> saas-admin:<ngày> saas-web:<ngày> saas-runtime:<ngày> | gzip -1 | ssh deploy@<vps> 'gunzip | docker load'
-  ```
-  Trên máy chủ: gắn tag `prev` cho ảnh `latest` cũ, gắn `latest` cho ảnh mới, rồi `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`.
-- Hoàn tác: gắn lại `latest` cho ảnh `prev` rồi `up -d --no-build` (migration đã chạy thì không lùi được, xem mục Khôi phục).
+- Dùng quy trình Deploy bên dưới. Lên lịch bảo trì vì cần dừng ghi để sao lưu đồng bộ. Không đổi riêng tag API hoặc khởi động đồng thời hai bản.
 - Chuyển sang VPS riêng: chỉ dùng `compose.yml` (có Caddy riêng mở 80/443), trỏ DNS sang máy mới, gỡ file site SaaS khỏi `~/edge`.
 
 ## Triển khai qua GitHub Actions (tuỳ chọn, thay cho build/chép ảnh tay)
 
-Workflow `.github/workflows/deploy.yml`: build 5 ảnh trên GitHub Actions (không build trên VPS vì RAM nhỏ), chép lên VPS bằng `docker save | ssh | docker load` (đúng cách tay ở trên), chép `compose.yml` + `compose.shared.yml` của bản `ref` (S335), gắn tag `prev`/`latest`, `docker compose -f compose.yml -f compose.shared.yml up -d --no-build`, rồi health check; health check fail thì tự gắn lại `prev` → `latest` và chạy lại. **Không đụng `~/edge`** — sửa Caddy site vẫn làm tay như trên.
+Workflow `.github/workflows/deploy.yml` dựng 5 ảnh theo cùng SHA, chép Compose, script sao lưu và `release.sh`. Cần Bash, flock, Compose v2 hỗ trợ --wait, DB đang chạy và volume saas-miniapp_media hiện hữu. Kiểm dung lượng đủ cho ảnh Docker và bản sao dữ liệu trước khi chạy. Không dùng quy trình này cho lần cài đầu.
 
-**Đồng bộ compose (`sync-compose.sh`):** file mới vào `~/saas-miniapp/incoming/`, được `docker compose config` kiểm với `.env` đang dùng rồi mới thay; thiếu biến bắt buộc hoặc file hỏng thì deploy dừng, chưa đổi gì. Bản cũ giữ ở `compose-prev/` (chỉ một lượt gần nhất), hoàn tác tự trả lại. Sửa tay `compose*.yml` trên máy chủ sẽ bị ghi đè: sửa trong repo. `.env`, `edge-site.caddy`, `postgres/` và các script `set-*.sh` vẫn chép tay.
-
-Deploy đạt thì bước cuối gỡ các ảnh `saas-*` cũ trên VPS, chỉ giữ `latest` và `prev` (VPS dùng chung, đĩa nhỏ). Muốn quay về bản cũ hơn `prev` thì chạy lại workflow với ô `ref` là commit đó. Bước này lỗi không làm deploy bị hoàn tác.
+1. Kiểm file Compose, volume và danh sách migration đã áp dụng. Không hạ xuống bản thiếu migration hay khóa Thành viên.
+2. Dừng các dịch vụ ghi. Kiểm bản dump và so sánh bản nén ảnh với volume. Tên cặp bản sao là `db-deploy-<run>-<attempt>.dump` và `media-deploy-<run>-<attempt>.tar.gz`.
+3. Đồng bộ Compose bằng sync-compose.sh (giữ bản trước trong compose-prev/), chạy migration, kiểm API mới trước khi mở Portal, Mini App, Admin và Web. Bật sao lưu định kỳ. Kiểm lại Portal, Mini App và các tên miền được cấu hình. Không chép .env hay cấu hình edge.
+4. Nếu lỗi sau khi dừng dịch vụ, có thể gián đoạn cho tới khi sửa. Xem log, kiểm DB và phiên bản từng dịch vụ, sửa tiến rồi chạy lại bằng lượt mới. Không tự động lùi về prev. Không khôi phục DB đang chạy bằng bản cũ. Xem mục khôi phục bên dưới.
 
 **Chỉ chạy bằng tay** (`workflow_dispatch` trên tab Actions, không tự chạy khi push/merge), và job `deploy` gắn với GitHub Environment `production` có "Required reviewers" — phải bấm Approve mới chạy tới bước SSH.
 
@@ -58,7 +52,6 @@ Deploy đạt thì bước cuối gỡ các ảnh `saas-*` cũ trên VPS, chỉ 
 
 **Chạy:** tab Actions → Deploy (production) → Run workflow → chọn nhánh → Approve khi được hỏi.
 
-**Hoàn tác thủ công nếu auto-rollback cũng fail:** xem mục "VPS dùng chung" ở trên (gắn lại `prev` → `latest`, `up -d --no-build`); nếu migration đã chạy xa hơn bản cũ thì đổi tag không đủ, phải khôi phục từ bản sao lưu — xem mục "Khôi phục thật".
 
 ## Bật Admin lần đầu
 
@@ -121,19 +114,28 @@ Workflow Deploy chỉ chép ảnh, nên làm tay một lần **sau khi** deploy 
 - Sao lưu ngay: `docker compose exec backup /backup/backup.sh`; diễn tập: `docker compose exec backup /backup/restore-check.sh`.
 - **Phải chép thư mục `backups/` ra nơi khác** (máy khác hoặc kho lưu trữ tại VN). Máy chủ hỏng thì bản sao nằm cùng máy cũng mất (S90).
 
-## Khôi phục thật (mất dữ liệu)
+## Khôi phục khi có sự cố
+
+Chỉ thực hiện khi đã được duyệt. Giữ nguyên DB và volume ảnh hiện tại. Chặn ghi, sao lưu trạng thái hiện tại ra máy khác và kiểm tra dung lượng trống. Chỉ dùng cặp dump và ảnh đáng tin cậy, cùng thời điểm, đã đối chiếu với bản lưu ngoài máy. Diễn tập kiểm cả gzip và danh sách trong tar khi có MEDIA_DIR. Phải giải nén thử trước khi chuyển dịch vụ.
+
+Tại thư mục triển khai trên VPS dùng chung, chạy trong shell riêng. Máy riêng bỏ đối số `-f compose.shared.yml`. Thay giá trị STAMP bằng thời điểm bản sao đã chọn.
 
 ```sh
-docker compose stop saas-api saas-portal saas-admin backup
-docker compose exec -T db dropdb -U postgres saas
-docker compose exec -T db createdb -U postgres saas
-docker compose exec -T db pg_restore -U postgres --exit-on-error -d saas < backups/db-<thời điểm>.dump
-# Ảnh tải lên:
-docker compose run --rm -v "$PWD/backups:/b:ro" --entrypoint sh saas-api -c 'rm -rf /data/media/* && tar -xzf /b/media-<thời điểm>.tar.gz -C /data/media'
-docker compose up -d
+set -eu
+STAMP=YYYYMMDD-HHMMSS
+dc() { docker compose -f compose.yml -f compose.shared.yml "$@"; }
+dc run --rm --no-deps --entrypoint /backup/restore-check.sh backup "/backups/db-$STAMP.dump"
+volume="saas-media-$STAMP"
+if docker volume inspect "$volume" >/dev/null 2>&1; then exit 1; fi
+docker volume create "$volume"
+dc run --rm --no-deps -v "$volume:/restore" --entrypoint sh backup -ec '
+  test -z "$(ls -A /restore)"
+  tar -xzf "/backups/media-$1.tar.gz" -C /restore
+  du -sh /restore
+' sh "$STAMP"
 ```
 
-Role `saas_app` nằm ở cấp máy chủ Postgres nên vẫn còn; khôi phục sang máy chủ mới thì chạy `docker compose up -d db` trên volume trống trước (tạo role), rồi mới `pg_restore`.
+Đối chiếu số tệp và mở thử ảnh của nhiều cửa hàng. Nếu bất kỳ bước nào lỗi, dừng và giữ nguyên bản đang chạy. Khôi phục dump vào **DB trống trên máy phục hồi riêng** có role saas_app cùng cấu hình. Dùng `pg_restore --exit-on-error --single-transaction` và kiểm migration, RLS, số shop, số đơn và sổ Credit. Chuyển cả volume ảnh mới sang máy phục hồi, khai báo volume đó bằng `volumes.media.external: true` và `volumes.media.name` trong cấu hình Compose phục hồi cho cả API và backup. Kiểm tra cấu hình bằng `docker compose config --quiet` với đầy đủ các file, kể cả file dùng chung nếu có. Chạy thử ngoại tuyến với phiên bản API tương thích, tắt tác vụ gửi thông báo và thanh toán. Chỉ chuyển lưu lượng sau khi đã đối soát các giao dịch phát sinh từ thời điểm sao lưu, xác minh ảnh, quyền và kiểm tra sống. Giữ bản cũ để có thể quay lại.
 
 ## Thử trên máy local
 

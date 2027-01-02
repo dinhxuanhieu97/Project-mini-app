@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { Client } from 'pg';
 import { operator } from './platform-fixture';
 import request from 'supertest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { addMember, adminSql, appRoleClient, createTestApp, platformTransfer, registerShop, resetDb, topUp, type Shop } from './helpers';
+import { addMember, adminSql, appRoleClient, createTestApp, platformTransfer, registerShop, resetDb, TEST_DB_ADMIN_URL, topUp, waitForLocked, type Shop } from './helpers';
 
 const FIVE_GB = 'storage-5gb'; // 299 Credit
 const BRANCH = 'branch-1'; // 499 Credit
@@ -187,6 +188,75 @@ describe('Mua tiện ích trả bằng chuyển khoản (S431)', () => {
     expect(await grants(s)).toEqual([]);
     expect((await wallet(s)).balance).toBe(299);
     expect((await buy(s.h).expect(404)).body.code).toBe('ADDON_NOT_FOUND');
+  });
+
+  it.each([
+    ["price_credit = 99", 'price_changed'],
+    ["active = false", 'addon_gone'],
+  ])('S605: %s rồi bán lại như cũ vẫn đóng đơn', async (change, status) => {
+    const { s, order, pay } = await waiting();
+    const other = await waiting(BRANCH);
+    // Lưu cài đặt vô hiệu rồi bật lại trước khi khách tải lại hoặc chuyển tiền.
+    await adminSql(`UPDATE addons SET ${change} WHERE key = '${FIVE_GB}'`);
+    await adminSql('UPDATE addons SET price_credit = 299, active = true WHERE key = $1', [FIVE_GB]);
+    expect(await statuses(s)).toEqual([status]);
+    expect(await current(s)).toMatchObject({ id: order.id, status, payment: null });
+    expect(await current(other.s)).toMatchObject({ id: other.order.id, status: 'pending' });
+    await pay(299_000);
+    const result = await http.post(`/v1/manage/addons/${FIVE_GB}/orders`).set(s.h)
+      .send({ priceCredit: 299, paymentMethod: 'pending-wallet', pendingOrderId: order.id }).expect(201);
+    expect(result.body.order).toMatchObject({ id: order.id, status, grantedUntil: null });
+    expect(await grants(s)).toEqual([]);
+    expect((await wallet(s)).balance).toBe(299);
+  });
+
+  it('S605: webhook đang đợi khóa danh mục không mua lại đơn đã đóng', async () => {
+    const { s, order, pay } = await waiting();
+    const catalog = new Client({ connectionString: TEST_DB_ADMIN_URL });
+    await catalog.connect();
+    let transfer: Promise<unknown> | undefined;
+    try {
+      await catalog.query('BEGIN');
+      await catalog.query('UPDATE addons SET price_credit = 99 WHERE key = $1', [FIVE_GB]);
+      transfer = pay(299_000).then((response) => response);
+      await waitForLocked(1);
+      await catalog.query('UPDATE addons SET price_credit = 299 WHERE key = $1', [FIVE_GB]);
+      await catalog.query('COMMIT');
+      await transfer;
+    } finally {
+      await catalog.end();
+      await transfer?.catch(() => undefined);
+    }
+    expect(await current(s)).toMatchObject({ id: order.id, status: 'price_changed', grantedUntil: null });
+    expect(await grants(s)).toEqual([]);
+    expect((await wallet(s)).balance).toBe(299);
+  });
+
+  it('S605: chỉ xác nhận đúng đơn chờ và trừ ví một lần, kể cả khi tiền chuyển khoản cũng về', async () => {
+    const { s, order, pay } = await waiting();
+    const other = await waiting();
+    const confirm = (shop: Shop = s) => http.post(`/v1/manage/addons/${FIVE_GB}/orders`).set(shop.h)
+      .send({ priceCredit: 299, paymentMethod: 'pending-wallet', pendingOrderId: order.id });
+    await adminSql('UPDATE wallets SET balance = 299 WHERE merchant_id = ANY($1::uuid[])', [[s.merchantId, other.s.merchantId]]);
+    expect(await current(s)).toMatchObject({ id: order.id, status: 'pending', remainingVnd: 0, payment: null });
+    await confirm(other.s).expect(404);
+    expect((await wallet(other.s)).balance).toBe(299);
+    const [first, second] = await Promise.all([confirm().expect(201), confirm().expect(201), pay(299_000)]);
+    for (const result of [first, second]) {
+      expect(result.body.order).toMatchObject({ id: order.id, status: 'done', grantedUntil: expect.any(String) });
+    }
+    expect(await grants(s)).toEqual([`addon:${FIVE_GB}`]);
+    expect((await wallet(s)).balance).toBe(299);
+  });
+
+  it('S605: nếu số dư giảm trong lúc xác nhận thì giữ đơn cũ và trả mã cho phần còn thiếu', async () => {
+    const { s, order } = await waiting();
+    const result = await http.post(`/v1/manage/addons/${FIVE_GB}/orders`).set(s.h)
+      .send({ priceCredit: 299, paymentMethod: 'pending-wallet', pendingOrderId: order.id }).expect(201);
+    expect(result.body.order).toMatchObject({
+      id: order.id, status: 'pending', remainingVnd: 299_000, payment: { content: order.payment.content },
+    });
+    expect(await grants(s)).toEqual([]);
   });
 
   it('đơn quá 24 giờ rồi tiền mới về: tiền nằm trong ví, mua lại được', async () => {

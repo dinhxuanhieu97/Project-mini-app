@@ -3,7 +3,7 @@ import { GATEWAY_LABELS, ORDER_STATUS_LABELS, isGateway, paymentStatusLabel, typ
 import { useEffect, useState, type ReactNode } from 'react';
 import { MoneyRows } from './MoneyRows';
 import { GatewayBox } from './GatewayBox';
-import { gatewayDue, loadReceipt } from './order';
+import { gatewayDue, loadOrderHistory, loadReceipt } from './order';
 import { CART_COPY } from './shop-copy';
 import type { OrdersCopy } from './shop-kind';
 import { TransferBox } from './TransferBox';
@@ -111,25 +111,28 @@ export function OrderPlaced({ apiUrl, merchantId, orderRef, receipt, onOrders, o
   );
 }
 
-export function OrdersScreen({ apiUrl, merchantId, refs, copy, onBrowse, top }: { apiUrl: string; merchantId: string; refs: string[]; copy: OrdersCopy; onBrowse: () => void; top?: ReactNode }) {
-  const [state, setState] = useState<{ orders: { ref: string; order: OrderReceipt }[]; failed: boolean }>();
+export function OrdersScreen({ apiUrl, merchantId, refs, copy, onBrowse, top, codOnly = false }: {
+  apiUrl: string;
+  merchantId: string;
+  refs: string[];
+  copy: OrdersCopy;
+  onBrowse?: () => void;
+  top?: ReactNode;
+  codOnly?: boolean;
+}) {
+  const [state, setState] = useState<Awaited<ReturnType<typeof loadOrderHistory>>>();
   const [attempt, setAttempt] = useState(0);
-  const key = refs.join(',');
 
   useEffect(() => {
     let cancelled = false;
     setState(undefined);
-    void Promise.all((key ? key.split(',') : []).map(async (ref) => ({ ref, r: await loadReceipt(apiUrl, merchantId, ref) }))).then((results) => {
-      if (cancelled) return;
-      setState({
-        orders: results.flatMap(({ ref, r }) => (r.ok ? [{ ref, order: r.receipt }] : [])),
-        failed: results.some(({ r }) => !r.ok && r.reason === 'error'),
-      });
+    void loadOrderHistory(apiUrl, merchantId, refs, codOnly).then((result) => {
+      if (!cancelled) setState(result);
     });
     return () => {
       cancelled = true;
     };
-  }, [apiUrl, merchantId, key, attempt]);
+  }, [apiUrl, merchantId, refs, codOnly, attempt]);
 
   if (top && (!state || !state.orders.length)) {
     // Có lịch hẹn thì phần đơn hàng không chiếm cả màn hình.
@@ -152,10 +155,12 @@ export function OrdersScreen({ apiUrl, merchantId, refs, copy, onBrowse, top }: 
   if (!state.orders.length) {
     return (
       <div className="rt-center">
-        <p className="rt-error__body">{state.failed ? copy.error : copy.empty}</p>
-        <button type="button" className="blk-button" onClick={state.failed ? () => setAttempt((n) => n + 1) : onBrowse}>
-          {state.failed ? CART_COPY.retry : copy.browse}
-        </button>
+        <p className="rt-error__body">{state.failed ? copy.error : codOnly ? CART_COPY.noRecoverableOrders : copy.empty}</p>
+        {(state.failed || onBrowse) && (
+          <button type="button" className="blk-button" onClick={state.failed ? () => setAttempt((n) => n + 1) : onBrowse}>
+            {state.failed ? CART_COPY.retry : copy.browse}
+          </button>
+        )}
       </div>
     );
   }
@@ -172,7 +177,7 @@ export function OrdersScreen({ apiUrl, merchantId, refs, copy, onBrowse, top }: 
       )}
       {state.orders.map(({ ref, order }) => (
         <OrderCard
-          key={order.code}
+          key={ref}
           order={order}
           orderRef={ref}
           shop={{ apiUrl, merchantId }}

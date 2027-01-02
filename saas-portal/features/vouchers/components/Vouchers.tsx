@@ -51,7 +51,6 @@ export function Vouchers() {
         merchantId={m}
         appId={shop.appId}
         voucher={mode.voucher}
-        manager={canEdit}
         onBack={() => {
           setMode({ kind: 'list' });
           list.comeBack();

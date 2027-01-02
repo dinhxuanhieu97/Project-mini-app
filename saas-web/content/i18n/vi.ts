@@ -120,7 +120,7 @@ export const vi = {
     title: 'Chọn',
     mark: 'gói phù hợp',
     suffix: '',
-    body: 'Mọi tính năng đều có trong gói Miễn phí. Cần thêm dung lượng hoặc chi nhánh thì mua riêng phần đó.',
+    body: 'Gói Miễn phí cho phép bán hàng và nhận lịch hẹn. Tính năng Thành viên và thanh toán qua ví điện tử được bán riêng.',
     free: {
       title: 'Miễn phí',
       body: 'Đủ để mở cửa hàng',

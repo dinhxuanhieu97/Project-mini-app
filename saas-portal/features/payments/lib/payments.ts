@@ -1,6 +1,8 @@
 /** Quy tắc hiển thị của trang Thanh toán. Mã thuần, có test. */
 import { ASSIGNABLE_REVIEWS, type Bank, type BankTransaction } from '@saas/schema';
 
+export const PAYMENTS_BASE = '/api/proxy/manage/payments';
+
 /** Chỉ hỏi số VA khi ngân hàng có thể cần, hoặc đã lưu một số để còn xóa được. */
 export const needsVa = (bank: Bank | undefined, saved?: string) => !!saved || bank?.notice === 'va' || bank?.notice === 'maybe';
 

@@ -1,4 +1,4 @@
-import { EMPTY_CUSTOMER, checkCustomer, gatewayDue, loadPaymentMethods, loadQuote, reportZaloOrder, requestPayment, requestZaloCheckout, submitOrder } from './order';
+import { EMPTY_CUSTOMER, checkCustomer, gatewayDue, loadOrderHistory, loadPaymentMethods, loadQuote, reportZaloOrder, requestPayment, requestZaloCheckout, submitOrder } from './order';
 
 const reply = (status: number, body: unknown) => (async () => ({ ok: status < 300, status, json: async () => body })) as unknown as typeof fetch;
 const input = { clientRef: '0190a5f2-0000-7000-8000-000000000001', items: [], customer: { name: 'A', phone: '0912345678', address: 'Đường 1' }, expectedTotal: 0 };
@@ -82,5 +82,36 @@ describe('xác nhận đơn trong Zalo', () => {
   });
   it('báo mã đơn Zalo hỏng thì bỏ qua', async () => {
     await expect(reportZaloOrder('http://x', 'm', 'r', '1', (async () => Promise.reject(new Error('net'))) as unknown as typeof fetch)).resolves.toBeUndefined();
+  });
+});
+
+describe('xem lại biên nhận khi cửa hàng chưa mở', () => {
+  const cod = {
+    code: 'DH-COD', status: 'new', subtotal: 50000, discount: 0, total: 50000,
+    fulfillment: 'delivery', createdAt: '2026-12-31T10:00:00Z', items: [],
+    paymentMethod: 'cod', paymentStatus: 'unpaid', paidAmount: 0, zaloUnconfirmed: true,
+  };
+  const bankRef = '0190a5f2-0000-7000-8000-000000000002';
+  const goneRef = '0190a5f2-0000-7000-8000-000000000003';
+  const confirmedRef = '0190a5f2-0000-7000-8000-000000000004';
+  const path = (ref: string) => `http://x/v1/public/orders/${ref}?merchantId=shop`;
+
+  it('chỉ hỏi bằng clientRef hợp lệ đã lưu và giữ mã đúng cho mỗi đơn COD', async () => {
+    const confirmed = { ...cod, code: 'DH-XONG', zaloUnconfirmed: undefined };
+    const fetchFn = jest.fn()
+      .mockImplementationOnce(reply(200, cod))
+      .mockImplementationOnce(reply(200, { ...cod, paymentMethod: 'bank' }))
+      .mockImplementationOnce(reply(404, {}))
+      .mockImplementationOnce(reply(200, confirmed));
+    await expect(loadOrderHistory('http://x', 'shop', [input.clientRef, '..', bankRef, goneRef, confirmedRef], true, fetchFn)).resolves.toEqual({
+      orders: [{ ref: input.clientRef, order: cod }, { ref: confirmedRef, order: confirmed }],
+      failed: false,
+    });
+    expect(fetchFn.mock.calls.map(([url]) => url)).toEqual([path(input.clientRef), path(bankRef), path(goneRef), path(confirmedRef)]);
+  });
+
+  it('phân biệt lỗi tải cần thử lại và biên nhận không còn mở được', async () => {
+    await expect(loadOrderHistory('http://x', 'shop', [goneRef], true, reply(404, {}))).resolves.toEqual({ orders: [], failed: false });
+    await expect(loadOrderHistory('http://x', 'shop', [goneRef], true, reply(503, {}))).resolves.toEqual({ orders: [], failed: true });
   });
 });

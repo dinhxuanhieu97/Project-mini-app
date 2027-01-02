@@ -1,5 +1,5 @@
 'use client';
-import { GATEWAY_LABELS, type AssignableOrder, type BankTransaction } from '@saas/schema';
+import { GATEWAY_LABELS, type BankTransaction } from '@saas/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { FilterTabs } from '../../../components/ui/FilterTabs';
@@ -10,9 +10,9 @@ import { api } from '../../../lib/client';
 import { useFormat } from '../../../lib/i18n/provider';
 import { PAYMENT_SUMMARY_URL } from '../../alerts/components/NewOrders';
 import { feedChanged } from '../../alerts/lib/alerts';
-import { txnActions } from '../lib/payments';
+import { searchOrders, type OrderSearchResult } from '../lib/orderSearch';
+import { PAYMENTS_BASE, txnActions } from '../lib/payments';
 
-const BASE = '/api/proxy/manage/payments';
 const REFRESH_MS = 30_000;
 
 type View = 'check' | 'all';
@@ -36,7 +36,7 @@ export function Transactions({ merchantId }: { merchantId: string }) {
 
   const load = useCallback(async () => {
     const turn = ++asked.current;
-    const get = (v: View) => api<List>(`${BASE}/transactions?view=${v}`, { merchantId });
+    const get = (v: View) => api<List>(`${PAYMENTS_BASE}/transactions?view=${v}`, { merchantId });
     try {
       let next: View = view ?? 'check';
       let r = await get(next);
@@ -62,7 +62,7 @@ export function Transactions({ merchantId }: { merchantId: string }) {
     setDone(undefined);
     let failed: unknown;
     try {
-      const r = await api<R>(`${BASE}/${path}`, { method: 'POST', json, merchantId });
+      const r = await api<R>(`${PAYMENTS_BASE}/${path}`, { method: 'POST', json, merchantId });
       setPicking(undefined);
       setDone(message(r));
     } catch (e) {
@@ -165,30 +165,8 @@ export function Transactions({ merchantId }: { merchantId: string }) {
 
 function OrderPicker({ merchantId, txn, busy, onPick, onClose }: { merchantId: string; txn: BankTransaction; busy: boolean; onPick: (code: string) => void; onClose: () => void }) {
   const [q, setQ] = useState('');
-  const [items, setItems] = useState<AssignableOrder[]>();
-  const [error, setError] = useState<unknown>();
   const tr = useTranslations('payments.txns');
   const format = useFormat();
-
-  useEffect(() => {
-    let stale = false;
-    const timer = setTimeout(
-      () =>
-        api<{ items: AssignableOrder[] }>(`${BASE}/transactions/${txn.id}/orders?${new URLSearchParams({ q })}`, { merchantId }).then(
-          (r) => {
-            if (stale) return;
-            setItems(r.items);
-            setError(undefined);
-          },
-          (e) => !stale && setError(e),
-        ),
-      q ? 300 : 0,
-    );
-    return () => {
-      stale = true;
-      clearTimeout(timer);
-    };
-  }, [merchantId, txn.id, q]);
 
   return (
     <div className="txns__content stack txn-pick" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
@@ -197,33 +175,49 @@ function OrderPicker({ merchantId, txn, busy, onPick, onClose }: { merchantId: s
         <span>{tr('search')}</span>
         <input type="search" placeholder={tr('searchExample')} autoFocus value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} />
       </label>
-      <ErrorBox error={error} />
-      {!items ? (
-        !error && <Loading label={tr('loadingOrders')} count={2} />
-      ) : !items.length ? (
-        <p className="muted">{tr(q ? 'noMatch' : 'noOrders')}</p>
-      ) : (
-        <ul className="txn-pick__list">
-          {items.map((o) => (
-            <li key={o.code}>
-              <div>
-                <strong>{o.code}</strong> · {o.customerName} {o.likely && <span className="badge badge--pay-paid">{tr('likely')}</span>}
-                <div className="muted">
-                  {tr('remaining', { amount: format.vnd(o.remaining) })} · {format.dateTime(o.createdAt)}
-                </div>
-              </div>
-              <button type="button" className="btn btn--ghost" disabled={busy} aria-label={tr('add', { code: o.code })} onClick={() => onPick(o.code)}>
-                {tr('addShort')}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Truy vấn mới có danh sách riêng ngay từ lúc gõ, kể cả khi quay lại từ khóa cũ. */}
+      <OrderResults key={JSON.stringify([merchantId, txn.id, q])} merchantId={merchantId} txnId={txn.id} q={q} busy={busy} onPick={onPick} />
       <div className="actions">
         <button type="button" className="btn btn--link" onClick={onClose}>
           {tr('close')}
         </button>
       </div>
     </div>
+  );
+}
+
+function OrderResults({ merchantId, txnId, q, busy, onPick }: {
+  merchantId: string;
+  txnId: string;
+  q: string;
+  busy: boolean;
+  onPick: (code: string) => void;
+}) {
+  const [result, setResult] = useState<OrderSearchResult>();
+  const tr = useTranslations('payments.txns');
+  const format = useFormat();
+
+  useEffect(() => searchOrders(merchantId, txnId, q, setResult), [merchantId, txnId, q]);
+
+  if (!result) return <Loading label={tr('loadingOrders')} count={2} />;
+  if (result.kind === 'error') return <ErrorBox error={result.error} keep />;
+  if (!result.items.length) return <p className="muted">{tr(q ? 'noMatch' : 'noOrders')}</p>;
+
+  return (
+    <ul className="txn-pick__list">
+      {result.items.map((o) => (
+        <li key={o.code}>
+          <div>
+            <strong>{o.code}</strong> · {o.customerName} {o.likely && <span className="badge badge--pay-paid">{tr('likely')}</span>}
+            <div className="muted">
+              {tr('remaining', { amount: format.vnd(o.remaining) })} · {format.dateTime(o.createdAt)}
+            </div>
+          </div>
+          <button type="button" className="btn btn--ghost" disabled={busy} aria-label={tr('add', { code: o.code })} onClick={() => onPick(o.code)}>
+            {tr('addShort')}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

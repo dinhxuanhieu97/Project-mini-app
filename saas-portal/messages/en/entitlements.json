@@ -89,6 +89,8 @@
     "cancel": "Cancel this purchase",
     "cancelShort": "Cancel",
     "viewCode": "View code",
+    "confirmWallet": "Confirm purchase",
+    "walletReady": "Your wallet has enough credit to buy <b>{name}</b>.",
     "waiting": "Waiting for payment for <b>{name}</b>, {amount} left to pay.",
     "cancelled": "Canceled the purchase of {name}. If you have already sent the money, it will go to your wallet.",
     "notDoneTitle": "Not bought yet",

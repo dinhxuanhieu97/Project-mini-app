@@ -89,6 +89,8 @@
     "cancel": "Hủy đơn mua",
     "cancelShort": "Hủy",
     "viewCode": "Xem mã",
+    "confirmWallet": "Xác nhận mua",
+    "walletReady": "Ví đã đủ tiền để mua <b>{name}</b>.",
     "waiting": "Đang chờ tiền cho <b>{name}</b>, còn phải trả {amount}.",
     "cancelled": "Đã hủy đơn mua {name}. Nếu bạn đã chuyển tiền, tiền sẽ vào ví.",
     "notDoneTitle": "Chưa mua được",

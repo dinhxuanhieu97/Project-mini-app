@@ -94,7 +94,7 @@
   "details": "Xem chi tiết",
   "plan": {
     "title": "Chọn <mark>gói phù hợp</mark>",
-    "body": "Mọi tính năng đều có trong gói Miễn phí. Cần thêm dung lượng hoặc chi nhánh thì mua riêng phần đó.",
+    "body": "Gói Miễn phí cho phép bán hàng và nhận lịch hẹn. Tính năng Thành viên và thanh toán qua ví điện tử được bán riêng.",
     "free": {
       "title": "Miễn phí",
       "body": "Đủ để mở cửa hàng"
@@ -132,7 +132,7 @@
     },
     "price": {
       "q": "Chi phí thế nào?",
-      "a": "Gói Miễn phí không tính tiền. Cần thêm dung lượng hoặc chi nhánh thì mua tiện ích bằng Credit, mỗi lần dùng 12 tháng."
+      "a": "Bạn có thể bắt đầu miễn phí. Tiện ích thêm dung lượng hoặc chi nhánh có hạn 12 tháng. Trong giai đoạn thử nghiệm, nền tảng chưa nhận nạp Credit bằng tiền thật."
     }
   },
   "allQuestions": "Xem tất cả câu hỏi",

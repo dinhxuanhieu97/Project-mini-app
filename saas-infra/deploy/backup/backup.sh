@@ -9,7 +9,8 @@ mkdir -p "$BACKUP_DIR"
 DUMP="$BACKUP_DIR/db-$STAMP.dump"
 pg_dump --format=custom --no-password --file="$DUMP.part" "$PGDATABASE"
 mv "$DUMP.part" "$DUMP"
-if [ -n "${MEDIA_DIR:-}" ] && [ -d "$MEDIA_DIR" ]; then
+if [ -n "${MEDIA_DIR:-}" ]; then
+  [ -d "$MEDIA_DIR" ] || { echo "Thiếu thư mục ảnh" >&2; exit 1; }
   tar -czf "$BACKUP_DIR/media-$STAMP.tar.gz.part" -C "$MEDIA_DIR" .
   mv "$BACKUP_DIR/media-$STAMP.tar.gz.part" "$BACKUP_DIR/media-$STAMP.tar.gz"
 fi

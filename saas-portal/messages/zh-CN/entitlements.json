@@ -89,6 +89,8 @@
     "cancel": "取消购买",
     "cancelShort": "取消",
     "viewCode": "查看付款码",
+    "confirmWallet": "确认购买",
+    "walletReady": "钱包余额足够购买<b>{name}</b>。",
     "waiting": "正在等待 <b>{name}</b> 的付款，还需支付 {amount}。",
     "cancelled": "已取消购买 {name}。如果您已转账，款项会进入钱包。",
     "notDoneTitle": "尚未购买成功",

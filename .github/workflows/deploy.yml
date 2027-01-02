@@ -45,8 +45,13 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
+      - name: Chặn bản thiếu khóa Thành viên
+        run: |
+          grep -Fq "@RequiresFeature('members')" saas-api/src/members/members.controller.ts
+          test -f saas-api/src/db/migrations/070_lock_paid_features.sql
+
       - id: vars
-        run: echo "tag=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+        run: echo "tag=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
@@ -94,7 +99,7 @@ jobs:
       # để triển khai lại một commit cũ (chưa có script) vẫn được.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.build.outputs.tag }}
           path: release
           sparse-checkout: saas-infra/deploy
 
@@ -123,23 +128,6 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
 
-      - name: Gắn tag `prev` cho ảnh cũ trên VPS (để rollback nếu cần)
-        env:
-          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
-          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
-          SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
-        run: |
-          PORT="${SSH_PORT:-22}"
-          ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" '
-            set -e
-            cd ~/saas-miniapp
-            docker image tag saas-api:latest saas-api:prev 2>/dev/null || true
-            docker image tag saas-portal:latest saas-portal:prev 2>/dev/null || true
-            docker image tag saas-admin:latest saas-admin:prev 2>/dev/null || true
-            docker image tag saas-runtime:latest saas-runtime:prev 2>/dev/null || true
-            docker image tag saas-web:latest saas-web:prev 2>/dev/null || true
-          '
-
       - name: Chép ảnh mới lên VPS (docker load)
         env:
           SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
@@ -147,10 +135,11 @@ jobs:
           SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
         run: |
           PORT="${SSH_PORT:-22}"
+          set -eo pipefail
           gunzip -c images.tar.gz | ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" 'docker load'
 
       # Biến mới trong compose chỉ có hiệu lực khi file trên máy chủ cũng mới (S335). `.env` vẫn sửa tay.
-      - name: Đồng bộ file compose lên VPS
+      - name: Sao lưu, triển khai và kiểm tra API, Portal, Mini App
         env:
           SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
           SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
@@ -160,42 +149,19 @@ jobs:
           PORT="${SSH_PORT:-22}"
           ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" 'mkdir -p ~/saas-miniapp/incoming'
           scp -o StrictHostKeyChecking=yes -i key.pem -P "$PORT" \
-            release/saas-infra/deploy/compose.yml release/saas-infra/deploy/compose.shared.yml tools/saas-infra/deploy/sync-compose.sh \
+            release/saas-infra/deploy/compose.yml release/saas-infra/deploy/compose.shared.yml tools/saas-infra/deploy/{sync-compose,release}.sh tools/saas-infra/deploy/backup/{backup,loop,restore-check}.sh \
             "$SSH_USER@$SSH_HOST:saas-miniapp/incoming/"
           ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" \
-            "cd ~/saas-miniapp && bash incoming/sync-compose.sh apply ${{ github.run_id }}-${{ github.run_attempt }}"
+            "cd ~/saas-miniapp && bash incoming/release.sh $TAG ${{ github.run_id }}-${{ github.run_attempt }}"
 
-      - name: Gắn tag `latest` cho ảnh mới và chạy lại compose
-        env:
-          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
-          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
-          SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
-        run: |
-          PORT="${SSH_PORT:-22}"
-          ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" "
-            set -e
-            cd ~/saas-miniapp
-            docker image tag saas-api:$TAG saas-api:latest
-            docker image tag saas-portal:$TAG saas-portal:latest
-            docker image tag saas-admin:$TAG saas-admin:latest
-            docker image tag saas-runtime:$TAG saas-runtime:latest
-            docker image tag saas-web:$TAG saas-web:latest
-            docker compose -f compose.yml -f compose.shared.yml up -d --no-build
-          "
-
-      - name: Kiểm tra sau triển khai (health check)
+      # Lỗi có thể xảy ra sau khi một phần migration đã commit. Chỉ sửa tiến,
+      # không tự khởi động ảnh cũ hoặc ghi đè dữ liệu bằng bản sao trước deploy.
+      - name: Kiểm tra API từ ngoài VPS theo tên miền đã build vào Mini App
         env:
           API_DOMAIN: ${{ vars.API_DOMAIN }}
         run: |
-          for i in 1 2 3 4 5; do
-            sleep 5
-            if curl -fsS "https://${API_DOMAIN}/health/ready"; then
-              echo "Health check OK"
-              exit 0
-            fi
-          done
-          echo "::error::Health check thất bại sau khi triển khai — xem bước hoàn tác bên dưới"
-          exit 1
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors --max-time 10 "https://${API_DOMAIN}/health/ready" |
+            grep -Eq '"ok":[[:space:]]*true'
 
       - name: Kiểm tra Admin sau khi chủ dự án đã mở tên miền
         if: ${{ vars.ADMIN_URL != '' }}
@@ -208,29 +174,6 @@ jobs:
           WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}
         run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null "https://${WEB_DOMAIN}/bang-gia"
 
-      - name: Hoàn tác (rollback về ảnh `prev`) nếu health check thất bại
-        if: failure()
-        env:
-          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
-          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
-          SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
-        run: |
-          PORT="${SSH_PORT:-22}"
-          ssh -o StrictHostKeyChecking=yes -i key.pem -p "$PORT" "$SSH_USER@$SSH_HOST" '
-            set -e
-            cd ~/saas-miniapp
-            docker image tag saas-api:prev saas-api:latest 2>/dev/null || true
-            docker image tag saas-portal:prev saas-portal:latest 2>/dev/null || true
-            docker image tag saas-admin:prev saas-admin:latest 2>/dev/null || true
-            docker image tag saas-runtime:prev saas-runtime:latest 2>/dev/null || true
-            docker image tag saas-web:prev saas-web:latest 2>/dev/null || true
-            [ ! -f incoming/sync-compose.sh ] || bash incoming/sync-compose.sh restore ${{ github.run_id }}-${{ github.run_attempt }}
-            docker compose -f compose.yml -f compose.shared.yml up -d --no-build
-          '
-          echo "::error::Đã tự hoàn tác về ảnh trước đó (tag prev). Nếu migration đã chạy xa hơn bản cũ, hoàn tác bằng đổi tag KHÔNG đủ — xem mục 'Khôi phục thật' trong saas-infra/deploy/README.md."
-
-      # Chỉ chạy khi mọi bước trên đạt. Để sau bước hoàn tác và cho phép lỗi: dọn đĩa hỏng thì không được
-      # kéo theo rollback một bản đã triển khai tốt.
       - name: Dọn ảnh SaaS cũ trên VPS (giữ `latest` và `prev`)
         if: success()
         continue-on-error: true

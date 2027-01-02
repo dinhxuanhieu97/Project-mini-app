@@ -11,13 +11,14 @@ import { addonName, expiryText, formatAmount, limitName, planName } from '../lib
 import { Dialog } from './BuyAddon';
 
 /** Gói của cửa hàng: đang dùng gói nào, mua hoặc gia hạn, về Miễn phí khi đã hết hạn. */
-export function Plans({ view, waitingKey, canBuy, onBuy, onViewCode, onFree }: {
+export function Plans({ view, waitingKey, waitingLabel, canBuy, onBuy, onResume, onFree }: {
   view: PlansView;
   /** Món đang chờ tiền. */
   waitingKey?: string;
+  waitingLabel: string;
   canBuy: boolean;
   onBuy: (o: PlanOption) => void;
-  onViewCode: () => void;
+  onResume: () => void;
   onFree: (v: PlansView) => void;
 }) {
   const { shop } = useShop();
@@ -66,7 +67,7 @@ export function Plans({ view, waitingKey, canBuy, onBuy, onViewCode, onFree }: {
                       </p>
                     )}
                     {waitingKey === o.key ? (
-                      <button type="button" className="btn btn--ghost" onClick={onViewCode}>{t('buy.viewCode')}</button>
+                      <button type="button" className="btn btn--ghost" onClick={onResume} disabled={!canBuy}>{waitingLabel}</button>
                     ) : (
                       <button
                         type="button"
